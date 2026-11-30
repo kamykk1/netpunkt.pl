@@ -1,0 +1,1404 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Loader2, Save, Coins, Users, Percent, Zap, CreditCard, Shield, Gamepad2, ExternalLink, Landmark, Globe, ShoppingBag } from 'lucide-react';
+import { Textarea } from "@/components/ui/textarea";
+
+const DEFAULT_SETTINGS = {
+  point_rate: '0.10',
+  min_withdrawal_points: '1000',
+  referral_bonus_percent: '10',
+  referral_bonus_level2: '5',
+  referral_bonus_level3: '2',
+  registration_bonus: '100',
+  purchase_points_rate: '0.01',
+  event_multiplier: '1',
+  event_active: 'false',
+  event_name: '',
+  max_daily_ads: '50',
+  invoices_enabled: 'true',
+  vat_rate: '23',
+  company_name: 'Zapunktowani.eu',
+  company_nip: '',
+  company_address: '',
+  paypal_enabled: 'true',
+  stripe_enabled: 'true',
+  tpay_enabled: 'true',
+  faucetpay_enabled: 'false',
+  bank_transfer_enabled: 'true',
+  crypto_enabled: 'false',
+  advertiser_fraud_dashboard: 'true',
+  payout_schedule: 'weekly',
+  games_enabled: 'true',
+  games_chat_enabled: 'true',
+  games_chat_ai_moderation: 'true',
+  quiz_enabled: 'true',
+  memory_enabled: 'true',
+  minesweeper_enabled: 'true',
+  snake_enabled: 'true',
+  scratch_enabled: 'true',
+  scratch_daily_limit: '3',
+  games_pre_ad_enabled: 'true',
+  games_pre_ad_duration: '5',
+  games_pre_ad_source: 'banners',
+  games_pre_ad_show_multiplayer: 'false',
+  // AdSense
+  adsense_enabled: 'false',
+  adsense_client: '',
+  adsense_slot_pregame: '',
+  // Tradedoubler
+  games_td_program_id: '',
+  // Custom ad
+  games_pre_ad_url: '',
+  games_pre_ad_image: '',
+  games_pre_ad_title: 'Sprawdź naszych partnerów!',
+  // Section toggles
+  section_dashboard_enabled: 'true',
+  section_earnads_enabled: 'true',
+  section_missions_enabled: 'true',
+  section_financial_center_enabled: 'true',
+  section_shop_enabled: 'true',
+  section_paidshop_enabled: 'true',
+  section_ranking_enabled: 'true',
+  section_cashback_enabled: 'true',
+  section_battlepass_enabled: 'true',
+  section_games_enabled: 'true',
+  section_tournaments_enabled: 'true',
+  section_contests_enabled: 'true',
+  // Neon banner in Financial Center linking to Contests
+  financial_contests_banner_enabled: 'true',
+  section_referrals_enabled: 'true',
+  section_profile_enabled: 'true',
+  section_contact_enabled: 'true',
+  section_advertiser_enabled: 'true',
+  section_pointshistory_enabled: 'true',
+  // money2money.com.pl integration
+  m2m_enabled: 'false',
+  m2m_api_url: 'https://api.money2money.com.pl',
+  m2m_api_key: '',
+  m2m_api_login: '',
+  m2m_api_password: '',
+  m2m_partner_id: '',
+  m2m_display_name: 'money2money.com.pl',
+  m2m_referral_param: 'subid',
+  m2m_sync_days: '30',
+  // SystemPartnerski.pl integration
+  sp_enabled: 'true',
+  sp_api_token: '',
+  sp_publisher_domain: 'https://kamykk1.produktyfinansowe.pl',
+  // Per-category API keys (each category has its own X-Auth-Token)
+  sp_api_key_kredyt_gotowkowy: '',
+  sp_api_key_kredyt_konsolidacyjny: '',
+  sp_api_key_konto_osobiste: '',
+  sp_api_key_konto_firmowe: '',
+  sp_api_key_konto_oszczednosciowe: '',
+  sp_api_key_lokata: '',
+  sp_api_key_kredyt_hipoteczny: '',
+  sp_api_key_stats: '',
+  sp_auto_sync_enabled: 'true',
+  // SystemPartnerski.pl points per category
+  sp_points_kredyt_gotowkowy: '500',
+  sp_points_kredyt_konsolidacyjny: '600',
+  sp_points_konto_osobiste: '200',
+  sp_points_konto_firmowe: '300',
+  sp_points_konto_oszczednosciowe: '150',
+  sp_points_lokata: '250',
+  sp_points_kredyt_hipoteczny: '1000',
+  // Tradedoubler integration
+  td_enabled: 'true',
+  td_site_id: '',
+  td_api_token: '',
+  td_postback_secret: '',
+  td_program_loan: '',
+  td_program_account: '',
+  td_program_credit_card: '',
+  td_program_insurance: '',
+  td_program_mortgage: '',
+  td_program_investment: '',
+  td_program_signup: '',
+  td_program_sale: '',
+  td_program_lead: '',
+  // Affiliate network integration (Admitad / MyLead for AliExpress)
+  affiliate_active_network: 'admitad',
+  affiliate_sync_enabled: 'true',
+  affiliate_auto_import_enabled: 'false',
+  affiliate_default_points_price: '500',
+  affiliate_default_commission_percent: '5',
+  admitad_client_id: '',
+  admitad_client_secret: '',
+  admitad_scope: 'coupons public_data advcampaigns',
+  admitad_aliexpress_campaign_id: '',
+  mylead_api_key: '',
+  mylead_campaign_id: '',
+  // Landing page content (editable from admin)
+  landing_hero_top: 'Poznawaj nowych ludzi :)',
+  landing_hero_main: 'Graj w gry, oglądaj reklady, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
+  landing_hero_bottom: 'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
+  landing_hero_badge: 'Ciągle się rozwijamy. Jesteśmy nr 1. Lepszych nie znajdziesz :)',
+  landing_cta_title: 'Gotowy na świetną zabawę i oszczędności ?',
+  landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netpunkty na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
+  landing_stat_1: '50 000+|Aktywnych użytkowników',
+  landing_stat_2: '1 200 000+|Wypłaconych punktów',
+  landing_stat_3: '98%|Zadowolonych użytkowników',
+  landing_stat_4: '24/7|Dostępność platformy',
+  landing_step_1: 'Zarejestruj się|Załóż bezpłatne konto w 30 sekund.',
+  landing_step_2: 'Zbieraj netpunkty|Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.',
+  landing_step_3: 'Wymieniaj je na gifty|Zrób za nie zakupy, zagraj w gry, wymień na nagrodę lub przelew bankowy.',
+};
+
+export default function AdminSettingsForm({ settings }) {
+  const [formData, setFormData] = useState({});
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const data = { ...DEFAULT_SETTINGS };
+    settings.forEach(s => {
+      data[s.setting_key] = s.setting_value;
+    });
+    setFormData(data);
+  }, [settings]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (data) => {
+      for (const [key, value] of Object.entries(data)) {
+        const existing = settings.find(s => s.setting_key === key);
+        if (existing) {
+          await base44.entities.SiteSettings.update(existing.id, { setting_value: String(value) });
+        } else {
+          await base44.entities.SiteSettings.create({
+            setting_key: key,
+            setting_value: String(value),
+            category: getCategoryForKey(key)
+          });
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      toast.success('Ustawienia zostały zapisane!');
+    }
+  });
+
+  const getCategoryForKey = (key) => {
+    if (key.includes('point') || key.includes('withdrawal')) return 'points';
+    if (key.includes('referral')) return 'referrals';
+    if (key.includes('event')) return 'events';
+    if (key.includes('invoice') || key.includes('vat') || key.includes('company')) return 'billing';
+    if (key.includes('paypal') || key.includes('stripe') || key.includes('tpay') || key.includes('faucet')) return 'payments';
+    if (key.startsWith('section_')) return 'sections';
+    if (key.startsWith('landing_')) return 'landing';
+    if (key.startsWith('m2m_')) return 'm2m';
+    if (key.startsWith('sp_')) return 'sp';
+    if (key.startsWith('td_')) return 'td';
+    if (key.startsWith('affiliate_')) return 'affiliate';
+    if (key.startsWith('admitad_')) return 'affiliate';
+    if (key.startsWith('mylead_')) return 'affiliate';
+    if (key.startsWith('adsense_')) return 'ads';
+    if (key.startsWith('games_pre_ad') || key.startsWith('games_td') || key.startsWith('td_')) return 'ads';
+    return 'general';
+  };
+
+  const handleChange = (key, value) => {
+    setFormData(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    saveMutation.mutate(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Points Settings */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Coins className="w-5 h-5 text-yellow-600" />
+            Ustawienia punktów
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label className="text-slate-600">Kurs 1 punktu (PLN)</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={formData.point_rate || ''}
+                onChange={(e) => handleChange('point_rate', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+              <p className="text-xs text-slate-500">1 pkt = {formData.point_rate} zł</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Min. wypłata (punkty)</Label>
+              <Input
+                type="number"
+                min="100"
+                value={formData.min_withdrawal_points || ''}
+                onChange={(e) => handleChange('min_withdrawal_points', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Max reklam dziennie</Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.max_daily_ads || ''}
+                onChange={(e) => handleChange('max_daily_ads', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Referral Settings */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Users className="w-5 h-5 text-cyan-600" />
+            System poleceń (MLM)
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label className="text-slate-600">Poziom 1 (%)</Label>
+              <Input
+                type="number"
+                min="0"
+                max="50"
+                value={formData.referral_bonus_percent || ''}
+                onChange={(e) => handleChange('referral_bonus_percent', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+              <p className="text-xs text-slate-500">Bezpośrednie polecenia</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Poziom 2 (%)</Label>
+              <Input
+                type="number"
+                min="0"
+                max="30"
+                value={formData.referral_bonus_level2 || ''}
+                onChange={(e) => handleChange('referral_bonus_level2', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+              <p className="text-xs text-slate-500">Poleceni przez poleconych</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Poziom 3 (%)</Label>
+              <Input
+                type="number"
+                min="0"
+                max="20"
+                value={formData.referral_bonus_level3 || ''}
+                onChange={(e) => handleChange('referral_bonus_level3', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+              <p className="text-xs text-slate-500">Trzeci poziom sieci</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-slate-600">Bonus za rejestrację (pkt)</Label>
+              <Input
+                type="number"
+                min="0"
+                value={formData.registration_bonus || ''}
+                onChange={(e) => handleChange('registration_bonus', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Punkty za zakupy (pkt/zł)</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.purchase_points_rate || ''}
+                onChange={(e) => handleChange('purchase_points_rate', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+              <p className="text-xs text-slate-500">np. 0.01 = 1 pkt za 100 zł</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Event Settings */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Zap className="w-5 h-5 text-yellow-600" />
+            Eventy i mnożniki
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-slate-600">Event aktywny</Label>
+              <p className="text-xs text-slate-500">Włącz specjalny event z mnożnikiem punktów</p>
+            </div>
+            <Switch
+              checked={formData.event_active === 'true'}
+              onCheckedChange={(checked) => handleChange('event_active', String(checked))}
+            />
+          </div>
+          {formData.event_active === 'true' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-slate-600">Nazwa eventu</Label>
+                <Input
+                  value={formData.event_name || ''}
+                  onChange={(e) => handleChange('event_name', e.target.value)}
+                  className="bg-slate-100 border-purple-200 text-slate-900"
+                  placeholder="np. Weekendowe x2"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-slate-600">Mnożnik punktów</Label>
+                <Input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  max="10"
+                  value={formData.event_multiplier || ''}
+                  onChange={(e) => handleChange('event_multiplier', e.target.value)}
+                  className="bg-slate-100 border-purple-200 text-slate-900"
+                />
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Payment Methods */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <CreditCard className="w-5 h-5 text-emerald-600" />
+            Metody wypłat
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">🏦 Przelew bankowy</span>
+              <Switch
+                checked={formData.bank_transfer_enabled === 'true'}
+                onCheckedChange={(checked) => handleChange('bank_transfer_enabled', String(checked))}
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">💳 PayPal</span>
+              <Switch
+                checked={formData.paypal_enabled === 'true'}
+                onCheckedChange={(checked) => handleChange('paypal_enabled', String(checked))}
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">💎 Stripe</span>
+              <Switch
+                checked={formData.stripe_enabled === 'true'}
+                onCheckedChange={(checked) => handleChange('stripe_enabled', String(checked))}
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">💰 TPay</span>
+              <Switch
+                checked={formData.tpay_enabled === 'true'}
+                onCheckedChange={(checked) => handleChange('tpay_enabled', String(checked))}
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">🪙 FaucetPay</span>
+              <Switch
+                checked={formData.faucetpay_enabled === 'true'}
+                onCheckedChange={(checked) => handleChange('faucetpay_enabled', String(checked))}
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">₿ Krypto</span>
+              <Switch
+                checked={formData.crypto_enabled === 'true'}
+                onCheckedChange={(checked) => handleChange('crypto_enabled', String(checked))}
+              />
+            </div>
+          </div>
+          <div className="p-4 rounded-lg bg-purple-100 border border-purple-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-900 font-medium">Harmonogram wypłat</p>
+                <p className="text-slate-500 text-sm">Automatyczne przetwarzanie wniosków</p>
+              </div>
+              <select
+                value={formData.payout_schedule || 'weekly'}
+                onChange={(e) => handleChange('payout_schedule', e.target.value)}
+                className="bg-slate-100 border border-purple-200 text-slate-900 rounded-md px-3 py-2"
+              >
+                <option value="daily">Codziennie</option>
+                <option value="weekly">Raz w tygodniu</option>
+                <option value="biweekly">Co 2 tygodnie</option>
+                <option value="monthly">Raz w miesiącu</option>
+                <option value="manual">Ręcznie</option>
+              </select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Billing Settings */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Percent className="w-5 h-5 text-pink-600" />
+            Faktury i rozliczenia
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-slate-600">Faktury włączone</Label>
+              <p className="text-xs text-slate-500">Generuj faktury dla użytkowników</p>
+            </div>
+            <Switch
+              checked={formData.invoices_enabled === 'true'}
+              onCheckedChange={(checked) => handleChange('invoices_enabled', String(checked))}
+            />
+          </div>
+          {formData.invoices_enabled === 'true' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-slate-600">Nazwa firmy</Label>
+                <Input
+                  value={formData.company_name || ''}
+                  onChange={(e) => handleChange('company_name', e.target.value)}
+                  className="bg-slate-100 border-purple-200 text-slate-900"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-slate-600">NIP</Label>
+                <Input
+                  value={formData.company_nip || ''}
+                  onChange={(e) => handleChange('company_nip', e.target.value)}
+                  className="bg-slate-100 border-purple-200 text-slate-900"
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label className="text-slate-600">Adres</Label>
+                <Input
+                  value={formData.company_address || ''}
+                  onChange={(e) => handleChange('company_address', e.target.value)}
+                  className="bg-slate-100 border-purple-200 text-slate-900"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-slate-600">Stawka VAT (%)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={formData.vat_rate || ''}
+                  onChange={(e) => handleChange('vat_rate', e.target.value)}
+                  className="bg-slate-100 border-purple-200 text-slate-900"
+                />
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Games Settings */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Gamepad2 className="w-5 h-5 text-purple-600" />
+            Gry — włącz/wyłącz
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {[
+            { key: 'games_enabled', label: '🎮 Sekcja gier (wszystkie)' },
+            { key: 'games_chat_enabled', label: '💬 Chat w grach multiplayer' },
+            { key: 'games_pre_ad_enabled', label: '📢 Reklama przed grą solo' },
+            { key: 'games_pre_ad_show_multiplayer', label: '⚔️ Reklama przed grą multiplayer' },
+            { key: 'quiz_enabled', label: '🧠 Quiz wiedzy ogólnej' },
+            { key: 'memory_enabled', label: '🃏 Memory (pary kart)' },
+            { key: 'minesweeper_enabled', label: '💣 Saper (Minesweeper)' },
+            { key: 'snake_enabled', label: '🐍 Snake' },
+            { key: 'scratch_enabled', label: '🎰 Zdrapka' },
+          ].map(({ key, label }) => (
+            <div key={key} className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">{label}</span>
+              <Switch
+                checked={formData[key] === 'true'}
+                onCheckedChange={(checked) => handleChange(key, String(checked))}
+              />
+            </div>
+          ))}
+
+          {/* Pre-game ad config */}
+          {formData.games_pre_ad_enabled === 'true' && (
+            <div className="mt-4 space-y-4 p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
+              <p className="text-amber-600 text-sm font-medium flex items-center gap-2">
+                <ExternalLink className="w-4 h-4" /> Konfiguracja reklam przed grami
+              </p>
+
+              {/* Ad source selector */}
+              <div className="space-y-2">
+                <Label className="text-slate-600">Źródło reklamy</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { val: 'banners', label: 'Bannery własne', desc: 'Rotacja bannerów z panelu' },
+                    { val: 'adsense', label: 'Google AdSense', desc: 'Reklamy kontekstowe Google' },
+                    { val: 'tradedoubler', label: 'Tradedoubler', desc: 'Link afiliacyjny TD' },
+                  ].map(opt => (
+                    <button key={opt.val} type="button"
+                      onClick={() => handleChange('games_pre_ad_source', opt.val)}
+                      className={`p-3 rounded-lg text-center border transition-all ${
+                        formData.games_pre_ad_source === opt.val
+                          ? 'bg-purple-100 border-purple-500 text-slate-900'
+                          : 'bg-slate-100/80 border-slate-300 text-slate-500 hover:border-slate-300'
+                      }`}>
+                      <p className="text-sm font-medium">{opt.label}</p>
+                      <p className="text-xs mt-0.5 opacity-70">{opt.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Duration */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Czas wyświetlania (sekundy)</Label>
+                  <Input type="number" min="3" max="30"
+                    value={formData.games_pre_ad_duration || '5'}
+                    onChange={e => handleChange('games_pre_ad_duration', e.target.value)}
+                    className="bg-slate-100 border-purple-200 text-slate-900" />
+                </div>
+              </div>
+
+              {/* AdSense config */}
+              {formData.games_pre_ad_source === 'adsense' && (
+                <div className="space-y-3 p-3 rounded-lg bg-blue-500/5 border border-blue-500/20">
+                  <p className="text-blue-600 text-xs font-medium">Google AdSense</p>
+                  <div className="space-y-2">
+                    <Label className="text-slate-600">AdSense Client ID (ca-pub-...)</Label>
+                    <Input value={formData.adsense_client || ''} onChange={e => handleChange('adsense_client', e.target.value)}
+                      className="bg-slate-100 border-blue-500/30 text-slate-900" placeholder="ca-pub-1234567890123456" />
+                    <p className="text-xs text-slate-500">Znajdziesz w panelu AdSense &gt; Strony &gt; Szczegóły</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-slate-600">Ad Slot ID (jednostka reklamowa)</Label>
+                    <Input value={formData.adsense_slot_pregame || ''} onChange={e => handleChange('adsense_slot_pregame', e.target.value)}
+                      className="bg-slate-100 border-blue-500/30 text-slate-900" placeholder="np. 1234567890" />
+                    <p className="text-xs text-slate-500">ID jednostki reklamowej utworzonej w AdSense</p>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <Switch checked={formData.adsense_enabled === 'true'} onCheckedChange={v => handleChange('adsense_enabled', String(v))} />
+                    <Label className="text-slate-600 text-sm">Włącz AdSense na stronie</Label>
+                  </div>
+                </div>
+              )}
+
+              {/* Tradedoubler config */}
+              {formData.games_pre_ad_source === 'tradedoubler' && (
+                <div className="space-y-3 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+                  <p className="text-emerald-600 text-xs font-medium">Tradedoubler</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label className="text-slate-600">ID programu (p)</Label>
+                      <Input value={formData.games_td_program_id || ''} onChange={e => handleChange('games_td_program_id', e.target.value)}
+                        className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="np. 304455" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-600">Site ID (a)</Label>
+                      <Input value={formData.td_site_id || ''} onChange={e => handleChange('td_site_id', e.target.value)}
+                        className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="np. 3369379" />
+                      <p className="text-xs text-slate-500">Twoj ID strony w Tradedoubler</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-slate-600">Tytuł reklamy</Label>
+                    <Input value={formData.games_pre_ad_title || ''} onChange={e => handleChange('games_pre_ad_title', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="Sprawdź naszych partnerów!" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-slate-600">Link docelowy (opcjonalne, nadpisuje TD)</Label>
+                    <Input value={formData.games_pre_ad_url || ''} onChange={e => handleChange('games_pre_ad_url', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="https://..." />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-slate-600">Grafika (URL obrazka, opcjonalne)</Label>
+                    <Input value={formData.games_pre_ad_image || ''} onChange={e => handleChange('games_pre_ad_image', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="https://..." />
+                  </div>
+                </div>
+              )}
+
+              {/* Banners info */}
+              {formData.games_pre_ad_source === 'banners' && (
+                <div className="p-3 rounded-lg bg-purple-500/5 border border-purple-200">
+                  <p className="text-purple-600 text-xs">Banery rotacyjne są zarządzane w panelu <strong>Bannery pre-game</strong>. Dodaj tam banery z linkami i grafikami, a beda sie pojawiac losowo przed kazda gra.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Scratch card daily limit */}
+          <div className="mt-4 p-4 rounded-xl bg-yellow-500/5 border border-yellow-500/20 space-y-2">
+            <p className="text-yellow-600 text-sm font-semibold flex items-center gap-2">🎰 Zdrapka — ustawienia</p>
+            <div className="flex items-center gap-4">
+              <div className="flex-1">
+                <Label className="text-slate-600 text-sm">Liczba zdrapek dziennie</Label>
+                <p className="text-slate-500 text-xs">Ile razy gracz może zagrać w zdrapkę każdego dnia</p>
+              </div>
+              <Input
+                type="number" min="1" max="20"
+                value={formData.scratch_daily_limit || '3'}
+                onChange={e => handleChange('scratch_daily_limit', e.target.value)}
+                className="bg-slate-100 border-yellow-500/30 text-slate-900 w-24 text-center"
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Landing page content */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Globe className="w-5 h-5 text-cyan-600" />
+            Strona główna — treści
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-slate-500 text-sm">
+            Edytuj teksty widoczne na publicznej stronie głównej (dla niezalogowanych). Puste pole = domyślny tekst.
+            Statystyki i kroje zapisz w formacie „tytuł|opis", np. „98%|Zadowolonych użytkowników".
+          </p>
+          <div className="space-y-2">
+            <Label className="text-slate-600">Nagłówek górny (mały)</Label>
+            <Input value={formData.landing_hero_top || ''} onChange={(e) => handleChange('landing_hero_top', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Poznawaj nowych ludzi :)" />
+          </div>
+          <div className="space-y-2">
+            <Label className="text-slate-600">Nagłówek główny (kolorowany)</Label>
+            <Textarea rows={3} value={formData.landing_hero_main || ''} onChange={(e) => handleChange('landing_hero_main', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Graj w gry, oglądaj reklamy..." />
+          </div>
+          <div className="space-y-2">
+            <Label className="text-slate-600">Nagłówek dolny (mały)</Label>
+            <Textarea rows={2} value={formData.landing_hero_bottom || ''} onChange={(e) => handleChange('landing_hero_bottom', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="i zbieraj netpunkty..." />
+          </div>
+          <div className="space-y-2">
+            <Label className="text-slate-600">Odznaka nad nagłówkiem</Label>
+            <Input value={formData.landing_hero_badge || ''} onChange={(e) => handleChange('landing_hero_badge', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Ciągle się rozwijamy..." />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-slate-600">Sekcja CTA — tytuł</Label>
+              <Input value={formData.landing_cta_title || ''} onChange={(e) => handleChange('landing_cta_title', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Sekcja CTA — opis</Label>
+              <Textarea rows={3} value={formData.landing_cta_text || ''} onChange={(e) => handleChange('landing_cta_text', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" />
+            </div>
+          </div>
+          <div className="space-y-2 p-4 rounded-xl bg-cyan-500/5 border border-cyan-200">
+            <Label className="text-slate-600 text-sm font-semibold">Statystyki (4 sztuki, format „liczba|opis")</Label>
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="flex items-center gap-2">
+                <span className="text-slate-400 text-xs w-8">#{n}</span>
+                <Input
+                  value={formData[`landing_stat_${n}`] || ''}
+                  onChange={(e) => handleChange(`landing_stat_${n}`, e.target.value)}
+                  className="bg-slate-100 border-cyan-200 text-slate-900"
+                  placeholder="50 000+|Aktywnych użytkowników"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 p-4 rounded-xl bg-emerald-500/5 border border-emerald-200">
+            <Label className="text-slate-600 text-sm font-semibold">Kroje „Jak to działa?" (3 sztuki, format „tytuł|opis")</Label>
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="flex items-center gap-2">
+                <span className="text-slate-400 text-xs w-8">#{n}</span>
+                <Input
+                  value={formData[`landing_step_${n}`] || ''}
+                  onChange={(e) => handleChange(`landing_step_${n}`, e.target.value)}
+                  className="bg-slate-100 border-emerald-200 text-slate-900"
+                  placeholder="Zarejestruj się|Załóż bezpłatne konto w 30 sekund."
+                />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Section Toggles */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Shield className="w-5 h-5 text-cyan-600" />
+            Działy strony — włącz/wyłącz
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-slate-500 text-sm mb-2">Włącz lub wyłącz poszczególne sekcje strony. Wyłączone sekcje znikają z menu i nie są dostępne dla użytkowników.</p>
+          {[
+            { key: 'section_dashboard_enabled', label: 'Panel główny' },
+            { key: 'section_earnads_enabled', label: 'Zarabiaj (PTV)' },
+            { key: 'section_missions_enabled', label: 'Misje' },
+            { key: 'section_financial_center_enabled', label: 'Centrum finansowe' },
+            { key: 'section_shop_enabled', label: 'Katalog nagród' },
+            { key: 'section_paidshop_enabled', label: 'Sklep płatny' },
+            { key: 'section_ranking_enabled', label: 'Ranking' },
+            { key: 'section_cashback_enabled', label: 'Cashback' },
+            { key: 'section_battlepass_enabled', label: 'Battle Pass' },
+            { key: 'section_games_enabled', label: 'Gry' },
+            { key: 'section_tournaments_enabled', label: 'Turnieje' },
+            { key: 'section_contests_enabled', label: 'Konkursy' },
+            { key: 'financial_contests_banner_enabled', label: 'Baner konkursów w Centrum Finansowym' },
+            { key: 'section_referrals_enabled', label: 'Program poleceń' },
+            { key: 'section_profile_enabled', label: 'Profil' },
+            { key: 'section_contact_enabled', label: 'Kontakt' },
+            { key: 'section_advertiser_enabled', label: 'Panel reklamodawcy' },
+            { key: 'section_pointshistory_enabled', label: 'Historia punktów' },
+          ].map(({ key, label }) => (
+            <div key={key} className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+              <span className="text-slate-600">{label}</span>
+              <Switch
+                checked={formData[key] === 'true'}
+                onCheckedChange={(checked) => handleChange(key, String(checked))}
+              />
+            </div>
+          ))}
+          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+            <div>
+              <span className="text-slate-600">Moderacja czatu przez AI</span>
+              <p className="text-slate-500 text-xs">Automatyczna cenzura przekleństw i obraźliwych wiadomości w czacie gier</p>
+            </div>
+            <Switch
+              checked={formData.games_chat_ai_moderation !== 'false'}
+              onCheckedChange={(checked) => handleChange('games_chat_ai_moderation', String(checked))}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* money2money.com.pl Integration */}
+      <Card className="bg-slate-200/500 border-cyan-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Landmark className="w-5 h-5 text-cyan-600" />
+            Integracja money2money.com.pl
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-4 rounded-lg bg-cyan-500/5 border border-cyan-200">
+            <div>
+              <Label className="text-slate-900 font-medium">Integracja włączona</Label>
+              <p className="text-slate-500 text-sm">Włącz integrację z platformą money2money.com.pl</p>
+            </div>
+            <Switch
+              checked={formData.m2m_enabled === 'true'}
+              onCheckedChange={(checked) => handleChange('m2m_enabled', String(checked))}
+            />
+          </div>
+          {formData.m2m_enabled === 'true' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Login API M2M</Label>
+                  <Input
+                    value={formData.m2m_api_login || ''}
+                    onChange={(e) => handleChange('m2m_api_login', e.target.value)}
+                    className="bg-slate-100 border-cyan-200 text-slate-900"
+                    placeholder="Login wydawcy M2M"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Hasło API M2M</Label>
+                  <Input
+                    type="password"
+                    value={formData.m2m_api_password || ''}
+                    onChange={(e) => handleChange('m2m_api_password', e.target.value)}
+                    className="bg-slate-100 border-cyan-200 text-slate-900"
+                    placeholder="Hasło wydawcy M2M"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Nazwa wyświetlana</Label>
+                  <Input
+                    value={formData.m2m_display_name || ''}
+                    onChange={(e) => handleChange('m2m_display_name', e.target.value)}
+                    className="bg-slate-100 border-cyan-200 text-slate-900"
+                    placeholder="money2money.com.pl"
+                  />
+                  <p className="text-xs text-slate-500">Nazwa partnera widoczna dla użytkowników</p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600">ID partnera</Label>
+                  <Input
+                    value={formData.m2m_partner_id || ''}
+                    onChange={(e) => handleChange('m2m_partner_id', e.target.value)}
+                    className="bg-slate-100 border-cyan-200 text-slate-900"
+                    placeholder="Twój ID partnera"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-slate-600">URL API</Label>
+                <Input
+                  value={formData.m2m_api_url || ''}
+                  onChange={(e) => handleChange('m2m_api_url', e.target.value)}
+                  className="bg-slate-100 border-cyan-200 text-slate-900"
+                  placeholder="https://api.money2money.com.pl"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-slate-600">Token API (opcjonalnie)</Label>
+                <Input
+                  type="password"
+                  value={formData.m2m_api_key || ''}
+                  onChange={(e) => handleChange('m2m_api_key', e.target.value)}
+                  className="bg-slate-100 border-cyan-200 text-slate-900"
+                  placeholder="Klucz API z panelu money2money"
+                />
+                <p className="text-xs text-slate-500">Klucz jest widoczny wyłącznie dla administratorów i nie jest udostępniany zwykłym użytkownikom.</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Zakres synchronizacji (dni)</Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="90"
+                    value={formData.m2m_sync_days || '30'}
+                    onChange={(e) => handleChange('m2m_sync_days', e.target.value)}
+                    className="bg-slate-100 border-cyan-200 text-slate-900"
+                  />
+                  <p className="text-xs text-slate-500">Prowizje będą sprawdzane maksymalnie z ostatnich 90 dni.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Parametr tracking subid</Label>
+                <Input
+                  value={formData.m2m_referral_param || ''}
+                  onChange={(e) => handleChange('m2m_referral_param', e.target.value)}
+                  className="bg-slate-100 border-cyan-200 text-slate-900"
+                  placeholder="subid"
+                />
+                <p className="text-xs text-slate-500">Nazwa parametru URL do śledzenia poleceń (domyślnie: subid)</p>
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-cyan-500/5 border border-cyan-500/10">
+                <p className="text-xs text-slate-500">Automatyzacja korzysta z oficjalnych endpointów <code className="text-cyan-600">/authorization</code> i <code className="text-cyan-600">/provision</code>. Prowizje są przypisywane użytkownikom po EPI/EPI2 i nie są naliczane ponownie.</p>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* SystemPartnerski.pl Integration */}
+      <Card className="bg-slate-200/500 border-emerald-500/20">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Landmark className="w-5 h-5 text-emerald-600" />
+            Integracja SystemPartnerski.pl
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-4 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+            <div>
+              <Label className="text-slate-900 font-medium">Integracja włączona</Label>
+              <p className="text-slate-500 text-sm">Pobiera realne oferty finansowe z API SystemPartnerski.pl</p>
+            </div>
+            <Switch
+              checked={formData.sp_enabled === 'true'}
+              onCheckedChange={(checked) => handleChange('sp_enabled', String(checked))}
+            />
+          </div>
+          {formData.sp_enabled === 'true' && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-slate-600">Domena wydawcy (do linków lead)</Label>
+                <Input
+                  value={formData.sp_publisher_domain || ''}
+                  onChange={(e) => handleChange('sp_publisher_domain', e.target.value)}
+                  className="bg-slate-100 border-emerald-500/30 text-slate-900"
+                  placeholder="https://kamykk1.produktyfinansowe.pl"
+                />
+                <p className="text-xs text-slate-500">Domyślna domena do budowania pełnych linków produktów</p>
+              </div>
+
+              <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                <div>
+                  <Label className="text-slate-900 font-medium text-sm">Automatyczna synchronizacja ofert</Label>
+                  <p className="text-slate-500 text-xs">Pobieraj oferty z API SystemPartnerski.pl automatycznie</p>
+                </div>
+                <Switch
+                  checked={formData.sp_auto_sync_enabled === 'true'}
+                  onCheckedChange={(checked) => handleChange('sp_auto_sync_enabled', String(checked))}
+                />
+              </div>
+
+              <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                <p className="text-xs text-slate-500">
+                  Każda z 7 kategorii produktowych ma swój własny klucz API (nagłówek <code className="text-emerald-300">X-Auth-Token</code>).
+                  Oferty są pobierane z endpointu <code className="text-emerald-300">api.systempartnerski.pl/publishers/financial-products-api/getdata</code>.
+                  Klucze są bezpiecznie przechowywane i niewidoczne dla użytkowników.
+                </p>
+              </div>
+
+              <div className="pt-3 border-t border-emerald-500/10">
+                <p className="text-sm text-slate-600 mb-3 font-medium flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-emerald-600" />
+                  Klucze API per kategoria (X-Auth-Token)
+                </p>
+                <div className="space-y-3">
+                  {[
+                    { key: 'sp_api_key_kredyt_gotowkowy', label: 'Kredyty gotówkowe' },
+                    { key: 'sp_api_key_kredyt_konsolidacyjny', label: 'Kredyty konsolidacyjne' },
+                    { key: 'sp_api_key_konto_osobiste', label: 'Konta osobiste' },
+                    { key: 'sp_api_key_konto_firmowe', label: 'Konta firmowe' },
+                    { key: 'sp_api_key_konto_oszczednosciowe', label: 'Konta oszczędnościowe' },
+                    { key: 'sp_api_key_lokata', label: 'Lokaty' },
+                    { key: 'sp_api_key_kredyt_hipoteczny', label: 'Kredyty hipoteczne' },
+                  ].map(({ key, label }) => (
+                    <div key={key} className="grid grid-cols-1 md:grid-cols-3 gap-2 items-end">
+                      <div className="md:col-span-1">
+                        <Label className="text-slate-500 text-xs">{label}</Label>
+                      </div>
+                      <div className="md:col-span-2">
+                        <Input
+                          type="password"
+                          value={formData[key] || ''}
+                          onChange={(e) => handleChange(key, e.target.value)}
+                          className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono text-xs h-9"
+                          placeholder={`Klucz API — ${label}`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-emerald-500/10">
+                <p className="text-sm text-slate-600 mb-3 font-medium">Klucz API statystyk</p>
+                <Input
+                  type="password"
+                  value={formData.sp_api_key_stats || ''}
+                  onChange={(e) => handleChange('sp_api_key_stats', e.target.value)}
+                  className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="Klucz API statystyk SystemPartnerski"
+                />
+                <p className="text-xs text-slate-500 mt-1">Używany do pobierania statystyk wydawcy z API</p>
+              </div>
+              <div className="pt-3 border-t border-emerald-500/10">
+                <p className="text-sm text-slate-600 mb-3 font-medium">Punkty za potwierdzoną konwersję (wg kategorii)</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Kredyt gotówkowy</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.sp_points_kredyt_gotowkowy || ''}
+                      onChange={(e) => handleChange('sp_points_kredyt_gotowkowy', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900 h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Kredyt konsolidacyjny</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.sp_points_kredyt_konsolidacyjny || ''}
+                      onChange={(e) => handleChange('sp_points_kredyt_konsolidacyjny', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900 h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Konto osobiste</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.sp_points_konto_osobiste || ''}
+                      onChange={(e) => handleChange('sp_points_konto_osobiste', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900 h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Konto firmowe</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.sp_points_konto_firmowe || ''}
+                      onChange={(e) => handleChange('sp_points_konto_firmowe', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900 h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Konto oszczędnościowe</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.sp_points_konto_oszczednosciowe || ''}
+                      onChange={(e) => handleChange('sp_points_konto_oszczednosciowe', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900 h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Lokata</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.sp_points_lokata || ''}
+                      onChange={(e) => handleChange('sp_points_lokata', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900 h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Kredyt hipoteczny</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.sp_points_kredyt_hipoteczny || ''}
+                      onChange={(e) => handleChange('sp_points_kredyt_hipoteczny', e.target.value)}
+                      className="bg-slate-100 border-emerald-500/30 text-slate-900 h-9"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Tradedoubler Integration */}
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <Globe className="w-5 h-5 text-emerald-600" />
+            Integracja Tradedoubler
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-slate-900 font-medium">Automatyczne oferty Tradedoubler</p>
+              <p className="text-slate-500 text-sm">Śledzenie konwersji i naliczanie punktów przez postback</p>
+            </div>
+            <Switch
+              checked={formData.td_enabled === 'true'}
+              onCheckedChange={(checked) => handleChange('td_enabled', String(checked))}
+            />
+          </div>
+          {formData.td_enabled === 'true' && (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Site ID (a=)</Label>
+                  <Input
+                    value={formData.td_site_id || ''}
+                    onChange={(e) => handleChange('td_site_id', e.target.value)}
+                    className="bg-slate-100 border-purple-200 text-slate-900"
+                    placeholder="np. 1234567"
+                  />
+                  <p className="text-xs text-slate-500">Twój identyfikator strony w Tradedoubler</p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600">API Token</Label>
+                  <Input
+                    type="password"
+                    value={formData.td_api_token || ''}
+                    onChange={(e) => handleChange('td_api_token', e.target.value)}
+                    className="bg-slate-100 border-purple-200 text-slate-900"
+                    placeholder="Token API z panelu Tradedoubler"
+                  />
+                  <p className="text-xs text-slate-500">Do pobierania ofert i kodów rabatowych</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-slate-600">Sekret postback</Label>
+                <Input
+                  type="password"
+                  value={formData.td_postback_secret || ''}
+                  onChange={(e) => handleChange('td_postback_secret', e.target.value)}
+                  className="bg-slate-100 border-purple-200 text-slate-900 w-full"
+                  placeholder="Sekret do weryfikacji postbacków"
+                />
+                <p className="text-xs text-slate-500">
+                  URL postback w Tradedoubler: <code className="text-cyan-600">https://TWOJA-DOMENA/functions/v1/partner-postback?partner=tradedoubler</code>
+                </p>
+              </div>
+              <div className="pt-3 border-t border-purple-500/10">
+                <p className="text-sm text-slate-600 mb-3 font-medium">ID programów partnerskich (p=)</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Kredyt gotówkowy</Label>
+                    <Input
+                      value={formData.td_program_loan || ''}
+                      onChange={(e) => handleChange('td_program_loan', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Konto osobiste</Label>
+                    <Input
+                      value={formData.td_program_account || ''}
+                      onChange={(e) => handleChange('td_program_account', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Karta kredytowa</Label>
+                    <Input
+                      value={formData.td_program_credit_card || ''}
+                      onChange={(e) => handleChange('td_program_credit_card', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Ubezpieczenie</Label>
+                    <Input
+                      value={formData.td_program_insurance || ''}
+                      onChange={(e) => handleChange('td_program_insurance', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Kredyt hipoteczny</Label>
+                    <Input
+                      value={formData.td_program_mortgage || ''}
+                      onChange={(e) => handleChange('td_program_mortgage', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Lokaty / inwestycje</Label>
+                    <Input
+                      value={formData.td_program_investment || ''}
+                      onChange={(e) => handleChange('td_program_investment', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Rejestracja (signup)</Label>
+                    <Input
+                      value={formData.td_program_signup || ''}
+                      onChange={(e) => handleChange('td_program_signup', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Sprzedaż (sale)</Label>
+                    <Input
+                      value={formData.td_program_sale || ''}
+                      onChange={(e) => handleChange('td_program_sale', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-500 text-xs">Lead</Label>
+                    <Input
+                      value={formData.td_program_lead || ''}
+                      onChange={(e) => handleChange('td_program_lead', e.target.value)}
+                      className="bg-slate-100 border-purple-200 text-slate-900 h-9"
+                      placeholder="Program ID"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="p-4 rounded-lg bg-emerald-100 border border-emerald-500/20">
+                <p className="text-xs text-slate-500">
+                  Linki śledzące są budowane automatycznie w formacie:
+                  <code className="text-cyan-600 block mt-1">https://clk.tradedoubler.com/click?p=PROGRAM_ID&amp;a=SITE_ID&amp;epi=KOD_REF</code>
+                  gdzie KOD_REF to kod polecający użytkownika. Postback nagradza punktami
+                  automatycznie po potwierdzeniu konwersji przez Tradedoubler.
+                </p>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Affiliate Network Integration */}
+      <Card className="bg-slate-200/500 border-orange-500/20">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-orange-600" />
+            Sieć afiliacyjna — AliExpress (Admitad / MyLead)
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
+            <p className="text-xs text-slate-500">
+              Automatyczny import ofert AliExpress do sklepu. Użytkownicy kupują za punkty,
+              administrator akceptuje zamówienie i składa je przez link afiliacyjny.
+              Prowizja jest śledzona automatycznie przez postback.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-slate-600">Aktywna sieć afiliacyjna</Label>
+              <select
+                value={formData.affiliate_active_network || 'admitad'}
+                onChange={(e) => handleChange('affiliate_active_network', e.target.value)}
+                className="w-full bg-slate-100 border border-orange-500/30 text-slate-900 rounded-md px-3 py-2"
+              >
+                <option value="admitad">Admitad</option>
+                <option value="mylead">MyLead</option>
+                <option value="both">Obie sieci</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Domyślna cena w punktach</Label>
+              <Input
+                type="number" min="1"
+                value={formData.affiliate_default_points_price || '500'}
+                onChange={(e) => handleChange('affiliate_default_points_price', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
+              <div>
+                <Label className="text-slate-600 text-sm">Automatyczna synchronizacja</Label>
+                <p className="text-xs text-slate-500">Pobieraj oferty cyklicznie</p>
+              </div>
+              <Switch
+                checked={formData.affiliate_sync_enabled === 'true'}
+                onCheckedChange={(v) => handleChange('affiliate_sync_enabled', String(v))}
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
+              <div>
+                <Label className="text-slate-600 text-sm">Auto-import do sklepu</Label>
+                <p className="text-xs text-slate-500">Nowe oferty automatycznie aktywne</p>
+              </div>
+              <Switch
+                checked={formData.affiliate_auto_import_enabled === 'true'}
+                onCheckedChange={(v) => handleChange('affiliate_auto_import_enabled', String(v))}
+              />
+            </div>
+          </div>
+
+          {/* Admitad credentials */}
+          <div className="pt-3 border-t border-orange-500/10">
+            <p className="text-sm text-slate-600 mb-3 font-medium flex items-center gap-2">
+              <Globe className="w-4 h-4 text-orange-600" /> Admitad — dane API
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">Client ID</Label>
+                <Input
+                  value={formData.admitad_client_id || ''}
+                  onChange={(e) => handleChange('admitad_client_id', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="Admitad client_id"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">Client Secret</Label>
+                <Input
+                  type="password"
+                  value={formData.admitad_client_secret || ''}
+                  onChange={(e) => handleChange('admitad_client_secret', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="Admitad client_secret"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">ID kampanii AliExpress</Label>
+                <Input
+                  value={formData.admitad_aliexpress_campaign_id || ''}
+                  onChange={(e) => handleChange('admitad_aliexpress_campaign_id', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="np. 12345"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">OAuth2 scope</Label>
+                <Input
+                  value={formData.admitad_scope || ''}
+                  onChange={(e) => handleChange('admitad_scope', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="coupons public_data advcampaigns"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* MyLead credentials */}
+          <div className="pt-3 border-t border-orange-500/10">
+            <p className="text-sm text-slate-600 mb-3 font-medium flex items-center gap-2">
+              <Globe className="w-4 h-4 text-orange-600" /> MyLead — dane API
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">API Key</Label>
+                <Input
+                  type="password"
+                  value={formData.mylead_api_key || ''}
+                  onChange={(e) => handleChange('mylead_api_key', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="MyLead API key"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">Campaign ID</Label>
+                <Input
+                  value={formData.mylead_campaign_id || ''}
+                  onChange={(e) => handleChange('mylead_campaign_id', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="MyLead campaign ID"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
+            <p className="text-xs text-slate-500">
+              URL postback dla Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad</code><br />
+              URL postback dla MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead</code>
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Submit */}
+      <Button
+        type="submit"
+        disabled={saveMutation.isPending}
+        className="w-full h-12 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+      >
+        {saveMutation.isPending ? (
+          <Loader2 className="w-5 h-5 animate-spin mr-2" />
+        ) : (
+          <Save className="w-5 h-5 mr-2" />
+        )}
+        Zapisz ustawienia
+      </Button>
+    </form>
+  );
+}

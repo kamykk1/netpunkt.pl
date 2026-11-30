@@ -1,0 +1,101 @@
+{
+  "projectId": "68652252",
+  "functions": {
+    "affiliate-postback": {
+      "hasChanged": false,
+      "hash": "2e7dd68aa4861a158ca62409e77138731daaf3d96c69d03a5ae3541faa4b7abf"
+    },
+    "cashback-postback": {
+      "hasChanged": false,
+      "hash": "43803a20c3843b68361b4b5659cc11997ccec4e67fac15bba99670a55905956e"
+    },
+    "cashback-redirect": {
+      "hasChanged": false,
+      "hash": "e7b70fa9d5c3ef2b551080c6da81d746038b0d0392ca98617e5bbd1079fdc5ff"
+    },
+    "cashback-sync": {
+      "hasChanged": true,
+      "hash": "da01c6535cc09e9d7734916691b32ef20f91aa8071b90763b6fea71c22fad0ab"
+    },
+    "draw-contest-winner": {
+      "hasChanged": false,
+      "hash": "1aeba199decd5190aa9c90b1244146b28f8e46dadb643ad4e3235c894cef201c"
+    },
+    "game-action": {
+      "hasChanged": false,
+      "hash": "2016ecdf0a5cbd9973a14d7f1f0b9d51a088e3e96b760e7dde12d830fe807201"
+    },
+    "offerwall-postback": {
+      "hasChanged": false,
+      "hash": "a7beb19fc443f05c761a47adae96a263ed0da028ccc8619bef149df6a4f600c4"
+    },
+    "partner-postback": {
+      "hasChanged": false,
+      "hash": "7b06f689d3383d075e142dda9995e9b8f97354df0f2818744d4e5b680c722c13"
+    },
+    "process-withdrawal": {
+      "hasChanged": false,
+      "hash": "3cb9d69148e8b03b780bca8caeaf34376a1943175c3a3d56fd69f8fe16555a0b"
+    },
+    "proxy-admin-award-points": {
+      "hasChanged": false,
+      "hash": "81f309e8f69a4b596b6f7a55f16bb2bfc898946467ce7f4c6bd229755e575a90"
+    },
+    "proxy-advertiser-topup": {
+      "hasChanged": false,
+      "hash": "0f6ac1a409f68df46239b0ebab413a2f1dd855b82d530e5741d8f9a5fa86ab57"
+    },
+    "proxy-affiliate-products": {
+      "hasChanged": false,
+      "hash": "380e6a4fdb6731a05d995de1d9029aa9d7635943bfe37b4ddcc4921ec6db5c69"
+    },
+    "proxy-award-points": {
+      "hasChanged": false,
+      "hash": "c64e76b38b410612515ad95929151f4fe7ce5b8b8337c0c1e7f91f39ca3a087c"
+    },
+    "proxy-award-referral-bonus": {
+      "hasChanged": false,
+      "hash": "0be39dc8fd643d81e5155d0ec3b58b521f4ee33fa2d7248152c34e51d986d083"
+    },
+    "proxy-generate-random-login": {
+      "hasChanged": false,
+      "hash": "bdf7dfaf6aff28f20a5fea6aa9727e79cac9ea91eee07a4a2363a3d9d5660cc7"
+    },
+    "proxy-money2money": {
+      "hasChanged": false,
+      "hash": "cac383f4b4dd4517448202cf1b97d3094f100331eaef5aa2dcab253094a25cfe"
+    },
+    "proxy-shop-purchase": {
+      "hasChanged": false,
+      "hash": "3fd65e1cdd8ff6f3e00a79e68d88125f46e145ac37211309fd552cfa7d830e98"
+    },
+    "proxy-sp-products": {
+      "hasChanged": false,
+      "hash": "e476c0ff860e0d1e654629a45fe0f92a02c08124bbb65866863662dba55f1f06"
+    },
+    "proxy-td-products": {
+      "hasChanged": false,
+      "hash": "32d60970993fdbdd62f5e53e5f5c1dc2f42d9efa22e45b875baa7b73b65951cf"
+    },
+    "public-financial-offers": {
+      "hasChanged": false,
+      "hash": "7b57fd5154e62f13681921c51e0aa39db30f892a6209abbf6db882eb2201c3b3"
+    },
+    "send-campaign": {
+      "hasChanged": false,
+      "hash": "f0b05892849183c4ecff707ff27e7abc8584096df43c775a67913b72de1efea2"
+    },
+    "send-password-reset": {
+      "hasChanged": false,
+      "hash": "28bd1277d9acd84d7ca642aa99eeeab26e4db73967949f7d199e0b792e98d633"
+    },
+    "sync-partner-products": {
+      "hasChanged": false,
+      "hash": "391f3037f2f26556c417fa0d4f819bc12d41b09c6435ed41ba01cfd11d127ddd"
+    },
+    "sync-sp-products": {
+      "hasChanged": false,
+      "hash": "3747271e4c0a1a5cb9f5a3deb173b2a1b1ad9235335cb8cb463710b1eae001c3"
+    }
+  }
+}

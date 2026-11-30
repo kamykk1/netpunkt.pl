@@ -1,0 +1,81 @@
+import { Toaster } from "@/components/ui/toaster"
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClientInstance } from '@/lib/query-client'
+import NavigationTracker from '@/lib/NavigationTracker'
+import { pagesConfig } from './pages.config'
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import PageNotFound from './lib/PageNotFound';
+import { SectionGuard } from './lib/SectionGuard';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import LoginPage from '@/pages/Login';
+
+const { Pages, Layout, mainPage } = pagesConfig;
+const mainPageKey = mainPage ?? Object.keys(Pages)[0];
+const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
+
+// Pages that should only be accessible when logged in
+const AUTH_REQUIRED_PAGES = new Set([
+  'Dashboard', 'Profile', 'EarnAds', 'Payments', 'PointsHistory',
+  'Missions', 'BattlePass', 'Referrals', 'Shop', 'Cashback',
+  'AdminPanel', 'AdminBanners', 'AdminAchievements',
+  'AdvertiserPanel', 'AdvertiserSubscriptions', 'AdViewer',
+  'RewardsCatalog', 'PaidShop',
+]);
+
+const LayoutWrapper = ({ children, currentPageName }) => {
+  // LandingPage manages its own layout (custom header/footer)
+  if (currentPageName === 'LandingPage') return <>{children}</>;
+  return Layout ? <Layout currentPageName={currentPageName}>{children}</Layout> : <>{children}</>;
+};
+
+const AppRoutes = () => {
+  const { isLoadingAuth, isAuthenticated } = useAuth();
+
+  if (isLoadingAuth) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-[#0a0a0f]">
+        <div className="w-8 h-8 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/Dashboard" replace /> : <LoginPage />} />
+      {/* Main route: LandingPage for guests, redirect to Dashboard for logged-in users */}
+      <Route path="/" element={
+        isAuthenticated
+          ? <Navigate to="/Dashboard" replace />
+          : <LayoutWrapper currentPageName={mainPageKey}><MainPage /></LayoutWrapper>
+      } />
+      {Object.entries(Pages).map(([path, Page]) => (
+        <Route
+          key={path}
+          path={`/${path}`}
+          element={
+            AUTH_REQUIRED_PAGES.has(path) && !isAuthenticated
+              ? <Navigate to="/login" replace />
+              : <LayoutWrapper currentPageName={path}><SectionGuard pageName={path}><Page /></SectionGuard></LayoutWrapper>
+          }
+        />
+      ))}
+      <Route path="*" element={<PageNotFound />} />
+    </Routes>
+  );
+};
+
+function App() {
+  return (
+    <AuthProvider>
+      <QueryClientProvider client={queryClientInstance}>
+        <Router>
+          <NavigationTracker />
+          <AppRoutes />
+        </Router>
+        <Toaster />
+      </QueryClientProvider>
+    </AuthProvider>
+  )
+}
+
+export default App

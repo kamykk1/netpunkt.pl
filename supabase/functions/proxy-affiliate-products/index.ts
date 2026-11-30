@@ -1,0 +1,692 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+};
+
+const ADMITAD_API_BASE = "https://api.admitad.com";
+const ADMITAD_TOKEN_URL = "https://api.admitad.com/token/";
+const MYLEAD_API_BASE = "https://api.mylead.global/v1";
+
+// ── Helpers ──────────────────────────────────────────────────
+
+async function getAdmitadAccessToken(clientId: string, clientSecret: string, scope: string): Promise<string | null> {
+  // Admitad uses client_credentials OAuth2 flow
+  // Authorization header = Base64(client_id:client_secret)
+  const credentials = btoa(`${clientId}:${clientSecret}`);
+  const body = new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: clientId,
+    scope: scope,
+  });
+
+  const res = await fetch(ADMITAD_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Authorization": `Basic ${credentials}`,
+    },
+    body: body.toString(),
+  });
+
+  if (!res.ok) {
+    console.error("Admitad token error:", res.status, await res.text());
+    return null;
+  }
+
+  const data = await res.json();
+  return data.access_token || null;
+}
+
+async function fetchAdmitadCoupons(accessToken: string, campaignId: string, limit = 50): Promise<any[]> {
+  // Fetch coupons/offers from Admitad for the AliExpress campaign
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: "0",
+  });
+  if (campaignId) params.set("campaign", campaignId);
+
+  const res = await fetch(`${ADMITAD_API_BASE}/coupons/?${params}`, {
+    headers: { "Authorization": `Bearer ${accessToken}` },
+  });
+
+  if (!res.ok) {
+    console.error("Admitad coupons error:", res.status);
+    return [];
+  }
+
+  const data = await res.json();
+  return data.results || [];
+}
+
+async function fetchAdmitadCampaigns(accessToken: string): Promise<any[]> {
+  // Fetch affiliate programs/campaigns
+  const res = await fetch(`${ADMITAD_API_BASE}/advcampaigns/?limit=50&offset=0`, {
+    headers: { "Authorization": `Bearer ${accessToken}` },
+  });
+
+  if (!res.ok) {
+    console.error("Admitad campaigns error:", res.status);
+    return [];
+  }
+
+  const data = await res.json();
+  return data.results || [];
+}
+
+async function fetchAdmitadProducts(accessToken: string, campaignId: string): Promise<any[]> {
+  // Use admitad's products/coupons API to get AliExpress product offers
+  // First try coupons (deals), then campaigns for program info
+  const coupons = await fetchAdmitadCoupons(accessToken, campaignId, 100);
+
+  return coupons.map((c: any) => ({
+    external_id: String(c.id),
+    name: c.name || c.short_name || "Oferta AliExpress",
+    description: c.description || "",
+    image_url: c.campaign?.logo || null,
+    product_url: c.goto_link || c.promocode_link || null,
+    tracking_url: c.goto_link || null,
+    category: c.category?.name || "AliExpress",
+    price_pln: null,
+    commission_percent: c.campaign?.max_profit?.amount ? parseFloat(c.campaign.max_profit.amount) : null,
+    commission_pln: null,
+    currency: "PLN",
+    source_network: "admitad",
+    metadata: {
+      campaign_id: c.campaign?.id,
+      campaign_name: c.campaign?.name,
+      promocode: c.promocode,
+      discount: c.discount,
+      date_start: c.date_start,
+      date_end: c.date_end,
+      species: c.species,
+    },
+  }));
+}
+
+async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<any[]> {
+  // MyLead API - fetch offers/products for the campaign
+  const params = new URLSearchParams({ api_key: apiKey });
+  if (campaignId) params.set("campaign_id", campaignId);
+
+  const res = await fetch(`${MYLEAD_API_BASE}/offers?${params}`, {
+    headers: { "Accept": "application/json" },
+  });
+
+  if (!res.ok) {
+    console.error("MyLead products error:", res.status);
+    return [];
+  }
+
+  const data = await res.json();
+  const offers = Array.isArray(data) ? data : (data.offers || data.data || []);
+
+  return offers.map((o: any) => ({
+    external_id: String(o.id || o.offer_id),
+    name: o.name || o.title || "Oferta AliExpress",
+    description: o.description || o.short_description || "",
+    image_url: o.image || o.logo || o.thumbnail || null,
+    product_url: o.url || o.tracking_url || null,
+    tracking_url: o.tracking_url || o.affiliate_url || o.url || null,
+    category: o.category || "AliExpress",
+    price_pln: o.price ? parseFloat(o.price) : null,
+    commission_percent: o.commission ? parseFloat(o.commission) : null,
+    commission_pln: o.payout ? parseFloat(o.payout) : null,
+    currency: o.currency || "PLN",
+    source_network: "mylead",
+    metadata: {
+      campaign_id: o.campaign_id || campaignId,
+      offer_type: o.type,
+      epays: o.epays,
+    },
+  }));
+}
+
+// Sync products into the database (upsert by external_id + source_network)
+async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice: number, autoImport: boolean) {
+  let inserted = 0;
+  let updated = 0;
+
+  for (const p of products) {
+    // Check if offer already exists
+    const { data: existing } = await supabase
+      .from("affiliate_offers")
+      .select("id, name, points_price, status")
+      .eq("external_id", p.external_id)
+      .eq("source_network", p.source_network)
+      .maybeSingle();
+
+    if (existing) {
+      // Update existing offer
+      const { error } = await supabase
+        .from("affiliate_offers")
+        .update({
+          name: p.name,
+          description: p.description,
+          image_url: p.image_url,
+          tracking_url: p.tracking_url,
+          product_url: p.product_url,
+          price_pln: p.price_pln,
+          commission_percent: p.commission_percent,
+          commission_pln: p.commission_pln,
+          last_synced_at: new Date().toISOString(),
+          updated_date: new Date().toISOString(),
+          metadata: p.metadata,
+        })
+        .eq("id", existing.id);
+      if (!error) updated++;
+    } else if (autoImport) {
+      // Insert new offer
+      const status = autoImport ? "active" : "pending";
+      const { error } = await supabase
+        .from("affiliate_offers")
+        .insert({
+          name: p.name,
+          description: p.description,
+          image_url: p.image_url,
+          tracking_url: p.tracking_url || p.product_url,
+          product_url: p.product_url,
+          external_id: p.external_id,
+          source_network: p.source_network,
+          category: p.category,
+          price_pln: p.price_pln,
+          points_price: defaultPointsPrice,
+          commission_percent: p.commission_percent,
+          commission_pln: p.commission_pln,
+          currency: p.currency,
+          status: status,
+          imported_at: new Date().toISOString(),
+          last_synced_at: new Date().toISOString(),
+          metadata: p.metadata,
+        });
+      if (!error) inserted++;
+    }
+  }
+
+  return { inserted, updated };
+}
+
+// ── Main handler ─────────────────────────────────────────────
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    const url = new URL(req.url);
+    const action = url.searchParams.get("action") || "products";
+
+    const serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    // ── Public webhook: sync (no auth needed if called by cron) ──
+    if (action === "sync") {
+      // Fetch all affiliate_* settings
+      const { data: settings } = await serviceClient
+        .from("site_settings")
+        .select("setting_key, setting_value")
+        .like("setting_key", "affiliate_%");
+
+      const getSetting = (key: string, def = "") =>
+        settings?.find(s => s.setting_key === key)?.setting_value || def;
+
+      const syncEnabled = getSetting("affiliate_sync_enabled", "true") !== "false";
+      if (!syncEnabled) {
+        return new Response(JSON.stringify({ ok: true, message: "Sync disabled" }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const activeNetwork = getSetting("affiliate_active_network", "admitad");
+      const defaultPoints = parseInt(getSetting("affiliate_default_points_price", "500"), 10) || 500;
+      const autoImport = getSetting("affiliate_auto_import_enabled", "false") === "true";
+
+      // Also fetch network-specific settings
+      const { data: netSettings } = await serviceClient
+        .from("site_settings")
+        .select("setting_key, setting_value")
+        .in("setting_key", [
+          "admitad_client_id", "admitad_client_secret", "admitad_scope",
+          "admitad_aliexpress_campaign_id", "mylead_api_key", "mylead_campaign_id",
+        ]);
+
+      const getNetSetting = (key: string, def = "") =>
+        netSettings?.find(s => s.setting_key === key)?.setting_value || def;
+
+      const allProducts: any[] = [];
+      const syncSummary: any[] = [];
+
+      // ── Admitad ──
+      if (activeNetwork === "admitad" || activeNetwork === "both") {
+        const clientId = getNetSetting("admitad_client_id");
+        const clientSecret = getNetSetting("admitad_client_secret");
+        const scope = getNetSetting("admitad_scope", "coupons public_data");
+        const campaignId = getNetSetting("admitad_aliexpress_campaign_id");
+
+        if (clientId && clientSecret) {
+          try {
+            const token = await getAdmitadAccessToken(clientId, clientSecret, scope);
+            if (token) {
+              const products = await fetchAdmitadProducts(token, campaignId);
+              allProducts.push(...products);
+              syncSummary.push({ network: "admitad", fetched: products.length, status: "ok" });
+            } else {
+              syncSummary.push({ network: "admitad", fetched: 0, status: "auth_error" });
+            }
+          } catch (err) {
+            console.error("Admitad sync error:", err);
+            syncSummary.push({ network: "admitad", fetched: 0, status: "error" });
+          }
+        } else {
+          syncSummary.push({ network: "admitad", fetched: 0, status: "not_configured" });
+        }
+      }
+
+      // ── MyLead ──
+      if (activeNetwork === "mylead" || activeNetwork === "both") {
+        const apiKey = getNetSetting("mylead_api_key");
+        const campaignId = getNetSetting("mylead_campaign_id");
+
+        if (apiKey) {
+          try {
+            const products = await fetchMyLeadProducts(apiKey, campaignId);
+            allProducts.push(...products);
+            syncSummary.push({ network: "mylead", fetched: products.length, status: "ok" });
+          } catch (err) {
+            console.error("MyLead sync error:", err);
+            syncSummary.push({ network: "mylead", fetched: 0, status: "error" });
+          }
+        } else {
+          syncSummary.push({ network: "mylead", fetched: 0, status: "not_configured" });
+        }
+      }
+
+      // Sync to database
+      const { inserted, updated } = await syncOffersToDb(serviceClient, allProducts, defaultPoints, autoImport);
+
+      // Update last sync timestamp
+      await serviceClient
+        .from("site_settings")
+        .update({ setting_value: new Date().toISOString(), updated_date: new Date().toISOString() })
+        .eq("setting_key", "affiliate_last_sync_at");
+
+      return new Response(JSON.stringify({
+        ok: true,
+        synced_at: new Date().toISOString(),
+        total_fetched: allProducts.length,
+        inserted,
+        updated,
+        networks: syncSummary,
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // ── Auth required for all other actions ──
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const userClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } },
+    );
+
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── PRODUCTS: list active affiliate offers ──
+    if (action === "products") {
+      const { data: offers, error } = await serviceClient
+        .from("affiliate_offers")
+        .select("*")
+        .eq("status", "active")
+        .order("is_featured", { ascending: false })
+        .order("created_date", { ascending: false })
+        .limit(100);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ offers: offers || [] }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── ADMIN: list all offers (including pending) ──
+    if (action === "admin-list") {
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.is_admin) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: offers, error } = await serviceClient
+        .from("affiliate_offers")
+        .select("*")
+        .order("created_date", { ascending: false })
+        .limit(500);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ offers: offers || [] }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── ADMIN: update offer ──
+    if (action === "admin-update" && req.method === "POST") {
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.is_admin) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const body = await req.json();
+      const { id, ...updates } = body;
+      if (!id) {
+        return new Response(JSON.stringify({ error: "Missing id" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      updates.updated_date = new Date().toISOString();
+
+      const { error } = await serviceClient
+        .from("affiliate_offers")
+        .update(updates)
+        .eq("id", id);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── ADMIN: delete offer ──
+    if (action === "admin-delete" && req.method === "POST") {
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.is_admin) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { id } = await req.json();
+      if (!id) {
+        return new Response(JSON.stringify({ error: "Missing id" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { error } = await serviceClient
+        .from("affiliate_offers")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── ADMIN: approve/reject order ──
+    if (action === "admin-approve-order" && req.method === "POST") {
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.is_admin) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { order_id, status, admin_notes, order_number } = await req.json();
+      if (!order_id || !status) {
+        return new Response(JSON.stringify({ error: "Missing params" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const updates: any = {
+        status,
+        updated_date: new Date().toISOString(),
+      };
+      if (admin_notes) updates.admin_notes = admin_notes;
+      if (order_number) updates.order_number = order_number;
+
+      const { error } = await serviceClient
+        .from("affiliate_orders")
+        .update(updates)
+        .eq("id", order_id);
+
+      if (error) throw error;
+
+      // If order is rejected, refund points
+      if (status === "rejected") {
+        const { data: order } = await serviceClient
+          .from("affiliate_orders")
+          .select("user_id, points_paid, product_name")
+          .eq("id", order_id)
+          .maybeSingle();
+
+        if (order && order.points_paid > 0) {
+          await serviceClient.rpc("award_points", {
+            p_amount: order.points_paid,
+            p_type: "refund",
+            p_description: `Zwrot: odrzucone zamówienie — ${order.product_name}`,
+            p_reference_id: order_id,
+          });
+        }
+      }
+
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── ADMIN: list all orders ──
+    if (action === "admin-orders") {
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.is_admin) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: orders, error } = await serviceClient
+        .from("affiliate_orders")
+        .select("*")
+        .order("created_date", { ascending: false })
+        .limit(200);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ orders: orders || [] }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── USER: list own orders ──
+    if (action === "my-orders") {
+      const { data: orders, error } = await serviceClient
+        .from("affiliate_orders")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_date", { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ orders: orders || [] }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── USER: place order for affiliate offer ──
+    if (action === "place-order" && req.method === "POST") {
+      const body = await req.json();
+      const { offer_id, shipping_address, user_notes } = body;
+
+      if (!offer_id) {
+        return new Response(JSON.stringify({ error: "Missing offer_id" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Fetch offer
+      const { data: offer, error: offerError } = await serviceClient
+        .from("affiliate_offers")
+        .select("*")
+        .eq("id", offer_id)
+        .maybeSingle();
+
+      if (offerError || !offer) {
+        return new Response(JSON.stringify({ error: "Offer not found" }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (offer.status !== "active") {
+        return new Response(JSON.stringify({ error: "Offer is not available" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Fetch user profile
+      const { data: profile, error: profileError } = await serviceClient
+        .from("user_profiles")
+        .select("points_balance, is_blocked, referral_code")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profileError || !profile) {
+        return new Response(JSON.stringify({ error: "Profile not found" }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (profile.is_blocked) {
+        return new Response(JSON.stringify({ error: "Account is blocked" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const price = Number(offer.points_price);
+      const balance = Number(profile.points_balance);
+
+      if (balance < price) {
+        return new Response(JSON.stringify({ error: "Insufficient points" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Deduct points atomically
+      const { data: newBalance, error: spendError } = await serviceClient.rpc("spend_points", {
+        p_amount: price,
+        p_type: "affiliate_order",
+        p_description: `Zamówienie: ${offer.name}`,
+        p_reference_id: offer.id,
+      });
+
+      if (spendError) throw spendError;
+
+      // Build tracking URL with user's subid for commission tracking
+      const subid = profile.referral_code || user.id;
+      let trackingUrl = offer.tracking_url || "";
+      if (trackingUrl) {
+        const sep = trackingUrl.includes("?") ? "&" : "?";
+        trackingUrl = `${trackingUrl}${sep}subid=${encodeURIComponent(subid)}`;
+      }
+
+      // Create affiliate order
+      const { data: order, error: orderError } = await serviceClient
+        .from("affiliate_orders")
+        .insert({
+          user_id: user.id,
+          offer_id: offer.id,
+          product_name: offer.name,
+          product_image: offer.image_url,
+          tracking_url: trackingUrl,
+          points_paid: price,
+          cash_price_pln: offer.price_pln,
+          commission_pln: offer.commission_pln,
+          status: "pending",
+          shipping_address: shipping_address || null,
+          user_notes: user_notes || null,
+          source_network: offer.source_network,
+          created_by: user.id,
+        })
+        .select()
+        .single();
+
+      if (orderError) {
+        // Refund points
+        await serviceClient.rpc("award_points", {
+          p_amount: price,
+          p_type: "refund",
+          p_description: `Zwrot: błąd zamówienia — ${offer.name}`,
+          p_reference_id: offer.id,
+        });
+        throw orderError;
+      }
+
+      return new Response(JSON.stringify({
+        success: true,
+        order_id: order.id,
+        new_balance: newBalance,
+        tracking_url: trackingUrl,
+        product_name: offer.name,
+      }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    return new Response(JSON.stringify({ error: "Unknown action" }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    console.error("proxy-affiliate-products error:", err);
+    return new Response(JSON.stringify({ error: "Internal error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

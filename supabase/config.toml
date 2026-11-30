@@ -1,0 +1,71 @@
+[functions.draw-contest-winner]
+verify_jwt = true
+
+[functions.partner-postback]
+verify_jwt = false
+
+[functions.affiliate-postback]
+verify_jwt = false
+
+[functions.offerwall-postback]
+verify_jwt = false
+
+[functions.sync-sp-products]
+verify_jwt = false
+
+[functions.process-withdrawal]
+verify_jwt = true
+
+[functions.proxy-admin-award-points]
+verify_jwt = true
+
+[functions.proxy-advertiser-topup]
+verify_jwt = true
+
+[functions.proxy-award-points]
+verify_jwt = true
+
+[functions.proxy-award-referral-bonus]
+verify_jwt = true
+
+[functions.proxy-generate-random-login]
+verify_jwt = true
+
+[functions.proxy-money2money]
+verify_jwt = true
+
+[functions.proxy-shop-purchase]
+verify_jwt = true
+
+[functions.proxy-sp-products]
+verify_jwt = true
+
+[functions.proxy-td-products]
+verify_jwt = true
+
+[functions.send-campaign]
+verify_jwt = true
+
+[functions.send-password-reset]
+verify_jwt = false
+
+[functions.sync-partner-products]
+verify_jwt = true
+
+[functions.proxy-affiliate-products]
+verify_jwt = true
+
+[functions.game-action]
+verify_jwt = true
+
+[functions.public-financial-offers]
+verify_jwt = false
+
+[functions.cashback-redirect]
+verify_jwt = false
+
+[functions.cashback-postback]
+verify_jwt = false
+
+[functions.cashback-sync]
+verify_jwt = true

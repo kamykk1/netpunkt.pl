@@ -1,0 +1,477 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import {
+  Plus, Pencil, Trash2, Loader2, ShoppingBag, Crown, Zap, Gift,
+  Tag, Star, X, Save, Image, Package, ToggleLeft, ToggleRight,
+  ChevronDown
+} from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Textarea } from "@/components/ui/textarea";
+
+const PRODUCT_TYPES = [
+  { value: 'vip',           label: 'VIP',           icon: Crown,      color: 'text-yellow-600' },
+  { value: 'boost',         label: 'Boost',         icon: Zap,        color: 'text-purple-600' },
+  { value: 'voucher',       label: 'Voucher',       icon: Gift,       color: 'text-emerald-600' },
+  { value: 'physical',      label: 'Fizyczny',      icon: ShoppingBag, color: 'text-blue-600' },
+  { value: 'aliexpress',    label: 'AliExpress',    icon: Tag,        color: 'text-orange-600' },
+  { value: 'avatar',        label: 'Awatar',        icon: Star,       color: 'text-pink-600' },
+  { value: 'chat_emoji',    label: 'Emotki czatu',  icon: Star,       color: 'text-violet-400' },
+  { value: 'profile_frame', label: 'Ramka profilu', icon: Crown,      color: 'text-cyan-600' },
+];
+
+const TYPE_COLOR = {
+  vip: 'bg-yellow-100 text-yellow-600 border-yellow-500/30',
+  boost: 'bg-purple-100 text-purple-600 border-purple-200',
+  voucher: 'bg-emerald-100 text-emerald-600 border-emerald-500/30',
+  physical: 'bg-blue-100 text-blue-600 border-blue-500/30',
+  aliexpress: 'bg-orange-100 text-orange-600 border-orange-500/30',
+  avatar: 'bg-pink-100 text-pink-600 border-pink-500/30',
+  chat_emoji: 'bg-violet-500/20 text-violet-400 border-violet-500/30',
+  profile_frame: 'bg-cyan-100 text-cyan-600 border-cyan-200',
+};
+
+const EMPTY_FORM = {
+  name: '',
+  description: '',
+  product_type: 'voucher',
+  points_price: 100,
+  cash_price: 0,
+  stock: null,
+  image_url: '',
+  aliexpress_url: '',
+  vip_days: '',
+  boost_multiplier: '',
+  boost_hours: '',
+  item_key: '',
+  item_value: '',
+  status: 'active',
+  category: '',
+};
+
+function ProductForm({ initial, onSave, onCancel, isPending }) {
+  const [form, setForm] = useState(initial || EMPTY_FORM);
+  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const selectedType = PRODUCT_TYPES.find(t => t.value === form.product_type);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) { toast.error('Podaj nazwę produktu'); return; }
+    if (!form.points_price || form.points_price <= 0) { toast.error('Cena w punktach musi być większa od 0'); return; }
+    onSave({
+      ...form,
+      points_price: Number(form.points_price),
+      cash_price: Number(form.cash_price) || 0,
+      stock: form.stock !== '' && form.stock !== null ? Number(form.stock) : null,
+      vip_days: form.vip_days ? Number(form.vip_days) : null,
+      boost_multiplier: form.boost_multiplier ? Number(form.boost_multiplier) : null,
+      boost_hours: form.boost_hours ? Number(form.boost_hours) : null,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Basic info */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label className="text-slate-600">Nazwa produktu *</Label>
+          <Input value={form.name} onChange={e => set('name', e.target.value)}
+            placeholder="np. VIP 30 dni" className="bg-slate-100 border-purple-200 text-slate-900" />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label className="text-slate-600">Opis</Label>
+          <Textarea value={form.description} onChange={e => set('description', e.target.value)}
+            placeholder="Opis nagrody..." rows={2}
+            className="bg-slate-100 border-purple-200 text-slate-900 resize-none" />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-slate-600">Typ produktu *</Label>
+          <Select value={form.product_type} onValueChange={v => set('product_type', v)}>
+            <SelectTrigger className="bg-slate-100 border-purple-200 text-slate-900">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-white border-purple-200 text-slate-900">
+              {PRODUCT_TYPES.map(t => (
+                <SelectItem key={t.value} value={t.value} className="text-slate-900">
+                  {t.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-slate-600">Status</Label>
+          <Select value={form.status} onValueChange={v => set('status', v)}>
+            <SelectTrigger className="bg-slate-100 border-purple-200 text-slate-900">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-white border-purple-200 text-slate-900">
+              <SelectItem value="active" className="text-slate-900">Aktywny</SelectItem>
+              <SelectItem value="inactive" className="text-slate-900">Nieaktywny</SelectItem>
+              <SelectItem value="out_of_stock" className="text-slate-900">Brak w magazynie</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* Pricing */}
+      <div className="p-3 rounded-xl bg-yellow-500/5 border border-yellow-500/20 space-y-3">
+        <p className="text-yellow-300 text-xs font-semibold uppercase tracking-wide">Ceny</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="space-y-1.5">
+            <Label className="text-slate-500 text-xs">Cena (punkty) *</Label>
+            <Input type="number" min="1" value={form.points_price} onChange={e => set('points_price', e.target.value)}
+              className="bg-slate-100 border-yellow-500/30 text-slate-900" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-slate-500 text-xs">Cena gotówkowa (gr)</Label>
+            <Input type="number" min="0" value={form.cash_price} onChange={e => set('cash_price', e.target.value)}
+              className="bg-slate-100 border-yellow-500/30 text-slate-900" placeholder="0 = brak" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-slate-500 text-xs">Stan magazynowy</Label>
+            <Input type="number" min="0" value={form.stock ?? ''} onChange={e => set('stock', e.target.value)}
+              className="bg-slate-100 border-yellow-500/30 text-slate-900" placeholder="puste = nieograniczone" />
+          </div>
+        </div>
+      </div>
+
+      {/* Type-specific fields */}
+      {form.product_type === 'vip' && (
+        <div className="p-3 rounded-xl bg-yellow-500/5 border border-yellow-500/20">
+          <Label className="text-yellow-300 text-xs font-semibold uppercase tracking-wide block mb-2">Opcje VIP</Label>
+          <div className="space-y-1.5">
+            <Label className="text-slate-500 text-xs">Liczba dni VIP</Label>
+            <Input type="number" min="1" value={form.vip_days} onChange={e => set('vip_days', e.target.value)}
+              className="bg-slate-100 border-yellow-500/30 text-slate-900 w-32" placeholder="np. 30" />
+          </div>
+        </div>
+      )}
+
+      {form.product_type === 'boost' && (
+        <div className="p-3 rounded-xl bg-purple-500/5 border border-purple-200">
+          <Label className="text-purple-600 text-xs font-semibold uppercase tracking-wide block mb-2">Opcje Boost</Label>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-slate-500 text-xs">Mnożnik (x)</Label>
+              <Input type="number" min="1" step="0.1" value={form.boost_multiplier} onChange={e => set('boost_multiplier', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900" placeholder="np. 2" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-slate-500 text-xs">Czas (godziny)</Label>
+              <Input type="number" min="1" value={form.boost_hours} onChange={e => set('boost_hours', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900" placeholder="np. 24" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {form.product_type === 'aliexpress' && (
+        <div className="p-3 rounded-xl bg-orange-500/5 border border-orange-500/20">
+          <Label className="text-orange-300 text-xs font-semibold uppercase tracking-wide block mb-2">Link AliExpress</Label>
+          <Input value={form.aliexpress_url} onChange={e => set('aliexpress_url', e.target.value)}
+            placeholder="https://aliexpress.com/..." className="bg-slate-100 border-orange-500/30 text-slate-900" />
+        </div>
+      )}
+
+      {['avatar', 'chat_emoji', 'profile_frame'].includes(form.product_type) && (
+        <div className="p-3 rounded-xl bg-pink-500/5 border border-pink-500/20">
+          <Label className="text-pink-300 text-xs font-semibold uppercase tracking-wide block mb-2">Klucz / wartość przedmiotu</Label>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-slate-500 text-xs">Klucz (item_key)</Label>
+              <Input value={form.item_key} onChange={e => set('item_key', e.target.value)}
+                placeholder="np. avatar_dragon" className="bg-slate-100 border-pink-500/30 text-slate-900" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-slate-500 text-xs">Wartość (emoji/URL)</Label>
+              <Input value={form.item_value} onChange={e => set('item_value', e.target.value)}
+                placeholder="np. 🐉" className="bg-slate-100 border-pink-500/30 text-slate-900" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Image + Category */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <Label className="text-slate-600 text-sm flex items-center gap-1"><Image className="w-3.5 h-3.5" /> URL obrazka</Label>
+          <Input value={form.image_url} onChange={e => set('image_url', e.target.value)}
+            placeholder="https://..." className="bg-slate-100 border-purple-200 text-slate-900" />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-slate-600 text-sm flex items-center gap-1"><Package className="w-3.5 h-3.5" /> Kategoria</Label>
+          <Input value={form.category} onChange={e => set('category', e.target.value)}
+            placeholder="np. nagrody, premium" className="bg-slate-100 border-purple-200 text-slate-900" />
+        </div>
+      </div>
+
+      <div className="flex gap-3 pt-2">
+        <Button type="button" variant="outline" onClick={onCancel} className="flex-1 border-slate-300 text-slate-600 bg-transparent">
+          <X className="w-4 h-4 mr-2" /> Anuluj
+        </Button>
+        <Button type="submit" disabled={isPending} className="flex-1 bg-gradient-to-r from-purple-600 to-cyan-600">
+          {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+          {initial?.id ? 'Zapisz zmiany' : 'Dodaj produkt'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export default function AdminShopManager() {
+  const [showForm, setShowForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [deleteProduct, setDeleteProduct] = useState(null);
+  const [filterType, setFilterType] = useState('all');
+  const queryClient = useQueryClient();
+
+  const { data: products = [], isLoading } = useQuery({
+    queryKey: ['allShopProducts'],
+    queryFn: () => base44.entities.ShopProduct.list('-created_date'),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.ShopProduct.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allShopProducts'] });
+      queryClient.invalidateQueries({ queryKey: ['shopProducts'] });
+      setShowForm(false);
+      toast.success('Produkt dodany!');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.ShopProduct.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allShopProducts'] });
+      queryClient.invalidateQueries({ queryKey: ['shopProducts'] });
+      setShowForm(false);
+      setEditingProduct(null);
+      toast.success('Produkt zaktualizowany!');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.ShopProduct.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allShopProducts'] });
+      queryClient.invalidateQueries({ queryKey: ['shopProducts'] });
+      setDeleteProduct(null);
+      toast.success('Produkt usunięty!');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const toggleStatus = (product) => {
+    const next = product.status === 'active' ? 'inactive' : 'active';
+    updateMutation.mutate({ id: product.id, data: { status: next } });
+  };
+
+  const handleSave = (data) => {
+    if (editingProduct) {
+      updateMutation.mutate({ id: editingProduct.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const openEdit = (product) => {
+    setEditingProduct(product);
+    setShowForm(true);
+  };
+
+  const openNew = () => {
+    setEditingProduct(null);
+    setShowForm(true);
+  };
+
+  const filtered = filterType === 'all' ? products : products.filter(p => p.product_type === filterType);
+
+  const stats = {
+    total: products.length,
+    active: products.filter(p => p.status === 'active').length,
+    types: [...new Set(products.map(p => p.product_type))].length,
+  };
+
+  if (showForm) {
+    return (
+      <Card className="bg-slate-200/500 border-purple-200">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-purple-600" />
+            {editingProduct ? `Edytuj: ${editingProduct.name}` : 'Nowy produkt'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ProductForm
+            initial={editingProduct}
+            onSave={handleSave}
+            onCancel={() => { setShowForm(false); setEditingProduct(null); }}
+            isPending={createMutation.isPending || updateMutation.isPending}
+          />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Stats row */}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: 'Wszystkie produkty', value: stats.total, color: 'text-slate-900' },
+          { label: 'Aktywne', value: stats.active, color: 'text-emerald-600' },
+          { label: 'Typy', value: stats.types, color: 'text-purple-600' },
+        ].map((s, i) => (
+          <Card key={i} className="bg-slate-100/60 border-purple-200">
+            <CardContent className="p-3 text-center">
+              <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
+              <p className="text-slate-500 text-xs">{s.label}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {[{ value: 'all', label: 'Wszystkie' }, ...PRODUCT_TYPES.map(t => ({ value: t.value, label: t.label }))].map(f => (
+            <button
+              key={f.value}
+              onClick={() => setFilterType(f.value)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                filterType === f.value
+                  ? 'bg-purple-600 text-slate-900'
+                  : 'bg-slate-100 text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <Button onClick={openNew} className="bg-gradient-to-r from-purple-600 to-cyan-600">
+          <Plus className="w-4 h-4 mr-2" /> Dodaj produkt
+        </Button>
+      </div>
+
+      {/* Products list */}
+      {isLoading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-12 text-slate-500">
+          <ShoppingBag className="w-12 h-12 mx-auto mb-3 opacity-40" />
+          <p>Brak produktów{filterType !== 'all' ? ` w kategorii "${filterType}"` : ''}</p>
+          <Button onClick={openNew} className="mt-4 bg-gradient-to-r from-purple-600 to-cyan-600">
+            <Plus className="w-4 h-4 mr-2" /> Dodaj pierwszy produkt
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3">
+          {filtered.map(product => {
+            const typeInfo = PRODUCT_TYPES.find(t => t.value === product.product_type);
+            const TypeIcon = typeInfo?.icon || ShoppingBag;
+            return (
+              <div key={product.id}
+                className="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-4 rounded-xl bg-slate-100/60 border border-purple-500/10 hover:border-purple-500/25 transition-colors">
+                {/* Image / icon */}
+                <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-slate-200 flex items-center justify-center">
+                  {product.image_url ? (
+                    <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <TypeIcon className={`w-6 h-6 ${typeInfo?.color || 'text-slate-500'}`} />
+                  )}
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p className="text-slate-900 font-semibold truncate">{product.name}</p>
+                    <Badge className={`text-[10px] ${TYPE_COLOR[product.product_type] || 'bg-slate-200 text-slate-500'}`}>
+                      {typeInfo?.label || product.product_type}
+                    </Badge>
+                    <Badge className={product.status === 'active'
+                      ? 'bg-emerald-100 text-emerald-600 text-[10px]'
+                      : 'bg-slate-600/30 text-slate-500 text-[10px]'}>
+                      {product.status === 'active' ? 'Aktywny' : product.status === 'out_of_stock' ? 'Brak' : 'Nieaktywny'}
+                    </Badge>
+                  </div>
+                  <p className="text-slate-500 text-xs truncate">{product.description || '—'}</p>
+                  <div className="flex flex-wrap gap-3 mt-1.5 text-xs">
+                    <span className="text-yellow-600 font-semibold">{Number(product.points_price).toLocaleString()} pkt</span>
+                    {product.cash_price > 0 && <span className="text-slate-500">{(product.cash_price / 100).toFixed(2)} zł</span>}
+                    {product.stock !== null && <span className="text-slate-500">Magazyn: {product.stock}</span>}
+                    {product.vip_days && <span className="text-yellow-300">{product.vip_days} dni VIP</span>}
+                    {product.boost_multiplier && <span className="text-purple-600">x{product.boost_multiplier} / {product.boost_hours}h</span>}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    onClick={() => toggleStatus(product)}
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      product.status === 'active'
+                        ? 'text-emerald-600 hover:bg-emerald-100'
+                        : 'text-slate-500 hover:bg-slate-200'
+                    }`}
+                    title={product.status === 'active' ? 'Dezaktywuj' : 'Aktywuj'}
+                  >
+                    {product.status === 'active'
+                      ? <ToggleRight className="w-5 h-5" />
+                      : <ToggleLeft className="w-5 h-5" />}
+                  </button>
+                  <Button size="sm" variant="outline"
+                    className="border-purple-200 text-slate-900 hover:bg-purple-100 bg-transparent"
+                    onClick={() => openEdit(product)}>
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button size="sm" variant="outline"
+                    className="border-red-500/30 text-red-500 hover:bg-red-100 bg-transparent"
+                    onClick={() => setDeleteProduct(product)}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Delete confirmation */}
+      <AlertDialog open={!!deleteProduct} onOpenChange={() => setDeleteProduct(null)}>
+        <AlertDialogContent className="bg-white border-purple-200">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-slate-900">Usuń produkt</AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-500">
+              Czy na pewno chcesz usunąć <span className="text-slate-900 font-semibold">"{deleteProduct?.name}"</span>? Tej operacji nie można cofnąć.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-slate-300 text-slate-900 bg-transparent">Anuluj</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteMutation.mutate(deleteProduct?.id)}
+              className="bg-red-600 hover:bg-red-700">
+              {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Trash2 className="w-4 h-4 mr-1" />}
+              Usuń
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

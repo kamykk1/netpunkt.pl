@@ -1,0 +1,245 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { GameError, otherPlayer, type Ctx, type Outcome, type Room } from "./types.ts";
+import { tictactoeMove, connect4Move, initTictactoe, initConnect4 } from "./boards.ts";
+import { chessMove, INIT_CHESS_BOARD } from "./chess.ts";
+import { checkersMove, initCheckersBoard } from "./checkers.ts";
+import { battleshipPlaceFleet, battleshipFire, battleshipMyBoard } from "./battleship.ts";
+import { ludoRoll, ludoMove, ludoSeat, ludoSkipTurn } from "./ludo.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+};
+
+const TIMEOUT_GRACE_MS = 5000;
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function parseState(room: Room): Record<string, unknown> {
+  return room.game_state ? JSON.parse(room.game_state) : {};
+}
+
+function isParticipant(room: Room, uid: string): boolean {
+  if (room.game_type === "ludo") {
+    const players = (parseState(room).players ?? []) as { id: string }[];
+    if (players.length === 0) return uid === room.player1_id;
+    return players.some((p) => p.id === uid);
+  }
+  return uid === room.player1_id || uid === room.player2_id;
+}
+
+function timeLimitExpired(room: Room): boolean {
+  if (room.status !== "active" || !room.current_turn || !room.turn_started_at) return false;
+  const limit = Number(room.time_per_move ?? 0);
+  if (limit <= 0) return false;
+  return Date.now() - Date.parse(room.turn_started_at) > limit * 1000 + TIMEOUT_GRACE_MS;
+}
+
+async function persist(admin: SupabaseClient, room: Room, outcome: Outcome): Promise<Response> {
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = {
+    ...(outcome.roomPatch ?? {}),
+    game_state: JSON.stringify(outcome.state),
+    current_turn: outcome.finished ? null : outcome.turnUid,
+    turn_started_at: outcome.finished || !outcome.turnUid ? null : now,
+    updated_date: now,
+    state_version: room.state_version + 1,
+  };
+  if (outcome.finished) {
+    patch.status = "finished";
+    patch.winner_id = outcome.winnerId ?? null;
+  }
+  const { data, error } = await admin
+    .from("game_rooms")
+    .update(patch)
+    .eq("id", room.id)
+    .eq("state_version", room.state_version)
+    .select("*")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return json({ error: "Stan gry zmienił się równocześnie. Odśwież pokój i spróbuj ponownie." }, 409);
+  return json({ ok: true, room: data, state: outcome.state, ...(outcome.response ?? {}) });
+}
+
+async function expireTurn(admin: SupabaseClient, room: Room): Promise<Response> {
+  const state = parseState(room);
+  if (room.game_type === "ludo") {
+    await persist(admin, room, ludoSkipTurn(state as Parameters<typeof ludoSkipTurn>[0]));
+  } else {
+    const winner = otherPlayer(room, room.current_turn as string);
+    await persist(admin, room, { state, turnUid: null, finished: true, winnerId: winner });
+  }
+  return json({ error: "Czas na ruch minął.", timeout: true }, 409);
+}
+
+function initialGameState(room: Room): unknown {
+  switch (room.game_type) {
+    case "tictactoe": return initTictactoe();
+    case "connect4": return initConnect4();
+    case "chess": return { board: INIT_CHESS_BOARD, lastMove: null, check: null };
+    case "checkers": return { board: initCheckersBoard(), chain: null };
+    case "battleship": return { phase: "setup", ready: {}, shots: {} };
+    default: throw new GameError("Ta gra nie jest obsługiwana.");
+  }
+}
+
+async function loadProfile(admin: SupabaseClient, uid: string, bet: number) {
+  const { data, error } = await admin
+    .from("user_profiles")
+    .select("game_nick, display_name, login, points_balance, elo_rating")
+    .eq("id", uid)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new GameError("Brak profilu gracza.");
+  if (bet > Number(data.points_balance ?? 0)) throw new GameError("Niewystarczające punkty");
+  return data;
+}
+
+async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
+  if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
+  const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
+  const name = profile.game_nick || profile.display_name || email;
+
+  let state = parseState(room) as Record<string, unknown>;
+  if (!(state.players as unknown[] | undefined)?.length) {
+    state = ludoSeat(state, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
+  }
+  const seated = (state.players as { id: string }[]);
+  if (seated.some((p) => p.id === uid)) throw new GameError("Już jesteś w tym pokoju.");
+
+  state = ludoSeat(state, { id: uid, name });
+  const players = state.players as { id: string }[];
+  const full = players.length >= Number(room.max_players ?? 2);
+  if (full) state.currentTurnColor = (state.players as { color: string }[])[0].color;
+
+  const roomPatch: Record<string, unknown> = {};
+  if (players.length === 2) {
+    roomPatch.player2_id = uid;
+    roomPatch.player2_email = email;
+    roomPatch.player2_name = name;
+    roomPatch.player2_login = profile.login ?? null;
+    roomPatch.player2_elo = profile.elo_rating ?? 1000;
+  }
+  if (full) roomPatch.status = "active";
+
+  return persist(admin, room, {
+    state,
+    turnUid: full ? players[0].id : null,
+    roomPatch,
+  });
+}
+
+async function join(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
+  if (room.game_type === "ludo") return joinLudo(admin, room, uid, email);
+  if (room.status !== "waiting" || room.player2_id) throw new GameError("Pokój jest już pełny.");
+  if (room.player1_id === uid) throw new GameError("Nie możesz dołączyć do własnego pokoju.");
+
+  const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
+  const name = profile.game_nick || profile.display_name || email;
+  const state = initialGameState(room);
+  const turnUid = room.game_type === "battleship" ? null : room.player1_id;
+
+  return persist(admin, room, {
+    state,
+    turnUid,
+    roomPatch: {
+      player2_id: uid,
+      player2_email: email,
+      player2_name: name,
+      player2_login: profile.login ?? null,
+      player2_elo: profile.elo_rating ?? 1000,
+      status: "active",
+    },
+  });
+}
+
+async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Record<string, unknown>> {
+  const { game_type } = ctx.room;
+  switch (action) {
+    case "move":
+      if (game_type === "tictactoe") return tictactoeMove(ctx);
+      if (game_type === "connect4") return connect4Move(ctx);
+      if (game_type === "chess") return chessMove(ctx);
+      if (game_type === "checkers") return checkersMove(ctx);
+      if (game_type === "ludo") return ludoMove(ctx);
+      break;
+    case "roll":
+      if (game_type === "ludo") return ludoRoll(ctx);
+      break;
+    case "place_fleet":
+      if (game_type === "battleship") return battleshipPlaceFleet(ctx);
+      break;
+    case "fire":
+      if (game_type === "battleship") return battleshipFire(ctx);
+      break;
+    case "my_board":
+      if (game_type === "battleship") return battleshipMyBoard(ctx);
+      break;
+  }
+  throw new GameError("Ta akcja nie jest dostępna w tej grze.");
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
+  try {
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: userData, error: authError } = await admin.auth.getUser(token);
+    if (authError || !userData.user) {
+      return json({ error: "Zaloguj się, aby grać." }, 401);
+    }
+    const uid = userData.user.id;
+    const email = userData.user.email ?? "";
+
+    const body = (await req.json()) as Record<string, unknown>;
+    const action = String(body.action ?? "");
+    const roomId = String(body.roomId ?? "");
+    if (!action || !roomId) return json({ error: "Nieprawidłowe żądanie." }, 400);
+
+    const { data: roomRow, error: roomError } = await admin
+      .from("game_rooms")
+      .select("*")
+      .eq("id", roomId)
+      .maybeSingle();
+    if (roomError) throw roomError;
+    if (!roomRow) return json({ error: "Nie znaleziono pokoju." }, 404);
+    const room = roomRow as Room;
+
+    if (action === "join") return await join(admin, room, uid, email);
+
+    if (!isParticipant(room, uid)) throw new GameError("Nie jesteś uczestnikiem tej gry.");
+
+    if (action === "claim_timeout") {
+      if (!timeLimitExpired(room)) throw new GameError("Czas na ruch jeszcze nie minął.");
+      return await expireTurn(admin, room);
+    }
+
+    if (action !== "my_board") {
+      if (room.status !== "active") throw new GameError("Gra nie jest aktywna.");
+      if (timeLimitExpired(room)) return await expireTurn(admin, room);
+    }
+
+    const ctx: Ctx = { admin, room, uid, email, body, state: parseState(room) };
+    const result = await handleGameAction(ctx, action);
+    if (action === "my_board") return json(result);
+    return await persist(admin, room, result as Outcome);
+  } catch (err) {
+    if (err instanceof GameError) return json({ error: err.message }, 400);
+    console.error("game-action failed:", err);
+    return json({ error: "Wystąpił błąd serwera. Spróbuj ponownie." }, 500);
+  }
+});

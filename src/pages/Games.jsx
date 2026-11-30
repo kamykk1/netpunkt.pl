@@ -1,0 +1,907 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
+import {
+  Ship, Grid3X3, Circle, Plus, Users, Trophy, Coins,
+  Loader2, Play, Clock, X, Copy, Swords, ChevronRight,
+  Crown, CircleDot, Dices, Gamepad2, Brain, Layers, ChevronDown,
+  Sparkles, Zap, Star
+} from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import CreateRoomDialog from '@/components/games/CreateRoomDialog.jsx';
+import UserAvatar from '@/components/profile/UserAvatar.jsx';
+import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
+import { trackGameEvent, recordGameSession } from '@/components/games/gameAnalytics.jsx';
+import GameChat from '@/components/games/GameChat.jsx';
+import ReportModal from '@/components/games/ReportModal.jsx';
+import BattleshipGame from '@/components/games/BattleshipGame.jsx';
+import TicTacToeGame from '@/components/games/TicTacToeGame.jsx';
+import Connect4Game from '@/components/games/Connect4Game.jsx';
+import ChessGame from '@/components/games/ChessGame.jsx';
+import CheckersGame from '@/components/games/CheckersGame.jsx';
+import LudoGame from '@/components/games/LudoGame.jsx';
+import { gameAction } from '@/api/gameActions';
+import GameRankings from '@/components/games/GameRankings.jsx';
+import PostGameSummary from '@/components/games/PostGameSummary.jsx';
+import MultiplayerLeaderboard from '@/components/games/MultiplayerLeaderboard.jsx';
+import GameAchievements from '@/components/games/GameAchievements.jsx';
+import QuizGame from '@/components/games/QuizGame.jsx';
+import MemoryGame from '@/components/games/MemoryGame.jsx';
+import MinesweeperGame from '@/components/games/MinesweeperGame.jsx';
+import SnakeGame from '@/components/games/SnakeGame.jsx';
+import ScratchCard from '@/components/games/ScratchCard.jsx';
+import FortuneWheel from '@/components/games/FortuneWheel.jsx';
+import PreGameBanner from '@/components/games/PreGameBanner.jsx';
+
+// ── Multiplayer game definitions with subcategory ──────────────────────────
+const MULTIPLAYER_TYPES = {
+  chess:    { name: 'Szachy',          icon: Crown,     color: 'from-stone-500 to-stone-700',   desc: 'Klasyczna gra — szach-mat!',          subcategory: 'planszowe' },
+  checkers: { name: 'Warcaby',         icon: CircleDot, color: 'from-red-700 to-rose-900',      desc: 'Zbij wszystkie pionki przeciwnika',    subcategory: 'planszowe' },
+  ludo:     { name: 'Chińczyk',        icon: Dices,     color: 'from-green-600 to-emerald-800', desc: 'Wyścig 4 pionków do mety',             subcategory: 'planszowe' },
+  battleship:{ name: 'Okręty',         icon: Ship,      color: 'from-blue-600 to-cyan-600',     desc: 'Zatop flotę przeciwnika',              subcategory: 'strategiczne' },
+  tictactoe: { name: 'Kółko i Krzyżyk',icon: Grid3X3,  color: 'from-purple-600 to-pink-600',   desc: 'Klasyczna gra 3×3',                   subcategory: 'strategiczne' },
+  connect4:  { name: 'Cztery w rzędzie',icon: Circle,   color: 'from-red-600 to-yellow-500',    desc: 'Ustaw 4 w linii zanim zrobi to rywal', subcategory: 'strategiczne' },
+};
+
+const MULTI_SUBCATEGORIES = [
+  { key: 'all',         label: 'Wszystkie',   icon: Gamepad2 },
+  { key: 'planszowe',   label: 'Planszowe',   icon: Layers },
+  { key: 'strategiczne',label: 'Strategiczne',icon: Brain },
+];
+
+// ── Solo game definitions with subcategory ────────────────────────────────
+const SOLO_GAMES = [
+  { key: 'quiz',        name: 'Quiz',        icon: '🧠', color: 'from-violet-600 to-purple-700', desc: '5 pytań • 10 pkt/odpowiedź',      setting: 'quiz_enabled',        subcategory: 'umyslowe' },
+  { key: 'memory',      name: 'Memory',      icon: '🃏', color: 'from-cyan-600 to-blue-700',     desc: '8 par kart • 25 pkt za ukończenie', setting: 'memory_enabled',     subcategory: 'umyslowe' },
+  { key: 'minesweeper', name: 'Saper',       icon: '💣', color: 'from-red-600 to-orange-700',    desc: '9×9 • 10 min • 40 pkt za win',   setting: 'minesweeper_enabled',  subcategory: 'umyslowe' },
+  { key: 'snake',       name: 'Snake',       icon: '🐍', color: 'from-emerald-600 to-green-700', desc: 'Klasyczny snake • wynik÷5 pkt',   setting: 'snake_enabled',        subcategory: 'zrecznosciowe' },
+];
+
+const SOLO_SUBCATEGORIES = [
+  { key: 'all',            label: 'Wszystkie',     icon: Gamepad2 },
+  { key: 'umyslowe',       label: 'Umysłowe',      icon: Brain },
+  { key: 'zrecznosciowe',  label: 'Zręcznościowe', icon: Zap },
+];
+
+// ── Top-level navigation tabs ─────────────────────────────────────────────
+const MAIN_TABS = [
+  { key: 'solo',   label: 'Gry Solo',        icon: '🕹️', accent: 'purple' },
+  { key: 'multi',  label: 'Zagraj z innymi', icon: '👥', accent: 'cyan'   },
+  { key: 'losowe', label: 'Losowe',          icon: '🎰', accent: 'amber'  },
+  { key: 'ranking',label: 'Ranking',         icon: '🏆', accent: 'emerald'},
+];
+
+const ACCENT = {
+  purple:  { active: 'bg-purple-600 text-slate-900 border-purple-500', dot: 'bg-purple-400'  },
+  cyan:    { active: 'bg-cyan-600 text-slate-900 border-cyan-500',     dot: 'bg-cyan-400'    },
+  amber:   { active: 'bg-amber-500 text-black border-amber-400',   dot: 'bg-amber-400'   },
+  emerald: { active: 'bg-emerald-600 text-slate-900 border-emerald-500',dot: 'bg-emerald-500'},
+};
+
+// ── Small sub-tab bar ──────────────────────────────────────────────────────
+function SubTabs({ items, active, onChange }) {
+  return (
+    <div className="flex gap-2 flex-wrap mb-5">
+      {items.map(({ key, label, icon: Icon }) => (
+        <button
+          key={key}
+          onClick={() => onChange(key)}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
+            active === key
+              ? 'bg-slate-200/60 border-slate-300 text-slate-900'
+              : 'border-slate-200 text-slate-500 hover:text-slate-200 hover:bg-slate-200/50'
+          }`}
+        >
+          <Icon className="w-3.5 h-3.5" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Solo game card ─────────────────────────────────────────────────────────
+function SoloGameCard({ game, enabled, onPlay, delay = 0 }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
+      <Card
+        className={`bg-white/60 border-purple-200 overflow-hidden transition-all group ${
+          enabled ? 'cursor-pointer hover:border-purple-400/50 hover:bg-white/90' : 'opacity-50 cursor-not-allowed'
+        }`}
+        onClick={() => enabled && onPlay(game.key)}
+      >
+        <CardContent className="p-5">
+          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${game.color} flex items-center justify-center mb-3 ${enabled ? 'group-hover:scale-110' : ''} transition-transform text-2xl shadow-lg`}>
+            {game.icon}
+          </div>
+          <h3 className="text-slate-900 font-bold mb-0.5">{game.name}</h3>
+          <p className="text-slate-500 text-sm leading-snug">{game.desc}</p>
+          {!enabled && <Badge className="bg-slate-200 text-slate-500 text-xs mt-2">Wyłączone</Badge>}
+          {enabled && (
+            <div className="flex items-center gap-1 text-purple-600 text-xs font-semibold mt-3 group-hover:gap-2 transition-all">
+              <span>Zagraj</span><ChevronRight className="w-3.5 h-3.5" />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+// ── Multiplayer game card ──────────────────────────────────────────────────
+function MultiGameCard({ gameKey, game, onClick, delay = 0 }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
+      <Card
+        className="bg-white/60 border-purple-200 cursor-pointer hover:border-cyan-300 hover:bg-white/90 transition-all group overflow-hidden"
+        onClick={onClick}
+      >
+        <CardContent className="p-5">
+          <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg`}>
+            <game.icon className="w-7 h-7 text-slate-900" />
+          </div>
+          <h3 className="text-slate-900 font-bold text-base mb-1">{game.name}</h3>
+          <p className="text-slate-500 text-sm mb-3 leading-snug">{game.desc}</p>
+          <div className="flex items-center gap-1 text-cyan-600 text-xs font-semibold group-hover:gap-2 transition-all">
+            <span>Utwórz pokój</span><ChevronRight className="w-3.5 h-3.5" />
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+// ── Category section header ────────────────────────────────────────────────
+function SectionHeader({ icon, label, count }) {
+  return (
+    <div className="flex items-center gap-2 mb-3">
+      <span className="text-base">{icon}</span>
+      <h3 className="text-slate-900 font-semibold text-sm uppercase tracking-wide">{label}</h3>
+      {count !== undefined && (
+        <Badge className="bg-slate-200/50 text-slate-500 text-xs ml-1">{count}</Badge>
+      )}
+      <div className="flex-1 h-px bg-slate-200/50 ml-2" />
+    </div>
+  );
+}
+
+export default function Games() {
+  const queryClient = useQueryClient();
+  const [mainTab, setMainTab] = useState('solo');
+  const [soloSub, setSoloSub]     = useState('all');
+  const [multiSub, setMultiSub]   = useState('all');
+  const [lososSub, setLososSub]   = useState('wheel');  // 'wheel' | 'scratch'
+  const [showCreate, setShowCreate] = useState(false);
+  const [selectedGameType, setSelectedGameType] = useState(null);
+  const [activeRoom, setActiveRoom] = useState(null);
+  const [opponent, setOpponent] = useState(null);
+  const [reportTarget, setReportTarget] = useState(null);
+  const [soloGame, setSoloGame] = useState(null);
+  const [pendingGame, setPendingGame] = useState(null);
+  const [pendingMultiGame, setPendingMultiGame] = useState(null);
+  const [settings, setSettings] = useState({});
+  const [postGame, setPostGame] = useState(null);
+
+  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+
+  const { data: rooms = [], isLoading } = useQuery({
+    queryKey: ['gameRooms'],
+    queryFn: () => base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 20),
+    refetchInterval: 5000
+  });
+
+  // Active games the user is part of — lets them re-enter a room after a page
+  // refresh, which was previously impossible ("cannot get into the room").
+  const { data: myActiveRooms = [] } = useQuery({
+    queryKey: ['myActiveRooms', user?.id],
+    queryFn: async () => {
+      const p1 = await base44.entities.GameRoom.filter({ status: 'active', player1_id: user.id }, '-created_date', 5);
+      const p2 = await base44.entities.GameRoom.filter({ status: 'active', player2_id: user.id }, '-created_date', 5);
+      const seen = new Set();
+      return [...p1, ...p2].filter(r => !seen.has(r.id) && seen.add(r.id));
+    },
+    enabled: !!user?.id,
+    refetchInterval: 10000,
+  });
+
+  const { data: siteSettings = [] } = useQuery({
+    queryKey: ['siteSettings'],
+    queryFn: () => base44.entities.SiteSettings.list()
+  });
+
+  // Auto-abandon waiting rooms older than 2 hours (creator closed the tab).
+  useEffect(() => {
+    if (!user) return;
+    base44.rpc('abandon_stale_game_rooms').then(() => {
+      queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+    }).catch(() => {});
+  }, [user]);
+
+  useEffect(() => {
+    const obj = {};
+    siteSettings.forEach(s => { obj[s.setting_key] = s.setting_value; });
+    setSettings(obj);
+  }, [siteSettings]);
+
+  const getSetting = (key, fallback = 'true') => (settings[key] ?? fallback) !== 'false';
+
+  // Auto-join from invite link
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    const joinId = params.get('join_room');
+    if (!joinId) return;
+    base44.entities.GameRoom.filter({ id: joinId }).then(async (res) => {
+      const room = res[0];
+      if (!room) return;
+      const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
+      if (room.status === 'active' && isParticipant) {
+        // Already joined (e.g. opened the invite link twice) — reopen the room.
+        setActiveRoom(room);
+        const oppId = room.player1_id === user.id ? room.player2_id : room.player1_id;
+        if (oppId) {
+          const users = await base44.entities.User.filter({ id: oppId });
+          setOpponent(users[0] || null);
+        }
+        return;
+      }
+      if (room.status !== 'waiting' || room.player1_id === user.id) return;
+      joinMutation.mutate(room);
+    });
+  }, [user]);
+
+  // Subscribe to room updates
+  useEffect(() => {
+    if (!activeRoom?.id) return;
+    const unsub = base44.entities.GameRoom.subscribe(async (ev) => {
+      if (ev.id !== activeRoom.id) return;
+      if (ev.type === 'update') {
+        setActiveRoom(ev.data);
+        if (ev.data.player2_id) {
+          const users = await base44.entities.User.filter({ id: ev.data.player2_id });
+          setOpponent(users[0] || null);
+        }
+      }
+    });
+    return unsub;
+  }, [activeRoom?.id]);
+
+  const createRoom = async (form, invitedFriendId) => {
+    if (form.bet_points > 0 && (user.points_balance || 0) < form.bet_points) throw new Error('Niewystarczające punkty');
+    const room = await base44.entities.GameRoom.create({
+      ...form,
+      player1_id: user.id,
+      player1_email: user.email,
+      player1_name: user.full_name || user.email,
+      player1_login: user.login || user.display_name || user.email,
+      player1_elo: user.elo_rating || 1000,
+      status: 'waiting',
+      chat_enabled: true,
+    });
+    if (invitedFriendId) {
+      await sendNotification({
+        userId: invitedFriendId,
+        type: 'game_invite',
+        title: '🎮 Zaproszenie do gry!',
+        message: `${user.login || user.full_name || user.email} zaprasza Cię do gry w ${MULTIPLAYER_TYPES[form.game_type]?.name || form.game_type} (stawka: ${form.bet_points} pkt).`,
+        referenceId: room.id,
+        referenceType: 'game_room',
+      });
+    }
+    return room;
+  };
+
+  const createMutation = useMutation({
+    mutationFn: async (form) => createRoom(form, form.is_private ? form.invited_friend_id : null),
+    onSuccess: (room) => {
+      setActiveRoom(room); setShowCreate(false);
+      queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+      toast.success('Pokój utworzony!');
+      trackGameEvent('game_room_created', { game_type: room.game_type, game_mode: room.game_mode, is_private: room.is_private, bet_points: room.bet_points });
+    },
+    onError: (e) => toast.error(e.message)
+  });
+
+  const joinMutation = useMutation({
+    mutationFn: async (room) => {
+      if (room.bet_points > 0 && (user.points_balance || 0) < room.bet_points) throw new Error('Niewystarczające punkty');
+      const { room: updated } = await gameAction(room.id, 'join');
+      const p1users = await base44.entities.User.filter({ id: room.player1_id });
+      const p1 = p1users[0] || null;
+      setOpponent(p1);
+      if (p1) await sendNotification({ userId: p1.id, userEmail: p1.email, type: 'status_update', title: 'Gracz dołączył!', message: `${user.full_name || user.email} dołączył do Twojej gry.`, referenceId: room.id, referenceType: 'other' });
+      return updated;
+    },
+    onSuccess: (room) => {
+      setActiveRoom(room);
+      queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+      trackGameEvent('game_room_joined', { game_type: room.game_type, game_mode: room.game_mode });
+    },
+    onError: (e) => toast.error(e.message)
+  });
+
+  const handleGameEnd = async (won, isDraw = false) => {
+    if (!activeRoom) return;
+    const bet = activeRoom.bet_points || 0;
+    const mode = activeRoom.game_mode || 'classic';
+    const gameName = MULTIPLAYER_TYPES[activeRoom.game_type]?.name || activeRoom.game_type;
+    // The result is settled server-side: the stake transfer, the rating change
+    // and the game counters are all computed there, once per room.
+    let eloChange = 0;
+    let pointsDelta;
+    try {
+      const settled = await base44.rpc('settle_game_room', { p_room_id: activeRoom.id });
+      eloChange = Number(settled?.elo_change || 0);
+      pointsDelta = Number(settled?.points_delta ?? (isDraw ? 0 : (won ? bet : -bet)));
+      // Game achievements (first win, wins count...) unlock and pay out here.
+      const achievementPts = Number(await base44.rpc('sync_game_achievements') || 0);
+      if (achievementPts > 0) toast.success(`🏅 Nowe osiągnięcie! +${achievementPts} pkt`);
+      if (isDraw && bet > 0) toast.info('Remis! Stawki zostają zwrócone.');
+      else if (!isDraw && bet > 0 && won) toast.success(`🏆 Wygrałeś ${bet} punktów!`);
+    } catch (settleErr) {
+      // A settled room is fine — someone (e.g. the opponent) got there first.
+      if (settleErr?.message?.includes('already settled') || settleErr?.message?.includes('already_settled')) {
+        pointsDelta = 0;
+      } else {
+        pointsDelta = isDraw ? 0 : (won ? bet : -bet);
+        toast.error('Nie udało się zapisać wyniku gry.');
+      }
+    }
+    const title = isDraw ? 'Remis!' : (won ? `🏆 Wygrałeś w ${gameName}!` : 'Mecz zakończony');
+    const msg   = isDraw ? 'Wyrównany pojedynek!' : (won ? 'Gratulacje!' : 'Lepsza próba następnym razem!');
+    setPostGame({ result: isDraw ? 'draw' : (won ? 'win' : 'loss'), eloChange, pointsDelta });
+    queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+    try {
+      await sendNotification({ userId: user.id, userEmail: user.email, type: 'status_update', title, message: msg, referenceId: activeRoom.id, referenceType: 'other' });
+      if (opponent?.id) {
+        const oppTitle = isDraw ? 'Remis!' : (won ? 'Mecz zakończony' : `🏆 Wygrałeś w ${gameName}!`);
+        const oppMsg   = isDraw ? 'Wyrównany pojedynek!' : (won ? 'Twój przeciwnik wygrał.' : 'Gratulacje!');
+        await sendNotification({ userId: opponent.id, userEmail: opponent.email, type: 'status_update', title: oppTitle, message: oppMsg, referenceId: activeRoom.id, referenceType: 'other' });
+      }
+    } catch (e) {
+      console.error('Failed to send game-end notifications', e);
+    }
+    const durationSeconds = Math.round((Date.now() - new Date(activeRoom.created_date).getTime()) / 1000);
+    trackGameEvent('game_ended', { game_type: activeRoom.game_type, game_mode: mode, result: isDraw ? 'draw' : (won ? 'win' : 'loss'), duration_seconds: durationSeconds, is_private: activeRoom.is_private });
+    recordGameSession({ gameType: activeRoom.game_type, gameMode: mode, roomId: activeRoom.id, durationSeconds, isPrivate: activeRoom.is_private, result: isDraw ? 'draw' : (won ? 'win' : 'loss'), userId: user.id, userEmail: user.email, userName: user.full_name });
+  };
+
+  const rematchMutation = useMutation({
+    mutationFn: async ({ form }) => createRoom(form, opponent?.id),
+    onSuccess: (room) => {
+      setActiveRoom(room);
+      setPostGame(null);
+      queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+      toast.success('Zaproszenie do rewanżu wysłane — czekaj, aż przeciwnik zaakceptuje.');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const leaveRoom = async () => {
+    if (activeRoom?.status === 'waiting') { try { await base44.rpc('abandon_game_room', { p_room_id: activeRoom.id }); } catch {} }
+    setActiveRoom(null); setOpponent(null); setPostGame(null);
+    queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+  };
+
+  if (!getSetting('games_enabled')) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-center">
+          <span className="text-6xl mb-4 block">🎮</span>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Gry tymczasowo wyłączone</h2>
+          <p className="text-slate-500">Administrator wyłączył sekcję gier.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Pre-game banner
+  if (pendingGame) {
+    const gameMeta = SOLO_GAMES.find(g => g.key === pendingGame);
+    return (
+      <>
+        <div className="min-h-screen bg-slate-50" />
+        <PreGameBanner
+          gameName={gameMeta?.name || ''}
+          gameIcon={gameMeta?.icon || '🎮'}
+          onStart={() => { const g = pendingGame; setPendingGame(null); setSoloGame(g); }}
+          onSkip={() =>  { const g = pendingGame; setPendingGame(null); setSoloGame(g); }}
+        />
+      </>
+    );
+  }
+
+  // Pre-game banner for multiplayer
+  if (pendingMultiGame) {
+    const gameMeta = MULTIPLAYER_TYPES[pendingMultiGame];
+    return (
+      <>
+        <div className="min-h-screen bg-slate-50" />
+        <PreGameBanner
+          gameName={gameMeta?.name || ''}
+          gameIcon="👥"
+          onStart={() => { setPendingMultiGame(null); setShowCreate(true); }}
+          onSkip={() =>  { setPendingMultiGame(null); setShowCreate(true); }}
+        />
+      </>
+    );
+  }
+
+  // Solo game fullscreen view
+  if (soloGame) {
+    const gameMeta = SOLO_GAMES.find(g => g.key === soloGame);
+    const gameEl = {
+      quiz:        <QuizGame        user={user} onClose={() => setSoloGame(null)} />,
+      memory:      <MemoryGame      user={user} onClose={() => setSoloGame(null)} />,
+      minesweeper: <MinesweeperGame user={user} onClose={() => setSoloGame(null)} />,
+      snake:       <SnakeGame       user={user} onClose={() => setSoloGame(null)} />,
+      scratch:     <ScratchCard     user={user} onClose={() => setSoloGame(null)} />,
+      wheel:       null,
+    }[soloGame];
+    return (
+      <div className="min-h-screen bg-slate-50 py-6">
+        <div className="max-w-lg mx-auto px-4">
+          <button onClick={() => setSoloGame(null)} className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors mb-6 text-sm">
+            <ChevronRight className="w-4 h-4 rotate-180" /> Wróć do listy gier
+          </button>
+          <div className="flex items-center gap-3 mb-5">
+            <span className="text-3xl">{gameMeta?.icon}</span>
+            <h1 className="text-xl font-bold text-slate-900">{gameMeta?.name}</h1>
+          </div>
+          <Card className="bg-slate-200/500 border-purple-200">
+            <CardContent className="p-6">{gameEl}</CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Active multiplayer room
+  if (activeRoom) {
+    const gt = MULTIPLAYER_TYPES[activeRoom.game_type];
+    const isWaiting = activeRoom.status === 'waiting';
+    return (
+      <div className="min-h-screen bg-slate-50 py-6">
+        <div className="max-w-4xl mx-auto px-4">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gt.color} flex items-center justify-center`}>
+                <gt.icon className="w-5 h-5 text-slate-900" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-slate-900">{gt.name}</h1>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {activeRoom.game_mode === 'ranked'     && <Badge className="bg-cyan-100 text-cyan-600 text-xs">🏆 Rankingowa</Badge>}
+                  {activeRoom.game_mode === 'point_duel' && <Badge className="bg-yellow-100 text-yellow-600 text-xs">⚔️ Pojedynek{activeRoom.point_limit ? ` • cel: ${activeRoom.point_limit}pkt` : ''}</Badge>}
+                  {activeRoom.bet_points > 0             && <Badge className="bg-yellow-100 text-yellow-600 text-xs"><Coins className="w-3 h-3 mr-1" /> Stawka: {activeRoom.bet_points} pkt</Badge>}
+                  {activeRoom.time_per_move > 0          && <Badge className="bg-white text-slate-900 border border-slate-200 text-xs"><Clock className="w-3 h-3 mr-1" />{Math.round(activeRoom.time_per_move / 60)} min/ruch</Badge>}
+                </div>
+              </div>
+            </div>
+            <Button variant="outline" size="sm" onClick={leaveRoom} className="border-red-500/30 text-red-500 bg-transparent"><X className="w-4 h-4 mr-1" /> Opuść</Button>
+          </div>
+          {isWaiting ? (
+            <Card className="bg-slate-200/500 border-purple-200 text-center py-12">
+              <CardContent>
+                <Loader2 className="w-12 h-12 animate-spin text-purple-500 mx-auto mb-4" />
+                <h2 className="text-slate-900 text-xl font-semibold mb-2">Oczekiwanie na gracza...</h2>
+                <p className="text-slate-500 mb-4">Zaproś znajomego lub poczekaj na kogoś z lobby</p>
+                <div className="flex items-center gap-2 justify-center flex-wrap">
+                  <Badge className="bg-slate-200 text-slate-600">ID: {activeRoom.id?.slice(0,8)}</Badge>
+                  <Button size="sm" variant="outline" className="border-purple-300 text-purple-600 bg-transparent"
+                    onClick={() => { const url = `${window.location.origin}${window.location.pathname}?join_room=${activeRoom.id}`; navigator.clipboard.writeText(url); toast.success('Link skopiowany!'); }}>
+                    <Copy className="w-3.5 h-3.5 mr-1" /> Kopiuj link
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2">
+                <Card className="bg-slate-200/500 border-purple-200">
+                  <CardContent className="p-4">
+                    {activeRoom.game_type === 'battleship' && <BattleshipGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'tictactoe'  && <TicTacToeGame  room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'connect4'   && <Connect4Game   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'chess'      && <ChessGame      room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'checkers'   && <CheckersGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'ludo'       && <LudoGame       room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                  </CardContent>
+                </Card>
+              </div>
+              <div>
+                <GameChat roomId={activeRoom.id} currentUser={user} opponent={opponent} chatEnabled={getSetting('games_chat_enabled') && !user?.chat_blocked} aiModerationEnabled={settings.games_chat_ai_moderation !== 'false'} gameStatus={activeRoom.status} onReport={(u) => setReportTarget(u)} />
+              </div>
+            </div>
+          )}
+        </div>
+        <ReportModal open={!!reportTarget} onClose={() => setReportTarget(null)} currentUser={user} reportedUser={reportTarget} roomId={activeRoom?.id} gameType={activeRoom?.game_type} />
+        {postGame && (
+          <PostGameSummary
+            room={activeRoom}
+            currentUser={user}
+            opponent={opponent || {
+              id: activeRoom.player1_id === user.id ? activeRoom.player2_id : activeRoom.player1_id,
+              login: activeRoom.player1_id === user.id ? (activeRoom.player2_login || activeRoom.player2_name) : (activeRoom.player1_login || activeRoom.player1_name),
+              email: activeRoom.player1_id === user.id ? activeRoom.player2_email : activeRoom.player1_email,
+            }}
+            result={postGame.result}
+            eloChange={postGame.eloChange}
+            pointsDelta={postGame.pointsDelta}
+            onLeave={leaveRoom}
+            onRematch={(conditions) => rematchMutation.mutate({
+              form: {
+                game_type: activeRoom.game_type,
+                game_mode: conditions.game_mode,
+                bet_points: conditions.bet_points,
+                point_limit: conditions.point_limit,
+                is_private: true,
+                time_per_move: activeRoom.time_per_move || 60,
+                max_players: activeRoom.max_players || 2,
+              },
+            })}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // ── Filtered game lists ────────────────────────────────────────────────
+  const visibleSoloGames  = soloSub  === 'all' ? SOLO_GAMES  : SOLO_GAMES.filter(g => g.subcategory === soloSub);
+  const visibleMultiGames = multiSub === 'all'
+    ? Object.entries(MULTIPLAYER_TYPES)
+    : Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === multiSub);
+
+  // ── Main lobby render ──────────────────────────────────────────────────
+  return (
+    <div className="min-h-screen bg-slate-50 py-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        {/* Header */}
+        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+              <span>🎮</span> Arena Gier
+            </h1>
+            <p className="text-slate-500 mt-1">Zagraj solo lub ze znajomymi i wygraj punkty!</p>
+          </div>
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-yellow-100 border border-yellow-500/30 rounded-full">
+            <Coins className="w-4 h-4 text-yellow-600" />
+            <span className="text-slate-900 font-bold">{(user?.points_balance || 0).toLocaleString()} pkt</span>
+          </div>
+        </motion.div>
+
+        {/* Main tab navigation */}
+        <div className="flex gap-2 flex-wrap mb-7">
+          {MAIN_TABS.map(tab => {
+            const ac = ACCENT[tab.accent];
+            const isActive = mainTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setMainTab(tab.key)}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm border transition-all ${
+                  isActive
+                    ? `${ac.active} shadow-lg`
+                    : 'border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-200/50'
+                }`}
+              >
+                <span>{tab.icon}</span>
+                {tab.label}
+                {tab.key === 'multi' && rooms.filter(r => !r.is_private).length > 0 && (
+                  <span className={`w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold ${isActive ? 'bg-slate-300/60 text-slate-900' : 'bg-cyan-100 text-cyan-600'}`}>
+                    {rooms.filter(r => !r.is_private).length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <AnimatePresence mode="wait">
+
+          {/* ── SOLO GAMES ───────────────────────────────────────────────── */}
+          {mainTab === 'solo' && (
+            <motion.div key="solo" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+              <SubTabs items={SOLO_SUBCATEGORIES} active={soloSub} onChange={setSoloSub} />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleSoloGames.map((game, i) => (
+                  <SoloGameCard
+                    key={game.key}
+                    game={game}
+                    enabled={getSetting(game.setting)}
+                    onPlay={(k) => setPendingGame(k)}
+                    delay={i * 0.07}
+                  />
+                ))}
+              </div>
+
+              {visibleSoloGames.length === 0 && (
+                <div className="text-center py-16 text-slate-500">
+                  <span className="text-5xl block mb-3">🎮</span>
+                  Brak gier w tej kategorii
+                </div>
+              )}
+
+              {/* Player stats */}
+              <div className="grid grid-cols-3 gap-4 mt-8">
+                {[
+                  { label: 'Rozegrane', value: user?.games_played || 0, icon: '🎮' },
+                  { label: 'Wygrane',   value: user?.games_won    || 0, icon: '🏆' },
+                  { label: 'Win Rate',  value: user?.games_played ? `${Math.round((user.games_won||0)/user.games_played*100)}%` : '—', icon: '📊' },
+                ].map((s, i) => (
+                  <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
+                    <CardContent className="p-3">
+                      <p className="text-2xl mb-1">{s.icon}</p>
+                      <p className="text-slate-900 font-bold text-lg">{s.value}</p>
+                      <p className="text-slate-500 text-xs">{s.label}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="mt-6"><GameAchievements user={user} /></div>
+            </motion.div>
+          )}
+
+          {/* ── MULTIPLAYER ──────────────────────────────────────────────── */}
+          {mainTab === 'multi' && (
+            <motion.div key="multi" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
+              <SubTabs items={MULTI_SUBCATEGORIES} active={multiSub} onChange={setMultiSub} />
+
+              {/* Game selection grid */}
+              {multiSub === 'all' ? (
+                <>
+                  <SectionHeader icon="♟️" label="Gry Planszowe" count={Object.values(MULTIPLAYER_TYPES).filter(g => g.subcategory === 'planszowe').length} />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    {Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === 'planszowe').map(([key, game], i) => (
+                      <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
+                    ))}
+                  </div>
+                  <SectionHeader icon="⚔️" label="Gry Strategiczne" count={Object.values(MULTIPLAYER_TYPES).filter(g => g.subcategory === 'strategiczne').length} />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === 'strategiczne').map(([key, game], i) => (
+                      <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {visibleMultiGames.map(([key, game], i) => (
+                    <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); setShowCreate(true); }} delay={i * 0.07} />
+                  ))}
+                </div>
+              )}
+
+              {/* My active games — re-enter after refresh */}
+              {myActiveRooms.length > 0 && (
+                <Card className="bg-emerald-500/5 border-emerald-500/30">
+                  <CardHeader>
+                    <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
+                      <Play className="w-4 h-4 text-emerald-600" /> Twoje aktywne gry
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {myActiveRooms.map(room => {
+                      const gt = MULTIPLAYER_TYPES[room.game_type];
+                      const oppId = room.player1_id === user?.id ? room.player2_id : room.player1_id;
+                      const oppName = room.player1_id === user?.id ? (room.player2_login || room.player2_name || room.player2_email?.split('@')[0]) : (room.player1_login || room.player1_name || room.player1_email?.split('@')[0]);
+                      return (
+                        <div key={room.id} className="flex items-center justify-between p-3 rounded-xl bg-white border border-emerald-500/20">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${gt?.color} flex items-center justify-center`}>
+                              {gt && <gt.icon className="w-4 h-4 text-slate-900" />}
+                            </div>
+                            <div>
+                              <p className="text-slate-900 font-medium">{gt?.name}</p>
+                              <p className="text-slate-500 text-xs">vs {oppName || '…'}</p>
+                            </div>
+                          </div>
+                          <Button size="sm" onClick={() => { setActiveRoom(room); if (oppId) { base44.entities.User.filter({ id: oppId }).then(u => setOpponent(u[0] || null)); } }} className="bg-emerald-600 hover:bg-emerald-700">
+                            <Play className="w-3 h-3 mr-1" /> Wróć do gry
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Lobby grouped by game name */}
+              <Card className="bg-slate-200/500 border-purple-200">
+                <CardHeader>
+                  <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
+                    <Users className="w-4 h-4 text-cyan-600" /> Lobby — otwarte gry
+                    {!isLoading && rooms.filter(r => !r.is_private).length > 0 && (
+                      <Badge className="bg-cyan-100 text-cyan-600 text-xs ml-1">{rooms.filter(r => !r.is_private).length}</Badge>
+                    )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {isLoading ? (
+                    <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-purple-500" /></div>
+                  ) : rooms.filter(r => !r.is_private).length === 0 ? (
+                    <div className="text-center py-8 text-slate-500">
+                      <span className="text-4xl block mb-3">🎯</span>
+                      <p className="mb-3">Brak otwartych gier</p>
+                      <Button className="bg-gradient-to-r from-purple-600 to-cyan-600" onClick={() => setShowCreate(true)}>
+                        <Plus className="w-4 h-4 mr-2" /> Utwórz grę
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-5">
+                      {Object.entries(MULTIPLAYER_TYPES).map(([typeKey, meta]) => {
+                        const gameRooms = rooms.filter(r => !r.is_private && r.game_type === typeKey);
+                        if (gameRooms.length === 0) return null;
+                        return (
+                          <div key={typeKey}>
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="text-base">{meta.name}</span>
+                              <Badge className="bg-slate-200/60 text-slate-500 text-xs">{gameRooms.length}</Badge>
+                              <div className="flex-1 h-px bg-slate-200/60 ml-1" />
+                            </div>
+                            <div className="space-y-3">
+                              {gameRooms.map(room => {
+                                const isOwn = room.player1_id === user?.id;
+                                const modeBadge = { classic: null, point_duel: { label: '⚔️ Punkty', cls: 'bg-yellow-100 text-yellow-600' }, ranked: { label: '🏆 ELO', cls: 'bg-cyan-100 text-cyan-600' } }[room.game_mode || 'classic'];
+                                return (
+                                  <div key={room.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-purple-500/10">
+                                    <div className="flex items-center gap-3 flex-wrap">
+                                      <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${meta.color} flex items-center justify-center`}>
+                                        <meta.icon className="w-4 h-4 text-slate-900" />
+                                      </div>
+                                      <div>
+                                        <p className="text-slate-900 font-medium">{room.player1_login || room.player1_name || room.player1_email?.split('@')[0]}</p>
+                                      </div>
+                                      {modeBadge && <Badge className={`text-xs ${modeBadge.cls}`}>{modeBadge.label}</Badge>}
+                                      {room.bet_points > 0 && <Badge className="bg-yellow-100 text-yellow-600 text-xs"><Coins className="w-3 h-3 mr-1" />{room.bet_points} pkt</Badge>}
+                                      {room.time_per_move > 0 && <Badge className="bg-white text-slate-900 border border-slate-200 text-xs"><Clock className="w-3 h-3 mr-1" />{Math.round(room.time_per_move / 60)} min</Badge>}
+                                    </div>
+                                    {!isOwn ? (
+                                      <Button size="sm" onClick={() => joinMutation.mutate(room)} disabled={joinMutation.isPending} className="bg-emerald-600 hover:bg-emerald-700">
+                                        <Play className="w-3 h-3 mr-1" /> Dołącz
+                                      </Button>
+                                    ) : (
+                                      <Button size="sm" variant="outline" onClick={() => setActiveRoom(room)} className="border-purple-300 text-purple-600 bg-transparent">
+                                        Wróć
+                                      </Button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Button onClick={() => setShowCreate(true)} className="w-full bg-gradient-to-r from-purple-600 to-cyan-600">
+                <Plus className="w-4 h-4 mr-2" /> Nowa gra multiplayer
+              </Button>
+            </motion.div>
+          )}
+
+          {/* ── LOSOWE (Wheel + Scratch) ──────────────────────────────────── */}
+          {mainTab === 'losowe' && (
+            <motion.div key="losowe" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+              {/* Sub-selector */}
+              <div className="flex gap-3 mb-6">
+                {[
+                  { key: 'wheel',   label: 'Koło fortuny', icon: '🎡', color: 'amber'  },
+                  { key: 'scratch', label: 'Zdrapka',      icon: '🎰', color: 'yellow' },
+                ].map(t => (
+                  <button
+                    key={t.key}
+                    onClick={() => setLososSub(t.key)}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-sm border transition-all ${
+                      lososSub === t.key
+                        ? t.color === 'amber'
+                          ? 'bg-amber-100 border-amber-500/50 text-amber-300'
+                          : 'bg-yellow-100 border-yellow-500/50 text-yellow-300'
+                        : 'border-slate-200 text-slate-500 hover:bg-slate-200/50'
+                    }`}
+                  >
+                    <span className="text-xl">{t.icon}</span> {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <AnimatePresence mode="wait">
+                {lososSub === 'wheel' && (
+                  <motion.div key="wheel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    {getSetting('wheel_enabled') ? (
+                      <Card className="bg-slate-200/500 border-amber-500/20 max-w-sm mx-auto">
+                        <CardHeader>
+                          <CardTitle className="text-slate-900 text-center">🎡 Koło Fortuny</CardTitle>
+                          <p className="text-slate-500 text-sm text-center">Kręć raz dziennie i wygraj punkty!</p>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                          <div className="rounded-xl bg-amber-500/5 border border-amber-500/15 p-3 space-y-1.5">
+                            <p className="text-amber-300 text-xs font-semibold uppercase tracking-wide">Jak grać</p>
+                            {[
+                              { icon: '🖱️', text: 'Kliknij przycisk ZAKRĘĆ' },
+                              { icon: '🎯', text: 'Wskazówka zatrzymuje się losowo' },
+                              { icon: '🏆', text: 'Punkty dodawane automatycznie' },
+                              { icon: '⏰', text: 'Jedno kręcenie co 24 godziny' },
+                            ].map((step, i) => (
+                              <div key={i} className="flex items-start gap-2">
+                                <span className="text-sm leading-5">{step.icon}</span>
+                                <p className="text-slate-500 text-xs leading-5">{step.text}</p>
+                              </div>
+                            ))}
+                          </div>
+                          <FortuneWheel user={user} />
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      <div className="text-center py-16 text-slate-500">
+                        <span className="text-5xl block mb-4">🎡</span>
+                        <p>Koło fortuny jest tymczasowo wyłączone.</p>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+
+                {lososSub === 'scratch' && (
+                  <motion.div key="scratch" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    {getSetting('scratch_enabled') ? (
+                      <Card className="bg-slate-200/500 border-yellow-500/20 max-w-sm mx-auto">
+                        <CardContent className="p-6 space-y-4">
+                          <div className="rounded-xl bg-yellow-500/5 border border-yellow-500/15 p-3 space-y-1.5">
+                            <p className="text-yellow-300 text-xs font-semibold uppercase tracking-wide">Jak grać</p>
+                            {[
+                              { icon: '📺', text: 'Obejrzyj reklamę aby odblokować zdrapkę' },
+                              { icon: '🖱️', text: 'Klikaj lub przeciągaj po polach' },
+                              { icon: '🎰', text: '3 takie same symbole = WYGRANA' },
+                              { icon: '✨', text: 'Wygrywające pola podświetlą się złotem' },
+                            ].map((step, i) => (
+                              <div key={i} className="flex items-start gap-2">
+                                <span className="text-sm leading-5">{step.icon}</span>
+                                <p className="text-slate-500 text-xs leading-5">{step.text}</p>
+                              </div>
+                            ))}
+                          </div>
+                          <ScratchCard user={user} />
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      <div className="text-center py-16 text-slate-500">
+                        <span className="text-5xl block mb-4">🎰</span>
+                        <p>Zdrapka jest tymczasowo wyłączona.</p>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          )}
+
+          {/* ── RANKING ───────────────────────────────────────────────────── */}
+          {mainTab === 'ranking' && (
+            <motion.div key="ranking" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
+              <GameRankings />
+              <MultiplayerLeaderboard currentUserId={user?.id} />
+            </motion.div>
+          )}
+
+        </AnimatePresence>
+      </div>
+
+      <CreateRoomDialog
+        open={showCreate}
+        onClose={() => { setShowCreate(false); setSelectedGameType(null); }}
+        user={user}
+        onCreate={(form) => createMutation.mutate(form)}
+        isPending={createMutation.isPending}
+        initialGameType={selectedGameType}
+      />
+    </div>
+  );
+}

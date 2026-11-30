@@ -1,0 +1,328 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  ShoppingBag, Package, Clock, CheckCircle, XCircle, Loader2,
+  User, Coins, Eye, Search, Filter, MapPin, Phone, ChevronDown
+} from 'lucide-react';
+import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
+
+const STATUS_CONFIG = {
+  pending: { color: 'bg-amber-100 text-amber-600 border-amber-500/30', label: 'Oczekujące', icon: Clock },
+  processing: { color: 'bg-blue-100 text-blue-600 border-blue-500/30', label: 'W realizacji', icon: Package },
+  completed: { color: 'bg-emerald-100 text-emerald-600 border-emerald-500/30', label: 'Zrealizowane', icon: CheckCircle },
+  cancelled: { color: 'bg-red-100 text-red-500 border-red-500/30', label: 'Anulowane', icon: XCircle },
+};
+
+function StatusBadge({ status }) {
+  const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
+  const Icon = cfg.icon;
+  return (
+    <Badge className={`${cfg.color} border gap-1`}>
+      <Icon className="w-3 h-3" />
+      {cfg.label}
+    </Badge>
+  );
+}
+
+function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
+  const [status, setStatus] = useState(order?.status || 'pending');
+  const [adminNote, setAdminNote] = useState(order?.admin_note || '');
+  const [saving, setSaving] = useState(false);
+
+  if (!order) return null;
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onUpdateStatus(order.id, status, adminNote);
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const details = order.delivery_details || {};
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="bg-white border-purple-200 text-slate-900 max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="text-slate-900 flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-emerald-600" />
+            Zamówienie #{order.id?.slice(-6).toUpperCase()}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Product info */}
+          <div className="flex gap-3 p-3 bg-white rounded-lg">
+            {order.product_image && (
+              <img src={order.product_image} alt="" className="w-16 h-16 object-cover rounded-lg" />
+            )}
+            <div>
+              <p className="font-semibold text-slate-900">{order.product_name}</p>
+              <p className="text-sm text-slate-500">{order.product_type}</p>
+              <div className="flex items-center gap-1 mt-1">
+                <Coins className="w-3.5 h-3.5 text-yellow-600" />
+                <span className="text-yellow-600 font-bold text-sm">{(order.points_cost || 0).toLocaleString()} pkt</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Customer info */}
+          <div className="p-3 bg-white rounded-lg space-y-1">
+            <p className="text-xs text-slate-500 uppercase tracking-wider mb-2">Klient</p>
+            <div className="flex items-center gap-2 text-sm">
+              <User className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-slate-600">{order.user_name || order.user_email || order.user_id?.slice(0, 8)}</span>
+            </div>
+            {order.user_email && (
+              <p className="text-xs text-slate-500 ml-5">{order.user_email}</p>
+            )}
+          </div>
+
+          {/* Delivery details if any */}
+          {(details.full_name || details.address || details.phone) && (
+            <div className="p-3 bg-white rounded-lg space-y-1">
+              <p className="text-xs text-slate-500 uppercase tracking-wider mb-2">Dane dostawy</p>
+              {details.full_name && (
+                <div className="flex items-center gap-2 text-sm">
+                  <User className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="text-slate-600">{details.full_name}</span>
+                </div>
+              )}
+              {details.address && (
+                <div className="flex items-center gap-2 text-sm">
+                  <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="text-slate-600">{details.address}</span>
+                </div>
+              )}
+              {details.phone && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Phone className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="text-slate-600">{details.phone}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Notes */}
+          {order.notes && (
+            <div className="p-3 bg-white rounded-lg">
+              <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Uwagi klienta</p>
+              <p className="text-sm text-slate-600">{order.notes}</p>
+            </div>
+          )}
+
+          {/* Status update */}
+          <div className="space-y-2">
+            <label className="text-sm text-slate-500">Zmień status</label>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="bg-white border-purple-200 text-slate-900">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-white border-purple-200">
+                {Object.entries(STATUS_CONFIG).map(([val, cfg]) => (
+                  <SelectItem key={val} value={val} className="text-slate-900 hover:bg-purple-100">{cfg.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm text-slate-500">Notatka admina (opcjonalna)</label>
+            <Textarea
+              value={adminNote}
+              onChange={e => setAdminNote(e.target.value)}
+              placeholder="Np. kod vouchera, numer śledzenia..."
+              className="bg-white border-purple-200 text-slate-900 resize-none"
+              rows={3}
+            />
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            <Button onClick={handleSave} disabled={saving} className="flex-1 bg-emerald-600 hover:bg-emerald-700">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+              Zapisz
+            </Button>
+            <Button variant="outline" onClick={onClose} className="border-slate-300 text-slate-600 hover:bg-slate-200">
+              Anuluj
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function AdminOrdersManager() {
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const queryClient = useQueryClient();
+
+  const { data: orders = [], isLoading } = useQuery({
+    queryKey: ['shopOrders'],
+    queryFn: () => base44.entities.ShopOrder.list('-created_date'),
+    refetchInterval: 30000,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, status, adminNote }) =>
+      base44.entities.ShopOrder.update(id, {
+        status,
+        admin_note: adminNote,
+        ...(status === 'completed' || status === 'cancelled' ? { completed_date: new Date().toISOString() } : {}),
+      }),
+    onSuccess: async (data) => {
+      queryClient.invalidateQueries({ queryKey: ['shopOrders'] });
+      toast.success('Status zamówienia zaktualizowany!');
+      if (data?.user_id) {
+        const statusLabels = { processing: 'W realizacji', completed: 'Zrealizowane', cancelled: 'Anulowane' };
+        const label = statusLabels[data.status];
+        if (label) {
+          await sendNotification({
+            userId: data.user_id,
+            userEmail: data.user_email,
+            type: 'order_update',
+            title: `Zamówienie ${label.toLowerCase()}`,
+            message: data.admin_note
+              ? `Twoje zamówienie "${data.product_name}" zmieniło status na: ${label}. Notatka: ${data.admin_note}`
+              : `Twoje zamówienie "${data.product_name}" zmieniło status na: ${label}.`,
+            referenceId: data.id,
+            referenceType: 'shop_order',
+          });
+        }
+      }
+    },
+  });
+
+  const filtered = orders.filter(o => {
+    if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      return (
+        o.product_name?.toLowerCase().includes(q) ||
+        o.user_email?.toLowerCase().includes(q) ||
+        o.user_name?.toLowerCase().includes(q) ||
+        o.id?.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const counts = orders.reduce((acc, o) => {
+    acc[o.status] = (acc[o.status] || 0) + 1;
+    return acc;
+  }, {});
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Stats row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {Object.entries(STATUS_CONFIG).map(([key, cfg]) => {
+          const Icon = cfg.icon;
+          return (
+            <button
+              key={key}
+              onClick={() => setStatusFilter(statusFilter === key ? 'all' : key)}
+              className={`p-3 rounded-lg border text-left transition-all ${
+                statusFilter === key ? cfg.color + ' border-current' : 'bg-white border-purple-200 text-slate-500 hover:border-purple-300'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <Icon className="w-4 h-4" />
+                <span className="text-2xl font-bold">{counts[key] || 0}</span>
+              </div>
+              <p className="text-xs mt-1">{cfg.label}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+        <Input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Szukaj po produkcie, emailu, ID..."
+          className="pl-9 bg-white border-purple-200 text-slate-900 placeholder:text-slate-500"
+        />
+      </div>
+
+      {/* Orders list */}
+      {filtered.length === 0 ? (
+        <div className="text-center py-12 text-slate-500">
+          <ShoppingBag className="w-12 h-12 mx-auto mb-3 opacity-30" />
+          <p>Brak zamówień</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map(order => (
+            <div
+              key={order.id}
+              className="flex items-center justify-between p-4 bg-white rounded-lg border border-purple-200 hover:border-purple-300 transition-colors cursor-pointer"
+              onClick={() => setSelectedOrder(order)}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                {order.product_image ? (
+                  <img src={order.product_image} alt="" className="w-10 h-10 object-cover rounded-lg flex-shrink-0" />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                    <Package className="w-5 h-5 text-emerald-600" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900 text-sm truncate">{order.product_name}</p>
+                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                    <span>{order.user_email || order.user_name || order.user_id?.slice(0, 8)}</span>
+                    <span>•</span>
+                    <span>{new Date(order.created_date).toLocaleDateString('pl-PL')}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 flex-shrink-0 ml-3">
+                <div className="text-right hidden sm:block">
+                  <div className="flex items-center gap-1 text-sm">
+                    <Coins className="w-3.5 h-3.5 text-yellow-600" />
+                    <span className="text-yellow-600 font-bold">{(order.points_cost || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+                <StatusBadge status={order.status} />
+                <Eye className="w-4 h-4 text-slate-500" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {selectedOrder && (
+        <OrderDetailDialog
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+          onUpdateStatus={(id, status, adminNote) =>
+            updateMutation.mutateAsync({ id, status, adminNote })
+          }
+        />
+      )}
+    </div>
+  );
+}
