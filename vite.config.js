@@ -9,4 +9,23 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    // Nasłuch na IPv4 i IPv6. Samo 0.0.0.0 zostawia [::1] puste, a tunel Cursora
+    // wtedy przyjmuje połączenie i zrywa je bez odpowiedzi.
+    host: '::',
+    port: 5173,
+    strictPort: true,
+    allowedHosts: true,
+    // Jedno przekierowanie portu wystarcza: przeglądarka woła API na tym samym adresie co stronę.
+    proxy: {
+      '/auth/v1': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+      '/rest/v1': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+    },
+  },
 })
