@@ -1,0 +1,276 @@
+#!/usr/bin/env bash
+# Stawia bazę netpunkt w Dockerze: Postgres, logowanie i API zgodne z klientem Supabase.
+# Uruchom z katalogu repozytorium albo dowolnego miejsca:
+#   bash deploy/install-database.sh
+# Na VPS woła ten skrypt deploy/install-vps.sh.
+# Zmienne, które można podać przed startem: API_EXTERNAL_URL, SITE_URL, PUBLIC_ORIGIN,
+# GATEWAY_PORT, ADMIN_EMAIL, ADMIN_PASSWORD.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+STACK="$ROOT/deploy/stack"
+ENV_FILE="$STACK/.env"
+CREDENTIALS="$STACK/credentials.txt"
+WRITE_FRONTEND_ENV=1
+
+for arg in "$@"; do
+  case "$arg" in
+    --no-frontend-env) WRITE_FRONTEND_ENV=0 ;;
+    -h|--help)
+      echo "Użycie: bash deploy/install-database.sh [--no-frontend-env]"
+      exit 0
+      ;;
+    *)
+      echo "Nieznany argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+info() { printf '\033[0;32m[INFO]\033[0m %s\n' "$*"; }
+die() { printf '\033[0;31m[BŁĄD]\033[0m %s\n' "$*" >&2; exit 1; }
+
+if docker info >/dev/null 2>&1; then
+  DOCKER=(docker)
+elif sudo docker info >/dev/null 2>&1; then
+  DOCKER=(sudo docker)
+else
+  if command -v systemctl >/dev/null 2>&1; then
+    sudo systemctl start docker >/dev/null 2>&1 || true
+  fi
+  if command -v service >/dev/null 2>&1; then
+    sudo service docker start >/dev/null 2>&1 || true
+  fi
+  if docker info >/dev/null 2>&1; then
+    DOCKER=(docker)
+  elif sudo docker info >/dev/null 2>&1; then
+    DOCKER=(sudo docker)
+  else
+    die "Docker nie działa. Zainstaluj docker.io i uruchom usługę docker."
+  fi
+fi
+
+compose() {
+  "${DOCKER[@]}" compose --env-file "$ENV_FILE" "$@"
+}
+
+generate_keys() {
+  JWT_SECRET="$1" node --input-type=module <<'EOF'
+import crypto from 'node:crypto';
+const secret = process.env.JWT_SECRET;
+const now = Math.floor(Date.now() / 1000);
+const exp = now + 60 * 60 * 24 * 365 * 10;
+function sign(role) {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ role, iss: 'supabase', iat: now, exp })).toString('base64url');
+  const data = `${header}.${payload}`;
+  const signature = crypto.createHmac('sha256', secret).update(data).digest('base64url');
+  return `${data}.${signature}`;
+}
+process.stdout.write(`${sign('anon')}\n${sign('service_role')}\n`);
+EOF
+}
+
+if [[ ! -f "$ENV_FILE" ]]; then
+  info "Tworzę nową konfigurację bazy."
+  POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-$(openssl rand -hex 24)}"
+  JWT_SECRET="${JWT_SECRET:-$(openssl rand -hex 32)}"
+  JWT_EXPIRY="${JWT_EXPIRY:-3600}"
+  GATEWAY_PORT="${GATEWAY_PORT:-8000}"
+  API_EXTERNAL_URL="${API_EXTERNAL_URL:-http://127.0.0.1:${GATEWAY_PORT}}"
+  SITE_URL="${SITE_URL:-http://127.0.0.1:5173}"
+  PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-http://127.0.0.1:5173}"
+  ADMIN_EMAIL="${ADMIN_EMAIL:-admin@netpunkt.local}"
+  if [[ -z "${ADMIN_PASSWORD:-}" ]]; then
+    ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 20)"
+  fi
+  mapfile -t KEYS < <(generate_keys "$JWT_SECRET")
+  ANON_KEY="${KEYS[0]}"
+  SERVICE_ROLE_KEY="${KEYS[1]}"
+  umask 077
+  cat > "$ENV_FILE" <<EOF
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+JWT_SECRET=${JWT_SECRET}
+JWT_EXPIRY=${JWT_EXPIRY}
+GATEWAY_PORT=${GATEWAY_PORT}
+API_EXTERNAL_URL=${API_EXTERNAL_URL}
+SITE_URL=${SITE_URL}
+PUBLIC_ORIGIN=${PUBLIC_ORIGIN}
+ADMIN_EMAIL=${ADMIN_EMAIL}
+ADMIN_PASSWORD=${ADMIN_PASSWORD}
+ANON_KEY=${ANON_KEY}
+SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
+EOF
+  umask 022
+else
+  info "Używam istniejącej konfiguracji $ENV_FILE"
+fi
+
+set -a
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+set +a
+
+cd "$STACK"
+info "Uruchamiam bazę."
+compose up -d db
+ready=0
+for _ in $(seq 1 60); do
+  if compose exec -T db pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+[[ "$ready" -eq 1 ]] || die "Baza nie przyjęła połączeń."
+info "Przekazuję schemat auth usłudze logowania."
+compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$STACK/db/auth-owner.sql"
+info "Uruchamiam logowanie i API."
+compose up -d --force-recreate --no-deps auth rest
+compose up -d --force-recreate --no-deps gateway
+
+info "Czekam, aż logowanie odpowie na ${API_EXTERNAL_URL}/auth/v1/health"
+ready=0
+for _ in $(seq 1 90); do
+  if curl -sf "${API_EXTERNAL_URL}/auth/v1/health" >/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$ready" -ne 1 ]]; then
+  compose logs --tail 100 db auth gateway || true
+  die "Usługa logowania nie wstała. Sprawdź logi kontenerów netpunkt-db i netpunkt-auth."
+fi
+
+psql_exec() {
+  compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"
+}
+
+info "Przygotowuję rejestr migracji."
+psql_exec <<'SQL'
+CREATE TABLE IF NOT EXISTS public.netpunkt_schema_migrations (
+  filename text PRIMARY KEY,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+SQL
+
+apply_sql() {
+  local name="$1"
+  local path="$2"
+  local already
+  already="$(psql_exec -tA -c "SELECT 1 FROM public.netpunkt_schema_migrations WHERE filename = '${name}'" </dev/null || true)"
+  already="$(echo "$already" | tr -d '[:space:]')"
+  if [[ "$already" == "1" ]]; then
+    return 0
+  fi
+  info "Wgrywam ${name}"
+  if ! psql_exec < "$path"; then
+    die "Migracja nie przeszła: ${name}"
+  fi
+  psql_exec -c "INSERT INTO public.netpunkt_schema_migrations(filename) VALUES ('${name}')" </dev/null
+}
+
+apply_sql "bootstrap.sql" "$STACK/db/bootstrap.sql"
+
+while IFS= read -r file; do
+  apply_sql "$(basename "$file")" "$file"
+done < <(find "$ROOT/supabase/migrations" -type f -name '*.sql' | sort)
+
+info "Nadaję uprawnienia rolom API."
+psql_exec < "$STACK/db/grants.sql"
+psql_exec -c "NOTIFY pgrst, 'reload schema';" </dev/null
+
+info "Zakładam konto administratora ${ADMIN_EMAIL}"
+signup_body="$(ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" node --input-type=module -e 'process.stdout.write(JSON.stringify({email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD}))')"
+signup_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/signup" \
+  -H "apikey: ${ANON_KEY}" \
+  -H "Authorization: Bearer ${ANON_KEY}" \
+  -H "Content-Type: application/json" \
+  -d "$signup_body")"
+
+user_id="$(SIGNUP_RESPONSE="$signup_response" node --input-type=module -e '
+const raw = process.env.SIGNUP_RESPONSE || "";
+let data = {};
+try { data = JSON.parse(raw); } catch { data = {}; }
+const id = data.user?.id || data.id || "";
+if (id) process.stdout.write(id);
+')"
+
+if [[ -z "$user_id" ]]; then
+  login_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/token?grant_type=password" \
+    -H "apikey: ${ANON_KEY}" \
+    -H "Authorization: Bearer ${ANON_KEY}" \
+    -H "Content-Type: application/json" \
+    -d "$signup_body")"
+  user_id="$(LOGIN_RESPONSE="$login_response" node --input-type=module -e '
+const raw = process.env.LOGIN_RESPONSE || "";
+let data = {};
+try { data = JSON.parse(raw); } catch { data = {}; }
+const id = data.user?.id || "";
+if (id) process.stdout.write(id);
+')"
+fi
+
+[[ -n "$user_id" ]] || die "Nie udało się utworzyć ani zalogować administratora. Odpowiedź: ${signup_response}"
+
+psql_exec <<SQL
+DO \$\$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'enforce_user_profile_security'
+  ) THEN
+    ALTER TABLE public.user_profiles DISABLE TRIGGER enforce_user_profile_security;
+  END IF;
+END \$\$;
+INSERT INTO public.user_profiles (
+  id, display_name, login, referral_code, is_moderator, membership_level, created_date, updated_date
+)
+VALUES (
+  '${user_id}',
+  'Administrator',
+  'admin',
+  'ADMINLOCAL',
+  true,
+  5,
+  now(),
+  now()
+)
+ON CONFLICT (id) DO UPDATE
+  SET is_moderator = true,
+      display_name = COALESCE(public.user_profiles.display_name, 'Administrator'),
+      login = COALESCE(public.user_profiles.login, 'admin'),
+      updated_date = now();
+DO \$\$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'enforce_user_profile_security'
+  ) THEN
+    ALTER TABLE public.user_profiles ENABLE TRIGGER enforce_user_profile_security;
+  END IF;
+END \$\$;
+SQL
+
+if [[ "$WRITE_FRONTEND_ENV" -eq 1 ]]; then
+  cat > "$ROOT/.env" <<EOF
+VITE_SUPABASE_URL=${API_EXTERNAL_URL}
+VITE_SUPABASE_ANON_KEY=${ANON_KEY}
+EOF
+  info "Zapisano $ROOT/.env dla serwera deweloperskiego Vite."
+fi
+
+umask 077
+cat > "$CREDENTIALS" <<EOF
+API: ${API_EXTERNAL_URL}
+E-mail administratora: ${ADMIN_EMAIL}
+Hasło administratora: ${ADMIN_PASSWORD}
+Panel (serwer deweloperski): ${SITE_URL}/AdminPanel
+EOF
+umask 022
+
+info "Baza jest gotowa."
+echo "  API:    ${API_EXTERNAL_URL}"
+echo "  Admin:  ${ADMIN_EMAIL}"
+echo "  Hasło:  ${ADMIN_PASSWORD}"
+echo "  Panel:  ${SITE_URL}/AdminPanel"
