@@ -55,7 +55,7 @@ export default function EarnAds() {
 
   useEffect(() => {
     const todayViews = myViews.filter(v => v.completed && isToday(v.created_date));
-    setViewedAds(new Set(todayViews.map(v => v.advertisement_id)));
+    setViewedAds(new Set(todayViews.map(v => v.ad_id).filter(Boolean)));
   }, [myViews]);
 
   useEffect(() => {
