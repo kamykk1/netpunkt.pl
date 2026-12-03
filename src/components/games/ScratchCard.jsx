@@ -17,25 +17,12 @@ const PRIZES = [
   { label: '500 pkt 💎',   points: 500, prob: 0.02, color: 'from-pink-500 to-rose-700',      glow: '#ec4899' },
 ];
 
-function pickPrize() {
-  const r = Math.random();
-  let acc = 0;
-  for (const p of PRIZES) { acc += p.prob; if (r < acc) return p; }
-  return PRIZES[0];
-}
-
-function generateTicket() {
-  const win = pickPrize();
-  const others = PRIZES.filter(p => p !== win);
-  // Build 6 fillers with no triple: pick 6 items where no label appears 3+ times
-  const fillers = [];
-  while (fillers.length < 6) {
-    const candidate = others[Math.floor(Math.random() * others.length)];
-    const countIfAdded = fillers.filter(p => p.label === candidate.label).length + 1;
-    if (countIfAdded < 3) fillers.push(candidate);
-  }
-  const cells = [win, win, win, ...fillers];
-  return cells.sort(() => Math.random() - 0.5);
+function enrichCellsFromServer(rawCells) {
+  if (!Array.isArray(rawCells)) return [];
+  return rawCells.map(c => {
+    const prize = PRIZES.find(p => p.label === c.label) || PRIZES.find(p => p.points === c.points);
+    return prize ? { ...prize, points: c.points ?? prize.points } : { label: c.label, points: c.points || 0, color: 'from-slate-500 to-slate-600', glow: '#64748b' };
+  });
 }
 
 function todayStart() {
@@ -334,32 +321,35 @@ export default function ScratchCard({ user, onClose }) {
         viewed_at: new Date().toISOString(),
       }).catch(() => {});
     }
-    const ticket = generateTicket();
-    setCells(ticket);
-    setPhase('scratch');
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.rpc('play_scratch_card');
+      if (error) throw error;
+      const ticket = enrichCellsFromServer(data?.cells);
+      const winPrize = PRIZES.find(p => p.label === data?.prize_label)
+        || (data?.points ? PRIZES.find(p => p.points === data.points) : null);
+      setCells(ticket);
+      setPrize(winPrize);
+      setPhase('scratch');
+    } catch {
+      toast.error('Nie udało się wylosować zdrapki (limit dzienny lub błąd serwera).');
+      setPhase(todayCount >= dailyLimit ? 'limit_reached' : 'ad_watch');
+    }
+    setSaving(false);
   };
 
   const handleScratchComplete = async (finalCells) => {
     const counts = {};
     finalCells.forEach(c => { counts[c.label] = (counts[c.label] || 0) + 1; });
     const won = Object.entries(counts).find(([, cnt]) => cnt >= 3);
-    const winPrize = won ? PRIZES.find(p => p.label === won[0]) : null;
+    const winPrize = won ? PRIZES.find(p => p.label === won[0]) : prize;
     setPrize(winPrize);
     setPhase('result');
     setSaving(true);
-    try {
-      const { data, error } = await supabase.rpc('claim_solo_game_reward', {
-        p_game_type: 'scratch',
-        p_score: winPrize?.points || 0,
-      });
-      if (error) throw error;
-      if (winPrize) {
-        toast.success(`🎰 Wygrałeś ${winPrize.label}!`);
-      } else {
-        toast('Tym razem bez wygranej!');
-      }
-    } catch {
-      toast.error('Nie udało się naliczyć punktów.');
+    if (winPrize) {
+      toast.success(`🎰 Wygrałeś ${winPrize.label}!`);
+    } else {
+      toast('Tym razem bez wygranej!');
     }
     queryClient.invalidateQueries({ queryKey: ['currentUser'] });
     queryClient.invalidateQueries({ queryKey: ['scratchHistory', user?.id] });
