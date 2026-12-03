@@ -1,14 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
+import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 
 // Public (no-login) products feed for the Financial Center page.
-// Guests can browse all offers and open partner lead URLs. No transaction
-// recording happens here — clicks by guests are not attributed to any account.
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+// Wymaga apikey projektu; klucze partnerów nie trafiają do odpowiedzi.
 
 const SP_API_BASE = "https://api.systempartnerski.pl";
 const DEFAULT_PUBLISHER_DOMAIN = "https://kamykk1.produktyfinansowe.pl";
@@ -124,7 +121,23 @@ function sortProducts(products: any[]) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req) });
+  }
+  if (req.method !== "GET") {
+    return jsonCors(req, { error: "Method not allowed" }, 405);
+  }
+
+  const authFail = requireAnonApiKey(req);
+  if (authFail) {
+    return new Response(authFail.body, {
+      status: authFail.status,
+      headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
+    });
+  }
+
+  const rl = rateLimit(`public-financial:${clientIp(req)}`, 30, 60_000);
+  if (!rl.allowed) {
+    return jsonCors(req, { error: "Too many requests", retry_after: rl.retryAfterSec }, 429);
   }
 
   try {
@@ -133,9 +146,20 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    const keys = [
+      "sp_publisher_domain", "sp_enabled",
+      "sp_api_key_kredyt_gotowkowy", "sp_api_key_kredyt_konsolidacyjny",
+      "sp_api_key_konto_osobiste", "sp_api_key_konto_firmowe",
+      "sp_api_key_konto_oszczednosciowe", "sp_api_key_lokata", "sp_api_key_kredyt_hipoteczny",
+      "td_enabled", "td_site_id",
+      "td_program_loan", "td_program_account", "td_program_insurance",
+      "td_program_mortgage", "td_program_investment",
+    ];
+
     const { data: settings } = await serviceClient
       .from("site_settings")
-      .select("setting_key, setting_value");
+      .select("setting_key, setting_value")
+      .in("setting_key", keys);
 
     const getSetting = (key: string, def = "") =>
       settings?.find(s => s.setting_key === key)?.setting_value || def;
@@ -188,13 +212,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return new Response(JSON.stringify({ categories }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { categories });
   } catch (err) {
     console.error("public-financial-offers error:", err);
-    return new Response(JSON.stringify({ error: "Internal error", categories: [] }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Internal error", categories: [] }, 500);
   }
 });

@@ -409,7 +409,11 @@ export default function FinancialCenter() {
   const { data: guestData, isLoading: guestLoading } = useQuery({
     queryKey: ['publicFinancialOffers'],
     queryFn: async () => {
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-financial-offers`);
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-financial-offers`, {
+        headers: {
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+        },
+      });
       if (!res.ok) return { categories: [] };
       return res.json();
     },

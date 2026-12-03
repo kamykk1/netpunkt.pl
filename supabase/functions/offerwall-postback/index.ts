@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+
+const corsFor = (req: Request) => buildCorsHeaders(req, "GET, POST, OPTIONS");
 
 // Each CPA network sends a slightly different postback. This normalizer maps
 // the incoming params to a common shape.
@@ -47,7 +45,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsFor(req) });
   }
 
   const url = new URL(req.url);
@@ -61,7 +59,7 @@ Deno.serve(async (req: Request) => {
 
   if (!userId || !transactionId) {
     return new Response(JSON.stringify({ error: "Missing user_id or transaction_id" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 400, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
 
@@ -79,19 +77,19 @@ Deno.serve(async (req: Request) => {
 
   if (!network?.is_active) {
     return new Response(JSON.stringify({ error: `Network '${networkSlug}' disabled or unknown` }), {
-      status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 403, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
 
   if (!network.postback_secret || String(network.postback_secret).trim() === "") {
     console.error(`offerwall-postback: no postback_secret for '${networkSlug}'`);
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 401, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
   if (!timingSafeEqual(String(network.postback_secret), String(secret))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 401, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
 
@@ -115,7 +113,7 @@ Deno.serve(async (req: Request) => {
 
   if (!userProfile) {
     return new Response(JSON.stringify({ error: "User not found" }), {
-      status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 404, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
 
@@ -128,7 +126,7 @@ Deno.serve(async (req: Request) => {
 
   if (existing) {
     return new Response(JSON.stringify({ ok: true, duplicate: true }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
 
@@ -143,7 +141,7 @@ Deno.serve(async (req: Request) => {
 
   if (points <= 0) {
     return new Response(JSON.stringify({ error: "No points to award" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 400, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
 
@@ -192,7 +190,7 @@ Deno.serve(async (req: Request) => {
   if (insertError) {
     console.error("offerwall completion insert failed:", insertError.message);
     return new Response(JSON.stringify({ error: "Insert failed" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...corsFor(req), "Content-Type": "application/json" },
     });
   }
 
@@ -215,6 +213,6 @@ Deno.serve(async (req: Request) => {
 
   return new Response(
     JSON.stringify({ ok: true, points_awarded: points, completion_id: completion.id }),
-    { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    { status: 200, headers: { ...corsFor(req), "Content-Type": "application/json" } },
   );
 });

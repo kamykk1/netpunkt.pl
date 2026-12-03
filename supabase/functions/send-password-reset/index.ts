@@ -1,61 +1,87 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
+import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+async function sha256(text: string): Promise<string> {
+  const data = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, "POST, OPTIONS") });
   }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return jsonCors(req, { error: "Method not allowed" }, 405, "POST, OPTIONS");
+  }
+
+  const authFail = requireAnonApiKey(req);
+  if (authFail) {
+    return new Response(authFail.body, {
+      status: authFail.status,
+      headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
     });
+  }
+
+  const ip = clientIp(req);
+  const ipRl = rateLimit(`pwd-reset-ip:${ip}`, 5, 60 * 60_000);
+  if (!ipRl.allowed) {
+    return jsonCors(req, {
+      ok: true,
+      message: "Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.",
+    }, 200, "POST, OPTIONS");
   }
 
   try {
     const { email } = await req.json().catch(() => ({}));
     if (!email || typeof email !== "string") {
-      return new Response(JSON.stringify({ error: "email required" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "email required" }, 400, "POST, OPTIONS");
     }
+
+    const normalized = email.trim().toLowerCase();
+    if (normalized.length > 320) {
+      return jsonCors(req, { error: "email required" }, 400, "POST, OPTIONS");
+    }
+
+    const emailRl = rateLimit(`pwd-reset-email:${normalized}`, 3, 60 * 60_000);
+    if (!emailRl.allowed) {
+      return jsonCors(req, {
+        ok: true,
+        message: "Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.",
+      }, 200, "POST, OPTIONS");
+    }
+
+    const service = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    const emailHash = await sha256(normalized);
+    const ipHash = await sha256(ip);
+    await service.from("password_reset_attempts").insert({ email_hash: emailHash, ip_hash: ipHash });
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
     );
-    const redirectTo = `${new URL(req.url).origin}/reset-password`;
+    const siteUrl = Deno.env.get("SITE_URL") || new URL(req.url).origin;
+    const redirectTo = `${siteUrl.replace(/\/$/, "")}/reset-password`;
 
-    // Always trigger Supabase's built-in recovery email — it generates the
-    // secure token and link. The admin template is delivered instead of the
-    // default Supabase template by using the custom email hook only when the
-    // template is active. Without a custom SMTP hook configured in Supabase,
-    // we fall back to the default recovery email (still works, just default
-    // styling). The template remains editable in the admin panel and will be
-    // used automatically once a custom email hook/SMTP is configured.
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    const { error } = await supabase.auth.resetPasswordForEmail(normalized, { redirectTo });
     if (error) console.error("password reset error", error.message);
 
-    // The same response is returned whether or not an account exists, so this
-    // endpoint cannot be used to discover which email addresses are registered.
-    return new Response(JSON.stringify({
+    return jsonCors(req, {
       ok: true,
       message: "Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.",
-    }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }, 200, "POST, OPTIONS");
   } catch (err) {
     console.error("send-password-reset failed", err);
-    return new Response(JSON.stringify({
+    return jsonCors(req, {
       ok: true,
       message: "Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.",
-    }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }, 200, "POST, OPTIONS");
   }
 });

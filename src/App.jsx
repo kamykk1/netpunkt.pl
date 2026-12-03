@@ -8,6 +8,7 @@ import PageNotFound from './lib/PageNotFound';
 import { SectionGuard } from './lib/SectionGuard';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import LoginPage from '@/pages/Login';
+import BackendStatusBanner from '@/components/BackendStatusBanner';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -69,6 +70,7 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
+          <BackendStatusBanner />
           <NavigationTracker />
           <AppRoutes />
         </Router>

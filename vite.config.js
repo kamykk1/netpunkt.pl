@@ -15,7 +15,14 @@ export default defineConfig({
     host: '::',
     port: 3000,
     strictPort: true,
-    allowedHosts: true,
+    allowedHosts: [
+      'localhost',
+      '127.0.0.1',
+      'netpunkt-podglad.apps.grok.bot',
+      '.apps.grok.bot',
+      '.cursor.app',
+      '.cursor.sh',
+    ],
     // Jedno przekierowanie portu wystarcza: przeglądarka woła API na tym samym adresie co stronę.
     proxy: {
       '/auth/v1': {
