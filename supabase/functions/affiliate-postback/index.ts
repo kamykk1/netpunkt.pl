@@ -8,6 +8,25 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const REF_CODE_RE = /^[A-Z0-9_-]{3,64}$/;
+
+async function resolveUserBySubId(
+  supabase: ReturnType<typeof createClient>,
+  rawSubid: string,
+  select = "id",
+) {
+  const subid = String(rawSubid ?? "").trim();
+  if (!subid) return null;
+  if (UUID_RE.test(subid)) {
+    const { data } = await supabase.from("user_profiles").select(select).eq("id", subid).maybeSingle();
+    return data;
+  }
+  if (!REF_CODE_RE.test(subid)) return null;
+  const { data } = await supabase.from("user_profiles").select(select).eq("referral_code", subid).maybeSingle();
+  return data;
+}
+
 async function readParams(req: Request, url: URL): Promise<Record<string, string>> {
   const params: Record<string, string> = {};
   if (req.method === "GET") {
@@ -79,11 +98,7 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      const { data: profile } = await supabase
-        .from("user_profiles")
-        .select("id, points_balance")
-        .or(`referral_code.eq.${subid},id.eq.${subid}`)
-        .maybeSingle();
+      const profile = await resolveUserBySubId(supabase, subid, "id, points_balance");
 
       if (!profile) {
         console.error("Postback: user not found for subid:", subid);
@@ -159,11 +174,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const { data: profile } = await supabase
-      .from("user_profiles")
-      .select("id")
-      .or(`referral_code.eq.${subid},id.eq.${subid}`)
-      .maybeSingle();
+    const profile = await resolveUserBySubId(supabase, subid, "id");
 
     if (!profile) {
       return new Response(JSON.stringify({ ok: true, message: "User not found" }), {
