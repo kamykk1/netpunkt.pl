@@ -1,8 +1,8 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 /**
  * Backend = self-hosted stack (bash deploy/install-database.sh), domyślnie http://127.0.0.1:8000.
@@ -10,7 +10,7 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
  */
 export default function BackendStatusBanner() {
   if (import.meta.env.DEV) return null;
-  if (url && key) return null;
+  if (isSupabaseConfigured) return null;
 
   const isCloudSupabase = typeof url === 'string' && /supabase\.(co|in|com)/i.test(url);
 

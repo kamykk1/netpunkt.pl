@@ -9,6 +9,7 @@ import { SectionGuard } from './lib/SectionGuard';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import LoginPage from '@/pages/Login';
 import BackendStatusBanner from '@/components/BackendStatusBanner';
+import { ModeratorRoute } from '@/lib/ModeratorRoute';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -70,13 +71,17 @@ const AppRoutes = () => {
             if (MODERATOR_ONLY_PAGES.has(path) && !isModerator(user)) {
               return <Navigate to="/Dashboard" replace />;
             }
-            return (
+            const page = (
               <LayoutWrapper currentPageName={path}>
                 <SectionGuard pageName={path}>
                   <Page />
                 </SectionGuard>
               </LayoutWrapper>
             );
+            if (MODERATOR_ONLY_PAGES.has(path)) {
+              return <ModeratorRoute>{page}</ModeratorRoute>;
+            }
+            return page;
           })()}
         />
       ))}
