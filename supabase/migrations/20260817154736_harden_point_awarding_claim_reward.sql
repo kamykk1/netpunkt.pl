@@ -87,12 +87,20 @@ DECLARE
   v_req_type   text;
   v_req_value  numeric;
   v_progress   numeric;
+  v_source     text := lower(btrim(p_source));
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Not authenticated.';
   END IF;
   IF p_source IS NULL OR btrim(p_source) = '' THEN
     RAISE EXCEPTION 'Reward source is required.';
+  END IF;
+
+  IF v_source IN (
+    'wheel', 'scratch', 'memory', 'minesweeper', 'quiz', 'snake',
+    'game_win', 'ad_view', 'ptc', 'offerwall', 'daily_wheel'
+  ) THEN
+    RAISE EXCEPTION 'This reward source cannot be claimed directly. Use the game or activity API.';
   END IF;
 
   SELECT is_blocked INTO v_blocked FROM public.user_profiles WHERE id = v_user_id;

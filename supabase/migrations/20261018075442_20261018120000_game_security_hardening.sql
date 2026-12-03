@@ -103,11 +103,9 @@ BEGIN
       v_points := LEAST(GREATEST(0, floor(p_score / 5)), 100);
       v_description := 'Snake: ' || p_score || ' pkt';
     WHEN 'scratch' THEN
-      v_points := LEAST(GREATEST(0, p_score), 500);
-      v_description := 'Zdrapka';
+      RAISE EXCEPTION 'Use play_scratch_card() for scratch rewards.';
     WHEN 'wheel' THEN
-      v_points := LEAST(GREATEST(0, p_score), 500);
-      v_description := 'Kolo fortuny';
+      RAISE EXCEPTION 'Use spin_fortune_wheel() for wheel rewards.';
     ELSE
       RAISE EXCEPTION 'Unknown game type: %', v_game_type;
   END CASE;
