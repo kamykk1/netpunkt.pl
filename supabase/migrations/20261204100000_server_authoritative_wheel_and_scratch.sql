@@ -146,7 +146,6 @@ DECLARE
   v_win_points    int;
   v_win_label     text;
   v_cells         jsonb := '[]'::jsonb;
-  v_fill          jsonb;
   v_i             int;
   v_filler_labels text[] := ARRAY['5 pkt', '10 pkt', '25 pkt', '50 pkt', '100 pkt', '500 pkt'];
   v_pick          text;
