@@ -23,6 +23,16 @@ const AUTH_REQUIRED_PAGES = new Set([
   'RewardsCatalog', 'PaidShop',
 ]);
 
+const MODERATOR_ONLY_PAGES = new Set([
+  'AdminPanel',
+  'AdminBanners',
+  'AdminAchievements',
+]);
+
+function isModerator(user) {
+  return user?.role === 'admin' || user?.is_moderator === true;
+}
+
 const LayoutWrapper = ({ children, currentPageName }) => {
   // LandingPage manages its own layout (custom header/footer)
   if (currentPageName === 'LandingPage') return <>{children}</>;
@@ -30,7 +40,7 @@ const LayoutWrapper = ({ children, currentPageName }) => {
 };
 
 const AppRoutes = () => {
-  const { isLoadingAuth, isAuthenticated } = useAuth();
+  const { isLoadingAuth, isAuthenticated, user } = useAuth();
 
   if (isLoadingAuth) {
     return (
@@ -53,11 +63,21 @@ const AppRoutes = () => {
         <Route
           key={path}
           path={`/${path}`}
-          element={
-            AUTH_REQUIRED_PAGES.has(path) && !isAuthenticated
-              ? <Navigate to="/login" replace />
-              : <LayoutWrapper currentPageName={path}><SectionGuard pageName={path}><Page /></SectionGuard></LayoutWrapper>
-          }
+          element={(() => {
+            if (AUTH_REQUIRED_PAGES.has(path) && !isAuthenticated) {
+              return <Navigate to="/login" replace />;
+            }
+            if (MODERATOR_ONLY_PAGES.has(path) && !isModerator(user)) {
+              return <Navigate to="/Dashboard" replace />;
+            }
+            return (
+              <LayoutWrapper currentPageName={path}>
+                <SectionGuard pageName={path}>
+                  <Page />
+                </SectionGuard>
+              </LayoutWrapper>
+            );
+          })()}
         />
       ))}
       <Route path="*" element={<PageNotFound />} />
