@@ -101,6 +101,8 @@ ADMIN_EMAIL=${ADMIN_EMAIL}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 ANON_KEY=${ANON_KEY}
 SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
+# Lokalny dev: true = bez klikania w link aktywacyjny. Produkcja: false (domyślnie w docker-compose).
+GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-true}
 EOF
   umask 022
 else

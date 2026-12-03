@@ -28,6 +28,7 @@ AS $$
       OR p_key ILIKE 'mylead_%'
       OR p_key ILIKE 'tradedoubler_%'
       OR p_key ILIKE 'affiliate_%'
+      OR p_key ILIKE 'affiliate_postback_secret%'
       OR p_key ILIKE 'sp_api_%'
       OR p_key IN (
         'm2m_api_key',
