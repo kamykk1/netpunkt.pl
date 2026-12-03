@@ -168,9 +168,39 @@ else
   info "Potem uruchom ten instalator jeszcze raz, żeby przebudować stronę z adresem https."
 fi
 
+SRC_MIRROR="${NETPUNKT_SRC_DIR:-/opt/netpunkt-src}"
+info "Kopiuję kod do ${SRC_MIRROR} (źródło aktualizacji z GitHub)."
+mkdir -p "$SRC_MIRROR"
+rsync -a --delete \
+  --exclude node_modules \
+  --exclude dist \
+  --exclude .git \
+  --exclude 'deploy/stack/db-data' \
+  "$ROOT/" "$SRC_MIRROR/"
+chmod +x "$SRC_MIRROR/deploy/update-vps.sh"
+
+if [[ -d "$ROOT/deploy/systemd" ]]; then
+  cp "$ROOT/deploy/systemd/netpunkt-update.service" /etc/systemd/system/
+  cp "$ROOT/deploy/systemd/netpunkt-update.timer" /etc/systemd/system/
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload
+    systemctl enable netpunkt-update.timer
+    systemctl start netpunkt-update.timer
+    info "Włączono timer: codziennie pobiera main z GitHub (bash deploy/update-vps.sh)."
+    info "Ręcznie: sudo NETPUNKT_GIT_BRANCH=main bash ${SRC_MIRROR}/deploy/update-vps.sh"
+  fi
+fi
+
+mkdir -p /etc/netpunkt
+cat > /etc/netpunkt/update.env <<EOF
+NETPUNKT_REPO_URL=${NETPUNKT_REPO_URL:-https://github.com/kamykk1/netpunkt.pl.git}
+NETPUNKT_GIT_BRANCH=${NETPUNKT_GIT_BRANCH:-main}
+EOF
+
 echo ""
 info "Instalacja zakończona."
 echo "  Strona: ${PUBLIC_URL}"
 echo "  Panel:  ${PUBLIC_URL}/AdminPanel"
 echo "  Login:  ${ADMIN_EMAIL}"
 echo "  Hasło:  zapisane w ${STACK}/credentials.txt"
+echo "  Aktualizacje: timer netpunkt-update.timer (merge do main na GitHubie → VPS pobiera sam)"

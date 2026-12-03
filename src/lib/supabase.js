@@ -35,6 +35,7 @@ async function fetchRuntimeAnonKey(apiBase) {
   const res = await fetch(`${base}/functions/v1/public-client-config`, {
     method: 'GET',
     credentials: 'omit',
+    headers: { 'X-Netpunkt-Client': 'web-app-v1' },
   });
   if (!res.ok) return '';
   const data = await res.json().catch(() => ({}));

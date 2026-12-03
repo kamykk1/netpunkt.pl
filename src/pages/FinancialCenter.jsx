@@ -534,7 +534,9 @@ export default function FinancialCenter() {
   const { data: contestsBannerSetting = [] } = useQuery({
     queryKey: ['financialContestsBannerSetting'],
     queryFn: async () => {
-      const { data } = await supabase.from('site_settings').select('setting_key, setting_value').eq('setting_key', 'financial_contests_banner_enabled');
+      const { data } = await supabase.rpc('get_public_site_settings', {
+        p_keys: ['financial_contests_banner_enabled'],
+      });
       return data ?? [];
     },
   });

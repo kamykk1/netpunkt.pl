@@ -1,0 +1,9 @@
+[Unit]
+Description=Netpunkt — aktualizacja z GitHub (frontend + migracje)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/netpunkt/update.env
+ExecStart=/bin/bash /opt/netpunkt-src/deploy/update-vps.sh

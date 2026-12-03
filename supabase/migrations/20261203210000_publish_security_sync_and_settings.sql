@@ -43,7 +43,7 @@ DROP POLICY IF EXISTS settings_select ON public.site_settings;
 
 CREATE POLICY settings_select ON public.site_settings
   FOR SELECT
-  TO anon, authenticated
+  TO authenticated
   USING (
     public.is_admin()
     OR NOT public.site_setting_is_sensitive(setting_key)

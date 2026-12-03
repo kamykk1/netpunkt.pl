@@ -18,7 +18,7 @@ export default function BackendStatusBanner() {
     <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-sm text-amber-900 text-center flex items-center justify-center gap-2">
       <AlertTriangle className="w-4 h-4 shrink-0" />
       <span>
-        {!url || !key ? (
+        {!url ? (
           <>
             Brak API bazy. Lokalnie: <strong>bash deploy/install-database.sh</strong> (Docker na localhost).
             Na publikacji ustaw wyłącznie <strong>VITE_SUPABASE_URL</strong> (publiczny adres API z VPS).
@@ -29,7 +29,12 @@ export default function BackendStatusBanner() {
             Używasz Supabase Cloud — projekt zakłada <strong>własną bazę w Dockerze</strong>.
             Wgraj stack na VPS i ustaw VITE_SUPABASE_URL na publiczny adres API (np. https://api.twoja-domena.pl).
           </>
-        ) : null}
+        ) : (
+          <>
+            Adres API jest ustawiony, ale klient nie połączył się z backendem. Sprawdź <strong>ALLOWED_ORIGINS</strong> na VPS
+            i dostępność <code>public-client-config</code>.
+          </>
+        )}
       </span>
     </div>
   );

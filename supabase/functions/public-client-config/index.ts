@@ -18,6 +18,10 @@ Deno.serve(async (req: Request) => {
   const originFail = requireAllowedOrigin(req, "GET, OPTIONS");
   if (originFail) return originFail;
 
+  if (req.headers.get("X-Netpunkt-Client") !== "web-app-v1") {
+    return jsonCors(req, { error: "Forbidden" }, 403, "GET, OPTIONS");
+  }
+
   const ip = clientIp(req);
   const rl = rateLimit(`public-client-config:${ip}`, 30, 60_000);
   if (!rl.allowed) {
@@ -30,5 +34,12 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Not configured" }, 503, "GET, OPTIONS");
   }
 
-  return jsonCors(req, { supabaseUrl, anonKey }, 200, "GET, OPTIONS");
+  return new Response(JSON.stringify({ supabaseUrl, anonKey }), {
+    status: 200,
+    headers: {
+      ...buildCorsHeaders(req, "GET, OPTIONS"),
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
+  });
 });
