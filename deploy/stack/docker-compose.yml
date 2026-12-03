@@ -95,7 +95,7 @@ services:
       PGRST_DB_ANON_ROLE: anon
       PGRST_DB_EXTRA_SEARCH_PATH: public
       PGRST_SERVER_HOST: 127.0.0.1
-      PGRST_SERVER_PORT: "3000"
+      PGRST_SERVER_PORT: "3001"
       PGRST_JWT_SECRET: ${JWT_SECRET}
       PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
     command: ["postgrest"]
@@ -111,7 +111,7 @@ services:
       rest:
         condition: service_started
     environment:
-      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:5173}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:3000}
       GATEWAY_PORT: ${GATEWAY_PORT:-8000}
     volumes:
       - ./nginx.conf:/etc/nginx/templates/default.conf.template:ro

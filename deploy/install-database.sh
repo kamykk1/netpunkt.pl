@@ -79,8 +79,8 @@ if [[ ! -f "$ENV_FILE" ]]; then
   JWT_EXPIRY="${JWT_EXPIRY:-3600}"
   GATEWAY_PORT="${GATEWAY_PORT:-8000}"
   API_EXTERNAL_URL="${API_EXTERNAL_URL:-http://127.0.0.1:${GATEWAY_PORT}}"
-  SITE_URL="${SITE_URL:-http://127.0.0.1:5173}"
-  PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-http://127.0.0.1:5173}"
+  SITE_URL="${SITE_URL:-http://127.0.0.1:3000}"
+  PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-http://127.0.0.1:3000}"
   ADMIN_EMAIL="${ADMIN_EMAIL:-admin@netpunkt.local}"
   if [[ -z "${ADMIN_PASSWORD:-}" ]]; then
     ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 20)"
