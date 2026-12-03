@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -226,8 +227,15 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // ── Public webhook: sync (no auth needed if called by cron) ──
+    // ── Sync: tylko moderator (JWT) lub cron (X-Sync-Cron-Secret) ──
     if (action === "sync") {
+      const authz = await authorizePrivilegedSync(req);
+      if (!authz.authorized) {
+        return new Response(JSON.stringify({ error: authz.error }), {
+          status: authz.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // Fetch all affiliate_* settings
       const { data: settings } = await serviceClient
         .from("site_settings")
@@ -368,11 +376,11 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-list") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -395,11 +403,11 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-update" && req.method === "POST") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -431,11 +439,11 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-delete" && req.method === "POST") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -464,11 +472,11 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-approve-order" && req.method === "POST") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -522,11 +530,11 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-orders") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

@@ -35,7 +35,14 @@ async function callAffiliateApi(action, method = 'GET', body = null) {
 }
 
 async function triggerSync() {
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`);
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Brak sesji');
+  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    },
+  });
   if (!res.ok) throw new Error('Synchronizacja nie powiodła się');
   return res.json();
 }
