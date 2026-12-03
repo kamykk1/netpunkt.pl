@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host :: --port 3000 --strictPort",
+    "dev:ensure": "bash .cursor/dev-ensure.sh",
     "build": "vite build",
     "lint": "eslint . --quiet",
     "preview": "vite preview"

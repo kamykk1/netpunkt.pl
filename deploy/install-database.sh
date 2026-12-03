@@ -125,7 +125,7 @@ for _ in $(seq 1 60); do
 done
 [[ "$ready" -eq 1 ]] || die "Baza nie przyjęła połączeń."
 info "Przekazuję schemat auth usłudze logowania."
-compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$STACK/db/auth-owner.sql"
+compose exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < "$STACK/db/auth-owner.sql"
 info "Uruchamiam logowanie i API."
 compose up -d --force-recreate --no-deps auth rest
 compose up -d --force-recreate --no-deps gateway
