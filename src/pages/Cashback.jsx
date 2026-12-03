@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Gift, Coins, Clock, CheckCircle, XCircle, ShoppingBag, Loader2,
-  ExternalLink, TicketPercent, Wallet, ArrowUpRight, Users, Store,
+  TicketPercent, Wallet, ArrowUpRight, Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,129 +16,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { createPageUrl } from '@/utils';
+import { StoreLogo, fmtPct, shortRateBadge } from '@/components/cashback/storeUi';
 
 const statusConfig = {
   pending: { color: 'bg-amber-100 text-amber-700', icon: Clock, label: 'Oczekuje' },
   approved: { color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle, label: 'Zatwierdzone' },
   declined: { color: 'bg-red-100 text-red-600', icon: XCircle, label: 'Odrzucone' },
 };
-
-function StoreLogo({ store, className = 'w-12 h-12' }) {
-  if (store.logo_url) {
-    return <img src={store.logo_url} alt={store.name} className={`${className} rounded-lg object-cover border border-slate-200`} />;
-  }
-  return (
-    <div className={`${className} rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold text-lg`}>
-      {store.name?.charAt(0)?.toUpperCase() || <Store className="w-5 h-5" />}
-    </div>
-  );
-}
-
-function CashbackButton({ store, user }) {
-  const [opening, setOpening] = useState(false);
-
-  const openStore = async () => {
-    if (!user) {
-      toast.error('Zaloguj się, aby aktywować cashback.');
-      return;
-    }
-    setOpening(true);
-    // Okno otwieramy OD RAZU w reakcji na kliknięcie — przeglądarki blokują
-    // window.open wywołane po zakończeniu fetch (utrata kontekstu gestu).
-    const win = window.open('about:blank', '_blank');
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (!token) throw new Error('no session');
-
-      const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cashback-redirect?store_id=${store.id}`;
-      // POST: funkcja zwraca wówczas JSON z linkiem. GET zwróciłby 302, za którym
-      // fetch podążyłby w tle i wywalił się na CORS — stąd błąd i zamykanie karty.
-      const res = await fetch(functionUrl, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok || !data.redirect_url) throw new Error(data.error || 'redirect failed');
-
-      if (win && !win.closed) {
-        win.location.href = data.redirect_url;
-      } else {
-        window.open(data.redirect_url, '_blank', 'noopener,noreferrer');
-      }
-      toast.success('Cashback aktywowany! Zakup zarejestruje się automatycznie.');
-    } catch (err) {
-      win?.close();
-      toast.error(err?.message || 'Nie udało się aktywować cashbacku.');
-    } finally {
-      setOpening(false);
-    }
-  };
-
-  return (
-    <Button onClick={openStore} disabled={opening} className="w-full mt-4 bg-cyan-600 hover:bg-cyan-500 text-white">
-      {opening
-        ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-        : <ExternalLink className="w-4 h-4 mr-2" />}
-      Przejdź do sklepu i aktywuj cashback
-    </Button>
-  );
-}
-
-function CouponList({ storeId }) {
-  const [copiedId, setCopiedId] = useState(null);
-  const { data: coupons = [] } = useQuery({
-    queryKey: ['cashbackCoupons', storeId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cashback_coupons')
-        .select('id, code, title, description, target_url, expires_at')
-        .eq('store_id', storeId)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
-  if (coupons.length === 0) return null;
-
-  const copy = async (coupon) => {
-    if (!coupon.code) return;
-    try {
-      await navigator.clipboard.writeText(coupon.code);
-      setCopiedId(coupon.id);
-      toast.success('Kod skopiowany do schowka');
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      toast.error('Nie udało się skopiować kodu');
-    }
-  };
-
-  return (
-    <div className="mt-4 space-y-2">
-      {coupons.map((c) => {
-        const expired = c.expires_at && new Date(c.expires_at) < new Date();
-        return (
-          <div key={c.id} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-100/80 border border-slate-200">
-            <div className="min-w-0">
-              <p className="text-slate-900 text-sm font-medium flex items-center gap-2">
-                <TicketPercent className="w-4 h-4 text-amber-600 shrink-0" />{c.title}
-              </p>
-              {c.description && <p className="text-slate-500 text-xs mt-0.5 truncate">{c.description}</p>}
-              {expired && <p className="text-red-500 text-xs mt-0.5">Kod wygasł</p>}
-            </div>
-            {c.code && !expired && (
-              <Button size="sm" variant="outline" onClick={() => copy(c)} className="border-cyan-300 text-cyan-700 shrink-0">
-                {copiedId === c.id ? 'Skopiowano' : 'Kopiuj kod'}
-              </Button>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 function PayoutDialog({ open, onClose, balance }) {
   const queryClient = useQueryClient();
@@ -217,7 +103,6 @@ function PayoutDialog({ open, onClose, balance }) {
 }
 
 export default function Cashback() {
-  const [selectedStore, setSelectedStore] = useState(null);
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
@@ -313,7 +198,6 @@ export default function Cashback() {
   }, [couponRows]);
 
   const storeName = (storeId) => stores.find((s) => s.id === storeId)?.name || 'Sklep';
-  const selected = stores.find((s) => s.id === selectedStore) || null;
 
   const categories = useMemo(
     () => ['all', ...Array.from(new Set(stores.map((s) => s.category).filter(Boolean)))],
@@ -335,12 +219,6 @@ export default function Cashback() {
   const pointRate = Number(pointRateSetting) || 100;
   const pendingPoints = Math.floor(pendingPln * pointRate);
   const approvedPoints = Math.floor(approvedPln * pointRate);
-
-  const fmtPct = (v) => `${String(v).replace('.', ',')}%`;
-
-  const rateLabel = (store) => store.rate_type === 'percent'
-    ? `Zwrot od ${fmtPct(Number(store.rate_value))}${store.max_rate ? ` do ${fmtPct(Number(store.max_rate))}` : ''} cashbacku`
-    : `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
 
   return (
     <div className="min-h-screen bg-slate-50 py-8">
@@ -453,38 +331,40 @@ export default function Cashback() {
             ) : filteredStores.length === 0 ? (
               <p className="text-center text-slate-500 py-8">Brak sklepów spełniających kryteria.</p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredStores.map((store, i) => (
                   <motion.div
                     key={store.id}
-                    initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.04, 0.3) }}
-                    className="p-5 rounded-xl bg-slate-50 border border-slate-200 hover:border-cyan-300 hover:shadow-md transition-all cursor-pointer text-left"
-                    onClick={() => setSelectedStore(store.id)}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(i * 0.04, 0.3) }}
                   >
-                    <div className="flex items-center justify-between gap-3 mb-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <StoreLogo store={store} className="w-14 h-14" />
-                        <div className="min-w-0">
+                    <Link
+                      to={`${createPageUrl('CashbackStore')}?id=${store.id}`}
+                      className="block p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-cyan-300 hover:shadow-md transition-all text-left h-full"
+                    >
+                      <StoreLogo store={store} variant="card" />
+                      <div className="mt-3 flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
                           <p className="text-slate-900 font-semibold truncate">{store.name}</p>
-                          <p className="text-slate-500 text-xs">
+                          <p className="text-slate-500 text-xs mt-0.5">
                             {store.rate_type === 'percent'
                               ? `od ${fmtPct(Number(store.rate_value))}${store.max_rate ? ` do ${fmtPct(Number(store.max_rate))}` : ''}`
                               : `${fmtPct(Number(store.rate_value))} zł za zamówienie`}
                           </p>
                         </div>
+                        <Badge className="bg-emerald-100 text-emerald-700 shrink-0 text-sm font-bold px-2.5 py-1">
+                          {shortRateBadge(store)}
+                        </Badge>
                       </div>
-                      <Badge className="bg-emerald-100 text-emerald-700 shrink-0 text-sm font-bold px-2.5 py-1">
-                        {store.rate_type === 'percent'
-                          ? (store.max_rate ? `do ${fmtPct(Number(store.max_rate))}` : fmtPct(Number(store.rate_value)))
-                          : `${fmtPct(Number(store.rate_value))} zł`}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-end text-xs text-slate-500 mt-3 pt-3 border-t border-slate-200">
-                      <span className="flex items-center gap-1 font-medium text-slate-700">
-                        <TicketPercent className="w-3.5 h-3.5 text-amber-600" />
-                        {couponCounts[store.id] || 0} kuponów
-                      </span>
-                    </div>
+                      <div className="flex items-center justify-between text-xs text-slate-500 mt-3 pt-3 border-t border-slate-200">
+                        <span className="text-cyan-700 font-medium">Szczegóły sklepu</span>
+                        <span className="flex items-center gap-1 font-medium text-slate-700">
+                          <TicketPercent className="w-3.5 h-3.5 text-amber-600" />
+                          {couponCounts[store.id] || 0} kuponów
+                        </span>
+                      </div>
+                    </Link>
                   </motion.div>
                 ))}
               </div>
@@ -556,33 +436,6 @@ export default function Cashback() {
           </CardContent>
         </Card>
       </div>
-
-      <Dialog open={!!selectedStore} onOpenChange={(o) => !o && setSelectedStore(null)}>
-        <DialogContent className="bg-white border-slate-200 sm:max-w-lg w-[calc(100vw-2rem)] max-h-[85vh] overflow-y-auto">
-          {selected && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-slate-900 flex items-center gap-3">
-                  <StoreLogo store={selected} className="w-10 h-10" />
-                  <span className="truncate">{selected.name}</span>
-                  <Badge className="bg-emerald-100 text-emerald-700 shrink-0">
-                    {selected.rate_type === 'percent'
-                      ? `od ${fmtPct(Number(selected.rate_value))}${selected.max_rate ? ` do ${fmtPct(Number(selected.max_rate))}` : ''}`
-                      : `${fmtPct(Number(selected.rate_value))} zł`}
-                  </Badge>
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <p className="text-slate-700 text-sm font-medium">{rateLabel(selected)}</p>
-                {selected.description && <p className="text-slate-500 text-sm">{selected.description}</p>}
-                <CashbackButton store={selected} user={user} />
-                <CouponList storeId={selected.id} />
-                <CashbackButton store={selected} user={user} />
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
 
       <PayoutDialog open={payoutOpen} onClose={() => setPayoutOpen(false)} balance={profile?.points_balance ?? 0} />
     </div>

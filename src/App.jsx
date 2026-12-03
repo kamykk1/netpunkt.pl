@@ -16,7 +16,7 @@ const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
 // Pages that should only be accessible when logged in
 const AUTH_REQUIRED_PAGES = new Set([
   'Dashboard', 'Profile', 'EarnAds', 'Payments', 'PointsHistory',
-  'Missions', 'BattlePass', 'Referrals', 'Shop', 'Cashback',
+  'Missions', 'BattlePass', 'Referrals', 'Shop', 'Cashback', 'CashbackStore',
   'AdminPanel', 'AdminBanners', 'AdminAchievements',
   'AdvertiserPanel', 'AdvertiserSubscriptions', 'AdViewer',
   'RewardsCatalog', 'PaidShop',

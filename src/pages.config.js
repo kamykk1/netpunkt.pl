@@ -54,6 +54,7 @@ import AdvertiserRegister from './pages/AdvertiserRegister';
 import AdvertiserSubscriptions from './pages/AdvertiserSubscriptions';
 import BattlePass from './pages/BattlePass';
 import Cashback from './pages/Cashback';
+import CashbackStore from './pages/CashbackStore';
 import Contact from './pages/Contact';
 import Dashboard from './pages/Dashboard';
 import EarnAds from './pages/EarnAds';
@@ -86,6 +87,7 @@ export const PAGES = {
     "AdvertiserSubscriptions": AdvertiserSubscriptions,
     "BattlePass": BattlePass,
     "Cashback": Cashback,
+    "CashbackStore": CashbackStore,
     "Contact": Contact,
     "Dashboard": Dashboard,
     "EarnAds": EarnAds,

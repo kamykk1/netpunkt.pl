@@ -16,6 +16,7 @@ const SECTION_MAP = {
   PaidShop: 'paidshop',
   Ranking: 'ranking',
   Cashback: 'cashback',
+  CashbackStore: 'cashback',
   BattlePass: 'battlepass',
   Games: 'games',
   Tournaments: 'tournaments',
