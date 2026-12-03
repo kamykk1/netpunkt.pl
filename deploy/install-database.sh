@@ -117,6 +117,22 @@ set -a
 source "$ENV_FILE"
 set +a
 
+write_public_client_config() {
+  local cfg="$STACK/public-client-config.json"
+  umask 077
+  node -e "
+    const fs=require('fs');
+    fs.writeFileSync(process.argv[1], JSON.stringify({
+      supabaseUrl: process.argv[2],
+      anonKey: process.argv[3],
+    }));
+  " "$cfg" "${API_EXTERNAL_URL}" "${ANON_KEY}"
+  chmod 600 "$cfg"
+  umask 022
+}
+
+write_public_client_config
+
 cd "$STACK"
 info "Uruchamiam bazę."
 compose up -d db
@@ -273,6 +289,9 @@ Hasło administratora: ${ADMIN_PASSWORD}
 Panel (serwer deweloperski): ${SITE_URL}/AdminPanel
 EOF
 umask 022
+
+write_public_client_config
+compose up -d --force-recreate --no-deps gateway 2>/dev/null || compose up -d --force-recreate gateway
 
 info "Baza jest gotowa."
 echo "  API:    ${API_EXTERNAL_URL}"

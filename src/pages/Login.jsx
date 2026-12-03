@@ -221,7 +221,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={10}
                     className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500"
                   />
                 </div>

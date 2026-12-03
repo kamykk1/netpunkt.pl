@@ -2,7 +2,10 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseStub } from '@/lib/supabaseStub';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+// Produkcja: klucz anon tylko z public-client-config (nie z bundla Vite).
+const buildTimeAnonKey = import.meta.env.DEV
+  ? (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
+  : '';
 
 let anonKey = '';
 let client = null;
@@ -32,14 +35,22 @@ function resolveSupabaseUrl(baseUrl) {
 
 async function fetchRuntimeAnonKey(apiBase) {
   const base = apiBase.replace(/\/$/, '');
-  const res = await fetch(`${base}/functions/v1/public-client-config`, {
-    method: 'GET',
-    credentials: 'omit',
-    headers: { 'X-Netpunkt-Client': 'web-app-v1' },
-  });
-  if (!res.ok) return '';
-  const data = await res.json().catch(() => ({}));
-  return String(data.anonKey ?? '').trim();
+  const paths = [
+    `${base}/functions/v1/public-client-config`,
+    `${base}/public-client-config`,
+  ];
+  for (const url of paths) {
+    const res = await fetch(url, {
+      method: 'GET',
+      credentials: 'omit',
+      headers: { 'X-Netpunkt-Client': 'web-app-v1' },
+    });
+    if (!res.ok) continue;
+    const data = await res.json().catch(() => ({}));
+    const key = String(data.anonKey ?? '').trim();
+    if (key) return key;
+  }
+  return '';
 }
 
 async function resolveCredentials() {

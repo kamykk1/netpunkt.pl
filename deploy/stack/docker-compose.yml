@@ -115,6 +115,7 @@ services:
       GATEWAY_PORT: ${GATEWAY_PORT:-8000}
     volumes:
       - ./nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./public-client-config.json:/etc/nginx/netpunkt/public-client-config.json:ro
 
 volumes:
   db-data:
