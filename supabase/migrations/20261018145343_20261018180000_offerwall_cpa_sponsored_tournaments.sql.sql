@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS offerwall_networks (
 ALTER TABLE offerwall_networks ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "own_select" ON offerwall_networks;
-CREATE POLICY "own_select" ON offerwall_networks FOR SELECT TO authenticated USING (true);
+-- Sekrety sieci widoczne tylko dla moderatorów (pełna lista: migracja offerwall_security_hardening).
+CREATE POLICY "own_select" ON offerwall_networks FOR SELECT TO authenticated USING (public.is_admin());
 
 DROP POLICY IF EXISTS "own_insert" ON offerwall_networks;
 CREATE POLICY "own_insert" ON offerwall_networks FOR INSERT TO authenticated WITH CHECK (is_admin());
@@ -122,7 +123,8 @@ DROP POLICY IF EXISTS "oc_select" ON offerwall_completions;
 CREATE POLICY "oc_select" ON offerwall_completions FOR SELECT TO authenticated USING (auth.uid() = user_id OR is_admin());
 
 DROP POLICY IF EXISTS "oc_insert" ON offerwall_completions;
-CREATE POLICY "oc_insert" ON offerwall_completions FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+-- Ukończenia zapisuje wyłącznie postback (service role).
+CREATE POLICY "oc_insert" ON offerwall_completions FOR INSERT TO authenticated WITH CHECK (false);
 
 DROP POLICY IF EXISTS "oc_update" ON offerwall_completions;
 CREATE POLICY "oc_update" ON offerwall_completions FOR UPDATE TO authenticated USING (is_admin()) WITH CHECK (is_admin());
@@ -169,7 +171,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION award_offerwall_points(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.award_offerwall_points(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.award_offerwall_points(uuid) TO service_role;
 
 -- ============================================================
 -- CZĘŚĆ 2: SPONSOROWANE TURNIEJE GIER

@@ -179,6 +179,7 @@ Deno.serve(async (req: Request) => {
       points_reward: points,
       payout_usd: payoutUsd || null,
       status: 'completed',
+      postback_verified: true,
       ip_address: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
       user_agent: req.headers.get("user-agent") || null,
       completed_at: new Date().toISOString(),
