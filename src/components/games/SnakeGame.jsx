@@ -32,6 +32,7 @@ export default function SnakeGame({ user, onClose }) {
   const foodRef = useRef({x:15,y:7});
   const scoreRef = useRef(0);
   const claimedRef = useRef(false);
+  const sessionRef = useRef(null);
 
   useEffect(() => { phaseRef.current = phase; }, [phase]);
 
@@ -50,10 +51,13 @@ export default function SnakeGame({ user, onClose }) {
   }, []);
 
   const claimReward = useCallback(() => {
-    if (claimedRef.current) return;
+    if (claimedRef.current || !sessionRef.current) return;
     claimedRef.current = true;
-    const finalScore = scoreRef.current;
-    supabase.rpc('claim_solo_game_reward', { p_game_type: 'snake', p_score: finalScore })
+    const apples = scoreRef.current;
+    supabase.rpc('complete_snake_session', {
+      p_session_id: sessionRef.current,
+      p_apples: apples,
+    })
       .then(({ data, error }) => {
         if (error) throw error;
         const pts = data?.points || 0;
@@ -100,8 +104,17 @@ export default function SnakeGame({ user, onClose }) {
     return () => clearInterval(interval);
   }, [phase, claimReward]);
 
-  const startGame = () => {
+  const startGame = async () => {
     claimedRef.current = false;
+    sessionRef.current = null;
+    try {
+      const { data, error } = await supabase.rpc('start_snake_session');
+      if (error) throw error;
+      sessionRef.current = data;
+    } catch {
+      toast.error('Nie udało się rozpocząć gry.');
+      return;
+    }
     const initSnake = [{x:10,y:7}];
     const initFood = freeCell(initSnake);
     snakeRef.current = initSnake;
