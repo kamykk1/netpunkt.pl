@@ -1,16 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { timingSafeEqual } from "../_shared/postbackSecret.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const CB_METHODS = "GET, POST, OPTIONS";
 
-function json(body: unknown, status = 200) {
+function json(req: Request, body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...buildCorsHeaders(req, CB_METHODS), "Content-Type": "application/json" },
   });
 }
 
@@ -26,7 +24,6 @@ function normalize(network: string, url: URL, body: Record<string, unknown>) {
   };
 
   if (network === "awin") {
-    // Awin: /cashback-postback?network=awin&clickref=<click_id>&amount=..&commission=..&transactionId=..&status=..&secret=..
     return {
       networkTxId: g("transactionId", "transaction_id", "bask_id"),
       clickId: g("clickref", "click_ref"),
@@ -36,7 +33,6 @@ function normalize(network: string, url: URL, body: Record<string, unknown>) {
     };
   }
   if (network === "admitad") {
-    // Admitad: ?subid=<click_id>&transaction_id=..&order_amount=..&commission=..&status=..
     return {
       networkTxId: g("transaction_id", "txn_id", "orderid"),
       clickId: g("subid", "sub_id", "uid"),
@@ -46,7 +42,6 @@ function normalize(network: string, url: URL, body: Record<string, unknown>) {
     };
   }
   if (network === "tradedoubler") {
-    // TradeDoubler: ?eprt=<click_id>&transactionId=..&orderValue=..&commission=..
     return {
       networkTxId: g("transactionId", "transaction_id", "tduid"),
       clickId: g("eprt", "epi", "clickref", "subid"),
@@ -55,7 +50,6 @@ function normalize(network: string, url: URL, body: Record<string, unknown>) {
       status: (g("status", "state") || "pending").toLowerCase(),
     };
   }
-  // Generic fallback
   return {
     networkTxId: g("transaction_id", "transactionId", "txn_id", "order_id"),
     clickId: g("click_id", "clickId", "subid", "clickref", "epi"),
@@ -77,7 +71,7 @@ function mapStatus(raw: string): "pending" | "approved" | "declined" {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, CB_METHODS) });
   }
   try {
     const url = new URL(req.url);
@@ -96,14 +90,11 @@ Deno.serve(async (req: Request) => {
     const network = (url.searchParams.get("network") ?? body.network ?? "generic").toString().toLowerCase();
     const secret = url.searchParams.get("secret") ?? String(body.secret ?? "");
 
-    // service role: only path that may write cashback_tx / adjust balances
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
-    // Secret source priority: dedicated env var, then site_settings (hidden from
-    // members by RLS). Fail-closed when nothing is configured.
     let expected = Deno.env.get("CASHBACK_POSTBACK_SECRET") ?? "";
     if (!expected) {
       const { data: setting } = await admin
@@ -114,16 +105,16 @@ Deno.serve(async (req: Request) => {
       expected = setting?.setting_value ?? "";
     }
 
-    if (!expected || secret !== expected) {
-      return json({ error: "Unauthorized" }, 401);
+    if (!expected || !timingSafeEqual(expected, secret)) {
+      return json(req, { error: "Unauthorized" }, 401);
     }
 
     const payload = normalize(network, url, body);
     if (!payload.networkTxId || !payload.clickId) {
-      return json({ error: "Missing transaction_id or click_id" }, 400);
+      return json(req, { error: "Missing transaction_id or click_id" }, 400);
     }
     if (payload.orderAmount < 0 || payload.commissionAmount < 0) {
-      return json({ error: "Invalid amounts" }, 400);
+      return json(req, { error: "Invalid amounts" }, 400);
     }
 
     const cashbackAmount = payload.commissionAmount > 0 ? payload.commissionAmount : 0;
@@ -142,12 +133,12 @@ Deno.serve(async (req: Request) => {
 
     if (error) {
       console.error("cashback_record_tx failed:", error);
-      return json({ error: "Record failed" }, 500);
+      return json(req, { error: "Record failed" }, 500);
     }
 
-    return json({ ok: true, transaction_id: txId, status });
+    return json(req, { ok: true, transaction_id: txId, status });
   } catch (err) {
     console.error("cashback-postback error:", err);
-    return json({ error: "Server error" }, 500);
+    return json(req, { error: "Server error" }, 500);
   }
 });

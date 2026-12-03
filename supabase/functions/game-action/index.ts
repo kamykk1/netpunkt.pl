@@ -6,19 +6,19 @@ import { chessMove, INIT_CHESS_BOARD } from "./chess.ts";
 import { checkersMove, initCheckersBoard } from "./checkers.ts";
 import { battleshipPlaceFleet, battleshipFire, battleshipMyBoard } from "./battleship.ts";
 import { ludoRoll, ludoMove, ludoSeat, ludoSkipTurn } from "./ludo.ts";
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const GAME_METHODS = "GET, POST, PUT, DELETE, OPTIONS";
 
 const TIMEOUT_GRACE_MS = 5000;
 
+let activeRequest: Request | null = null;
+
 function json(body: unknown, status = 200): Response {
+  const req = activeRequest ?? new Request("http://localhost");
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...buildCorsHeaders(req, GAME_METHODS), "Content-Type": "application/json" },
   });
 }
 
@@ -187,8 +187,9 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
 }
 
 Deno.serve(async (req: Request) => {
+  activeRequest = req;
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, GAME_METHODS) });
   }
 
   try {

@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
-import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
+import { apiKeyFingerprint, clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 
 // Public (no-login) products feed for the Financial Center page.
@@ -10,6 +10,10 @@ import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 const SP_API_BASE = "https://api.systempartnerski.pl";
 const DEFAULT_PUBLISHER_DOMAIN = "https://kamykk1.produktyfinansowe.pl";
 const TD_CLICK_BASE = "https://clk.tradedoubler.com/click";
+
+let offersCacheAt = 0;
+let offersCacheBody: string | null = null;
+const OFFERS_CACHE_MS = 45_000;
 
 function cleanHtml(text: any): string | null {
   if (text == null) return null;
@@ -135,9 +139,29 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const rl = rateLimit(`public-financial:${clientIp(req)}`, 30, 60_000);
-  if (!rl.allowed) {
-    return jsonCors(req, { error: "Too many requests", retry_after: rl.retryAfterSec }, 429);
+  const rlIp = rateLimit(`public-financial:ip:${clientIp(req)}`, 6, 60_000);
+  if (!rlIp.allowed) {
+    return jsonCors(req, { error: "Too many requests", retry_after: rlIp.retryAfterSec }, 429);
+  }
+  const rlKey = rateLimit(
+    `public-financial:key:${apiKeyFingerprint(req)}`,
+    15,
+    60_000,
+  );
+  if (!rlKey.allowed) {
+    return jsonCors(req, { error: "Too many requests", retry_after: rlKey.retryAfterSec }, 429);
+  }
+
+  const now = Date.now();
+  if (offersCacheBody && now - offersCacheAt < OFFERS_CACHE_MS) {
+    return new Response(offersCacheBody, {
+      status: 200,
+      headers: {
+        ...buildCorsHeaders(req),
+        "Content-Type": "application/json",
+        "Cache-Control": "private, max-age=30",
+      },
+    });
   }
 
   try {
@@ -212,7 +236,17 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return jsonCors(req, { categories });
+    const payload = JSON.stringify({ categories });
+    offersCacheAt = now;
+    offersCacheBody = payload;
+    return new Response(payload, {
+      status: 200,
+      headers: {
+        ...buildCorsHeaders(req),
+        "Content-Type": "application/json",
+        "Cache-Control": "private, max-age=30",
+      },
+    });
   } catch (err) {
     console.error("public-financial-offers error:", err);
     return jsonCors(req, { error: "Internal error", categories: [] }, 500);

@@ -24,3 +24,9 @@ export function clientIp(req: Request): string {
     || req.headers.get("cf-connecting-ip")
     || "unknown";
 }
+
+export function apiKeyFingerprint(req: Request): string {
+  const k = req.headers.get("apikey")?.trim() ?? "";
+  if (k.length < 8) return "none";
+  return k.slice(0, 12);
+}

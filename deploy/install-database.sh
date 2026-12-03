@@ -17,8 +17,10 @@ WRITE_FRONTEND_ENV=1
 for arg in "$@"; do
   case "$arg" in
     --no-frontend-env) WRITE_FRONTEND_ENV=0 ;;
+    --local-dev) export GOTRUE_MAILER_AUTOCONFIRM=true ;;
     -h|--help)
-      echo "Użycie: bash deploy/install-database.sh [--no-frontend-env]"
+      echo "Użycie: bash deploy/install-database.sh [--no-frontend-env] [--local-dev]"
+      echo "  --local-dev  potwierdzaj e-mail przy rejestracji bez wysyłki (tylko dev)"
       exit 0
       ;;
     *)
@@ -101,8 +103,9 @@ ADMIN_EMAIL=${ADMIN_EMAIL}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 ANON_KEY=${ANON_KEY}
 SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
-# Lokalny dev: true = bez klikania w link aktywacyjny. Produkcja: false (domyślnie w docker-compose).
-GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-true}
+# Produkcja: false. Tylko --local-dev lub jawne GOTRUE_MAILER_AUTOCONFIRM=true włącza auto-potwierdzenie.
+GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-false}
+ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL},https://netpunkt-podglad.apps.grok.bot
 EOF
   umask 022
 else

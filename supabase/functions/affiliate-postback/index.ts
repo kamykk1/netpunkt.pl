@@ -1,12 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { assertAffiliatePostbackAuthorized } from "../_shared/postbackSecret.ts";
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const AFFILIATE_METHODS = "GET, POST, OPTIONS";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REF_CODE_RE = /^[A-Z0-9_-]{3,64}$/;
@@ -52,11 +49,11 @@ async function readParams(req: Request, url: URL): Promise<Record<string, string
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, AFFILIATE_METHODS) });
   }
   if (req.method !== "GET" && req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 405, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
     });
   }
 
@@ -71,7 +68,7 @@ Deno.serve(async (req: Request) => {
 
     if (network !== "admitad" && network !== "mylead") {
       return new Response(JSON.stringify({ error: "Unknown network" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -80,7 +77,7 @@ Deno.serve(async (req: Request) => {
     if (authFail) {
       return new Response(authFail.body, {
         status: authFail.status,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -94,7 +91,7 @@ Deno.serve(async (req: Request) => {
 
       if (!orderId || !subid) {
         return new Response(JSON.stringify({ ok: true, message: "Missing required params" }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
         });
       }
 
@@ -103,7 +100,7 @@ Deno.serve(async (req: Request) => {
       if (!profile) {
         console.error("Postback: user not found for subid:", subid);
         return new Response(JSON.stringify({ ok: true, message: "User not found" }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
         });
       }
 
@@ -116,7 +113,7 @@ Deno.serve(async (req: Request) => {
 
       if (existingTx) {
         return new Response(JSON.stringify({ ok: true, message: "Already processed" }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
         });
       }
 
@@ -158,7 +155,7 @@ Deno.serve(async (req: Request) => {
       }
 
       return new Response(JSON.stringify({ ok: true, currency }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -170,7 +167,7 @@ Deno.serve(async (req: Request) => {
 
     if (!transactionId || !subid) {
       return new Response(JSON.stringify({ ok: true, message: "Missing required params" }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -178,7 +175,7 @@ Deno.serve(async (req: Request) => {
 
     if (!profile) {
       return new Response(JSON.stringify({ ok: true, message: "User not found" }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -191,7 +188,7 @@ Deno.serve(async (req: Request) => {
 
     if (existingTx) {
       return new Response(JSON.stringify({ ok: true, message: "Already processed" }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -233,12 +230,12 @@ Deno.serve(async (req: Request) => {
     }
 
     return new Response(JSON.stringify({ ok: true }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("affiliate-postback error:", err);
     return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...buildCorsHeaders(req, AFFILIATE_METHODS), "Content-Type": "application/json" },
     });
   }
 });

@@ -1,27 +1,22 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const AWARD_METHODS = "POST, OPTIONS";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, AWARD_METHODS) });
   }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Method not allowed" }, 405, AWARD_METHODS);
   }
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -38,7 +33,7 @@ Deno.serve(async (req: Request) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -46,7 +41,7 @@ Deno.serve(async (req: Request) => {
 
     if (!ad_view_id) {
       return new Response(JSON.stringify({ error: "Missing ad_view_id" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -58,22 +53,22 @@ Deno.serve(async (req: Request) => {
 
     if (viewError || !adView) {
       return new Response(JSON.stringify({ error: "Ad view not found" }), {
-        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 404, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
     if (adView.user_id !== user.id) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
     if (adView.completed) {
       return new Response(JSON.stringify({ error: "Points already awarded for this ad view" }), {
-        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 409, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
     if (!adView.view_started_at) {
       return new Response(JSON.stringify({ error: "Ad view was not started server-side" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -86,14 +81,14 @@ Deno.serve(async (req: Request) => {
         error: `Watch duration not met. Wait ${waitMore}s more.`,
         wait_seconds: waitMore,
       }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
     const ad_id = adView.ad_id;
     if (!ad_id) {
       return new Response(JSON.stringify({ error: "Invalid ad view" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -106,7 +101,7 @@ Deno.serve(async (req: Request) => {
 
     if (existing) {
       return new Response(JSON.stringify({ error: "Points already awarded for this ad view" }), {
-        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 409, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -126,7 +121,7 @@ Deno.serve(async (req: Request) => {
         details: `Duplicate ad view for ad ${ad_id} within 24h`,
       });
       return new Response(JSON.stringify({ error: "This ad was already viewed recently" }), {
-        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 409, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -138,7 +133,7 @@ Deno.serve(async (req: Request) => {
 
     if (profile?.is_blocked) {
       return new Response(JSON.stringify({ error: "Account is blocked" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -150,7 +145,7 @@ Deno.serve(async (req: Request) => {
 
     if (!ad) {
       return new Response(JSON.stringify({ error: "Advertisement not found" }), {
-        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 404, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -169,7 +164,7 @@ Deno.serve(async (req: Request) => {
 
     if (finalPoints <= 0) {
       return new Response(JSON.stringify({ error: "No points to award" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
       });
     }
 
@@ -221,12 +216,12 @@ Deno.serve(async (req: Request) => {
       new_balance: newBalance,
       points_awarded: finalPoints,
     }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("proxy-award-points error:", err);
     return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...buildCorsHeaders(req, AWARD_METHODS), "Content-Type": "application/json" },
     });
   }
 });

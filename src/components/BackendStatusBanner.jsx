@@ -5,20 +5,31 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 /**
- * Na hoście opublikowanym (netpunkt-podglad) backend musi być publicznie
- * osiągalny — ustaw w Publish Settings zmienne VITE_SUPABASE_URL i VITE_SUPABASE_ANON_KEY.
+ * Backend = self-hosted stack (bash deploy/install-database.sh), domyślnie http://127.0.0.1:8000.
+ * Na publikacji ustaw VITE_* na publiczny URL tego API na VPS (nie Supabase Cloud).
  */
 export default function BackendStatusBanner() {
   if (import.meta.env.DEV) return null;
   if (url && key) return null;
 
+  const isCloudSupabase = typeof url === 'string' && /supabase\.(co|in|com)/i.test(url);
+
   return (
     <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-sm text-amber-900 text-center flex items-center justify-center gap-2">
       <AlertTriangle className="w-4 h-4 shrink-0" />
       <span>
-        Aplikacja nie ma skonfigurowanego API Supabase. W ustawieniach publikacji dodaj
-        <strong> VITE_SUPABASE_URL </strong>
-        (publiczny adres API) oraz <strong>VITE_SUPABASE_ANON_KEY</strong>, potem opublikuj ponownie.
+        {!url || !key ? (
+          <>
+            Brak API bazy. Lokalnie: <strong>bash deploy/install-database.sh</strong> (Docker na localhost).
+            Na publikacji w Publish Settings ustaw <strong>VITE_SUPABASE_URL</strong> i <strong>VITE_SUPABASE_ANON_KEY</strong>
+            z własnego VPS (self-hosted), nie z Supabase Cloud.
+          </>
+        ) : isCloudSupabase ? (
+          <>
+            Używasz Supabase Cloud — projekt zakłada <strong>własną bazę w Dockerze</strong>.
+            Wgraj stack na VPS i ustaw VITE_SUPABASE_URL na publiczny adres API (np. https://api.twoja-domena.pl).
+          </>
+        ) : null}
       </span>
     </div>
   );
