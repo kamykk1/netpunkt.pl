@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -411,7 +411,7 @@ export default function FinancialCenter() {
     queryFn: async () => {
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-financial-offers`, {
         headers: {
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          apikey: getAnonKey(),
         },
       });
       if (!res.ok) return { categories: [] };

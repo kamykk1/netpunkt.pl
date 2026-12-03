@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2, Plus, Pencil, Trash2, Check, X, Eye, EyeOff, ShieldCheck, RefreshCw } from 'lucide-react';
@@ -199,7 +199,7 @@ function AutoSyncPanel() {
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cashback-sync`, {
         headers: {
           Authorization: `Bearer ${session?.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          apikey: getAnonKey(),
         },
       });
       const data = await res.json().catch(() => ({}));

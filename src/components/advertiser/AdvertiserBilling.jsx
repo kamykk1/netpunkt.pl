@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,7 +39,7 @@ export default function AdvertiserBilling({ user }) {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.session.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          apikey: getAnonKey(),
         },
         body: JSON.stringify({ amount }),
       });

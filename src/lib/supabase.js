@@ -1,34 +1,99 @@
 import { createClient } from '@supabase/supabase-js';
+import { createSupabaseStub } from '@/lib/supabaseStub';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
-/** Opublikowany build bez Publish Settings nadal pokazuje landing — nie wywala się na createClient. */
-export const isSupabaseConfigured = Boolean(configuredUrl && supabaseAnonKey);
+let anonKey = '';
+let client = null;
+let initPromise = null;
 
-const FALLBACK_URL = 'http://127.0.0.1:1';
-const FALLBACK_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJpYXQiOjE2NDAwMDAwMDAsImV4cCI6MTk1NTU2MDAwMH0.demo';
+/** Ustawiane po initSupabase() — nie opieraj się na tym przed mountem App. */
+export let isSupabaseConfigured = false;
 
 // W trybie deweloperskim baza słucha tylko na tej maszynie. Przeglądarka ma wołać
-// ten sam adres, z którego dostała stronę, a Vite przekazuje te ścieżki do API.
-function resolveSupabaseUrl() {
-  if (!import.meta.env.DEV || typeof window === 'undefined' || !configuredUrl) {
-    return configuredUrl;
+// ten same adres, z którego dostała stronę, a Vite przekazuje te ścieżki do API.
+function resolveSupabaseUrl(baseUrl) {
+  const url = (baseUrl || configuredUrl).trim();
+  if (!import.meta.env.DEV || typeof window === 'undefined' || !url) {
+    return url;
   }
   try {
-    const api = new URL(configuredUrl);
+    const api = new URL(url);
     const localApi = api.hostname === '127.0.0.1' || api.hostname === 'localhost';
     if (localApi && api.origin !== window.location.origin) {
       return window.location.origin;
     }
   } catch {
-    return configuredUrl;
+    return url;
   }
+  return url;
+}
+
+async function fetchRuntimeAnonKey(apiBase) {
+  const base = apiBase.replace(/\/$/, '');
+  const res = await fetch(`${base}/functions/v1/public-client-config`, {
+    method: 'GET',
+    credentials: 'omit',
+  });
+  if (!res.ok) return '';
+  const data = await res.json().catch(() => ({}));
+  return String(data.anonKey ?? '').trim();
+}
+
+async function resolveCredentials() {
+  if (!configuredUrl) {
+    return { url: '', anonKey: '' };
+  }
+  if (buildTimeAnonKey) {
+    return { url: configuredUrl, anonKey: buildTimeAnonKey };
+  }
+  const key = await fetchRuntimeAnonKey(configuredUrl);
+  return { url: configuredUrl, anonKey: key };
+}
+
+/**
+ * Inicjalizacja klienta (runtime anon key zamiast VITE_* w produkcyjnym bundlu).
+ */
+export async function initSupabase() {
+  if (client) return client;
+  if (!initPromise) {
+    initPromise = (async () => {
+      const creds = await resolveCredentials();
+      anonKey = creds.anonKey;
+      if (creds.url && creds.anonKey) {
+        isSupabaseConfigured = true;
+        client = createClient(resolveSupabaseUrl(creds.url), creds.anonKey);
+      } else {
+        isSupabaseConfigured = false;
+        client = createSupabaseStub();
+      }
+      return client;
+    })();
+  }
+  return initPromise;
+}
+
+/** Klucz anon po init — do nagłówków funkcji edge (nie import.meta.env). */
+export function getAnonKey() {
+  return anonKey;
+}
+
+export function getSupabaseUrl() {
   return configuredUrl;
 }
 
-export const supabase = createClient(
-  isSupabaseConfigured ? resolveSupabaseUrl() : FALLBACK_URL,
-  isSupabaseConfigured ? supabaseAnonKey : FALLBACK_ANON_KEY,
+export const supabase = new Proxy(
+  {},
+  {
+    get(_target, prop) {
+      if (!client) {
+        const stub = createSupabaseStub();
+        const value = stub[prop];
+        return typeof value === 'function' ? value.bind(stub) : value;
+      }
+      const value = client[prop];
+      return typeof value === 'function' ? value.bind(client) : value;
+    },
+  },
 );

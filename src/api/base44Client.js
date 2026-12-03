@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 
 const TABLE_MAP = {
   Achievement: 'achievements',
@@ -222,7 +222,7 @@ const auth = {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${session?.session?.access_token}`,
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+        apikey: getAnonKey(),
       },
       body: JSON.stringify({ ad_view_id: adViewId }),
     });

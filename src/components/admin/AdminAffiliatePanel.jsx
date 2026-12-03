@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -40,7 +40,7 @@ async function triggerSync() {
   const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
     headers: {
       Authorization: `Bearer ${session.access_token}`,
-      apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+      apikey: getAnonKey(),
     },
   });
   if (!res.ok) throw new Error('Synchronizacja nie powiodła się');

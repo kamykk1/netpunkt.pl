@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
@@ -18,6 +19,14 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Method not allowed" }, 405, "POST, OPTIONS");
   }
 
+  const originFail = requireAllowedOrigin(req, "POST, OPTIONS");
+  if (originFail) {
+    return new Response(originFail.body, {
+      status: originFail.status,
+      headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
+    });
+  }
+
   const authFail = requireAnonApiKey(req);
   if (authFail) {
     return new Response(authFail.body, {
@@ -27,7 +36,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const ip = clientIp(req);
-  const ipRl = rateLimit(`pwd-reset-ip:${ip}`, 5, 60 * 60_000);
+  const ipRl = rateLimit(`pwd-reset-ip:${ip}`, 3, 15 * 60_000);
   if (!ipRl.allowed) {
     return jsonCors(req, {
       ok: true,
@@ -46,7 +55,7 @@ Deno.serve(async (req: Request) => {
       return jsonCors(req, { error: "email required" }, 400, "POST, OPTIONS");
     }
 
-    const emailRl = rateLimit(`pwd-reset-email:${normalized}`, 3, 60 * 60_000);
+    const emailRl = rateLimit(`pwd-reset-email:${normalized}`, 2, 60 * 60_000);
     if (!emailRl.allowed) {
       return jsonCors(req, {
         ok: true,

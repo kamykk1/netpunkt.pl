@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { apiKeyFingerprint, clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 // Public (no-login) products feed for the Financial Center page.
 // Wymaga apikey projektu; klucze partnerów nie trafiają do odpowiedzi.
@@ -129,6 +130,14 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method !== "GET") {
     return jsonCors(req, { error: "Method not allowed" }, 405);
+  }
+
+  const originFail = requireAllowedOrigin(req, "GET, OPTIONS");
+  if (originFail) {
+    return new Response(originFail.body, {
+      status: originFail.status,
+      headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
+    });
   }
 
   const authFail = requireAnonApiKey(req);

@@ -21,8 +21,8 @@ export default function BackendStatusBanner() {
         {!url || !key ? (
           <>
             Brak API bazy. Lokalnie: <strong>bash deploy/install-database.sh</strong> (Docker na localhost).
-            Na publikacji w Publish Settings ustaw <strong>VITE_SUPABASE_URL</strong> i <strong>VITE_SUPABASE_ANON_KEY</strong>
-            z własnego VPS (self-hosted), nie z Supabase Cloud.
+            Na publikacji ustaw wyłącznie <strong>VITE_SUPABASE_URL</strong> (publiczny adres API z VPS).
+            Klucz anon pobierze przeglądarka z endpointu <code>public-client-config</code> — bez wpisywania go w bundlu.
           </>
         ) : isCloudSupabase ? (
           <>

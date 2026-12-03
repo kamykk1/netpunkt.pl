@@ -1,23 +1,15 @@
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useNavigate } from 'react-router-dom';
+import { supabase, getSupabaseUrl, isSupabaseConfigured } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Zap, Mail, ArrowLeft } from 'lucide-react';
-import { createPageUrl } from '@/utils';
-import { validatePersonalData, pickPersonalData, PHONE_HINT } from '@/lib/personal-data';
+import { validateRegistrationMinimal } from '@/lib/personal-data';
 
-const EMPTY_PERSONAL = {
+const EMPTY_NAME = {
   first_name: '',
   last_name: '',
-  phone_number: '',
-  street_address: '',
-  postal_code: '',
-  city: '',
-  country: 'PL',
-  date_of_birth: '',
 };
 
 export default function LoginPage() {
@@ -27,13 +19,12 @@ export default function LoginPage() {
   const [displayName, setDisplayName] = useState('');
   const [login, setLogin] = useState('');
   const [gameNick, setGameNick] = useState('');
-  const [personal, setPersonal] = useState(EMPTY_PERSONAL);
-  const setPersonalField = (key, value) => setPersonal((p) => ({ ...p, [key]: value }));
+  const [names, setNames] = useState(EMPTY_NAME);
+  const setNameField = (key, value) => setNames((p) => ({ ...p, [key]: value }));
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const navigate = useNavigate();
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -41,14 +32,21 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      if (!isSupabaseConfigured) {
+        throw new Error('Usługa logowania jest niedostępna. Skonfiguruj backend w ustawieniach Publish.');
+      }
+
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else if (mode === 'register') {
-        const validationError = validatePersonalData(personal);
+        if (!privacyConsent) {
+          throw new Error('Zaakceptuj informację o przetwarzaniu danych osobowych.');
+        }
+        const validationError = validateRegistrationMinimal(names);
         if (validationError) throw new Error(validationError);
 
-        const fullName = `${personal.first_name.trim()} ${personal.last_name.trim()}`;
+        const fullName = `${names.first_name.trim()} ${names.last_name.trim()}`;
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -57,7 +55,6 @@ export default function LoginPage() {
         if (error) throw error;
 
         if (data.user) {
-          // Login must be unique — check before writing the profile.
           const desiredLogin = (login.trim() || displayName.trim() || fullName)
             .replace(/[^A-Za-z0-9_]/g, '');
           const { data: loginTaken } = await supabase
@@ -71,7 +68,8 @@ export default function LoginPage() {
             + Math.random().toString(36).substring(2, 6).toUpperCase();
 
           const { error: profileError } = await supabase.from('user_profiles').upsert({
-            ...pickPersonalData(personal),
+            first_name: names.first_name.trim(),
+            last_name: names.last_name.trim(),
             id: data.user.id,
             display_name: displayName.trim() || fullName,
             game_nick: gameNick.trim() || displayName.trim() || fullName,
@@ -83,18 +81,9 @@ export default function LoginPage() {
           if (profileError) throw new Error('Konto zostało utworzone, ale nie udało się zapisać danych. Zaloguj się i uzupełnij profil.');
         }
       } else if (mode === 'forgot') {
-        const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-password-reset`;
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-          },
-          body: JSON.stringify({ email }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.error || `Błąd ${res.status}`);
+        const redirectTo = `${window.location.origin}/reset-password`;
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        if (resetError) throw resetError;
         setSuccess('Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła. Twój login to podany adres email.');
       }
     } catch (err) {
@@ -146,14 +135,14 @@ export default function LoginPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="firstName" className="text-slate-600">Imię</Label>
-                      <Input id="firstName" type="text" autoComplete="given-name" value={personal.first_name}
-                        onChange={(e) => setPersonalField('first_name', e.target.value)}
+                      <Input id="firstName" type="text" autoComplete="given-name" value={names.first_name}
+                        onChange={(e) => setNameField('first_name', e.target.value)}
                         className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="lastName" className="text-slate-600">Nazwisko</Label>
-                      <Input id="lastName" type="text" autoComplete="family-name" value={personal.last_name}
-                        onChange={(e) => setPersonalField('last_name', e.target.value)}
+                      <Input id="lastName" type="text" autoComplete="family-name" value={names.last_name}
+                        onChange={(e) => setNameField('last_name', e.target.value)}
                         className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
                     </div>
                   </div>
@@ -179,50 +168,22 @@ export default function LoginPage() {
                       className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-slate-600">Numer telefonu</Label>
-                    <Input id="phone" type="tel" autoComplete="tel" placeholder="+48 123 456 789" value={personal.phone_number}
-                      onChange={(e) => setPersonalField('phone_number', e.target.value)}
-                      className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
-                    <p className="text-xs text-slate-500">{PHONE_HINT}</p>
-                  </div>
+                  <p className="text-xs text-slate-500 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+                    Adres, telefon i data urodzenia uzupełnisz w profilu — są wymagane dopiero przy wymianie nagród fizycznych.
+                  </p>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="streetAddress" className="text-slate-600">Ulica i numer domu / mieszkania</Label>
-                    <Input id="streetAddress" type="text" autoComplete="street-address" placeholder="ul. Przykładowa 1/2" value={personal.street_address}
-                      onChange={(e) => setPersonalField('street_address', e.target.value)}
-                      className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="postalCode" className="text-slate-600">Kod pocztowy</Label>
-                      <Input id="postalCode" type="text" autoComplete="postal-code" placeholder="00-000" value={personal.postal_code}
-                        onChange={(e) => setPersonalField('postal_code', e.target.value)}
-                        className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
-                    </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="city" className="text-slate-600">Miasto</Label>
-                      <Input id="city" type="text" autoComplete="address-level2" placeholder="Warszawa" value={personal.city}
-                        onChange={(e) => setPersonalField('city', e.target.value)}
-                        className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="dateOfBirth" className="text-slate-600">Data urodzenia</Label>
-                      <Input id="dateOfBirth" type="date" max={new Date().toISOString().slice(0, 10)} value={personal.date_of_birth}
-                        onChange={(e) => setPersonalField('date_of_birth', e.target.value)}
-                        className="bg-white border-purple-200 text-slate-900" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="country" className="text-slate-600">Kraj</Label>
-                      <Input id="country" type="text" autoComplete="country" value={personal.country}
-                        onChange={(e) => setPersonalField('country', e.target.value)}
-                        className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500" />
-                    </div>
-                  </div>
+                  <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={privacyConsent}
+                      onChange={(e) => setPrivacyConsent(e.target.checked)}
+                    />
+                    <span>
+                      Wyrażam zgodę na przetwarzanie moich danych osobowych w celu założenia konta zgodnie z regulaminem
+                      {getSupabaseUrl() ? ' i polityką prywatności netpunkt.pl' : ''}.
+                    </span>
+                  </label>
                 </>
               )}
 

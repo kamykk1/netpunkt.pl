@@ -1,6 +1,8 @@
+import { getAnonKey } from '@/lib/supabase';
+
 /** Nagłówki do wywołań funkcji Supabase (wymagany apikey w hardened endpoints). */
 export function supabaseFunctionHeaders(accessToken = null) {
-  const apikey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  const apikey = getAnonKey() ?? '';
   const headers = {
     'Content-Type': 'application/json',
     apikey,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -133,7 +133,7 @@ export default function AdminContestManager() {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${session.access_token}`,
-          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+          'apikey': getAnonKey(),
         },
         body: JSON.stringify({ contest_id: contest.id }),
       });
@@ -184,7 +184,7 @@ export default function AdminContestManager() {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session?.session?.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          apikey: getAnonKey(),
         },
         body: JSON.stringify({ count: 10 }),
       });
