@@ -1,11 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "GET, POST, OPTIONS";
+const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
 
 const TD_CLICK_BASE = "https://clk.tradedoubler.com/click";
 
@@ -23,14 +22,17 @@ const CATEGORY_PROGRAM_MAP: Record<string, { settingKey: string; label: string; 
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -47,7 +49,7 @@ Deno.serve(async (req: Request) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -59,7 +61,7 @@ Deno.serve(async (req: Request) => {
 
     if (profile?.is_blocked) {
       return new Response(JSON.stringify({ error: "Konto zablokowane" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -81,13 +83,13 @@ Deno.serve(async (req: Request) => {
 
     if (!tdEnabled) {
       return new Response(JSON.stringify({ enabled: false, categories: [] }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
     if (!siteId) {
       return new Response(JSON.stringify({ enabled: true, categories: [], error: "Brak Site ID Tradedoubler" }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -124,7 +126,7 @@ Deno.serve(async (req: Request) => {
         categories,
         subid,
       }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -136,7 +138,7 @@ Deno.serve(async (req: Request) => {
 
       if (!tracking_url) {
         return new Response(JSON.stringify({ error: "Missing tracking_url" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -144,12 +146,12 @@ Deno.serve(async (req: Request) => {
         const parsed = new URL(tracking_url);
         if (parsed.hostname !== "clk.tradedoubler.com") {
           return new Response(JSON.stringify({ error: "Invalid tracking URL" }), {
-            status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
           });
         }
       } catch {
         return new Response(JSON.stringify({ error: "Invalid URL" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -164,17 +166,17 @@ Deno.serve(async (req: Request) => {
       });
 
       return new Response(JSON.stringify({ ok: true }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
     return new Response(JSON.stringify({ error: "Unknown action" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("proxy-td-products error:", err);
     return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
     });
   }
 });

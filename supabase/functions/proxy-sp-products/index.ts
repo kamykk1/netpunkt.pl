@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "GET, POST, OPTIONS";
 
 const SP_API_BASE = "https://api.systempartnerski.pl";
 const SP_ALLOWED_HOSTS = ["api.systempartnerski.pl", "kamykk1.produktyfinansowe.pl"];
@@ -180,14 +178,17 @@ function sortProducts(products: any[]) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -204,7 +205,7 @@ Deno.serve(async (req: Request) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -216,7 +217,7 @@ Deno.serve(async (req: Request) => {
 
     if (profile?.is_blocked) {
       return new Response(JSON.stringify({ error: "Konto zablokowane" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -235,7 +236,7 @@ Deno.serve(async (req: Request) => {
 
     if (!spEnabled) {
       return new Response(JSON.stringify({ error: "Integracja SystemPartnerski.pl jest wyłączona" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -286,7 +287,7 @@ Deno.serve(async (req: Request) => {
 
       return new Response(JSON.stringify({
         enabled: true, categories, subid,
-      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }), { status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" } });
     }
 
     // ── STATS: fetch publisher statistics ───────────────────────────────
@@ -294,7 +295,7 @@ Deno.serve(async (req: Request) => {
       const statsKey = getSetting("sp_api_key_stats");
       if (!statsKey) {
         return new Response(JSON.stringify({ error: "Brak klucza API statystyk" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -310,18 +311,18 @@ Deno.serve(async (req: Request) => {
 
         if (!res.ok) {
           return new Response(JSON.stringify({ error: "Stats API error", status: res.status }), {
-            status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
           });
         }
 
         const stats = await res.json();
         return new Response(JSON.stringify({ ok: true, stats }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       } catch (err) {
         console.error("SP stats error:", err);
         return new Response(JSON.stringify({ error: "Stats API niedostępne" }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
     }
@@ -335,7 +336,7 @@ Deno.serve(async (req: Request) => {
 
       if (!lead_url) {
         return new Response(JSON.stringify({ error: "Missing lead_url" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -344,12 +345,12 @@ Deno.serve(async (req: Request) => {
         const host = parsed.hostname.toLowerCase();
         if (!SP_ALLOWED_HOSTS.includes(host) && !host.endsWith(".produktyfinansowe.pl")) {
           return new Response(JSON.stringify({ error: "Invalid lead URL" }), {
-            status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
           });
         }
       } catch {
         return new Response(JSON.stringify({ error: "Invalid URL" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -376,17 +377,17 @@ Deno.serve(async (req: Request) => {
       });
 
       return new Response(JSON.stringify({ ok: true }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
     return new Response(JSON.stringify({ error: "Unknown action" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("proxy-sp-products error:", err);
     return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
     });
   }
 });

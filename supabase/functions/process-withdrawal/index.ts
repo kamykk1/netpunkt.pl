@@ -1,21 +1,25 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "POST, OPTIONS";
+const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
 
 const FRAUD_HOLD_THRESHOLD = 50;
 const FRAUD_BLOCK_THRESHOLD = 80;
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
+  }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+    if (!authHeader) return corsJson(req, { error: "Unauthorized" }, 401);
 
     const userClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -29,17 +33,17 @@ Deno.serve(async (req: Request) => {
     );
 
     const { data: { user }, error: authError } = await userClient.auth.getUser();
-    if (authError || !user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+    if (authError || !user) return corsJson(req,{ error: "Unauthorized" }, 401);
 
     const body = await req.json();
     const { amount, payment_method, payment_details } = body;
 
     if (!amount || typeof amount !== "number" || amount <= 0 || !Number.isInteger(amount)) {
-      return new Response(JSON.stringify({ error: "Nieprawidłowa ilość punktów" }), { status: 400, headers: corsHeaders });
+      return corsJson(req,{ error: "Nieprawidłowa ilość punktów" }, 400);
     }
 
     if (!payment_method) {
-      return new Response(JSON.stringify({ error: "Wybierz metodę płatności" }), { status: 400, headers: corsHeaders });
+      return corsJson(req,{ error: "Wybierz metodę płatności" }, 400);
     }
 
     // Lock and read current balance + fraud info from DB
@@ -50,19 +54,19 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (profileError || !profile) {
-      return new Response(JSON.stringify({ error: "Nie znaleziono profilu użytkownika" }), { status: 404, headers: corsHeaders });
+      return corsJson(req,{ error: "Nie znaleziono profilu użytkownika" }, 404);
     }
 
     // Antifraud: blocked accounts cannot withdraw
     if (profile.is_blocked) {
-      return new Response(JSON.stringify({ error: "Konto jest zablokowane. Skontaktuj się z supportem." }), { status: 403, headers: corsHeaders });
+      return corsJson(req,{ error: "Konto jest zablokowane. Skontaktuj się z supportem." }, 403);
     }
 
     const currentBalance = Number(profile.points_balance) || 0;
     const fraudScore = Number(profile.fraud_score) || 0;
 
     if (currentBalance < amount) {
-      return new Response(JSON.stringify({ error: "Niewystarczająca ilość punktów." }), { status: 400, headers: corsHeaders });
+      return corsJson(req,{ error: "Niewystarczająca ilość punktów." }, 400);
     }
 
     // Antifraud: high fraud score blocks withdrawal entirely
@@ -73,7 +77,7 @@ Deno.serve(async (req: Request) => {
         severity: "critical",
         details: `Withdrawal attempt blocked due to fraud score ${fraudScore}`,
       });
-      return new Response(JSON.stringify({ error: "Wypłata zablokowana ze względów bezpieczeństwa. Skontaktuj się z supportem." }), { status: 403, headers: corsHeaders });
+      return corsJson(req,{ error: "Wypłata zablokowana ze względów bezpieczeństwa. Skontaktuj się z supportem." }, 403);
     }
 
     const now = new Date().toISOString();
@@ -96,7 +100,7 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (paymentError) {
-      return new Response(JSON.stringify({ error: "Błąd tworzenia wniosku o wypłatę" }), { status: 500, headers: corsHeaders });
+      return corsJson(req,{ error: "Błąd tworzenia wniosku o wypłatę" }, 500);
     }
 
     // Deduct the balance in a single conditional statement, so two concurrent
@@ -110,7 +114,7 @@ Deno.serve(async (req: Request) => {
     if (balanceError || newBalanceRaw === null || newBalanceRaw === undefined) {
       if (balanceError) console.error("withdrawal deduction failed", balanceError.message);
       await adminClient.from("payment_requests").delete().eq("id", paymentRequest.id);
-      return new Response(JSON.stringify({ error: "Niewystarczająca ilość punktów" }), { status: 400, headers: corsHeaders });
+      return corsJson(req,{ error: "Niewystarczająca ilość punktów" }, 400);
     }
 
     const newBalance = Number(newBalanceRaw);
@@ -131,23 +135,19 @@ Deno.serve(async (req: Request) => {
         details: `Withdrawal of ${amount} pts held for review. Fraud score: ${fraudScore}`,
       });
 
-      return new Response(JSON.stringify({
+      return corsJson(req,{
         success: true,
         payment_request_id: paymentRequest.id,
         new_balance: newBalance,
         status: "on_hold",
         message: "Wniosek o wypłatę został złożony i jest wstrzymany do weryfikacji.",
-      }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      }, 200);
     }
 
-    return new Response(JSON.stringify({ success: true, payment_request_id: paymentRequest.id, new_balance: newBalance }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return corsJson(req, { success: true, payment_request_id: paymentRequest.id, new_balance: newBalance }, 200);
 
   } catch (err) {
     console.error("process-withdrawal error:", err);
-    return new Response(JSON.stringify({ error: "Błąd serwera" }), { status: 500, headers: corsHeaders });
+    return corsJson(req,{ error: "Błąd serwera" }, 500);
   }
 });
