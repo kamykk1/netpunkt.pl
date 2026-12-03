@@ -153,7 +153,28 @@ CREATE TABLE IF NOT EXISTS site_settings (
 
 ALTER TABLE site_settings ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "settings_select" ON site_settings;
-CREATE POLICY "settings_select" ON site_settings FOR SELECT TO authenticated USING (true);
+-- Wartości niepubliczne (sekrety API, tokeny) są ukryte przed zwykłymi członkami.
+CREATE POLICY "settings_select" ON site_settings FOR SELECT TO authenticated USING (
+  NOT (
+    setting_key ILIKE '%api_key%'
+    OR setting_key ILIKE '%api_token%'
+    OR setting_key ILIKE '%secret%'
+    OR setting_key ILIKE '%password%'
+    OR setting_key ILIKE '%private_key%'
+    OR setting_key ILIKE '%client_id%'
+    OR setting_key ILIKE '%client_secret%'
+    OR (
+      setting_key ILIKE '%token%'
+      AND setting_key NOT IN ('cashback_sync_priority')
+    )
+    OR setting_key ILIKE 'admitad_%'
+    OR setting_key ILIKE 'awin_%'
+    OR setting_key ILIKE 'mylead_%'
+    OR setting_key ILIKE 'tradedoubler_%'
+    OR setting_key ILIKE 'affiliate_%'
+    OR setting_key ILIKE 'sp_api_%'
+  )
+);
 DROP POLICY IF EXISTS "settings_insert" ON site_settings;
 CREATE POLICY "settings_insert" ON site_settings FOR INSERT TO authenticated WITH CHECK (true);
 DROP POLICY IF EXISTS "settings_update" ON site_settings;
