@@ -224,6 +224,9 @@ export default function LoginPage() {
                     minLength={10}
                     className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500"
                   />
+                  {mode === 'register' && (
+                    <p className="text-xs text-slate-500">Hasło: co najmniej 10 znaków.</p>
+                  )}
                 </div>
               )}
 
