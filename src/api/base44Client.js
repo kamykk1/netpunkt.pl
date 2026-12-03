@@ -256,14 +256,19 @@ const ai = {
 
 const appLogs = { logUserInApp: async () => {} };
 
+async function signedUploadUrl(filePath) {
+  const { data, error } = await supabase.storage.from('netpunkt').createSignedUrl(filePath, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
 const storage = {
   async uploadFile(file) {
     const ext = file.name.split('.').pop();
     const filePath = `uploads/${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from('netpunkt').upload(filePath, file);
     if (error) throw error;
-    const { data } = supabase.storage.from('netpunkt').getPublicUrl(filePath);
-    return { url: data.publicUrl };
+    return { url: await signedUploadUrl(filePath) };
   },
 };
 
@@ -295,8 +300,12 @@ const integrations = {
         console.warn('UploadFile error:', error.message);
         return { file_url: null };
       }
-      const { data } = supabase.storage.from('netpunkt').getPublicUrl(filePath);
-      return { file_url: data.publicUrl };
+      try {
+        return { file_url: await signedUploadUrl(filePath) };
+      } catch (signError) {
+        console.warn('UploadFile signed URL error:', signError.message);
+        return { file_url: null };
+      }
     },
   },
 };

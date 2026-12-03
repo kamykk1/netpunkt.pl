@@ -6,6 +6,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Zap, Mail, ArrowLeft } from 'lucide-react';
 import { validateRegistrationMinimal } from '@/lib/personal-data';
+import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+
+const FORGOT_COOLDOWN_MS = 90_000;
 
 const EMPTY_NAME = {
   first_name: '',
@@ -81,10 +84,27 @@ export default function LoginPage() {
           if (profileError) throw new Error('Konto zostało utworzone, ale nie udało się zapisać danych. Zaloguj się i uzupełnij profil.');
         }
       } else if (mode === 'forgot') {
-        const redirectTo = `${window.location.origin}/reset-password`;
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-        if (resetError) throw resetError;
-        setSuccess('Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła. Twój login to podany adres email.');
+        const last = Number(sessionStorage.getItem('netpunkt_forgot_at') || 0);
+        if (Date.now() - last < FORGOT_COOLDOWN_MS) {
+          throw new Error('Odczekaj chwilę przed ponownym wysłaniem linku resetu.');
+        }
+        const api = getSupabaseUrl();
+        if (!api) throw new Error('Brak skonfigurowanego API.');
+        const res = await fetch(`${api.replace(/\/$/, '')}/functions/v1/send-password-reset`, {
+          method: 'POST',
+          headers: { ...supabaseFunctionHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim() }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 404 || res.status === 503) {
+          const redirectTo = `${window.location.origin}/reset-password`;
+          const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+          if (resetError) throw resetError;
+        } else if (!res.ok) {
+          throw new Error(data?.error || `Błąd ${res.status}`);
+        }
+        sessionStorage.setItem('netpunkt_forgot_at', String(Date.now()));
+        setSuccess(data?.message || 'Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.');
       }
     } catch (err) {
       setError(err.message || 'Wystąpił błąd. Spróbuj ponownie.');

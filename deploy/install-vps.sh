@@ -222,3 +222,5 @@ echo "  Panel:  ${PUBLIC_URL}/AdminPanel"
 echo "  Login:  ${ADMIN_EMAIL}"
 echo "  Hasło:  zapisane w ${STACK}/credentials.txt"
 echo "  Aktualizacje: timer netpunkt-update.timer (merge do main na GitHubie → VPS pobiera sam)"
+echo ""
+bash "$ROOT/deploy/print-vite-env.sh" 2>/dev/null || true
