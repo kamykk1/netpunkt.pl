@@ -515,7 +515,8 @@ Deno.serve(async (req: Request) => {
           .maybeSingle();
 
         if (order && order.points_paid > 0) {
-          await serviceClient.rpc("award_points", {
+          await serviceClient.rpc("award_points_for_user", {
+            p_user_id: order.user_id,
             p_amount: order.points_paid,
             p_type: "refund",
             p_description: `Zwrot: odrzucone zamówienie — ${order.product_name}`,
@@ -671,7 +672,8 @@ Deno.serve(async (req: Request) => {
 
       if (orderError) {
         // Refund points
-        await serviceClient.rpc("award_points", {
+        await serviceClient.rpc("award_points_for_user", {
+          p_user_id: user.id,
           p_amount: price,
           p_type: "refund",
           p_description: `Zwrot: błąd zamówienia — ${offer.name}`,

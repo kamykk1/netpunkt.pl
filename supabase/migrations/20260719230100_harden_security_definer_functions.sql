@@ -8,12 +8,10 @@ functions directly. Supabase security advisory flagged all four.
 
 ## Changes
 
-### 1. public.award_points → SECURITY INVOKER
-Switched from SECURITY DEFINER to SECURITY INVOKER. This function only updates
-the caller's own user_profiles row (WHERE id = auth.uid()) and inserts into
-points_history (user_id = auth.uid()). Both operations are allowed by existing
-RLS policies (users_update_own, points_insert), so INVOKER is safe and the
-frontend can continue calling it directly. EXECUTE stays granted to authenticated.
+### 1. public.award_points
+Nie zmieniamy definicji w tej migracji — pozostaje wyłącznie `service_role`
+(jak w 20260717211918). Wcześniejsza wersja SECURITY INVOKER została usunięta
+z repozytorium (farmienie punktów z przeglądarki).
 
 ### 2. public.award_referral_bonus → REVOKE EXECUTE from authenticated/anon/PUBLIC
 This function updates the REFERRER's row (a different user), so SECURITY
@@ -31,52 +29,15 @@ Removed the internal is_admin() check — the edge function verifies moderator
 status. Revoked EXECUTE from authenticated/anon/PUBLIC.
 
 ## Security
-- award_points: SECURITY INVOKER (RLS-enforced self-access only)
+- award_points: EXECUTE tylko service_role (przeglądarka: claim_reward)
 - award_referral_bonus / admin_award_points / generate_random_login:
   EXECUTE revoked from PUBLIC, anon, authenticated. Only service_role
   (via edge functions) can call them. Edge functions enforce auth/admin checks.
 */
 
--- 1. award_points → SECURITY INVOKER (same body, same permissions)
-CREATE OR REPLACE FUNCTION public.award_points(p_amount numeric, p_type text DEFAULT NULL::text, p_description text DEFAULT NULL::text, p_reference_id text DEFAULT NULL::text)
-RETURNS numeric
-LANGUAGE plpgsql
-SECURITY INVOKER
-SET search_path TO 'public', 'pg_temp'
-AS $function$
-DECLARE
-v_user_id uuid := auth.uid();
-v_new_balance numeric;
-v_new_total numeric;
-BEGIN
-IF v_user_id IS NULL THEN
-RAISE EXCEPTION 'Not authenticated.';
-END IF;
-IF p_amount <= 0 THEN
-RAISE EXCEPTION 'Amount must be positive.';
-END IF;
-
-PERFORM set_config('app.bypass_guard', 'on', false);
-
-UPDATE public.user_profiles
-SET points_balance = points_balance + p_amount,
-total_points_earned = total_points_earned + p_amount,
-updated_date = now()
-WHERE id = v_user_id
-RETURNING points_balance, total_points_earned INTO v_new_balance, v_new_total;
-
-IF NOT FOUND THEN
-RAISE EXCEPTION 'User profile not found.';
-END IF;
-
-INSERT INTO public.points_history (user_id, amount, type, description, reference_id, balance_after)
-VALUES (v_user_id, p_amount, p_type, p_description, p_reference_id, v_new_balance);
-
-PERFORM set_config('app.bypass_guard', 'off', false);
-
-RETURN v_new_balance;
-END;
-$function$;
+-- 1. award_points — bez nowej definicji INVOKER; utrzymaj tylko service_role
+REVOKE EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) TO service_role;
 
 -- 2. award_referral_bonus — tylko service_role; walidacja ad_view w 20260717211918 / 20261204180000
 REVOKE EXECUTE ON FUNCTION public.award_referral_bonus(uuid, numeric, text) FROM PUBLIC, authenticated, anon;

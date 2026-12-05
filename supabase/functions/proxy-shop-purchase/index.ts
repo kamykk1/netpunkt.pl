@@ -121,7 +121,8 @@ Deno.serve(async (req: Request) => {
 
     if (orderError) {
       // Refund: re-award the points
-      await serviceClient.rpc("award_points", {
+      await serviceClient.rpc("award_points_for_user", {
+        p_user_id: user.id,
         p_amount: price,
         p_type: "refund",
         p_description: `Refund: order creation failed for ${product.name}`,
