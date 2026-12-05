@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Loader2, Clock, CheckCircle, Coins, ExternalLink, AlertTriangle, Zap } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { openExternalUrl } from '@/lib/safeUrl';
 
 export default function AdViewer() {
   const [timeLeft, setTimeLeft] = useState(null);
@@ -89,9 +90,7 @@ export default function AdViewer() {
       setAdViewId(viewId);
       setTimeLeft(ad.view_duration || 30);
       setStarted(true);
-      if (ad.url) {
-        window.open(ad.url, '_blank');
-      }
+      openExternalUrl(ad.url);
     } catch (err) {
       setError(err.message || 'Nie udało się rozpocząć oglądania');
     } finally {

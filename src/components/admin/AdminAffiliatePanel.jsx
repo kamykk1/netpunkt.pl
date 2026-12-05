@@ -19,6 +19,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 
+import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
+
 const API_URL = import.meta.env.VITE_SUPABASE_URL;
 
 async function callAffiliateApi(action, method = 'GET', body = null) {
@@ -304,7 +306,7 @@ export default function AdminAffiliatePanel() {
                         {offer.tracking_url && (
                           <Button
                             variant="outline" size="sm"
-                            onClick={() => window.open(offer.tracking_url, '_blank', 'noopener')}
+                            onClick={() => openExternalUrl(offer.tracking_url)}
                             className="border-orange-500/30 text-orange-600 hover:bg-orange-100 text-xs"
                           >
                             <ExternalLink className="w-3 h-3" />
@@ -421,7 +423,7 @@ function OrderRow({ order, index, onAction }) {
         {order.tracking_url && (order.status === 'approved' || order.status === 'ordered') && (
           <Button
             size="sm" variant="outline"
-            onClick={() => window.open(order.tracking_url, '_blank', 'noopener')}
+            onClick={() => openExternalUrl(order.tracking_url)}
             className="border-orange-500/30 text-orange-600 hover:bg-orange-100 h-8 text-xs"
           >
             <ExternalLink className="w-3 h-3 mr-1" /> Zamów
@@ -514,9 +516,13 @@ function OrderActionForm({ order, action, onSubmit, saving }) {
       {action === 'approve' && order.tracking_url && (
         <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/20">
           <p className="text-xs text-slate-500 mb-2">Po zatwierdzeniu złóż zamówienie przez ten link (prowizja jest śledzona):</p>
-          <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="text-orange-600 text-xs underline break-all">
-            {order.tracking_url}
-          </a>
+          {sanitizeExternalUrl(order.tracking_url) ? (
+            <a href={sanitizeExternalUrl(order.tracking_url)} target="_blank" rel="noopener noreferrer" className="text-orange-600 text-xs underline break-all">
+              {order.tracking_url}
+            </a>
+          ) : (
+            <p className="text-xs text-slate-500">Nieprawidłowy adres śledzenia.</p>
+          )}
         </div>
       )}
       {action === 'reject' && (

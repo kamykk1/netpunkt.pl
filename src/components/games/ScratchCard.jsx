@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { sanitizeExternalUrl } from '@/lib/safeUrl';
 import { Ticket, Play, Clock, Coins, Trophy, RefreshCw, Eye, Loader2, Lock, CheckCircle2, ChevronLeft, History } from 'lucide-react';
 
 const PRIZES = [
@@ -73,8 +74,8 @@ function AdPlayer({ ad, onComplete }) {
         <div>
           <p className="text-slate-900 font-semibold text-sm">{ad.title}</p>
           {ad?.description && <p className="text-slate-500 text-xs mt-0.5 line-clamp-2">{ad.description}</p>}
-          {ad?.url && (
-            <a href={ad.url} target="_blank" rel="noopener noreferrer"
+          {sanitizeExternalUrl(ad?.url) && (
+            <a href={sanitizeExternalUrl(ad.url)} target="_blank" rel="noopener noreferrer"
               className="text-xs text-amber-600 hover:text-amber-300 mt-1 inline-block">
               Dowiedz się więcej →
             </a>

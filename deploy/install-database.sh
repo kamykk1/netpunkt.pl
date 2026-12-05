@@ -117,6 +117,11 @@ set -a
 source "$ENV_FILE"
 set +a
 
+if [[ -z "${ALLOWED_ORIGINS// }" ]]; then
+  echo "BŁĄD: ALLOWED_ORIGINS w $ENV_FILE jest puste — ustaw domeny frontu (np. https://netpunkt.pl, https://netpunkt-podglad.apps.grok.bot)." >&2
+  exit 1
+fi
+
 write_public_client_config() {
   local cfg="$STACK/public-client-config.json"
   umask 077
