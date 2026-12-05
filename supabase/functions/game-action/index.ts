@@ -7,6 +7,7 @@ import { checkersMove, initCheckersBoard } from "./checkers.ts";
 import { battleshipPlaceFleet, battleshipFire, battleshipMyBoard } from "./battleship.ts";
 import { ludoRoll, ludoMove, ludoSeat, ludoSkipTurn } from "./ludo.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 const GAME_METHODS = "GET, POST, PUT, DELETE, OPTIONS";
 
@@ -191,6 +192,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: buildCorsHeaders(req, GAME_METHODS) });
   }
+
+  const originFail = requireAllowedOrigin(req, GAME_METHODS);
+  if (originFail) return originFail;
 
   try {
     const admin = createClient(

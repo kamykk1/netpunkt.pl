@@ -1,5 +1,5 @@
 /**
- * CORS z dozwolonym Origin (SITE_URL / ALLOWED_ORIGINS), zamiast gwiazdki.
+ * CORS tylko z jawnej listy ALLOWED_ORIGINS / SITE_URL (+ localhost w dev).
  */
 export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): Record<string, string> {
   const origin = req.headers.get("Origin");
@@ -8,16 +8,15 @@ export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): 
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const extraSuffixes = [".apps.grok.bot", ".cursor.app", ".cursor.sh"];
   let allowOrigin = "";
 
   if (origin) {
     const ok =
-      allowed.some((a) => origin === a || origin.startsWith(a))
-      || extraSuffixes.some((suf) => origin.endsWith(suf))
-      || origin.startsWith("http://127.0.0.1:")
-      || origin.startsWith("http://localhost:")
-      || origin.startsWith("https://netpunkt-podglad.");
+      allowed.some((a) => origin === a)
+      || (Deno.env.get("DENO_ENV") === "development" && (
+        origin.startsWith("http://127.0.0.1:")
+        || origin.startsWith("http://localhost:")
+      ));
     if (ok) allowOrigin = origin;
   }
 

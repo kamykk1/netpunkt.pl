@@ -2,8 +2,10 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseStub } from '@/lib/supabaseStub';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-// Dev: z .env. Produkcja: najpierw public-client-config, potem opcjonalny fallback z Publish (VITE_*).
-const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+// Tylko dev: klucz z .env. Produkcja wyłącznie z public-client-config (bez VITE_* w bundlu).
+const buildTimeAnonKey = import.meta.env.DEV
+  ? (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
+  : '';
 
 let anonKey = '';
 let client = null;
@@ -71,10 +73,7 @@ async function resolveCredentials() {
   if (import.meta.env.DEV && buildTimeAnonKey) {
     return { url: configuredUrl, anonKey: buildTimeAnonKey };
   }
-  let key = await fetchRuntimeAnonKey(configuredUrl);
-  if (!key && buildTimeAnonKey && !import.meta.env.DEV) {
-    key = buildTimeAnonKey;
-  }
+  const key = await fetchRuntimeAnonKey(configuredUrl);
   return { url: configuredUrl, anonKey: key };
 }
 

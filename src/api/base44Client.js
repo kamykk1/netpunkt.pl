@@ -203,9 +203,13 @@ const auth = {
   // amount server-side. The browser can no longer choose how many points it
   // receives.
   async awardPoints(amount, type = null, description = null, referenceId = null) {
+    const allowed = ['mission', 'achievement', 'tournament_refund'];
+    if (!type || !allowed.includes(type)) {
+      throw new Error('Nieobsługiwany typ nagrody.');
+    }
     const { data, error } = await supabase.rpc('claim_reward', {
-      p_source: type || 'other',
-      p_amount: amount,
+      p_source: type,
+      p_amount: null,
       p_description: description,
       p_reference_id: referenceId,
     });

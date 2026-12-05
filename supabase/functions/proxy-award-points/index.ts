@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 const AWARD_METHODS = "POST, OPTIONS";
 
@@ -11,6 +12,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return jsonCors(req, { error: "Method not allowed" }, 405, AWARD_METHODS);
   }
+
+  const originFail = requireAllowedOrigin(req, AWARD_METHODS);
+  if (originFail) return originFail;
 
   try {
     const authHeader = req.headers.get("Authorization");

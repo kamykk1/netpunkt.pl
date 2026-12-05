@@ -37,13 +37,13 @@ export default function BackendStatusBanner() {
         ) : isLocalhostApi ? (
           <>
             <strong>VITE_SUPABASE_URL</strong> wskazuje na localhost — z internetu to nie zadziała.
-            Ustaw publiczny adres VPS (https://twoja-domena.pl) oraz <strong>VITE_SUPABASE_ANON_KEY</strong> w Publish, jeśli
-            <code>public-client-config</code> jeszcze nie działa.
+            Ustaw publiczny adres API w Publish, np. <strong>https://netpunkt.pl</strong>.
+            Klucz anon pobierze aplikacja z <code>public-client-config</code> na VPS.
           </>
         ) : (
           <>
-            Brak połączenia z API. W Cursor Publish ustaw <strong>VITE_SUPABASE_URL</strong> i opcjonalnie{' '}
-            <strong>VITE_SUPABASE_ANON_KEY</strong> z VPS (<code>bash deploy/print-vite-env.sh</code>).
+            Brak połączenia z API. W Cursor Publish ustaw <strong>VITE_SUPABASE_URL=https://netpunkt.pl</strong>
+            i upewnij się, że na VPS działa endpoint <code>public-client-config</code>.
           </>
         )}
       </span>
