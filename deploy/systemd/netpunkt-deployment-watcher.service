@@ -1,0 +1,15 @@
+[Unit]
+Description=Netpunkt — kolejka aktualizacji z panelu admina
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=NETPUNKT_SRC_DIR=/opt/netpunkt-src
+Environment=NETPUNKT_APP_DIR=/var/www/netpunkt.pl
+ExecStart=/opt/netpunkt-src/deploy/deployment-watcher.sh
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

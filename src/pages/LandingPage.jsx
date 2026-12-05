@@ -157,9 +157,7 @@ export default function LandingPage() {
   useEffect(() => {
     let cancelled = false;
     supabase
-      .from('site_settings')
-      .select('setting_key, setting_value')
-      .in('setting_key', Object.keys(LANDING_DEFAULTS))
+      .rpc('get_public_site_settings', { p_keys: Object.keys(LANDING_DEFAULTS) })
       .then(({ data }) => {
         if (cancelled || !data) return;
         const next = { ...LANDING_DEFAULTS };

@@ -1,11 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "GET, POST, OPTIONS";
+const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
 
 const SP_API_BASE = "https://api.systempartnerski.pl";
 
@@ -36,10 +36,17 @@ async function fetchCategory(apiKey: string, publisherDomain: string) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
 
   try {
+    const authz = await authorizePrivilegedSync(req);
+    if (!authz.authorized) {
+      const originFail = requireAllowedOrigin(req, methods);
+      if (originFail) return originFail;
+      return corsJson(req, { error: authz.error }, authz.status);
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -58,9 +65,7 @@ Deno.serve(async (req: Request) => {
     const autoSync = getSetting("sp_auto_sync_enabled", "true") !== "false";
 
     if (!autoSync) {
-      return new Response(JSON.stringify({ ok: true, message: "Auto-sync disabled" }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { ok: true, message: "Auto-sync disabled" }, 200);
     }
 
     // Fetch all 7 categories in parallel
@@ -88,18 +93,16 @@ Deno.serve(async (req: Request) => {
       .update({ setting_value: new Date().toISOString(), updated_date: new Date().toISOString() })
       .eq("setting_key", "sp_last_sync_at");
 
-    return new Response(JSON.stringify({
+    return corsJson(req, {
       ok: true,
       synced_at: new Date().toISOString(),
       categories: summary,
       total_products: totalProducts,
       categories_ok: okCount,
       categories_total: PRODUCT_CATEGORIES.length,
-    }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }, 200);
   } catch (err) {
     console.error("sync-sp-products error:", err);
-    return new Response(JSON.stringify({ error: "Sync failed" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return corsJson(req, { error: "Sync failed" }, 500);
   }
 });

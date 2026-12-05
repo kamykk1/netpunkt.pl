@@ -50,6 +50,7 @@ import AdminShopManager from '@/components/admin/AdminShopManager.jsx';
 import AdminOrdersManager from '@/components/admin/AdminOrdersManager.jsx';
 import AdminAffiliatePanel from '@/components/admin/AdminAffiliatePanel.jsx';
 import AdminCashbackEngine from '@/components/admin/AdminCashbackEngine.jsx';
+import AdminAppUpdater from '@/components/admin/AdminAppUpdater.jsx';
 import AdminGuides from '@/components/admin/AdminGuides.jsx';
 
 export default function AdminPanel() {
@@ -562,6 +563,9 @@ export default function AdminPanel() {
 
           {/* Settings Tab */}
           <TabsContent value="settings">
+            <div className="space-y-6 mb-6">
+              <AdminAppUpdater />
+            </div>
             <AdminSettingsForm settings={settings} />
           </TabsContent>
 

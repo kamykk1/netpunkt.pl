@@ -357,7 +357,8 @@ const GUIDES = [
         children: (
           <>
             <p>W Admitad ustaw postback na adres poniżej (parametry przekazywane: <code>action</code>, <code>order_id</code>, <code>price</code>, <code>currency</code>, <code>subid</code>, <code>campaign_id</code>):</p>
-            <CopyBlock label="Postback afiliacyjny (Admitad)" value={`${SUPABASE_URL}/functions/v1/affiliate-postback?network=admitad&subid={subid}&order_id={order_id}&price={price}&currency=PLN&action={status}&campaign_id={advcampaign_id}`} />
+            <CopyBlock label="Postback afiliacyjny (Admitad)" value={`${SUPABASE_URL}/functions/v1/affiliate-postback?network=admitad&secret=TWÓJ_SEKRET&subid={subid}&order_id={order_id}&price={price}&currency=PLN&action={status}&campaign_id={advcampaign_id}`} />
+            <p className="text-xs text-slate-500 mt-2">Sekret ustaw w panelu (Ustawienia → afiliacja) jako <code>affiliate_postback_secret_admitad</code> lub wspólny <code>affiliate_postback_secret</code>. Bez poprawnego sekretu postback jest odrzucany.</p>
             <p>W polu <code>subid</code> użytkownik przekazuje swój kod polecającego — transakcja zostaje przypisana do właściwego konta. Transakcje zapisują się w historii partnera i naliczają punkty po zatwierdzeniu.</p>
           </>
         ),

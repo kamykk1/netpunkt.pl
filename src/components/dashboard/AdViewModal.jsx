@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ExternalLink, Clock, DollarSign, CheckCircle2, X } from 'lucide-react';
+import { sanitizeExternalUrl } from '@/lib/safeUrl';
 
 export default function AdViewModal({ ad, isOpen, onClose, onComplete }) {
   const [progress, setProgress] = useState(0);
@@ -53,6 +54,8 @@ export default function AdViewModal({ ad, isOpen, onClose, onComplete }) {
 
   if (!ad) return null;
 
+  const safeAdvertiserUrl = sanitizeExternalUrl(ad.url);
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-2xl p-0 overflow-hidden">
@@ -76,15 +79,15 @@ export default function AdViewModal({ ad, isOpen, onClose, onComplete }) {
         <div className="p-6 pt-0">
           <p className="text-slate-600 mb-6">{ad.description}</p>
 
-          {ad.url && (
+          {safeAdvertiserUrl && (
             <a
-              href={ad.url}
+              href={safeAdvertiserUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-emerald-600 hover:text-emerald-700 mb-6 font-medium"
             >
               <ExternalLink className="w-4 h-4" />
-              Visit Advertiser
+              Odwiedź reklamodawcę
             </a>
           )}
 

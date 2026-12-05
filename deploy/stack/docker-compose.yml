@@ -62,7 +62,7 @@ services:
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
-      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: ${GOTRUE_MAILER_AUTOCONFIRM:-false}
       GOTRUE_SMTP_ADMIN_EMAIL: ${ADMIN_EMAIL}
       GOTRUE_SMTP_HOST: ${SMTP_HOST:-localhost}
       GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
@@ -115,6 +115,7 @@ services:
       GATEWAY_PORT: ${GATEWAY_PORT:-8000}
     volumes:
       - ./nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./public-client-config.json:/etc/nginx/netpunkt/public-client-config.json:ro
 
 volumes:
   db-data:

@@ -1,18 +1,20 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { apiKeyFingerprint, clientIp, rateLimit } from "../_shared/rateLimit.ts";
+import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 // Public (no-login) products feed for the Financial Center page.
-// Guests can browse all offers and open partner lead URLs. No transaction
-// recording happens here — clicks by guests are not attributed to any account.
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+// Wymaga apikey projektu; klucze partnerów nie trafiają do odpowiedzi.
 
 const SP_API_BASE = "https://api.systempartnerski.pl";
 const DEFAULT_PUBLISHER_DOMAIN = "https://kamykk1.produktyfinansowe.pl";
 const TD_CLICK_BASE = "https://clk.tradedoubler.com/click";
+
+let offersCacheAt = 0;
+let offersCacheBody: string | null = null;
+const OFFERS_CACHE_MS = 45_000;
 
 function cleanHtml(text: any): string | null {
   if (text == null) return null;
@@ -124,7 +126,51 @@ function sortProducts(products: any[]) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req) });
+  }
+  if (req.method !== "GET") {
+    return jsonCors(req, { error: "Method not allowed" }, 405);
+  }
+
+  const originFail = requireAllowedOrigin(req, "GET, OPTIONS");
+  if (originFail) {
+    return new Response(originFail.body, {
+      status: originFail.status,
+      headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
+    });
+  }
+
+  const authFail = requireAnonApiKey(req);
+  if (authFail) {
+    return new Response(authFail.body, {
+      status: authFail.status,
+      headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
+    });
+  }
+
+  const rlIp = rateLimit(`public-financial:ip:${clientIp(req)}`, 6, 60_000);
+  if (!rlIp.allowed) {
+    return jsonCors(req, { error: "Too many requests", retry_after: rlIp.retryAfterSec }, 429);
+  }
+  const rlKey = rateLimit(
+    `public-financial:key:${apiKeyFingerprint(req)}`,
+    15,
+    60_000,
+  );
+  if (!rlKey.allowed) {
+    return jsonCors(req, { error: "Too many requests", retry_after: rlKey.retryAfterSec }, 429);
+  }
+
+  const now = Date.now();
+  if (offersCacheBody && now - offersCacheAt < OFFERS_CACHE_MS) {
+    return new Response(offersCacheBody, {
+      status: 200,
+      headers: {
+        ...buildCorsHeaders(req),
+        "Content-Type": "application/json",
+        "Cache-Control": "private, max-age=30",
+      },
+    });
   }
 
   try {
@@ -133,9 +179,20 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    const keys = [
+      "sp_publisher_domain", "sp_enabled",
+      "sp_api_key_kredyt_gotowkowy", "sp_api_key_kredyt_konsolidacyjny",
+      "sp_api_key_konto_osobiste", "sp_api_key_konto_firmowe",
+      "sp_api_key_konto_oszczednosciowe", "sp_api_key_lokata", "sp_api_key_kredyt_hipoteczny",
+      "td_enabled", "td_site_id",
+      "td_program_loan", "td_program_account", "td_program_insurance",
+      "td_program_mortgage", "td_program_investment",
+    ];
+
     const { data: settings } = await serviceClient
       .from("site_settings")
-      .select("setting_key, setting_value");
+      .select("setting_key, setting_value")
+      .in("setting_key", keys);
 
     const getSetting = (key: string, def = "") =>
       settings?.find(s => s.setting_key === key)?.setting_value || def;
@@ -188,13 +245,19 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return new Response(JSON.stringify({ categories }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const payload = JSON.stringify({ categories });
+    offersCacheAt = now;
+    offersCacheBody = payload;
+    return new Response(payload, {
+      status: 200,
+      headers: {
+        ...buildCorsHeaders(req),
+        "Content-Type": "application/json",
+        "Cache-Control": "private, max-age=30",
+      },
     });
   } catch (err) {
     console.error("public-financial-offers error:", err);
-    return new Response(JSON.stringify({ error: "Internal error", categories: [] }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Internal error", categories: [] }, 500);
   }
 });

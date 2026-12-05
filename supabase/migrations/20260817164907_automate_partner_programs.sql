@@ -16,7 +16,7 @@ UPDATE public.partner_programs
 -- If empty, set a placeholder so the fail-closed check in partner-postback
 -- rejects unauthenticated calls until the admin fills in the real secret.
 UPDATE public.partner_programs
-   SET api_secret = 'CHANGE_ME_' || slug
+   SET api_secret = NULL
  WHERE slug IN ('systempartnerski', 'money2money')
    AND (api_secret IS NULL OR trim(api_secret) = '');
 

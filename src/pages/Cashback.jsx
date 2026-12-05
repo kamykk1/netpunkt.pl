@@ -170,9 +170,7 @@ export default function Cashback() {
     queryKey: ['cashbackPublicSettings'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('site_settings')
-        .select('setting_key, setting_value')
-        .in('setting_key', ['cashback_point_rate']);
+        .rpc('get_public_site_settings', { p_keys: ['cashback_point_rate'] });
       if (error) throw error;
       return data ?? [];
     },

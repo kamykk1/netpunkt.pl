@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { base44 } from '@/api/base44Client';
 
 const AuthContext = createContext();
@@ -34,6 +34,13 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setIsLoadingAuth(false);
+      setIsAuthenticated(false);
+      setUser(null);
+      return undefined;
+    }
+
     // Listen for auth changes (includes initial session in v2)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!session) {

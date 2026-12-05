@@ -1,11 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+import { postbackJson } from "../_shared/postbackResponse.ts";
 
 // Each CPA network sends a slightly different postback. This normalizer maps
 // the incoming params to a common shape.
@@ -47,7 +43,10 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204 });
+  }
+  if (req.method !== "GET" && req.method !== "POST") {
+    return postbackJson({ error: "Method not allowed" }, 405);
   }
 
   const url = new URL(req.url);
@@ -60,9 +59,7 @@ Deno.serve(async (req: Request) => {
     normalizePayload(url, body);
 
   if (!userId || !transactionId) {
-    return new Response(JSON.stringify({ error: "Missing user_id or transaction_id" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "Missing user_id or transaction_id" }, 400);
   }
 
   const supabase = createClient(
@@ -78,21 +75,15 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (!network?.is_active) {
-    return new Response(JSON.stringify({ error: `Network '${networkSlug}' disabled or unknown` }), {
-      status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: `Network '${networkSlug}' disabled or unknown` }, 403);
   }
 
   if (!network.postback_secret || String(network.postback_secret).trim() === "") {
     console.error(`offerwall-postback: no postback_secret for '${networkSlug}'`);
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "Unauthorized" }, 401);
   }
   if (!timingSafeEqual(String(network.postback_secret), String(secret))) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "Unauthorized" }, 401);
   }
 
   // Find user by id or referral_code
@@ -114,9 +105,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!userProfile) {
-    return new Response(JSON.stringify({ error: "User not found" }), {
-      status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "User not found" }, 404);
   }
 
   // Dedup by external_transaction_id
@@ -127,9 +116,7 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (existing) {
-    return new Response(JSON.stringify({ ok: true, duplicate: true }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ ok: true, duplicate: true });
   }
 
   // Calculate points: use explicit points from postback, or estimate from payout
@@ -142,9 +129,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (points <= 0) {
-    return new Response(JSON.stringify({ error: "No points to award" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "No points to award" }, 400);
   }
 
   // Find matching offer if exists
@@ -179,6 +164,7 @@ Deno.serve(async (req: Request) => {
       points_reward: points,
       payout_usd: payoutUsd || null,
       status: 'completed',
+      postback_verified: true,
       ip_address: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
       user_agent: req.headers.get("user-agent") || null,
       completed_at: new Date().toISOString(),
@@ -190,9 +176,7 @@ Deno.serve(async (req: Request) => {
 
   if (insertError) {
     console.error("offerwall completion insert failed:", insertError.message);
-    return new Response(JSON.stringify({ error: "Insert failed" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "Insert failed" }, 500);
   }
 
   // Award points
@@ -212,8 +196,5 @@ Deno.serve(async (req: Request) => {
     updated_date: new Date().toISOString(),
   }).then(() => {}).catch(() => {});
 
-  return new Response(
-    JSON.stringify({ ok: true, points_awarded: points, completion_id: completion.id }),
-    { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-  );
+  return postbackJson({ ok: true, points_awarded: points, completion_id: completion.id });
 });

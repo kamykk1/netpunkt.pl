@@ -30,8 +30,8 @@ export default function ResetPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 6) {
-      setError('Hasło musi mieć co najmniej 6 znaków.');
+    if (password.length < 10) {
+      setError('Hasło musi mieć co najmniej 10 znaków.');
       return;
     }
     if (password !== confirm) {
@@ -107,7 +107,7 @@ export default function ResetPassword() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={10}
                     className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500"
                   />
                 </div>
@@ -120,7 +120,7 @@ export default function ResetPassword() {
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={10}
                     className="bg-white border-purple-200 text-slate-900 placeholder:text-slate-500"
                   />
                 </div>

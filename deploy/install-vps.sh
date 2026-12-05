@@ -23,7 +23,7 @@ fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STACK="$ROOT/deploy/stack"
-APP_DIR="/var/www/netpunkt"
+APP_DIR="${NETPUNKT_APP_DIR:-/var/www/netpunkt.pl}"
 NGINX_SITE="/etc/nginx/sites-available/netpunkt"
 info() { printf '\033[0;32m[INFO]\033[0m %s\n' "$*"; }
 
@@ -110,6 +110,16 @@ npm run build
 mkdir -p "$APP_DIR"
 rm -rf "${APP_DIR:?}/"*
 cp -a dist/. "$APP_DIR/"
+umask 077
+node -e "
+const fs=require('fs');
+const path=process.argv[1];
+const url=process.argv[2];
+const key=process.argv[3];
+if (url && key) fs.writeFileSync(path, JSON.stringify({ supabaseUrl: url, anonKey: key }));
+" "$APP_DIR/netpunkt-client-config.json" "${API_EXTERNAL_URL}" "${ANON_KEY}"
+chmod 644 "$APP_DIR/netpunkt-client-config.json"
+umask 022
 chown -R www-data:www-data "$APP_DIR"
 
 python3 - "$NGINX_SITE" "$DOMAIN" "$APP_DIR" <<'PY'
@@ -131,6 +141,22 @@ config = f"""server {{
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header Authorization $http_authorization;
         proxy_set_header apikey $http_apikey;
+    }}
+
+    location = /functions/v1/public-client-config {{
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }}
+
+    location = /public-client-config {{
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }}
 
     location /rest/v1/ {{
@@ -168,9 +194,46 @@ else
   info "Potem uruchom ten instalator jeszcze raz, żeby przebudować stronę z adresem https."
 fi
 
+SRC_MIRROR="${NETPUNKT_SRC_DIR:-/opt/netpunkt-src}"
+info "Kopiuję kod do ${SRC_MIRROR} (źródło aktualizacji z GitHub)."
+mkdir -p "$SRC_MIRROR"
+rsync -a --delete \
+  --exclude node_modules \
+  --exclude dist \
+  --exclude .git \
+  --exclude 'deploy/stack/db-data' \
+  "$ROOT/" "$SRC_MIRROR/"
+chmod +x "$SRC_MIRROR/deploy/update-vps.sh"
+chmod +x "$SRC_MIRROR/deploy/deployment-watcher.sh"
+
+if [[ -d "$ROOT/deploy/systemd" ]]; then
+  cp "$ROOT/deploy/systemd/netpunkt-update.service" /etc/systemd/system/
+  cp "$ROOT/deploy/systemd/netpunkt-update.timer" /etc/systemd/system/
+  cp "$ROOT/deploy/systemd/netpunkt-deployment-watcher.service" /etc/systemd/system/
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload
+    systemctl enable netpunkt-update.timer
+    systemctl start netpunkt-update.timer
+    systemctl enable netpunkt-deployment-watcher.service
+    systemctl restart netpunkt-deployment-watcher.service
+    info "Włączono timer: codziennie pobiera main z GitHub (bash deploy/update-vps.sh)."
+    info "Watcher: aktualizacje z panelu admina (netpunkt-deployment-watcher.service)."
+    info "Ręcznie: sudo NETPUNKT_GIT_BRANCH=main bash ${SRC_MIRROR}/deploy/update-vps.sh"
+  fi
+fi
+
+mkdir -p /etc/netpunkt
+cat > /etc/netpunkt/update.env <<EOF
+NETPUNKT_REPO_URL=${NETPUNKT_REPO_URL:-https://github.com/kamykk1/netpunkt.pl.git}
+NETPUNKT_GIT_BRANCH=${NETPUNKT_GIT_BRANCH:-main}
+EOF
+
 echo ""
 info "Instalacja zakończona."
 echo "  Strona: ${PUBLIC_URL}"
 echo "  Panel:  ${PUBLIC_URL}/AdminPanel"
 echo "  Login:  ${ADMIN_EMAIL}"
 echo "  Hasło:  zapisane w ${STACK}/credentials.txt"
+echo "  Aktualizacje: timer netpunkt-update.timer (merge do main na GitHubie → VPS pobiera sam)"
+echo ""
+bash "$ROOT/deploy/print-vite-env.sh" 2>/dev/null || true

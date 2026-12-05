@@ -1,28 +1,25 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "POST, OPTIONS";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Method not allowed" }, 405, methods);
   }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "Unauthorized" }, 401, methods);
     }
 
     const userClient = createClient(
@@ -37,21 +34,16 @@ Deno.serve(async (req: Request) => {
 
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "Unauthorized" }, 401, methods);
     }
 
     const MAX_TOPUP_ZL = 10000;
     const { amount } = await req.json().catch(() => ({}));
     const amountZl = Number(amount);
     if (!Number.isFinite(amountZl) || amountZl < 10 || amountZl > MAX_TOPUP_ZL) {
-      return new Response(JSON.stringify({ error: `Kwota musi wynosić od 10 zł do ${MAX_TOPUP_ZL} zł` }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: `Kwota musi wynosić od 10 zł do ${MAX_TOPUP_ZL} zł` }, 400, methods);
     }
 
-    // Verify user is an advertiser
     const { data: profile } = await serviceClient
       .from("user_profiles")
       .select("advertiser_balance, is_advertiser, advertiser_company_name, advertiser_nip, advertiser_address, is_blocked")
@@ -59,52 +51,20 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (!profile) {
-      return new Response(JSON.stringify({ error: "Profil nie znaleziony" }), {
-        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "Profil nie znaleziony" }, 404, methods);
     }
     if (profile.is_blocked) {
-      return new Response(JSON.stringify({ error: "Konto zablokowane" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "Konto zablokowane" }, 403, methods);
     }
-    // Only advertisers may top up an advertiser balance.
     if (!profile.is_advertiser) {
-      return new Response(JSON.stringify({ error: "Konto reklamodawcy jest wymagane" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "Konto reklamodawcy jest wymagane" }, 403, methods);
     }
 
-    // There is no payment provider wired up, so this endpoint must not create
-    // credit on its own. Unless an administrator has explicitly enabled
-    // auto-crediting, the top-up is recorded as an unpaid invoice and the
-    // balance is left untouched until the payment is confirmed.
-    const { data: autoSetting } = await serviceClient
-      .from("site_settings")
-      .select("setting_value")
-      .eq("setting_key", "advertiser_topup_auto_credit")
-      .maybeSingle();
-    const autoCredit = autoSetting?.setting_value === "true";
-
+  // Saldo zwiększa wyłącznie potwierdzenie płatności (admin / bramka) — nie ten endpoint.
     const amountGrosze = Math.round(amountZl * 100);
     const now = new Date().toISOString();
+    const currentBalance = Number(profile.advertiser_balance) || 0;
 
-    if (autoCredit) {
-      // Atomic increment — avoids read-modify-write race under concurrent top-ups.
-      const { data: updated, error: balanceError } = await serviceClient
-        .from("user_profiles")
-        .update({ advertiser_balance: (Number(profile.advertiser_balance) || 0) + amountGrosze, updated_date: now })
-        .eq("id", user.id)
-        .select("advertiser_balance")
-        .single();
-
-      if (balanceError) throw new Error("Błąd aktualizacji salda");
-      profile.advertiser_balance = updated?.advertiser_balance ?? (Number(profile.advertiser_balance) || 0) + amountGrosze;
-    }
-
-    const newBalance = Number(profile.advertiser_balance) || 0;
-
-    // Create invoice
     const { error: invoiceError } = await serviceClient
       .from("invoices")
       .insert({
@@ -118,37 +78,24 @@ Deno.serve(async (req: Request) => {
         subtotal: amountGrosze,
         vat_amount: Math.round(amountGrosze * 0.23),
         total: Math.round(amountGrosze * 1.23),
-        status: autoCredit ? "paid" : "pending",
+        status: "pending",
         payment_method: "online",
         issue_date: now.split("T")[0],
         created_by: user.id,
       });
 
     if (invoiceError) {
-      if (autoCredit) {
-        // Revert the credit atomically — subtract what we just added.
-        await serviceClient
-          .from("user_profiles")
-          .update({ advertiser_balance: (Number(profile.advertiser_balance) || 0) - amountGrosze, updated_date: now })
-          .eq("id", user.id);
-      }
       throw new Error("Błąd tworzenia faktury.");
     }
 
-    return new Response(JSON.stringify({
+    return jsonCors(req, {
       success: true,
-      pending_payment: !autoCredit,
-      new_balance: autoCredit ? newBalance : (Number(profile.advertiser_balance) || 0),
-      message: autoCredit
-        ? undefined
-        : "Faktura została wystawiona. Saldo zostanie zasilone po zaksięgowaniu płatności.",
-    }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+      pending_payment: true,
+      new_balance: currentBalance,
+      message: "Faktura została wystawiona. Saldo zostanie zasilone po zaksięgowaniu płatności.",
+    }, 200, methods);
   } catch (err) {
     console.error("proxy-advertiser-topup error:", err);
-    return new Response(JSON.stringify({ error: "Błąd serwera" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Błąd serwera" }, 500, methods);
   }
 });

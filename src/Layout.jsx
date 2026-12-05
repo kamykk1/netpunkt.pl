@@ -13,7 +13,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import NotificationCenter from '@/components/notifications/NotificationCenter.jsx';
 import { useBrowserNotifications } from '@/hooks/useBrowserNotifications';
@@ -61,40 +61,60 @@ export default function Layout({ children, currentPageName }) {
 
   const isAdmin = user?.role === 'admin' || user?.is_moderator;
 
-  const menuItems = [
-    ...(isAdmin ? [
-      { name: 'Panel administratora', icon: Shield,        page: 'AdminPanel',        admin: true },
-      { name: 'Bannery gier',         icon: Image,         page: 'AdminBanners',       admin: true },
-      { name: 'Osiągnięcia',          icon: Trophy,        page: 'AdminAchievements',  admin: true },
-      null,
-    ] : []),
-    ...(sectionEnabled('dashboard') ? [{ name: 'Panel',             icon: LayoutDashboard, page: 'Dashboard'     }] : []),
-    null,
-    ...(sectionEnabled('profile') ? [
-      { name: 'Moje dane',         icon: User,          page: 'Profile'         },
-      { name: 'Znajomi',           icon: Users,         page: 'Profile', hash: '#friends' },
-    ] : []),
-    ...(sectionEnabled('referrals') ? [{ name: 'Program poleceń',   icon: UserPlus,      page: 'Referrals'       }] : []),
-    null,
-    ...(sectionEnabled('earnads') ? [{ name: 'Zarabiaj (PTV)',    icon: Coins,         page: 'EarnAds'         }] : []),
-    { name: 'Offerwall (CPA)',       icon: ClipboardList, page: 'Offerwall'        },
-    ...(sectionEnabled('missions') ? [{ name: 'Misje',             icon: Target,        page: 'Missions'        }] : []),
-    ...(sectionEnabled('financial_center') ? [{ name: 'Centrum finansowe', icon: Landmark,      page: 'FinancialCenter' }] : []),
-    ...(sectionEnabled('shop') ? [{ name: 'Katalog nagród',    icon: Gift,          page: 'Shop'            }] : []),
-    ...(sectionEnabled('paidshop') ? [{ name: 'Sklep',             icon: CreditCard,    page: 'PaidShop'        }] : []),
-    ...(sectionEnabled('ranking') ? [{ name: 'Ranking',           icon: Trophy,        page: 'Ranking'         }] : []),
-    ...(sectionEnabled('cashback') ? [{ name: 'Cashback',          icon: Gift,          page: 'Cashback'        }] : []),
-    ...(sectionEnabled('battlepass') ? [{ name: 'Battle Pass',       icon: Zap,           page: 'BattlePass'      }] : []),
-    ...(sectionEnabled('games') ? [{ name: 'Gry',               icon: Gamepad2,      page: 'Games'           }] : []),
-    ...(sectionEnabled('tournaments') ? [{ name: 'Turnieje',          icon: Trophy,        page: 'Tournaments'     }] : []),
-    ...(sectionEnabled('contests') ? [{ name: 'Konkursy',          icon: Ticket,        page: 'Contests'        }] : []),
-    ...(user?.is_advertiser && sectionEnabled('advertiser')
-      ? [{ name: 'Reklamodawca', icon: TrendingUp, page: 'AdvertiserPanel'    }]
-      : (!user?.is_advertiser && sectionEnabled('advertiser') ? [{ name: 'Reklama',      icon: TrendingUp, page: 'AdvertiserRegister' }] : [])
-    ),
-    ...(sectionEnabled('contact') ? [{ name: 'Kontakt',           icon: Mail,          page: 'Contact'         }] : []),
-    null,
+  const userMenuGroups = [
+    {
+      label: 'Start',
+      items: [
+        ...(sectionEnabled('dashboard') ? [{ name: 'Panel', icon: LayoutDashboard, page: 'Dashboard' }] : []),
+        ...(sectionEnabled('profile') ? [
+          { name: 'Moje dane', icon: User, page: 'Profile' },
+          { name: 'Znajomi', icon: Users, page: 'Profile', hash: '#friends' },
+        ] : []),
+        ...(sectionEnabled('referrals') ? [{ name: 'Program poleceń', icon: UserPlus, page: 'Referrals' }] : []),
+      ],
+    },
+    {
+      label: 'Zarabiaj',
+      items: [
+        ...(sectionEnabled('earnads') ? [{ name: 'Reklamy (PTV)', icon: Coins, page: 'EarnAds' }] : []),
+        { name: 'Offerwall (CPA)', icon: ClipboardList, page: 'Offerwall' },
+        ...(sectionEnabled('missions') ? [{ name: 'Misje', icon: Target, page: 'Missions' }] : []),
+        ...(sectionEnabled('financial_center') ? [{ name: 'Centrum finansowe', icon: Landmark, page: 'FinancialCenter' }] : []),
+        ...(sectionEnabled('cashback') ? [{ name: 'Cashback', icon: Gift, page: 'Cashback' }] : []),
+      ],
+    },
+    {
+      label: 'Nagrody i gry',
+      items: [
+        ...(sectionEnabled('shop') ? [{ name: 'Katalog nagród', icon: Gift, page: 'Shop' }] : []),
+        ...(sectionEnabled('paidshop') ? [{ name: 'Sklep', icon: CreditCard, page: 'PaidShop' }] : []),
+        ...(sectionEnabled('ranking') ? [{ name: 'Ranking', icon: Trophy, page: 'Ranking' }] : []),
+        ...(sectionEnabled('battlepass') ? [{ name: 'Battle Pass', icon: Zap, page: 'BattlePass' }] : []),
+        ...(sectionEnabled('games') ? [{ name: 'Gry', icon: Gamepad2, page: 'Games' }] : []),
+        ...(sectionEnabled('tournaments') ? [{ name: 'Turnieje', icon: Trophy, page: 'Tournaments' }] : []),
+        ...(sectionEnabled('contests') ? [{ name: 'Konkursy', icon: Ticket, page: 'Contests' }] : []),
+      ],
+    },
+    {
+      label: 'Inne',
+      items: [
+        ...(user?.is_advertiser && sectionEnabled('advertiser')
+          ? [{ name: 'Reklamodawca', icon: TrendingUp, page: 'AdvertiserPanel' }]
+          : (!user?.is_advertiser && sectionEnabled('advertiser')
+            ? [{ name: 'Reklama', icon: TrendingUp, page: 'AdvertiserRegister' }]
+            : [])),
+        ...(sectionEnabled('contact') ? [{ name: 'Kontakt', icon: Mail, page: 'Contact' }] : []),
+      ],
+    },
   ];
+
+  const adminMenuItems = isAdmin
+    ? [
+        { name: 'Panel administratora', icon: Shield, page: 'AdminPanel' },
+        { name: 'Bannery gier', icon: Image, page: 'AdminBanners' },
+        { name: 'Osiągnięcia (admin)', icon: Trophy, page: 'AdminAchievements' },
+      ]
+    : [];
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -222,25 +242,49 @@ export default function Layout({ children, currentPageName }) {
                     </div>
                   </Link>
                   <DropdownMenuSeparator className="bg-purple-100" />
-                  {menuItems.map((item, i) =>
-                    item === null ? (
-                      <DropdownMenuSeparator key={`sep-${i}`} className="bg-purple-100" />
-                    ) : (
-                      <DropdownMenuItem key={`${item.page}-${i}`} asChild>
-                        <Link
-                          to={createPageUrl(item.page) + (item.hash || '')}
-                          className={`flex items-center gap-2 ${
-                            item.admin
-                              ? 'text-purple-600 hover:text-purple-200 font-semibold'
-                              : currentPageName === item.page && !item.hash
-                                ? 'text-purple-600'
-                                : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          <item.icon className={`w-4 h-4 ${item.admin ? 'text-purple-600' : ''}`} /> {item.name}
-                        </Link>
-                      </DropdownMenuItem>
-                    )
+                  {userMenuGroups.map((group, gi) => (
+                    group.items.length > 0 ? (
+                      <React.Fragment key={`grp-${gi}`}>
+                        <DropdownMenuLabel className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                          {group.label}
+                        </DropdownMenuLabel>
+                        {group.items.map((item, i) => (
+                          <DropdownMenuItem key={`${item.page}-${gi}-${i}`} asChild>
+                            <Link
+                              to={createPageUrl(item.page) + (item.hash || '')}
+                              className={`flex items-center gap-2 ${
+                                currentPageName === item.page && !item.hash
+                                  ? 'text-purple-600'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              <item.icon className="w-4 h-4" /> {item.name}
+                            </Link>
+                          </DropdownMenuItem>
+                        ))}
+                        <DropdownMenuSeparator className="bg-purple-100" />
+                      </React.Fragment>
+                    ) : null
+                  ))}
+                  {adminMenuItems.length > 0 && (
+                    <>
+                      <DropdownMenuLabel className="text-xs text-purple-500 font-semibold uppercase tracking-wide">
+                        Administracja
+                      </DropdownMenuLabel>
+                      {adminMenuItems.map((item, i) => (
+                        <DropdownMenuItem key={`admin-${item.page}-${i}`} asChild>
+                          <Link
+                            to={createPageUrl(item.page)}
+                            className={`flex items-center gap-2 font-semibold ${
+                              currentPageName === item.page ? 'text-purple-700' : 'text-purple-600'
+                            }`}
+                          >
+                            <item.icon className="w-4 h-4" /> {item.name}
+                          </Link>
+                        </DropdownMenuItem>
+                      ))}
+                      <DropdownMenuSeparator className="bg-purple-100" />
+                    </>
                   )}
                   <DropdownMenuItem onClick={() => base44.auth.logout()} className="text-red-500 gap-2">
                     <LogOut className="w-4 h-4" /> Wyloguj się

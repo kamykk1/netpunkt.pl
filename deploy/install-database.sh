@@ -17,8 +17,10 @@ WRITE_FRONTEND_ENV=1
 for arg in "$@"; do
   case "$arg" in
     --no-frontend-env) WRITE_FRONTEND_ENV=0 ;;
+    --local-dev) export GOTRUE_MAILER_AUTOCONFIRM=true ;;
     -h|--help)
-      echo "Użycie: bash deploy/install-database.sh [--no-frontend-env]"
+      echo "Użycie: bash deploy/install-database.sh [--no-frontend-env] [--local-dev]"
+      echo "  --local-dev  potwierdzaj e-mail przy rejestracji bez wysyłki (tylko dev)"
       exit 0
       ;;
     *)
@@ -101,6 +103,9 @@ ADMIN_EMAIL=${ADMIN_EMAIL}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 ANON_KEY=${ANON_KEY}
 SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
+# Produkcja: false. Tylko --local-dev lub jawne GOTRUE_MAILER_AUTOCONFIRM=true włącza auto-potwierdzenie.
+GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-false}
+ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL},https://netpunkt-podglad.apps.grok.bot
 EOF
   umask 022
 else
@@ -111,6 +116,27 @@ set -a
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 set +a
+
+if [[ -z "${ALLOWED_ORIGINS// }" ]]; then
+  echo "BŁĄD: ALLOWED_ORIGINS w $ENV_FILE jest puste — ustaw domeny frontu (np. https://netpunkt.pl, https://netpunkt-podglad.apps.grok.bot)." >&2
+  exit 1
+fi
+
+write_public_client_config() {
+  local cfg="$STACK/public-client-config.json"
+  umask 077
+  node -e "
+    const fs=require('fs');
+    fs.writeFileSync(process.argv[1], JSON.stringify({
+      supabaseUrl: process.argv[2],
+      anonKey: process.argv[3],
+    }));
+  " "$cfg" "${API_EXTERNAL_URL}" "${ANON_KEY}"
+  chmod 600 "$cfg"
+  umask 022
+}
+
+write_public_client_config
 
 cd "$STACK"
 info "Uruchamiam bazę."
@@ -268,6 +294,9 @@ Hasło administratora: ${ADMIN_PASSWORD}
 Panel (serwer deweloperski): ${SITE_URL}/AdminPanel
 EOF
 umask 022
+
+write_public_client_config
+compose up -d --force-recreate --no-deps gateway 2>/dev/null || compose up -d --force-recreate gateway
 
 info "Baza jest gotowa."
 echo "  API:    ${API_EXTERNAL_URL}"

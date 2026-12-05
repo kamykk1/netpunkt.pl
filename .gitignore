@@ -1,3 +1,5 @@
+.bolt/
+
 logs
 *.log
 npm-debug.log*
@@ -23,3 +25,6 @@ dist-ssr
 .env
 deploy/stack/.env
 deploy/stack/credentials.txt
+*.tar.gz
+netpunkt-deploy.tar.gz
+deploy/stack/public-client-config.json

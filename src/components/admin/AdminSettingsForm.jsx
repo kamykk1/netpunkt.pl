@@ -136,6 +136,9 @@ const DEFAULT_SETTINGS = {
   admitad_aliexpress_campaign_id: '',
   mylead_api_key: '',
   mylead_campaign_id: '',
+  affiliate_postback_secret: '',
+  affiliate_postback_secret_admitad: '',
+  affiliate_postback_secret_mylead: '',
   // Landing page content (editable from admin)
   landing_hero_top: 'Poznawaj nowych ludzi :)',
   landing_hero_main: 'Graj w gry, oglądaj reklady, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
@@ -1377,10 +1380,42 @@ export default function AdminSettingsForm({ settings }) {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-1 md:col-span-3">
+              <Label className="text-slate-500 text-xs">Wspólny sekret postbacku (fallback)</Label>
+              <Input
+                type="password"
+                value={formData.affiliate_postback_secret || ''}
+                onChange={(e) => handleChange('affiliate_postback_secret', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                placeholder="Losowy ciąg — parametr ?secret= w URL"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-slate-500 text-xs">Sekret postback Admitad</Label>
+              <Input
+                type="password"
+                value={formData.affiliate_postback_secret_admitad || ''}
+                onChange={(e) => handleChange('affiliate_postback_secret_admitad', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-slate-500 text-xs">Sekret postback MyLead</Label>
+              <Input
+                type="password"
+                value={formData.affiliate_postback_secret_mylead || ''}
+                onChange={(e) => handleChange('affiliate_postback_secret_mylead', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+              />
+            </div>
+          </div>
+
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              URL postback dla Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad</code><br />
-              URL postback dla MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead</code>
+              URL postback musi zawierać ten sam sekret co w ustawieniach (np. <code className="text-orange-300">&amp;secret=TWÓJ_SEKRET</code>).<br />
+              Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad&amp;secret=…</code><br />
+              MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead&amp;secret=…</code>
             </p>
           </div>
         </CardContent>

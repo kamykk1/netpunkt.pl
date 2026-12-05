@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Loader2, Clock, CheckCircle, Coins, ExternalLink, AlertTriangle, Zap } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { openExternalUrl } from '@/lib/safeUrl';
 
 export default function AdViewer() {
   const [timeLeft, setTimeLeft] = useState(null);
@@ -13,6 +14,8 @@ export default function AdViewer() {
   const [claiming, setClaiming] = useState(false);
   const [claimed, setClaimed] = useState(false);
   const [started, setStarted] = useState(false);
+  const [adViewId, setAdViewId] = useState(null);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const queryClient = useQueryClient();
 
@@ -37,7 +40,7 @@ export default function AdViewer() {
     queryKey: ['existingView', adId, user?.id],
     queryFn: async () => {
       const views = await base44.entities.AdView.filter({ 
-        advertisement_id: adId, 
+        ad_id: adId, 
         user_id: user?.id,
         completed: true 
       });
@@ -75,13 +78,23 @@ export default function AdViewer() {
     return () => clearInterval(timer);
   }, [started, timeLeft, completed]);
 
-  const startViewing = () => {
-    if (ad) {
+  const startViewing = async () => {
+    if (!ad || starting || started) return;
+    setStarting(true);
+    setError('');
+    try {
+      const { data: viewId, error: startError } = await supabase.rpc('start_ad_view', {
+        p_ad_id: String(ad.id),
+      });
+      if (startError) throw startError;
+      setAdViewId(viewId);
       setTimeLeft(ad.view_duration || 30);
       setStarted(true);
-      if (ad.url) {
-        window.open(ad.url, '_blank');
-      }
+      openExternalUrl(ad.url);
+    } catch (err) {
+      setError(err.message || 'Nie udało się rozpocząć oglądania');
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -90,48 +103,26 @@ export default function AdViewer() {
     setClaiming(true);
 
     try {
-      const basePoints = ad.points_reward || 0;
-      const multiplier = eventMultiplier * (user.active_boost_multiplier || 1) * (ad.event_multiplier || 1);
-      const finalPoints = Math.floor(basePoints * multiplier);
+      if (!adViewId) {
+        throw new Error('Brak aktywnej sesji oglądania. Rozpocznij oglądanie ponownie.');
+      }
 
-      // Zapisz wyświetlenie
-      const adView = await base44.entities.AdView.create({
-        user_id: user.id,
-        user_email: user.email,
-        advertisement_id: ad.id,
-        advertisement_title: ad.title,
-        reward_earned: finalPoints,
-        completed: true
-      });
-
-      // Aktualizuj reklamę (licznik wyświetleń)
-      await base44.entities.Advertisement.update(ad.id, {
-        current_views: (ad.current_views || 0) + 1
-      });
-
-      // Nagrodź punkty przez edge function (walidacja po stronie serwera)
       const { data: session } = await supabase.auth.getSession();
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-award-points`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session?.session?.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          apikey: getAnonKey(),
         },
-        body: JSON.stringify({ ad_id: ad.id, ad_view_id: adView.id }),
+        body: JSON.stringify({ ad_view_id: adViewId }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
 
-      // Aktualizuj licznik reklam (bez zmiany salda)
-      await base44.auth.updateMe({
-        ads_viewed: (user.ads_viewed || 0) + 1
-      });
-
-      // Bonus za polecenie — kwota i odbiorca wyliczane po stronie serwera
       if (user.referred_by) {
         try {
-          await base44.auth.awardReferralBonus(adView.id);
+          await base44.auth.awardReferralBonus(adViewId);
         } catch {
           // Bonus polecającego nie jest krytyczny dla odbioru nagrody.
         }
@@ -268,13 +259,25 @@ export default function AdViewer() {
           <p className="text-slate-500 mb-6">{ad.description}</p>
 
           {!started ? (
-            <Button
-              onClick={startViewing}
-              className="w-full h-14 text-lg bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
-            >
-              <ExternalLink className="w-5 h-5 mr-2" />
-              Rozpocznij oglądanie
-            </Button>
+            <>
+              {error && (
+                <div className="bg-red-100 border border-red-500/30 rounded-xl p-3 text-red-500 text-sm text-center mb-3">
+                  {error}
+                </div>
+              )}
+              <Button
+                onClick={startViewing}
+                disabled={starting}
+                className="w-full h-14 text-lg bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+              >
+                {starting ? (
+                  <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                ) : (
+                  <ExternalLink className="w-5 h-5 mr-2" />
+                )}
+                Rozpocznij oglądanie
+              </Button>
+            </>
           ) : !completed ? (
             <div className="space-y-4">
               <div className="bg-slate-100/80 rounded-2xl p-6 text-center border border-purple-200">

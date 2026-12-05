@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 
 const TABLE_MAP = {
   Achievement: 'achievements',
@@ -203,9 +203,13 @@ const auth = {
   // amount server-side. The browser can no longer choose how many points it
   // receives.
   async awardPoints(amount, type = null, description = null, referenceId = null) {
+    const allowed = ['mission', 'achievement', 'tournament_refund'];
+    if (!type || !allowed.includes(type)) {
+      throw new Error('Nieobsługiwany typ nagrody.');
+    }
     const { data, error } = await supabase.rpc('claim_reward', {
-      p_source: type || 'other',
-      p_amount: amount,
+      p_source: type,
+      p_amount: null,
       p_description: description,
       p_reference_id: referenceId,
     });
@@ -222,7 +226,7 @@ const auth = {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${session?.session?.access_token}`,
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+        apikey: getAnonKey(),
       },
       body: JSON.stringify({ ad_view_id: adViewId }),
     });
@@ -256,14 +260,19 @@ const ai = {
 
 const appLogs = { logUserInApp: async () => {} };
 
+async function signedUploadUrl(filePath) {
+  const { data, error } = await supabase.storage.from('netpunkt').createSignedUrl(filePath, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
 const storage = {
   async uploadFile(file) {
     const ext = file.name.split('.').pop();
     const filePath = `uploads/${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from('netpunkt').upload(filePath, file);
     if (error) throw error;
-    const { data } = supabase.storage.from('netpunkt').getPublicUrl(filePath);
-    return { url: data.publicUrl };
+    return { url: await signedUploadUrl(filePath) };
   },
 };
 
@@ -295,8 +304,12 @@ const integrations = {
         console.warn('UploadFile error:', error.message);
         return { file_url: null };
       }
-      const { data } = supabase.storage.from('netpunkt').getPublicUrl(filePath);
-      return { file_url: data.publicUrl };
+      try {
+        return { file_url: await signedUploadUrl(filePath) };
+      } catch (signError) {
+        console.warn('UploadFile signed URL error:', signError.message);
+        return { file_url: null };
+      }
     },
   },
 };

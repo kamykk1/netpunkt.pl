@@ -1,28 +1,26 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "POST, OPTIONS";
+const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return corsJson(req, { error: "Method not allowed" }, 405);
   }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Unauthorized" }, 401);
     }
 
     const userClient = createClient(
@@ -37,16 +35,12 @@ Deno.serve(async (req: Request) => {
 
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Unauthorized" }, 401);
     }
 
     const { product_id } = await req.json().catch(() => ({}));
     if (!product_id) {
-      return new Response(JSON.stringify({ error: "Missing product_id" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Missing product_id" }, 400);
     }
 
     // Fetch product (server-side, cannot be tampered with)
@@ -57,19 +51,13 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (productError || !product) {
-      return new Response(JSON.stringify({ error: "Product not found" }), {
-        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Product not found" }, 404);
     }
     if (product.status !== "active") {
-      return new Response(JSON.stringify({ error: "Product is not available" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Product is not available" }, 400);
     }
     if (product.stock !== -1 && product.stock <= 0) {
-      return new Response(JSON.stringify({ error: "Product out of stock" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Product out of stock" }, 400);
     }
 
     // Fetch user profile (server-side)
@@ -80,23 +68,17 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (profileError || !profile) {
-      return new Response(JSON.stringify({ error: "Profile not found" }), {
-        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Profile not found" }, 404);
     }
     if (profile.is_blocked) {
-      return new Response(JSON.stringify({ error: "Account is blocked" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Account is blocked" }, 403);
     }
 
     const price = Number(product.points_price);
     const balance = Number(profile.points_balance);
 
     if (balance < price) {
-      return new Response(JSON.stringify({ error: "Insufficient points" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return corsJson(req, { error: "Insufficient points" }, 400);
     }
 
     // Check for duplicate purchase of avatar/emoji/frame
@@ -110,9 +92,7 @@ Deno.serve(async (req: Request) => {
       let ownedList: string[] = [];
       try { ownedList = JSON.parse(profile[fieldName] || "[]"); } catch { ownedList = []; }
       if (ownedList.includes(product.item_key || product.name)) {
-        return new Response(JSON.stringify({ error: "You already own this item" }), {
-          status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return corsJson(req, { error: "You already own this item" }, 409);
       }
     }
 
@@ -141,7 +121,8 @@ Deno.serve(async (req: Request) => {
 
     if (orderError) {
       // Refund: re-award the points
-      await serviceClient.rpc("award_points", {
+      await serviceClient.rpc("award_points_for_user", {
+        p_user_id: user.id,
         p_amount: price,
         p_type: "refund",
         p_description: `Refund: order creation failed for ${product.name}`,
@@ -207,18 +188,14 @@ Deno.serve(async (req: Request) => {
         .gt("stock", 0);
     }
 
-    return new Response(JSON.stringify({
+    return corsJson(req, {
       success: true,
       new_balance: newBalance,
       product_name: product.name,
       product_type: product.product_type,
-    }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }, 200);
   } catch (err) {
     console.error("proxy-shop-purchase error:", err);
-    return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return corsJson(req, { error: "Internal error" }, 500);
   }
 });
