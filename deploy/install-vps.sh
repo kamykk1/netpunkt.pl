@@ -139,7 +139,6 @@ config = f"""server {{
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Netpunkt-Client $http_x_netpunkt_client;
     }}
 
     location = /public-client-config {{
@@ -148,7 +147,6 @@ config = f"""server {{
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Netpunkt-Client $http_x_netpunkt_client;
     }}
 
     location /rest/v1/ {{

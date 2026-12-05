@@ -48,8 +48,9 @@ async function fetchRuntimeAnonKey(apiBase) {
       res = await fetch(url, {
         method: 'GET',
         credentials: 'omit',
+        mode: 'cors',
         signal: controller.signal,
-        headers: { 'X-Netpunkt-Client': 'web-app-v1' },
+        headers: { Accept: 'application/json' },
       });
     } catch {
       continue;

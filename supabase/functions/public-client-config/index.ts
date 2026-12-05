@@ -4,8 +4,8 @@ import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 /**
- * Udostępnia publiczny anon key tylko dozwolonym Origin (klucz i tak trafia do przeglądarki,
- * ale nie jest wpisany na stałe w bundlu Vite — ładowany po starcie z API).
+ * Udostępnia publiczny anon key wyłącznie żądaniom z dozwolonego Origin (ALLOWED_ORIGINS).
+ * Klucz anon jest publiczny w modelu Supabase — ochrona to CORS i limit żądań, nie tajny nagłówek.
  */
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -17,10 +17,6 @@ Deno.serve(async (req: Request) => {
 
   const originFail = requireAllowedOrigin(req, "GET, OPTIONS");
   if (originFail) return originFail;
-
-  if (req.headers.get("X-Netpunkt-Client") !== "web-app-v1") {
-    return jsonCors(req, { error: "Forbidden" }, 403, "GET, OPTIONS");
-  }
 
   const ip = clientIp(req);
   const rl = rateLimit(`public-client-config:${ip}`, 30, 60_000);
