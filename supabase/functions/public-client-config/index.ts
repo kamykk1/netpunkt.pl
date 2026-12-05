@@ -4,8 +4,8 @@ import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 /**
- * Udostępnia publiczny anon key wyłącznie żądaniom z dozwolonego Origin (ALLOWED_ORIGINS).
- * Klucz anon jest publiczny w modelu Supabase — ochrona to CORS i limit żądań, nie tajny nagłówek.
+ * Fallback dla frontu hostowanego na tej samej domenie co API (VPS).
+ * Aplikacja Publish (netpunkt-podglad) używa /netpunkt-client-config.json z builda.
  */
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
   if (originFail) return originFail;
 
   const ip = clientIp(req);
-  const rl = rateLimit(`public-client-config:${ip}`, 30, 60_000);
+  const rl = rateLimit(`public-client-config:${ip}`, 20, 60_000);
   if (!rl.allowed) {
     return jsonCors(req, { error: "Too many requests" }, 429, "GET, OPTIONS");
   }

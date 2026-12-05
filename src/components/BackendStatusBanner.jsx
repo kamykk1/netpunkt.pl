@@ -27,7 +27,7 @@ export default function BackendStatusBanner() {
           <>
             Brak API bazy. Lokalnie: <strong>bash deploy/install-database.sh</strong> (Docker na localhost).
             Na publikacji ustaw wyłącznie <strong>VITE_SUPABASE_URL</strong> (publiczny adres API z VPS).
-            Klucz anon pobierze przeglądarka z endpointu <code>public-client-config</code> — bez wpisywania go w bundlu.
+            Na publikacji dodaj też <strong>NETPUNKT_ANON_KEY</strong> w Secrets (plik <code>netpunkt-client-config.json</code>).
           </>
         ) : isCloudSupabase ? (
           <>
@@ -38,12 +38,12 @@ export default function BackendStatusBanner() {
           <>
             <strong>VITE_SUPABASE_URL</strong> wskazuje na localhost — z internetu to nie zadziała.
             Ustaw publiczny adres API w Publish, np. <strong>https://netpunkt.pl</strong>.
-            Klucz anon pobierze aplikacja z <code>public-client-config</code> na VPS.
+            Ustaw <strong>NETPUNKT_ANON_KEY</strong> w Publish albo endpoint <code>public-client-config</code> na VPS.
           </>
         ) : (
           <>
-            Brak połączenia z API. W Cursor Publish ustaw <strong>VITE_SUPABASE_URL=https://netpunkt.pl</strong>
-            i upewnij się, że na VPS działa endpoint <code>public-client-config</code>.
+            Brak połączenia z API. W Publish ustaw <strong>VITE_SUPABASE_URL</strong> oraz <strong>NETPUNKT_ANON_KEY</strong>
+            (klucz anon z VPS).
           </>
         )}
       </span>

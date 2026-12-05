@@ -33,6 +33,27 @@ function resolveSupabaseUrl(baseUrl) {
   return url;
 }
 
+async function fetchSameOriginClientConfig() {
+  if (typeof window === 'undefined') return null;
+  const url = `${window.location.origin}/netpunkt-client-config.json`;
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    const key = String(data.anonKey ?? '').trim();
+    const apiUrl = String(data.supabaseUrl ?? configuredUrl).trim();
+    if (key && apiUrl) return { url: apiUrl, anonKey: key };
+  } catch {
+    /* fallback na API VPS */
+  }
+  return null;
+}
+
 async function fetchRuntimeAnonKey(apiBase) {
   const base = apiBase.replace(/\/$/, '');
   const paths = [
@@ -73,6 +94,10 @@ async function resolveCredentials() {
   }
   if (import.meta.env.DEV && buildTimeAnonKey) {
     return { url: configuredUrl, anonKey: buildTimeAnonKey };
+  }
+  const sameOrigin = await fetchSameOriginClientConfig();
+  if (sameOrigin?.anonKey) {
+    return sameOrigin;
   }
   const key = await fetchRuntimeAnonKey(configuredUrl);
   return { url: configuredUrl, anonKey: key };

@@ -54,6 +54,7 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/login" element={isAuthenticated ? <Navigate to="/Dashboard" replace /> : <LoginPage />} />
+      <Route path="/Login" element={<Navigate to="/login" replace />} />
       {/* Main route: LandingPage for guests, redirect to Dashboard for logged-in users */}
       <Route path="/" element={
         isAuthenticated

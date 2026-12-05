@@ -1,9 +1,27 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import path from 'path'
+import { writeFileSync, mkdirSync } from 'fs'
+
+/** Konfig klienta dla Publish (ten sam origin co SPA — bez CORS na VPS). */
+function netpunktPublishClientConfig() {
+  return {
+    name: 'netpunkt-publish-client-config',
+    closeBundle() {
+      const supabaseUrl = (process.env.VITE_SUPABASE_URL || '').trim()
+      const anonKey = (process.env.NETPUNKT_ANON_KEY || '').trim()
+      if (!supabaseUrl || !anonKey) return
+      mkdirSync(path.resolve(__dirname, 'dist'), { recursive: true })
+      writeFileSync(
+        path.resolve(__dirname, 'dist/netpunkt-client-config.json'),
+        JSON.stringify({ supabaseUrl, anonKey }),
+      )
+    },
+  }
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), netpunktPublishClientConfig()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
