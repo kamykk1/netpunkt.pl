@@ -313,14 +313,6 @@ export default function ScratchCard({ user, onClose }) {
   }, [siteSettings, user.id]);
 
   const handleAdComplete = async () => {
-    if (ad) {
-      await base44.entities.AdView.create({
-        ad_id: ad.id,
-        user_id: user.id,
-        user_email: user.email,
-        viewed_at: new Date().toISOString(),
-      }).catch(() => {});
-    }
     setSaving(true);
     try {
       const { data, error } = await supabase.rpc('play_scratch_card');
