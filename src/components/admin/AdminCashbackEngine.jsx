@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase, getAnonKey, getSupabaseUrl } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2, Plus, Pencil, Trash2, Check, X, Eye, EyeOff, ShieldCheck, RefreshCw } from 'lucide-react';
@@ -163,6 +163,7 @@ function AutoSyncPanel() {
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
   const [lastResult, setLastResult] = useState(null);
+  const [draft, setDraft] = useState({});
 
   const { data: settings = [] } = useQuery({
     queryKey: ['cashbackSyncSettings'],
@@ -177,17 +178,29 @@ function AutoSyncPanel() {
   });
 
   const get = (key, def = '') => settings.find(s => s.setting_key === key)?.setting_value ?? def;
-  const isOn = (key) => get(key, 'false') === 'true';
+  const isOn = (key) => (draft[key] ?? get(key, 'false')) === 'true';
+
+  React.useEffect(() => {
+    const next = {};
+    for (const key of SYNC_KEYS) {
+      next[key] = settings.find((s) => s.setting_key === key)?.setting_value ?? '';
+    }
+    setDraft(next);
+  }, [settings]);
 
   const saveSetting = useMutation({
     mutationFn: async ({ key, value }) => {
-      const { error } = await supabase
-        .from('site_settings')
-        .update({ setting_value: value, updated_date: new Date().toISOString() })
-        .eq('setting_key', key);
+      const { error } = await supabase.rpc('admin_upsert_site_setting', {
+        p_key: key,
+        p_value: value ?? '',
+        p_category: 'cashback',
+      });
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] }),
+    onSuccess: (_, { key, value }) => {
+      queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
+      setDraft((d) => ({ ...d, [key]: value }));
+    },
     onError: (err) => toast.error(err?.message || 'Błąd zapisu.'),
   });
 
@@ -196,7 +209,9 @@ function AutoSyncPanel() {
     setLastResult(null);
     try {
       const session = (await supabase.auth.getSession()).data?.session;
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cashback-sync`, {
+      const api = getSupabaseUrl();
+      if (!api) throw new Error('Brak adresu API.');
+      const res = await fetch(`${api.replace(/\/$/, '')}/functions/v1/cashback-sync`, {
         headers: {
           Authorization: `Bearer ${session?.access_token}`,
           apikey: getAnonKey(),
@@ -233,13 +248,17 @@ function AutoSyncPanel() {
       <Label className="text-xs text-slate-500">{label}</Label>
       <Input
         type={type}
-        defaultValue={get(settingKey)}
+        value={draft[settingKey] ?? ''}
+        onChange={(e) => setDraft((d) => ({ ...d, [settingKey]: e.target.value }))}
         onBlur={(e) => {
-          if (e.target.value !== get(settingKey)) {
+          const saved = get(settingKey, '');
+          if (e.target.value !== saved) {
             saveSetting.mutate({ key: settingKey, value: e.target.value });
           }
         }}
-        className="bg-white"
+        disabled={saveSetting.isPending}
+        className="bg-white border-slate-300"
+        autoComplete="off"
       />
     </div>
   );

@@ -204,15 +204,20 @@ rsync -a --delete \
   --exclude 'deploy/stack/db-data' \
   "$ROOT/" "$SRC_MIRROR/"
 chmod +x "$SRC_MIRROR/deploy/update-vps.sh"
+chmod +x "$SRC_MIRROR/deploy/deployment-watcher.sh"
 
 if [[ -d "$ROOT/deploy/systemd" ]]; then
   cp "$ROOT/deploy/systemd/netpunkt-update.service" /etc/systemd/system/
   cp "$ROOT/deploy/systemd/netpunkt-update.timer" /etc/systemd/system/
+  cp "$ROOT/deploy/systemd/netpunkt-deployment-watcher.service" /etc/systemd/system/
   if command -v systemctl >/dev/null 2>&1; then
     systemctl daemon-reload
     systemctl enable netpunkt-update.timer
     systemctl start netpunkt-update.timer
+    systemctl enable netpunkt-deployment-watcher.service
+    systemctl restart netpunkt-deployment-watcher.service
     info "Włączono timer: codziennie pobiera main z GitHub (bash deploy/update-vps.sh)."
+    info "Watcher: aktualizacje z panelu admina (netpunkt-deployment-watcher.service)."
     info "Ręcznie: sudo NETPUNKT_GIT_BRANCH=main bash ${SRC_MIRROR}/deploy/update-vps.sh"
   fi
 fi

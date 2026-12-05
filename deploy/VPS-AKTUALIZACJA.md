@@ -15,6 +15,23 @@ root /var/www/netpunkt.pl;
 
 Potem: `nginx -t && systemctl reload nginx`
 
+## Aktualizacja z panelu administracyjnego
+
+Po migracji `20261205200000` i usłudze `netpunkt-deployment-watcher.service`:
+
+1. Zaloguj się jako admin → **Ustawienia** → karta **Aktualizacja aplikacji (VPS)**.
+2. Porównaj wersję na serwerze z GitHub i kliknij **Zainstaluj aktualizację z GitHub**.
+3. Watcher uruchamia `deploy/update-vps.sh` — **baza Docker (wolumen `db-data`) nie jest kasowana**.
+
+Włączenie watchera (jednorazowo na VPS):
+
+```bash
+chmod +x /opt/netpunkt-src/deploy/deployment-watcher.sh
+cp /opt/netpunkt-src/deploy/systemd/netpunkt-deployment-watcher.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now netpunkt-deployment-watcher.service
+```
+
 ## Standardowa aktualizacja (jako root)
 
 ```bash

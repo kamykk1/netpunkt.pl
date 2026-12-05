@@ -89,4 +89,19 @@ if command -v nginx >/dev/null 2>&1; then
   nginx -t && systemctl reload nginx
 fi
 
-info "Aktualizacja zakończona. Wersja: $(git -C "$SRC_DIR" rev-parse --short HEAD)"
+DEPLOY_SHA="$(git -C "$SRC_DIR" rev-parse HEAD)"
+DEPLOY_SHORT="$(git -C "$SRC_DIR" rev-parse --short HEAD)"
+info "Zapisuję metadane wdrożenia w bazie."
+compose() {
+  docker compose -f "$STACK/docker-compose.yml" --env-file "$STACK/.env" "$@"
+}
+compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<EOSQL
+INSERT INTO public.site_settings (setting_key, setting_value, setting_type, category, description, created_date, updated_date)
+VALUES
+  ('app_deployed_git_sha', '${DEPLOY_SHA}', 'text', 'deployment', 'SHA wdrożonego kodu', now(), now()),
+  ('app_deployed_at', now()::text, 'text', 'deployment', 'Czas wdrożenia', now(), now()),
+  ('app_deployed_branch', '${GIT_BRANCH}', 'text', 'deployment', 'Gałąź Git', now(), now())
+ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_date = now();
+EOSQL
+
+info "Aktualizacja zakończona. Wersja: ${DEPLOY_SHORT}"
