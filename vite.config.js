@@ -9,7 +9,7 @@ function netpunktPublishClientConfig() {
     name: 'netpunkt-publish-client-config',
     closeBundle() {
       const supabaseUrl = (process.env.VITE_SUPABASE_URL || '').trim()
-      const anonKey = (process.env.NETPUNKT_ANON_KEY || '').trim()
+      const anonKey = (process.env.NETPUNKT_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim()
       if (!supabaseUrl || !anonKey) return
       mkdirSync(path.resolve(__dirname, 'dist'), { recursive: true })
       writeFileSync(

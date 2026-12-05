@@ -69,6 +69,19 @@ info "Wdrażam pliki statyczne do $APP_DIR"
 mkdir -p "$APP_DIR"
 rm -rf "${APP_DIR:?}/"*
 cp -a dist/. "$APP_DIR/"
+# Klucz dla frontu na tej samej domenie (gdy bundel nie ma VITE_* lub jako zapas)
+umask 077
+node -e "
+const fs=require('fs');
+const path=process.argv[1];
+const url=process.argv[2];
+const key=process.argv[3];
+if (url && key) {
+  fs.writeFileSync(path, JSON.stringify({ supabaseUrl: url, anonKey: key }));
+}
+" "$APP_DIR/netpunkt-client-config.json" "${API_EXTERNAL_URL}" "${ANON_KEY}"
+chmod 644 "$APP_DIR/netpunkt-client-config.json"
+umask 022
 chown -R www-data:www-data "$APP_DIR"
 chmod -R 755 "$APP_DIR"
 

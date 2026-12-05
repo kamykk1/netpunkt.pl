@@ -2,10 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseStub } from '@/lib/supabaseStub';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-// Tylko dev: klucz z .env. Produkcja wyłącznie z public-client-config (bez VITE_* w bundlu).
-const buildTimeAnonKey = import.meta.env.DEV
-  ? (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
-  : '';
+// VPS: klucz wstrzyknięty przy buildzie (update-vps). Publish: netpunkt-client-config.json lub endpoint API.
+const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 let anonKey = '';
 let client = null;
@@ -92,7 +90,7 @@ async function resolveCredentials() {
   if (!configuredUrl) {
     return { url: '', anonKey: '' };
   }
-  if (import.meta.env.DEV && buildTimeAnonKey) {
+  if (buildTimeAnonKey) {
     return { url: configuredUrl, anonKey: buildTimeAnonKey };
   }
   const sameOrigin = await fetchSameOriginClientConfig();
