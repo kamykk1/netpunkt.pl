@@ -1,17 +1,22 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { useLocation } from 'react-router-dom';
+import { isSupabaseConfigured, getSupabaseUrl } from '@/lib/supabase';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
+const url = getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL;
 
 /**
  * Backend = self-hosted stack (bash deploy/install-database.sh), domyślnie http://127.0.0.1:8000.
  * Na publikacji ustaw VITE_* na publiczny URL tego API na VPS (nie Supabase Cloud).
  */
 export default function BackendStatusBanner() {
+  const { pathname } = useLocation();
   if (import.meta.env.DEV) return null;
   if (isSupabaseConfigured) return null;
+  // Landing działa offline — baner tylko przy logowaniu / panelu.
+  if (pathname === '/' || pathname === '/LandingPage') return null;
 
+  const isLocalhostApi = typeof url === 'string' && /127\.0\.0\.1|localhost/i.test(url);
   const isCloudSupabase = typeof url === 'string' && /supabase\.(co|in|com)/i.test(url);
 
   return (
@@ -29,10 +34,16 @@ export default function BackendStatusBanner() {
             Używasz Supabase Cloud — projekt zakłada <strong>własną bazę w Dockerze</strong>.
             Wgraj stack na VPS i ustaw VITE_SUPABASE_URL na publiczny adres API (np. https://api.twoja-domena.pl).
           </>
+        ) : isLocalhostApi ? (
+          <>
+            <strong>VITE_SUPABASE_URL</strong> wskazuje na localhost — z internetu to nie zadziała.
+            Ustaw publiczny adres VPS (https://twoja-domena.pl) oraz <strong>VITE_SUPABASE_ANON_KEY</strong> w Publish, jeśli
+            <code>public-client-config</code> jeszcze nie działa.
+          </>
         ) : (
           <>
-            Adres API jest ustawiony, ale klient nie połączył się z backendem. Sprawdź <strong>ALLOWED_ORIGINS</strong> na VPS
-            i dostępność <code>public-client-config</code>.
+            Brak połączenia z API. W Cursor Publish ustaw <strong>VITE_SUPABASE_URL</strong> i opcjonalnie{' '}
+            <strong>VITE_SUPABASE_ANON_KEY</strong> z VPS (<code>bash deploy/print-vite-env.sh</code>).
           </>
         )}
       </span>

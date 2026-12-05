@@ -2,10 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import { createSupabaseStub } from '@/lib/supabaseStub';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-// Produkcja: klucz anon tylko z public-client-config (nie z bundla Vite).
-const buildTimeAnonKey = import.meta.env.DEV
-  ? (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
-  : '';
+// Dev: z .env. Produkcja: najpierw public-client-config, potem opcjonalny fallback z Publish (VITE_*).
+const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 let anonKey = '';
 let client = null;
@@ -39,17 +37,30 @@ async function fetchRuntimeAnonKey(apiBase) {
     `${base}/functions/v1/public-client-config`,
     `${base}/public-client-config`,
   ];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
+
   for (const url of paths) {
-    const res = await fetch(url, {
-      method: 'GET',
-      credentials: 'omit',
-      headers: { 'X-Netpunkt-Client': 'web-app-v1' },
-    });
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'GET',
+        credentials: 'omit',
+        signal: controller.signal,
+        headers: { 'X-Netpunkt-Client': 'web-app-v1' },
+      });
+    } catch {
+      continue;
+    }
     if (!res.ok) continue;
     const data = await res.json().catch(() => ({}));
     const key = String(data.anonKey ?? '').trim();
-    if (key) return key;
+    if (key) {
+      clearTimeout(timer);
+      return key;
+    }
   }
+  clearTimeout(timer);
   return '';
 }
 
@@ -57,10 +68,13 @@ async function resolveCredentials() {
   if (!configuredUrl) {
     return { url: '', anonKey: '' };
   }
-  if (buildTimeAnonKey) {
+  if (import.meta.env.DEV && buildTimeAnonKey) {
     return { url: configuredUrl, anonKey: buildTimeAnonKey };
   }
-  const key = await fetchRuntimeAnonKey(configuredUrl);
+  let key = await fetchRuntimeAnonKey(configuredUrl);
+  if (!key && buildTimeAnonKey && !import.meta.env.DEV) {
+    key = buildTimeAnonKey;
+  }
   return { url: configuredUrl, anonKey: key };
 }
 
