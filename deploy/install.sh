@@ -7,7 +7,7 @@
 set -e
 
 DOMAIN="netpunkt.pl"
-APP_DIR="/var/www/netpunkt"
+APP_DIR="${NETPUNKT_APP_DIR:-/var/www/netpunkt.pl}"
 NGINX_AVAILABLE="/etc/nginx/sites-available/netpunkt"
 NGINX_ENABLED="/etc/nginx/sites-enabled/netpunkt"
 UPDATE_ONLY=false
@@ -63,7 +63,7 @@ server {
     listen 80;
     server_name netpunkt.pl www.netpunkt.pl;
 
-    root /var/www/netpunkt;
+    root /var/www/netpunkt.pl;
     index index.html;
 
     location /.well-known/acme-challenge/ { root /var/www/html; }

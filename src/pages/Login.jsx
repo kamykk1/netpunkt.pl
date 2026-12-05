@@ -96,11 +96,12 @@ export default function LoginPage() {
           body: JSON.stringify({ email: email.trim() }),
         });
         const data = await res.json().catch(() => ({}));
-        if (res.status === 404 || res.status === 503) {
-          const redirectTo = `${window.location.origin}/reset-password`;
-          const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-          if (resetError) throw resetError;
-        } else if (!res.ok) {
+        if (!res.ok) {
+          if (res.status === 404 || res.status === 503) {
+            throw new Error(
+              'Reset hasła jest chwilowo niedostępny. Spróbuj za kilka minut lub skontaktuj się z supportem.',
+            );
+          }
           throw new Error(data?.error || `Błąd ${res.status}`);
         }
         sessionStorage.setItem('netpunkt_forgot_at', String(Date.now()));

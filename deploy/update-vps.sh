@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Aktualizacja netpunkt na VPS z GitHub — baza i dane użytkowników zostają (wolumen db-data).
 #
+# Katalog strony: /var/www/netpunkt.pl (NETPUNKT_APP_DIR)
+# Kod źródłowy:   /opt/netpunkt-src (NETPUNKT_SRC_DIR)
+#
 # Pierwsze uruchomienie (jako root):
 #   export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
 #   export NETPUNKT_GIT_BRANCH='main'
+#   export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 #   bash deploy/update-vps.sh
 #
 # Harmonogram: zobacz deploy/systemd/netpunkt-update.timer
@@ -18,7 +22,7 @@ fi
 REPO_URL="${NETPUNKT_REPO_URL:-https://github.com/kamykk1/netpunkt.pl.git}"
 GIT_BRANCH="${NETPUNKT_GIT_BRANCH:-main}"
 SRC_DIR="${NETPUNKT_SRC_DIR:-/opt/netpunkt-src}"
-APP_DIR="${NETPUNKT_APP_DIR:-/var/www/netpunkt}"
+APP_DIR="${NETPUNKT_APP_DIR:-/var/www/netpunkt.pl}"
 LOG="${NETPUNKT_UPDATE_LOG:-/var/log/netpunkt-update.log}"
 
 info() { printf '[%s] %s\n' "$(date -Iseconds)" "$*" | tee -a "$LOG"; }

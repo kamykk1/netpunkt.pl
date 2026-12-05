@@ -23,7 +23,7 @@ fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STACK="$ROOT/deploy/stack"
-APP_DIR="/var/www/netpunkt"
+APP_DIR="${NETPUNKT_APP_DIR:-/var/www/netpunkt.pl}"
 NGINX_SITE="/etc/nginx/sites-available/netpunkt"
 info() { printf '\033[0;32m[INFO]\033[0m %s\n' "$*"; }
 
