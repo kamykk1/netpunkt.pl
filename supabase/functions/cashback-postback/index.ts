@@ -1,16 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { buildCorsHeaders } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/postbackSecret.ts";
-
-const CB_METHODS = "GET, POST, OPTIONS";
-
-function json(req: Request, body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...buildCorsHeaders(req, CB_METHODS), "Content-Type": "application/json" },
-  });
-}
+import { postbackJson } from "../_shared/postbackResponse.ts";
 
 // Per-network param normalizers for the new cashback engine postback.
 function normalize(network: string, url: URL, body: Record<string, unknown>) {
@@ -71,7 +62,10 @@ function mapStatus(raw: string): "pending" | "approved" | "declined" {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: buildCorsHeaders(req, CB_METHODS) });
+    return new Response(null, { status: 204 });
+  }
+  if (req.method !== "GET" && req.method !== "POST") {
+    return postbackJson({ error: "Method not allowed" }, 405);
   }
   try {
     const url = new URL(req.url);
@@ -106,15 +100,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!expected || !timingSafeEqual(expected, secret)) {
-      return json(req, { error: "Unauthorized" }, 401);
+      return postbackJson( { error: "Unauthorized" }, 401);
     }
 
     const payload = normalize(network, url, body);
     if (!payload.networkTxId || !payload.clickId) {
-      return json(req, { error: "Missing transaction_id or click_id" }, 400);
+      return postbackJson( { error: "Missing transaction_id or click_id" }, 400);
     }
     if (payload.orderAmount < 0 || payload.commissionAmount < 0) {
-      return json(req, { error: "Invalid amounts" }, 400);
+      return postbackJson( { error: "Invalid amounts" }, 400);
     }
 
     const cashbackAmount = payload.commissionAmount > 0 ? payload.commissionAmount : 0;
@@ -133,12 +127,12 @@ Deno.serve(async (req: Request) => {
 
     if (error) {
       console.error("cashback_record_tx failed:", error);
-      return json(req, { error: "Record failed" }, 500);
+      return postbackJson( { error: "Record failed" }, 500);
     }
 
-    return json(req, { ok: true, transaction_id: txId, status });
+    return postbackJson( { ok: true, transaction_id: txId, status });
   } catch (err) {
     console.error("cashback-postback error:", err);
-    return json(req, { error: "Server error" }, 500);
+    return postbackJson( { error: "Server error" }, 500);
   }
 });
