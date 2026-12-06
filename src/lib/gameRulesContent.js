@@ -121,4 +121,37 @@ export const GAME_RULES = {
     title: 'Snake',
     sections: [{ heading: 'Zasady', body: 'Steruj wężem, zbieraj jedzenie, unikaj ścian i własnego ogona. Wynik dzielony przez 5 to przybliżona liczba punktów.' }],
   },
+  gomoku: {
+    title: 'Gomoku',
+    sections: [
+      { heading: 'Cel', body: 'Ułóż pięć swoich kamieni w jednej linii (poziom, pion lub przekątna) na planszy 15×15.' },
+      { heading: 'Ruch', body: 'Gracze na przemian stawiają kamień na wolne pole. Pierwszy z piątką wygrywa; pełna plansza bez zwycięzcy to remis.' },
+    ],
+  },
+  reversi: {
+    title: 'Reversi (Othello)',
+    sections: [
+      { heading: 'Cel', body: 'Zakończ grę z większą liczbą dysków swojego koloru na planszy 8×8.' },
+      { heading: 'Ruch', body: 'Stawiasz dysk tak, aby sandwičować przeciwnikowe piony między twoimi — są wtedy odwracane na twój kolor.' },
+    ],
+  },
+  kalambury: {
+    title: 'Kalambury',
+    sections: [
+      { heading: 'Pokój NetPunkt', body: 'Gospodarz uruchamia rundę. Prezenter losuje hasło (widoczne tylko dla niego) i opisuje je na czacie bez użycia tego słowa.' },
+      { heading: 'Punkty', body: 'Gospodarz przyznaje +1 pkt graczowi, który pierwszy poprawnie zgadnie hasło na czacie. Zmieniaj prezentera przyciskiem „Zmień prezentera”.' },
+    ],
+  },
+  kosci: {
+    title: 'Kości',
+    sections: [
+      { heading: 'Zasady', body: 'Ustal na czacie grę (np. 1000, kości pokazowe). Używaj „Rzuć kością” — wynik jest widoczny dla wszystkich.' },
+    ],
+  },
+  party_card: {
+    title: 'Gra karciana towarzyska',
+    sections: [
+      { heading: 'Pokój z czatem', body: 'Rozdaj karty fizycznie lub w innym narzędziu — na NetPunkcie prowadzicie rozmowę, zapis wyników i punkty przyznaje gospodarz.' },
+    ],
+  },
 };

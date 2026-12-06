@@ -1,0 +1,76 @@
+/**
+ * Katalog gier wieloosobowych NetPunkt — jedna definicja dla lobby, SEO i tworzenia pokoi.
+ */
+import {
+  Crown, CircleDot, Type, Dices, Square, Target, FlipHorizontal, Ship, Grid3X3, Circle,
+  Spade, Mic2, Dice5, Castle, Puzzle, Footprints, Layers, Heart, Club, Gem, Users,
+  Gamepad2, CircleDashed,
+} from 'lucide-react';
+
+export const ENGINE = { FULL: 'full', PARTY: 'party' };
+
+export const PARTY_GAME_KEYS = [
+  'kulki', 'mahjong', 'monopoly', 'pilka', 'kalambury', 'kosci', 'tryktrak', 'game358',
+  'makao', 'baska', 'pan', 'bridge', 'piki', 'duren', 'planowanie', 'kanasta', 'remik_gin',
+  'kierki', 'skat', 'kierki_anulowane',
+];
+
+export const MULTIPLAYER_GAME_CATALOG = {
+  chess: { key: 'chess', name: 'Szachy', icon: Crown, color: 'from-stone-500 to-stone-700', desc: 'Szach-mat królowi — roszada, promocja piona, obowiązkowa obrona szacha.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 1516 },
+  literaki: { key: 'literaki', name: 'Literaki', icon: Type, color: 'from-amber-500 to-orange-700', desc: 'Plansza 15×15, słownik PL z odmianami, premie ×2/×3 i kolorów płytek.', subcategory: 'umyslowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 1839 },
+  checkers: { key: 'checkers', name: 'Warcaby', icon: CircleDot, color: 'from-red-700 to-rose-900', desc: '8×8: obowiązkowe bicia, damki po przekątnej.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 373 },
+  kulki: { key: 'kulki', name: 'Kulki', icon: CircleDashed, color: 'from-fuchsia-600 to-purple-800', desc: 'Gra zręcznościowa w pokoju z czatem — ustal zasady i prowadź wynik.', subcategory: 'zrecznosciowe', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 957 },
+  ludo: { key: 'ludo', name: 'Chińczyk', icon: Dices, color: 'from-green-600 to-emerald-800', desc: 'Do 4 graczy — wprowadź pionki na metę.', subcategory: 'planszowe', maxPlayers: 4, engine: ENGINE.FULL, popularity: 271 },
+  mahjong: { key: 'mahjong', name: 'Mahjong', icon: Layers, color: 'from-teal-600 to-cyan-800', desc: 'Pokój towarzyski do mahjonga z czatem.', subcategory: 'planszowe', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 717 },
+  domino: { key: 'domino', name: 'Domino', icon: Square, color: 'from-lime-600 to-green-800', desc: 'Double-six do 100 punktów w meczu.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 443 },
+  monopoly: { key: 'monopoly', name: 'Monopol', icon: Castle, color: 'from-yellow-600 to-amber-800', desc: 'Sesja planszówki z czatem i notatkami hosta.', subcategory: 'planszowe', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 54 },
+  gomoku: { key: 'gomoku', name: 'Gomoku', icon: Target, color: 'from-slate-600 to-zinc-800', desc: 'Pięć kamieni w rzędzie na 15×15.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL, popularity: 43 },
+  pilka: { key: 'pilka', name: 'Piłka', icon: Footprints, color: 'from-sky-600 to-blue-800', desc: 'Mini-gry piłkarskie z czatem i wynikiem.', subcategory: 'zrecznosciowe', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 21 },
+  kalambury: { key: 'kalambury', name: 'Kalambury', icon: Mic2, color: 'from-pink-600 to-rose-800', desc: 'Losowane hasła, opisywanie bez nazwy, czat na żywo.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.PARTY, popularity: 50 },
+  reversi: { key: 'reversi', name: 'Reversi', icon: FlipHorizontal, color: 'from-emerald-700 to-teal-900', desc: 'Othello 8×8 — odwracaj dyski przeciwnika.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL, popularity: 64 },
+  kosci: { key: 'kosci', name: 'Kości', icon: Dice5, color: 'from-orange-600 to-red-800', desc: 'Rzuty kośćmi i własne zasady na czacie.', subcategory: 'towarzyskie', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 724 },
+  tryktrak: { key: 'tryktrak', name: 'Tryktrak', icon: Gem, color: 'from-amber-700 to-yellow-900', desc: 'Backgammon / tryktrak z notowaniem wyniku.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.PARTY, popularity: 953 },
+  game358: { key: 'game358', name: '3-5-8', icon: Spade, color: 'from-indigo-700 to-violet-900', desc: 'Karciana 3–5–8 dla 3–4 osób.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 965 },
+  makao: { key: 'makao', name: 'Makao', icon: Club, color: 'from-green-700 to-lime-900', desc: 'Szybka gra karciana z czatem.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 174 },
+  baska: { key: 'baska', name: 'Baśka', icon: Users, color: 'from-violet-600 to-purple-800', desc: 'Imprezowa gra słowna z czatem.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.PARTY, popularity: 96 },
+  pan: { key: 'pan', name: 'Pan', icon: Crown, color: 'from-stone-600 to-zinc-800', desc: 'Karciana gra towarzyska wieloosobowa.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 340 },
+  bridge: { key: 'bridge', name: 'Brydż', icon: Layers, color: 'from-blue-800 to-indigo-950', desc: 'Brydż 4-osobowy — lobby z czatem.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 645 },
+  piki: { key: 'piki', name: 'Piki', icon: Spade, color: 'from-slate-700 to-gray-900', desc: 'Piki (spades) w parach.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 493 },
+  duren: { key: 'duren', name: 'Dureń', icon: Heart, color: 'from-rose-600 to-pink-900', desc: 'Dureń / mau-mau z przyjaciółmi.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 121 },
+  planowanie: { key: 'planowanie', name: 'Planowanie', icon: Puzzle, color: 'from-cyan-700 to-blue-900', desc: 'Gra planistyczna z czatem i wynikiem.', subcategory: 'towarzyskie', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 63 },
+  kanasta: { key: 'kanasta', name: 'Kanasta', icon: Gem, color: 'from-emerald-700 to-green-900', desc: 'Kanasta w parach — pokój 4-osobowy.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 921 },
+  remik_gin: { key: 'remik_gin', name: 'Remik gin', icon: Circle, color: 'from-teal-700 to-emerald-900', desc: 'Gin rummy z notowaniem punktów.', subcategory: 'karciane', maxPlayers: 2, engine: ENGINE.PARTY, popularity: 233 },
+  kierki: { key: 'kierki', name: 'Kierki', icon: Heart, color: 'from-red-600 to-rose-900', desc: 'Hearts — 4 graczy.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 441 },
+  skat: { key: 'skat', name: 'Skat', icon: Spade, color: 'from-zinc-700 to-stone-900', desc: 'Skat dla 3 graczy z czatem.', subcategory: 'karciane', maxPlayers: 3, engine: ENGINE.PARTY, popularity: 204 },
+  kierki_anulowane: { key: 'kierki_anulowane', name: 'Kierki anulowane', icon: Heart, color: 'from-rose-700 to-red-950', desc: 'Wariant kierków z anulowanymi lewami.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 423 },
+  tysiac: { key: 'tysiac', name: 'Tysiąc', icon: Spade, color: 'from-indigo-600 to-purple-900', desc: '3 graczy, licytacja, 1000 pkt.', subcategory: 'karciane', maxPlayers: 3, engine: ENGINE.FULL, popularity: 2804 },
+  battleship: { key: 'battleship', name: 'Okręty', icon: Ship, color: 'from-blue-600 to-cyan-600', desc: 'Zatop flotę przeciwnika 10×10.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
+  tictactoe: { key: 'tictactoe', name: 'Kółko i Krzyżyk', icon: Grid3X3, color: 'from-purple-600 to-pink-600', desc: 'Trzy w linii 3×3.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
+  connect4: { key: 'connect4', name: 'Cztery w rzędzie', icon: Circle, color: 'from-red-600 to-yellow-500', desc: 'Cztery żetony w linii.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
+};
+
+export const MULTIPLAYER_TYPES = MULTIPLAYER_GAME_CATALOG;
+
+export const MULTI_SUBCATEGORIES = [
+  { key: 'all', label: 'Wszystkie', icon: Gamepad2 },
+  { key: 'planszowe', label: 'Planszowe', icon: Layers },
+  { key: 'strategiczne', label: 'Strategiczne', icon: Target },
+  { key: 'umyslowe', label: 'Słowne', icon: Type },
+  { key: 'karciane', label: 'Karciane', icon: Spade },
+  { key: 'towarzyskie', label: 'Towarzyskie', icon: Mic2 },
+  { key: 'zrecznosciowe', label: 'Zręcznościowe', icon: Footprints },
+];
+
+export function catalogEntries(filterSub = 'all') {
+  const entries = Object.entries(MULTIPLAYER_GAME_CATALOG);
+  if (filterSub === 'all') return entries;
+  return entries.filter(([, g]) => g.subcategory === filterSub);
+}
+
+export function isPartyGame(key) {
+  return PARTY_GAME_KEYS.includes(key);
+}
+
+export function defaultMaxPlayers(key) {
+  return MULTIPLAYER_GAME_CATALOG[key]?.maxPlayers ?? 2;
+}

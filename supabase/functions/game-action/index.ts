@@ -9,6 +9,11 @@ import { initLiteraki, literakiMove } from "./literaki.ts";
 import { ludoRoll, ludoMove, ludoSeat, ludoSkipTurn } from "./ludo.ts";
 import { initDomino, dominoMove } from "./domino.ts";
 import { initTysiac, tysiacJoin, tysiacBid, tysiacTake, tysiacMove } from "./tysiac.ts";
+import { gomokuMove, initGomoku } from "./gomoku.ts";
+import { reversiMove, initReversi } from "./reversi.ts";
+import {
+  PARTY_GAME_TYPES, initParty, partySeat, partyStart, partyAction, partySecret,
+} from "./party.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
@@ -30,8 +35,13 @@ function parseState(room: Room): Record<string, unknown> {
   return room.game_state ? JSON.parse(room.game_state) : {};
 }
 
+const MULTI_SEAT_TYPES = new Set([
+  "ludo", "tysiac", "skat", "bridge", "piki", "kierki", "kierki_anulowane",
+  "kalambury", "baska", "kosci", "planowanie", "makao", "kanasta", "game358", "mahjong",
+]);
+
 function isParticipant(room: Room, uid: string): boolean {
-  if (room.game_type === "ludo" || room.game_type === "tysiac") {
+  if (MULTI_SEAT_TYPES.has(room.game_type) || PARTY_GAME_TYPES.has(room.game_type)) {
     const players = (parseState(room).players ?? []) as { id: string }[];
     if (players.length === 0) return uid === room.player1_id;
     return players.some((p) => p.id === uid);
@@ -101,7 +111,13 @@ function initialGameState(room: Room): unknown {
     case "battleship": return { phase: "setup", ready: {}, shots: {} };
     case "literaki": return initLiteraki(room.player1_id as string, room.player2_id as string);
     case "domino": return initDomino(room.player1_id as string, room.player2_id as string);
-    default: throw new GameError("Ta gra nie jest obsługiwana.");
+    case "gomoku": return initGomoku();
+    case "reversi": return initReversi();
+    default:
+      if (PARTY_GAME_TYPES.has(room.game_type)) {
+        return initParty(room.game_type, room.player1_id as string, room.player1_name ?? "Gospodarz");
+      }
+      throw new GameError("Ta gra nie jest obsługiwana.");
   }
 }
 
@@ -138,6 +154,59 @@ async function joinTysiac(admin: SupabaseClient, room: Room, uid: string, email:
     state = initTysiac(players as Parameters<typeof initTysiac>[0]);
     turnUid = (state as { trick: { leader: string } }).trick.leader;
   }
+
+  const roomPatch: Record<string, unknown> = {};
+  if (players.length === 2) {
+    roomPatch.player2_id = uid;
+    roomPatch.player2_email = email;
+    roomPatch.player2_name = name;
+    roomPatch.player2_login = profile.login ?? null;
+    roomPatch.player2_elo = profile.elo_rating ?? 1000;
+  }
+  if (full) roomPatch.status = "active";
+
+  return persist(admin, room, { state, turnUid, roomPatch });
+}
+
+async function joinMultiSeat(
+  admin: SupabaseClient,
+  room: Room,
+  uid: string,
+  email: string,
+  onFull: (partial: Record<string, unknown>, players: { id: string; name: string }[]) => {
+    state: unknown;
+    turnUid: string | null;
+  },
+): Promise<Response> {
+  if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
+  const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
+  const name = profile.game_nick || profile.display_name || email;
+
+  let partial = parseState(room) as Record<string, unknown>;
+  if (!(partial.players as unknown[] | undefined)?.length) {
+    if (PARTY_GAME_TYPES.has(room.game_type)) {
+      partial = initParty(
+        room.game_type,
+        room.player1_id as string,
+        room.player1_name ?? "Gracz 1",
+      ) as unknown as Record<string, unknown>;
+    }
+  }
+  const seated = (partial.players as { id: string }[]) ?? [];
+  if (seated.some((p) => p.id === uid)) throw new GameError("Już jesteś w tym pokoju.");
+
+  let nextPartial = partial;
+  if (PARTY_GAME_TYPES.has(room.game_type)) {
+    nextPartial = partySeat(partial as ReturnType<typeof initParty>, { id: uid, name }) as unknown as Record<string, unknown>;
+  } else if (room.game_type === "ludo") {
+    nextPartial = ludoSeat(partial, { id: uid, name });
+  } else {
+    nextPartial = { ...partial, players: [...seated, { id: uid, name }] };
+  }
+
+  const players = nextPartial.players as { id: string; name: string }[];
+  const full = players.length >= Number(room.max_players ?? 2);
+  const { state, turnUid } = full ? onFull(nextPartial, players) : { state: nextPartial, turnUid: null };
 
   const roomPatch: Record<string, unknown> = {};
   if (players.length === 2) {
@@ -189,6 +258,20 @@ async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: s
 async function join(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.game_type === "ludo") return joinLudo(admin, room, uid, email);
   if (room.game_type === "tysiac") return joinTysiac(admin, room, uid, email);
+  const maxP = Number(room.max_players ?? 2);
+  if (PARTY_GAME_TYPES.has(room.game_type) && maxP > 2) {
+    return joinMultiSeat(admin, room, uid, email, (_partial, players) => {
+      let st = initParty(room.game_type, players[0].id, players[0].name);
+      for (const p of players.slice(1)) st = partySeat(st, p);
+      return { state: { ...st, phase: "lobby" as const }, turnUid: players[0].id };
+    });
+  }
+  if (MULTI_SEAT_TYPES.has(room.game_type) && maxP > 2 && !PARTY_GAME_TYPES.has(room.game_type)) {
+    return joinMultiSeat(admin, room, uid, email, (_partial, players) => ({
+      state: { players, phase: "lobby" },
+      turnUid: players[0].id,
+    }));
+  }
   if (room.status !== "waiting" || room.player2_id) throw new GameError("Pokój jest już pełny.");
   if (room.player1_id === uid) throw new GameError("Nie możesz dołączyć do własnego pokoju.");
 
@@ -203,6 +286,18 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   if (room.game_type === "domino") {
     state = initDomino(room.player1_id as string, uid);
     turnUid = (state as { roundStarter: string }).roundStarter;
+  }
+  if (room.game_type === "gomoku" || room.game_type === "reversi") {
+    turnUid = room.player1_id;
+  }
+  if (PARTY_GAME_TYPES.has(room.game_type)) {
+    const p1 = room.player1_id as string;
+    state = initParty(room.game_type, p1, room.player1_name ?? "Gospodarz");
+    state = partySeat(state as ReturnType<typeof initParty>, {
+      id: uid,
+      name: profile.game_nick || profile.display_name || email,
+    });
+    turnUid = p1;
   }
 
   return persist(admin, room, {
@@ -231,6 +326,8 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "literaki") return literakiMove(ctx);
       if (game_type === "domino") return dominoMove(ctx);
       if (game_type === "tysiac") return tysiacMove(ctx);
+      if (game_type === "gomoku") return gomokuMove(ctx);
+      if (game_type === "reversi") return reversiMove(ctx);
       break;
     case "play":
       if (game_type === "tysiac") return tysiacMove(ctx);
@@ -252,6 +349,22 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       break;
     case "my_board":
       if (game_type === "battleship") return battleshipMyBoard(ctx);
+      break;
+    case "party":
+      if (PARTY_GAME_TYPES.has(game_type)) return partyAction(ctx);
+      break;
+    case "party_start":
+      if (PARTY_GAME_TYPES.has(game_type)) {
+        const st = partyStart(ctx.state as unknown as Parameters<typeof partyStart>[0], ctx.uid);
+        const response: Record<string, unknown> = {};
+        if (st.gameType === "kalambury" && ctx.uid === st.performerId && st.secretWord) {
+          response.secretWord = st.secretWord;
+        }
+        return { state: st, turnUid: st.performerId, finished: false, response };
+      }
+      break;
+    case "party_secret":
+      if (PARTY_GAME_TYPES.has(game_type)) return partySecret(ctx);
       break;
   }
   throw new GameError("Ta akcja nie jest dostępna w tej grze.");
@@ -310,7 +423,8 @@ Deno.serve(async (req: Request) => {
 
     const ctx: Ctx = { admin, room, uid, email, body, state: parseState(room) };
     const result = await handleGameAction(ctx, action);
-    if (action === "my_board") return json(result);
+    if (action === "my_board" || action === "party_secret") return json(result);
+    if (action === "party_start" || action === "party") return await persist(admin, room, result as Outcome);
     return await persist(admin, room, result as Outcome);
   } catch (err) {
     if (err instanceof GameError) return json({ error: err.message }, 400);

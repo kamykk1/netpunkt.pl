@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { GAME_RULES } from '@/lib/gameRulesContent';
 
 export default function GameRulesDialog({ open, onClose, gameKey, onPlay }) {
-  const rules = GAME_RULES[gameKey];
+  const rules = GAME_RULES[gameKey] || GAME_RULES.party_card;
   if (!rules) return null;
 
   return (
