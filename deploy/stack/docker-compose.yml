@@ -121,13 +121,14 @@ services:
       SITE_URL: ${SITE_URL}
       DENO_ENV: production
     volumes:
+      # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki
+      # nie mogą być nadpisane — router jest montowany obok.
       - ../../supabase/functions:/home/deno/functions:ro
-      - ./edge-main:/home/deno/functions/main:ro
-      - ./deno.jsonc:/home/deno/functions/deno.jsonc:ro
+      - ./edge-main:/home/deno/router:ro
     command:
       - start
       - --main-service
-      - /home/deno/functions/main
+      - /home/deno/router
       - -p
       - "${EDGE_FUNCTIONS_PORT:-9000}"
 
