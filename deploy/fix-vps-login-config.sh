@@ -63,3 +63,14 @@ fi
 echo "Config publiczny:"
 curl -sS "https://netpunkt.pl/netpunkt-client-config.json" | head -c 120 || true
 echo ""
+
+OFFERS_H=$(curl -sS -o /tmp/np-offers.txt -w '%{http_code}' \
+  "https://netpunkt.pl/functions/v1/public-financial-offers" \
+  -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" 2>/dev/null || true)
+OFFERS_B=$(head -c 60 /tmp/np-offers.txt 2>/dev/null || true)
+if [[ "$OFFERS_H" == "200" && "$OFFERS_B" == *"categories"* ]]; then
+  echo "OK: public-financial-offers → JSON (Centrum finansowe może wołać API)"
+else
+  echo "BŁĄD: public-financial-offers → HTTP $OFFERS_H (początek: $OFFERS_B)"
+  echo "      Uruchom: bash $SRC_DIR/deploy/fix-vps-nginx-api-proxy.sh"
+fi

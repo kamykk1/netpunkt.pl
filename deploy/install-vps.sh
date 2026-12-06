@@ -143,12 +143,14 @@ config = f"""server {{
         proxy_set_header apikey $http_apikey;
     }}
 
-    location = /functions/v1/public-client-config {{
+    location /functions/v1/ {{
         proxy_pass http://127.0.0.1:8000;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header apikey $http_apikey;
     }}
 
     location = /public-client-config {{
