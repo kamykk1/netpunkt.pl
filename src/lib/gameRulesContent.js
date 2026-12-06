@@ -190,6 +190,27 @@ export const GAME_RULES = {
       { heading: 'Cel', body: 'Punkty za meldy w parze. Uproszczona wersja NetPunkt — pierwsza drużyna z 1500 pkt lub gracz bez kart w ręce wygrywa rozdanie.' },
     ],
   },
+  remik_gin: {
+    title: 'Remik gin',
+    sections: [
+      { heading: 'Tura', body: 'Dobierz z talii lub ze stosu odrzuceń, potem odrzuć kartę albo zakończ knockiem (deadwood ≤10) lub ginem (0 deadwood).' },
+      { heading: 'Punkty', body: 'As=1, figury=10. Gin daje deadwood przeciwnika +25. Gra do 100 punktów łącznie.' },
+    ],
+  },
+  skat: {
+    title: 'Skat',
+    sections: [
+      { heading: 'Licytacja', body: 'Trzech graczy, talia 32 kart. Licytujesz wartość gry (18–50) lub pasujesz. Zwycięzca bierze skat i wybiera atut.' },
+      { heading: 'Wynik', body: 'Deklarujący musi zebrać co najmniej 61 punktów kartowych w lewach (wartości jak w skacie).' },
+    ],
+  },
+  bridge: {
+    title: 'Brydż',
+    sections: [
+      { heading: 'Licytacja', body: 'Kontrakty 1–7 w kolorze (♣♦♥♠) lub NT — każdy kolejny musi być wyższy. Trzy pasy po kontrakcie kończą licytację.' },
+      { heading: 'Gra', body: 'Para rozgrywającego musi wziąć 6 + poziom kontraktu lew. Partnerzy siedzą naprzeciwko siebie (miejsca 0–2 vs 1–3).' },
+    ],
+  },
   party_card: {
     title: 'Gra karciana towarzyska',
     sections: [

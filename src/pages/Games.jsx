@@ -49,6 +49,9 @@ import KierkiGame from '@/components/games/KierkiGame.jsx';
 import Game358Game from '@/components/games/Game358Game.jsx';
 import PikiGame from '@/components/games/PikiGame.jsx';
 import KanastaGame from '@/components/games/KanastaGame.jsx';
+import RemikGinGame from '@/components/games/RemikGinGame.jsx';
+import SkatGame from '@/components/games/SkatGame.jsx';
+import BridgeGame from '@/components/games/BridgeGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
@@ -581,6 +584,9 @@ export default function Games() {
                     {activeRoom.game_type === 'game358' && <Game358Game  room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'piki'    && <PikiGame     room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'kanasta' && <KanastaGame  room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'remik_gin' && <RemikGinGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'skat' && <SkatGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'bridge' && <BridgeGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {MULTIPLAYER_TYPES[activeRoom.game_type]?.engine === ENGINE.PARTY && (
                       <PartyGameRoom room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />
                     )}

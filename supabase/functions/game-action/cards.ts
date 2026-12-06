@@ -6,6 +6,7 @@ export type Card = { suit: Suit; rank: string };
 
 const RANK_36 = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"] as const;
 const RANK_52 = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"] as const;
+const RANK_32 = ["7", "8", "9", "10", "J", "Q", "K", "A"] as const;
 
 const STRENGTH_36: Record<string, number> = {
   "6": 0, "7": 1, "8": 2, "9": 3, "10": 4, J: 5, Q: 6, K: 7, A: 8,
@@ -35,6 +36,13 @@ export function deck36(): Card[] {
 export function deck52(): Card[] {
   const d: Card[] = [];
   for (const suit of SUITS) for (const rank of RANK_52) d.push({ suit, rank });
+  return d;
+}
+
+/** Talia skatowa — 32 karty (7–as). */
+export function deck32(): Card[] {
+  const d: Card[] = [];
+  for (const suit of SUITS) for (const rank of RANK_32) d.push({ suit, rank });
   return d;
 }
 
