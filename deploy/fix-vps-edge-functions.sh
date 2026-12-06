@@ -71,27 +71,47 @@ set +a
 TEST_ORIGIN="${SITE_URL:-${API_EXTERNAL_URL:-https://netpunkt.pl}}"
 TEST_ORIGIN="${TEST_ORIGIN%/}"
 
-cd "$STACK"
-echo "Pobieram obraz edge-runtime i uruchamiam netpunkt-edge + netpunkt-gateway..."
-docker compose --env-file "$ENV_FILE" -f docker-compose.yml pull edge
-docker compose --env-file "$ENV_FILE" -f docker-compose.yml up -d --force-recreate edge gateway
+EDGE_PORT="${EDGE_FUNCTIONS_PORT:-9000}"
 
-echo "Czekam na port ${EDGE_FUNCTIONS_PORT:-9000}..."
-for _ in $(seq 1 30); do
-  if curl -sf "http://127.0.0.1:${EDGE_FUNCTIONS_PORT:-9000}/public-financial-offers" -o /dev/null \
+cd "$STACK"
+echo "Pobieram obraz edge-runtime..."
+docker compose --env-file "$ENV_FILE" -f docker-compose.yml pull edge
+
+echo "Uruchamiam netpunkt-edge (Deno startuje ~10–30 s)..."
+docker compose --env-file "$ENV_FILE" -f docker-compose.yml up -d --force-recreate edge
+
+echo "Czekam na nasłuch :${EDGE_PORT} i healthcheck..."
+edge_ok=0
+for i in $(seq 1 45); do
+  if curl -sf "http://127.0.0.1:${EDGE_PORT}/public-financial-offers" -o /dev/null \
     -H "Origin: ${TEST_ORIGIN}" \
     -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" 2>/dev/null; then
+    edge_ok=1
     break
+  fi
+  if ! docker ps --format '{{.Names}}' | grep -qx netpunkt-edge; then
+    echo "netpunkt-edge nie działa — ostatnie logi:" >&2
+    docker logs netpunkt-edge --tail 40 2>&1 || true
+    exit 1
   fi
   sleep 2
 done
+if [[ "$edge_ok" -ne 1 ]]; then
+  echo "Edge nie odpowiada po 90 s — logi:" >&2
+  docker logs netpunkt-edge --tail 60 2>&1 || true
+  ss -ltnp | grep ":${EDGE_PORT}" || echo "Brak procesu na porcie ${EDGE_PORT}" >&2
+  exit 1
+fi
+
+echo "Uruchamiam netpunkt-gateway (po healthy edge)..."
+docker compose --env-file "$ENV_FILE" -f docker-compose.yml up -d --force-recreate gateway
 
 echo ""
-echo "=== Test edge (bezpośrednio :${EDGE_FUNCTIONS_PORT:-9000}) ==="
+echo "=== Test edge (bezpośrednio :${EDGE_PORT}) ==="
 CURL_EXTRA=(-H "Origin: ${TEST_ORIGIN}" -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}")
 
 curl -sS -o /tmp/np-edge-offers.json -w 'HTTP %{http_code}\n' \
-  "http://127.0.0.1:${EDGE_FUNCTIONS_PORT:-9000}/public-financial-offers" \
+  "http://127.0.0.1:${EDGE_PORT}/public-financial-offers" \
   "${CURL_EXTRA[@]}" || true
 head -c 120 /tmp/np-edge-offers.json 2>/dev/null || true
 echo ""

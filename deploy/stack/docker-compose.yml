@@ -126,12 +126,18 @@ services:
       # nie mogą być nadpisane — router jest montowany obok.
       - ../../supabase/functions:/home/deno/functions:ro
       - ./edge-main:/home/deno/router:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo >/dev/tcp/127.0.0.1/9000' 2>/dev/null || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     command:
       - start
       - --main-service
       - /home/deno/router
       - -p
-      - "${EDGE_FUNCTIONS_PORT:-9000}"
+      - "9000"
 
   gateway:
     image: nginx:1.27-alpine
@@ -144,7 +150,7 @@ services:
       rest:
         condition: service_started
       edge:
-        condition: service_started
+        condition: service_healthy
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:3000}
       GATEWAY_PORT: ${GATEWAY_PORT:-8000}
