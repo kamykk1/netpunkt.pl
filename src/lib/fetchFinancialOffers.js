@@ -63,17 +63,30 @@ export async function fetchProxyTdProducts(session) {
   return parsed;
 }
 
-/** Zalogowany: proxy SP/TD, przy pustym wyniku — publiczny feed (te same oferty co dla gościa). */
-export async function fetchFinancialOffersForUser(session, { spEnabled, tdEnabled }) {
+export async function fetchProxyClProducts(session) {
+  const base = apiBase();
+  if (!base || !session?.access_token) {
+    return { categories: [], error: null, diagnostics: null };
+  }
+  const res = await fetch(`${base}/functions/v1/proxy-comperialead?action=products`, {
+    headers: supabaseFunctionHeaders(session.access_token),
+  });
+  return parseOfferResponse(res);
+}
+
+/** Zalogowany: proxy SP/TD/CL, przy pustym wyniku — publiczny feed (te same oferty co dla gościa). */
+export async function fetchFinancialOffersForUser(session, { spEnabled, tdEnabled, clEnabled }) {
   const tasks = [];
   if (spEnabled) tasks.push(fetchProxySpProducts(session));
   else tasks.push(Promise.resolve({ categories: [], error: null }));
   if (tdEnabled) tasks.push(fetchProxyTdProducts(session));
   else tasks.push(Promise.resolve({ categories: [], error: null }));
+  if (clEnabled) tasks.push(fetchProxyClProducts(session));
+  else tasks.push(Promise.resolve({ categories: [], error: null }));
 
-  const [sp, td] = await Promise.all(tasks);
-  const categories = [...(sp.categories || []), ...(td.categories || [])];
-  const errors = [sp.error, td.error].filter(Boolean);
+  const [sp, td, cl] = await Promise.all(tasks);
+  const categories = [...(sp.categories || []), ...(td.categories || []), ...(cl.categories || [])];
+  const errors = [sp.error, td.error, cl.error].filter(Boolean);
 
   if (categories.length === 0) {
     const pub = await fetchPublicFinancialOffers();

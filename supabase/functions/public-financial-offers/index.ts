@@ -4,6 +4,7 @@ import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { apiKeyFingerprint, clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { fetchComperiaLeadCategories } from "../_shared/comperialeadOffers.ts";
 
 // Public (no-login) products feed for the Financial Center page.
 // Wymaga apikey projektu; klucze partnerów nie trafiają do odpowiedzi.
@@ -187,6 +188,7 @@ Deno.serve(async (req: Request) => {
       "td_enabled", "td_site_id",
       "td_program_loan", "td_program_account", "td_program_insurance",
       "td_program_mortgage", "td_program_investment",
+      "cl_enabled", "cl_xml_feed_url", "cl_referral_param",
     ];
 
     const { data: settings } = await serviceClient
@@ -226,6 +228,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const { categories: clCats } = await fetchComperiaLeadCategories(getSetting);
+    if (clCats.length) categories.push(...clCats);
+
     if (tdEnabled && tdSiteId) {
       for (const [catKey, meta] of Object.entries(TD_CATEGORY_MAP)) {
         const programId = getSetting(meta.settingKey);
@@ -249,6 +254,8 @@ Deno.serve(async (req: Request) => {
     const diagnostics = {
       spEnabled,
       tdEnabled,
+      clEnabled: getSetting("cl_enabled", "false") === "true",
+      clFeedConfigured: !!getSetting("cl_xml_feed_url", "").trim(),
       spCategoriesWithKeys: spKeysConfigured,
       spCategoriesTotal: PRODUCT_CATEGORIES.length,
       tdSiteIdConfigured: !!tdSiteId,

@@ -87,16 +87,11 @@ const DEFAULT_SETTINGS = {
   section_contact_enabled: 'true',
   section_advertiser_enabled: 'true',
   section_pointshistory_enabled: 'true',
-  // money2money.com.pl integration
-  m2m_enabled: 'false',
-  m2m_api_url: 'https://api.money2money.com.pl',
-  m2m_api_key: '',
-  m2m_api_login: '',
-  m2m_api_password: '',
-  m2m_partner_id: '',
-  m2m_display_name: 'money2money.com.pl',
-  m2m_referral_param: 'subid',
-  m2m_sync_days: '30',
+  // ComperiaLead.pl (Centrum finansowe — feed XML z panelu partnera)
+  cl_enabled: 'false',
+  cl_xml_feed_url: '',
+  cl_display_name: 'ComperiaLead.pl',
+  cl_referral_param: 'subid',
   // SystemPartnerski.pl integration
   sp_enabled: 'true',
   sp_api_token: '',
@@ -176,9 +171,19 @@ export default function AdminSettingsForm({ settings }) {
     staleTime: 60_000,
   });
 
+  const { data: clSecrets } = useQuery({
+    queryKey: ['adminClSecrets'],
+    queryFn: () => loadAdminSiteSettings(['cl_xml_feed_url']),
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
     if (spSecrets) setFormData((prev) => ({ ...prev, ...spSecrets }));
   }, [spSecrets]);
+
+  useEffect(() => {
+    if (clSecrets) setFormData((prev) => ({ ...prev, ...clSecrets }));
+  }, [clSecrets]);
 
   useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
@@ -206,6 +211,7 @@ export default function AdminSettingsForm({ settings }) {
     if (key.includes('paypal') || key.includes('stripe') || key.includes('tpay') || key.includes('faucet')) return 'payments';
     if (key.startsWith('section_')) return 'sections';
     if (key.startsWith('landing_')) return 'landing';
+    if (key.startsWith('cl_')) return 'comperialead';
     if (key.startsWith('m2m_')) return 'm2m';
     if (key.startsWith('sp_')) return 'sp';
     if (key.startsWith('td_')) return 'td';
@@ -850,113 +856,57 @@ export default function AdminSettingsForm({ settings }) {
         </CardContent>
       </Card>
 
-      {/* money2money.com.pl Integration */}
-      <Card className="bg-slate-200/500 border-cyan-200">
+      {/* ComperiaLead.pl — Centrum finansowe */}
+      <Card className="bg-slate-200/500 border-sky-200">
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2">
-            <Landmark className="w-5 h-5 text-cyan-600" />
-            Integracja money2money.com.pl
+            <Landmark className="w-5 h-5 text-sky-600" />
+            Integracja ComperiaLead.pl
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-lg bg-cyan-500/5 border border-cyan-200">
+          <div className="flex items-center justify-between p-4 rounded-lg bg-sky-500/5 border border-sky-200">
             <div>
               <Label className="text-slate-900 font-medium">Integracja włączona</Label>
-              <p className="text-slate-500 text-sm">Włącz integrację z platformą money2money.com.pl</p>
+              <p className="text-slate-500 text-sm">Oferty z feedu XML w Centrum finansowym (zamiast Money2Money)</p>
             </div>
             <Switch
-              checked={formData.m2m_enabled === 'true'}
-              onCheckedChange={(checked) => handleChange('m2m_enabled', String(checked))}
+              checked={formData.cl_enabled === 'true'}
+              onCheckedChange={(checked) => handleChange('cl_enabled', String(checked))}
             />
           </div>
-          {formData.m2m_enabled === 'true' && (
+          {formData.cl_enabled === 'true' && (
             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-slate-600">URL feedu XML ofert</Label>
+                <Input
+                  type="password"
+                  value={formData.cl_xml_feed_url || ''}
+                  onChange={(e) => handleChange('cl_xml_feed_url', e.target.value)}
+                  className="bg-slate-100 border-sky-200 text-slate-900 font-mono text-xs"
+                  placeholder="https://www.comperialead.pl/… (z panelu → Narzędzia → Oferty XML)"
+                />
+                <p className="text-xs text-slate-500">Link indywidualny z konta ComperiaLead. Pobierany tylko na serwerze — użytkownicy go nie widzą.</p>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Login API M2M</Label>
-                  <Input
-                    value={formData.m2m_api_login || ''}
-                    onChange={(e) => handleChange('m2m_api_login', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="Login wydawcy M2M"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Hasło API M2M</Label>
-                  <Input
-                    type="password"
-                    value={formData.m2m_api_password || ''}
-                    onChange={(e) => handleChange('m2m_api_password', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="Hasło wydawcy M2M"
-                  />
-                </div>
                 <div className="space-y-2">
                   <Label className="text-slate-600">Nazwa wyświetlana</Label>
                   <Input
-                    value={formData.m2m_display_name || ''}
-                    onChange={(e) => handleChange('m2m_display_name', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="money2money.com.pl"
+                    value={formData.cl_display_name || ''}
+                    onChange={(e) => handleChange('cl_display_name', e.target.value)}
+                    className="bg-slate-100 border-sky-200 text-slate-900"
+                    placeholder="ComperiaLead.pl"
                   />
-                  <p className="text-xs text-slate-500">Nazwa partnera widoczna dla użytkowników</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-slate-600">ID partnera</Label>
+                  <Label className="text-slate-600">Parametr śledzenia (subid)</Label>
                   <Input
-                    value={formData.m2m_partner_id || ''}
-                    onChange={(e) => handleChange('m2m_partner_id', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="Twój ID partnera"
+                    value={formData.cl_referral_param || ''}
+                    onChange={(e) => handleChange('cl_referral_param', e.target.value)}
+                    className="bg-slate-100 border-sky-200 text-slate-900"
+                    placeholder="subid"
                   />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-600">URL API</Label>
-                <Input
-                  value={formData.m2m_api_url || ''}
-                  onChange={(e) => handleChange('m2m_api_url', e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="https://api.money2money.com.pl"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-600">Token API (opcjonalnie)</Label>
-                <Input
-                  type="password"
-                  value={formData.m2m_api_key || ''}
-                  onChange={(e) => handleChange('m2m_api_key', e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="Klucz API z panelu money2money"
-                />
-                <p className="text-xs text-slate-500">Klucz jest widoczny wyłącznie dla administratorów i nie jest udostępniany zwykłym użytkownikom.</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Zakres synchronizacji (dni)</Label>
-                  <Input
-                    type="number"
-                    min="1"
-                    max="90"
-                    value={formData.m2m_sync_days || '30'}
-                    onChange={(e) => handleChange('m2m_sync_days', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                  />
-                  <p className="text-xs text-slate-500">Prowizje będą sprawdzane maksymalnie z ostatnich 90 dni.</p>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Parametr tracking subid</Label>
-                <Input
-                  value={formData.m2m_referral_param || ''}
-                  onChange={(e) => handleChange('m2m_referral_param', e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="subid"
-                />
-                <p className="text-xs text-slate-500">Nazwa parametru URL do śledzenia poleceń (domyślnie: subid)</p>
-                </div>
-              </div>
-              <div className="p-3 rounded-lg bg-cyan-500/5 border border-cyan-500/10">
-                <p className="text-xs text-slate-500">Automatyzacja korzysta z oficjalnych endpointów <code className="text-cyan-600">/authorization</code> i <code className="text-cyan-600">/provision</code>. Prowizje są przypisywane użytkownikom po EPI/EPI2 i nie są naliczane ponownie.</p>
               </div>
             </div>
           )}

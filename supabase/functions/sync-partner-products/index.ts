@@ -209,6 +209,8 @@ const ALLOWED_PARTNER_HOSTS = new Set([
   "systempartnerski.pl",
   "money2money.com.pl",
   "api.money2money.com.pl",
+  "comperialead.pl",
+  "www.comperialead.pl",
   "api.mylead.global",
   "api.vivnetwork.com.pl",
   "api.superpartners.pl",

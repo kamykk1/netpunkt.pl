@@ -367,36 +367,20 @@ export default function FinancialCenter() {
   const { data: settings = [] } = useQuery({ queryKey: ['siteSettings'], queryFn: () => base44.entities.SiteSettings.list() });
 
   const getSetting = (key, def = '') => settings.find(s => s.setting_key === key)?.setting_value ?? def;
-  const m2mDisplayName = getSetting('m2m_display_name', 'money2money.com.pl');
-  const m2mEnabled = getSetting('m2m_enabled', 'false') === 'true';
+  const clDisplayName = getSetting('cl_display_name', 'ComperiaLead.pl');
+  const clEnabled = getSetting('cl_enabled', 'false') === 'true';
   const spEnabled = getSetting('sp_enabled', 'true') !== 'false';
   const tdEnabled = getSetting('td_enabled', 'true') !== 'false';
-
-  const { isLoading: m2mSyncLoading } = useQuery({
-    queryKey: ['m2mProvisionSync', user?.id],
-    queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return null;
-      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
-      const response = await fetch(`${base}/functions/v1/proxy-money2money?action=sync`, {
-        headers: supabaseFunctionHeaders(session.access_token),
-      });
-      if (!response.ok) throw new Error('Synchronizacja Money2Money nie powiodła się');
-      return response.json();
-    },
-    enabled: !!user?.id && m2mEnabled,
-    staleTime: 15 * 60 * 1000, retry: 1,
-  });
 
   // Logged-in users get the personalized feed (with subid tracking).
   const apiConfigured = !!(getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL);
 
   const { data: offersPayload, isLoading: offersLoading } = useQuery({
-    queryKey: ['financialOffersBundle', user?.id, spEnabled, tdEnabled],
+    queryKey: ['financialOffersBundle', user?.id, spEnabled, tdEnabled, clEnabled],
     queryFn: async () => {
       if (!user) return fetchPublicFinancialOffers();
       const { data: { session } } = await supabase.auth.getSession();
-      return fetchFinancialOffersForUser(session, { spEnabled, tdEnabled });
+      return fetchFinancialOffersForUser(session, { spEnabled, tdEnabled, clEnabled });
     },
     enabled: apiConfigured,
     staleTime: 5 * 60 * 1000,
@@ -406,7 +390,7 @@ export default function FinancialCenter() {
   const { data: rules = [] } = useQuery({
     queryKey: ['partnerProductRules', 'other'],
     queryFn: async () => {
-      const { data } = await supabase.from('partner_product_rules').select('*').in('partner_slug', ['money2money', 'tradedoubler', 'awin']).eq('is_active', true).order('points_awarded', { ascending: false });
+      const { data } = await supabase.from('partner_product_rules').select('*').in('partner_slug', ['tradedoubler', 'awin']).eq('is_active', true).order('points_awarded', { ascending: false });
       return data ?? [];
     },
   });
@@ -414,8 +398,6 @@ export default function FinancialCenter() {
   const { data: programs = [] } = useQuery({ queryKey: ['partnerPrograms', 'enabled'], queryFn: () => base44.entities.PartnerProgram.filter({ is_enabled: true }) });
   const programBySlug = (slug) => programs.find(p => p.slug === slug);
   const spProgram = programBySlug('systempartnerski');
-  const m2mProgram = programBySlug('money2money');
-
   const { data: transactions = [] } = useQuery({
     queryKey: ['partnerTransactions', user?.id, 'all'],
     queryFn: async () => {
@@ -465,6 +447,36 @@ export default function FinancialCenter() {
     toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu konwersji.', { duration: 5000 });
   };
 
+  const handleClProductClick = async (product, category) => {
+    const url = product.lead_url || product.tracking_url;
+    if (!url || !user) return;
+    setClicking(`cl:${product.product_id}`);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
+      const res = await fetch(`${base}/functions/v1/proxy-comperialead?action=click`, {
+        method: 'POST',
+        headers: supabaseFunctionHeaders(session?.access_token),
+        body: JSON.stringify({
+          product_id: product.product_id,
+          product_name: product.product_name,
+          lead_url: url,
+          action_type: category?.key?.replace(/^cl_/, '') || product.product_type,
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload?.error || 'Błąd linku ComperiaLead');
+      const openUrl = payload?.tracking_url || url;
+      queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
+      window.open(openUrl, '_blank', 'noopener,noreferrer');
+      toast.info('Otwarto ofertę ComperiaLead. Punkty po potwierdzeniu wniosku.', { duration: 5000 });
+    } catch {
+      toast.error('Nie udało się otworzyć oferty ComperiaLead.');
+    } finally {
+      setClicking(null);
+    }
+  };
+
   const handleOtherProductClick = async (rule) => {
     const program = programBySlug(rule.partner_slug);
     if (!program?.is_enabled) { toast.error('Program partnerski jest tymczasowo wyłączony.'); return; }
@@ -472,29 +484,26 @@ export default function FinancialCenter() {
     setClicking(`${rule.partner_slug}:${rule.action_type}`);
     let trackingUrl = '';
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (rule.partner_slug === 'money2money') {
-        const base = (getSupabaseUrl() || '').replace(/\/$/, '');
-        const response = await fetch(`${base}/functions/v1/proxy-money2money?action=click`, {
-          method: 'POST', headers: supabaseFunctionHeaders(session?.access_token),
-          body: JSON.stringify({ product_id: rule.action_type, action_type: rule.action_type }),
-        });
-        if (!response.ok) throw new Error('Nie udało się przygotować linku Money2Money');
-        const payload = await response.json();
-        if (typeof payload?.tracking_url !== 'string' || !payload.tracking_url) throw new Error('Partner nie zwrócił linku');
-        trackingUrl = payload.tracking_url;
-      } else {
-        const subid = user.referral_code || user.id;
-        const defaultBase = rule.partner_slug === 'tradedoubler' ? 'https://api.tradedoubler.com' : rule.partner_slug === 'awin' ? 'https://api.awin.com' : 'https://systempartnerski.pl';
-        const baseUrl = program.api_url || defaultBase;
-        trackingUrl = `${baseUrl}?subid=${encodeURIComponent(subid)}&action=${encodeURIComponent(rule.action_type)}&utm_source=netpunkt`;
-        await base44.entities.PartnerTransaction.create({ user_id: user.id, partner_slug: rule.partner_slug, action_type: rule.action_type, action_description: `Kliknięcie: ${rule.action_label}`, points_earned: rule.points_awarded, status: 'pending' });
-      }
+      const subid = user.referral_code || user.id;
+      const defaultBase = rule.partner_slug === 'tradedoubler' ? 'https://api.tradedoubler.com' : rule.partner_slug === 'awin' ? 'https://api.awin.com' : 'https://systempartnerski.pl';
+      const baseUrl = program.api_url || defaultBase;
+      trackingUrl = `${baseUrl}?subid=${encodeURIComponent(subid)}&action=${encodeURIComponent(rule.action_type)}&utm_source=netpunkt`;
+      await base44.entities.PartnerTransaction.create({ user_id: user.id, partner_slug: rule.partner_slug, action_type: rule.action_type, action_description: `Kliknięcie: ${rule.action_label}`, points_earned: rule.points_awarded, status: 'pending' });
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
     } catch { toast.error('Nie udało się przygotować oferty partnera.'); setClicking(null); return; }
     window.open(trackingUrl, '_blank', 'noopener,noreferrer');
     setClicking(null);
     toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu transakcji.', { duration: 5000 });
+  };
+
+  const resolveProductClick = (product, category, isLoggedIn) => {
+    if (product.partner === 'comperialead') {
+      return isLoggedIn ? handleClProductClick : handleGuestClick;
+    }
+    if (product.partner === 'tradedoubler') {
+      return isLoggedIn ? handleTdProductClick : handleGuestClick;
+    }
+    return isLoggedIn ? handleSpProductClick : handleGuestClick;
   };
 
   const openDetails = (product, category) => { setDetailProduct(product); setDetailCategory(category); };
@@ -705,13 +714,18 @@ export default function FinancialCenter() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {cat.products.slice(0, 12).map((product, i) => {
                           const isTd = product.partner === 'tradedoubler';
+                          const isCl = product.partner === 'comperialead';
                           const isBest = sortBy === 'recommended' && i === 0 && product.aprc != null && cat.products.length > 1;
+                          const clickHandler = resolveProductClick(product, cat, !!user);
+                          const clickingKey = user
+                            ? (isCl ? `cl:${product.product_id}` : isTd ? `td:${cat.key}` : `sp:${product.product_id}`)
+                            : null;
                           return (
                             <motion.div key={`${cat.key}-${product.product_id}-${i}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
                               <ProductCard
                                 product={product} category={cat}
-                                onClick={user ? (isTd ? handleTdProductClick : handleSpProductClick) : handleGuestClick}
-                                isClicking={user ? clicking === `${isTd ? 'td' : 'sp'}:${isTd ? cat.key : product.product_id}` : guestClicking === product.product_id}
+                                onClick={clickHandler}
+                                isClicking={user ? clicking === clickingKey : guestClicking === product.product_id}
                                 onDetails={openDetails} isBest={isBest}
                               />
                             </motion.div>
@@ -737,7 +751,7 @@ export default function FinancialCenter() {
                     const Icon = ACTION_ICONS[rule.action_type] ?? Landmark;
                     const prog = programBySlug(rule.partner_slug);
                     const isClicking = clicking === `${rule.partner_slug}:${rule.action_type}`;
-                    const partnerName = rule.partner_slug === 'money2money' ? (m2mDisplayName || 'Money2Money') : rule.partner_slug === 'tradedoubler' ? 'TradeDoubler' : rule.partner_slug === 'awin' ? 'AWIN' : 'SystemPartnerski';
+                    const partnerName = rule.partner_slug === 'tradedoubler' ? 'TradeDoubler' : rule.partner_slug === 'awin' ? 'AWIN' : 'SystemPartnerski';
                     return (
                       <motion.div key={rule.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
                         <Card className="bg-white/60 border-purple-200 hover:border-purple-400/40 transition-all group overflow-hidden h-full flex flex-col">
@@ -853,8 +867,8 @@ export default function FinancialCenter() {
           onApply={() => {
             if (detailProduct && detailCategory) {
               if (!user) { handleGuestClick(detailProduct); closeDetails(); return; }
-              const isTd = detailProduct.partner === 'tradedoubler';
-              (isTd ? handleTdProductClick : handleSpProductClick)(detailProduct, detailCategory);
+              const handler = resolveProductClick(detailProduct, detailCategory, true);
+              handler(detailProduct, detailCategory);
               closeDetails();
             }
           }}
@@ -863,7 +877,7 @@ export default function FinancialCenter() {
 
         {/* Disclaimer */}
         <p className="text-center text-slate-600 text-xs mt-10 leading-relaxed max-w-2xl mx-auto">
-          Oferty finansowe są prezentowane we współpracy z SystemPartnerski.pl, {m2mDisplayName}, TradeDoubler.com oraz AWIN.
+          Oferty finansowe są prezentowane we współpracy z SystemPartnerski.pl{clEnabled ? `, ${clDisplayName}` : ''}, TradeDoubler.com oraz AWIN.
           <Zap className="inline-block w-3 h-3 align-text-bottom text-purple-600" aria-hidden="true" />netpunkt.pl nie jest instytucją finansową i nie udziela porad finansowych. Przed złożeniem wniosku zapoznaj się
           z warunkami oferty dostępnymi na stronie partnera.
         </p>
