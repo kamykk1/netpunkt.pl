@@ -52,9 +52,6 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
   const isDraw = finished && !live.winner_id;
   const won = finished && live.winner_id === currentUser?.id;
   const myTurn = live.current_turn === currentUser?.id;
-  const inReview = st.phase === 'review' && st.pending;
-  const awaitingMyReview = inReview && st.pending?.by !== currentUser?.id;
-
   useEffect(() => {
     if (!finished || settledRef.current) return;
     settledRef.current = true;
@@ -103,7 +100,7 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
       try {
         const res = await gameAction(room.id, 'move', { literakiAction: 'place', placements: next });
         setLive(res.room);
-        toast.success('Ruch wysłany do akceptacji przeciwnika.');
+        if (res.score) toast.success(`+${res.score} pkt za słowa: ${(res.words || []).join(', ')}`);
       } catch (e) {
         toast.error(e.message);
         setPendingCells([]);
@@ -156,17 +153,9 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
 
       {live.status === 'active' && <TurnClock room={live} />}
 
-      {inReview && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          Oczekuje akceptacji: <strong>{st.pending.words?.join(', ')}</strong> (+{st.pending.score} pkt)
-          {awaitingMyReview && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              <Button size="sm" disabled={busy} onClick={() => runAction('accept')}>Akceptuj</Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => runAction('challenge')}>Sprawdź w słowniku</Button>
-            </div>
-          )}
-        </div>
-      )}
+      <p className="text-xs text-center text-slate-500">
+        Tylko słowa ze słownika języka polskiego — niepoprawne wyrazy są odrzucane przez serwer.
+      </p>
 
       <div className="overflow-x-auto">
         <div
@@ -184,8 +173,8 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
                   onClick={() => onCellClick(r, c)}
                   className={`w-6 h-6 sm:w-7 sm:h-7 text-[10px] sm:text-xs font-bold border rounded-sm flex items-center justify-center
                     ${cell ? TIER_CLASS[tier] || TIER_CLASS[1] : premClass(r, c)}
-                    ${!cell && myTurn && !inReview ? 'hover:ring-2 ring-purple-400' : ''}`}
-                  disabled={!!cell || !myTurn || inReview || busy}
+                    ${!cell && myTurn ? 'hover:ring-2 ring-purple-400' : ''}`}
+                  disabled={!!cell || !myTurn || busy}
                 >
                   {pending ? rack[pending.rackIndex]?.letter === '*' ? '?' : rack[pending.rackIndex]?.letter : displayLetter(cell)}
                 </button>
@@ -213,11 +202,11 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
             ))}
           </div>
           <div className="flex flex-wrap gap-2 justify-center">
-            <Button size="sm" variant="outline" disabled={busy || !myTurn || inReview} onClick={() => runAction('pass')}>Pas</Button>
+            <Button size="sm" variant="outline" disabled={busy || !myTurn} onClick={() => runAction('pass')}>Pas</Button>
             <Button
               size="sm"
               variant={exchangeMode ? 'default' : 'outline'}
-              disabled={busy || !myTurn || inReview}
+              disabled={busy || !myTurn}
               onClick={() => {
                 if (exchangeMode && selectedRack.length > 0) {
                   runAction('exchange', { exchangeIndexes: selectedRack });

@@ -17,6 +17,8 @@ const GAME_LABELS = {
   tictactoe: '⭕ Kółko',
   connect4: '🔴 Cztery',
   literaki: '📝 Literaki',
+  domino: '🁢 Domino',
+  tysiac: '🃏 Tysiąc',
   chess: '♟ Szachy',
   checkers: '⚫ Warcaby',
   ludo: '🎲 Chińczyk',

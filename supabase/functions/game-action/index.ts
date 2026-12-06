@@ -7,6 +7,8 @@ import { checkersMove, initCheckersBoard } from "./checkers.ts";
 import { battleshipPlaceFleet, battleshipFire, battleshipMyBoard } from "./battleship.ts";
 import { initLiteraki, literakiMove } from "./literaki.ts";
 import { ludoRoll, ludoMove, ludoSeat, ludoSkipTurn } from "./ludo.ts";
+import { initDomino, dominoMove } from "./domino.ts";
+import { initTysiac, tysiacJoin, tysiacBid, tysiacTake, tysiacMove } from "./tysiac.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
@@ -29,7 +31,7 @@ function parseState(room: Room): Record<string, unknown> {
 }
 
 function isParticipant(room: Room, uid: string): boolean {
-  if (room.game_type === "ludo") {
+  if (room.game_type === "ludo" || room.game_type === "tysiac") {
     const players = (parseState(room).players ?? []) as { id: string }[];
     if (players.length === 0) return uid === room.player1_id;
     return players.some((p) => p.id === uid);
@@ -98,6 +100,7 @@ function initialGameState(room: Room): unknown {
     case "checkers": return { board: initCheckersBoard(), chain: null };
     case "battleship": return { phase: "setup", ready: {}, shots: {} };
     case "literaki": return initLiteraki(room.player1_id as string, room.player2_id as string);
+    case "domino": return initDomino(room.player1_id as string, room.player2_id as string);
     default: throw new GameError("Ta gra nie jest obsługiwana.");
   }
 }
@@ -112,6 +115,41 @@ async function loadProfile(admin: SupabaseClient, uid: string, bet: number) {
   if (!data) throw new GameError("Brak profilu gracza.");
   if (bet > Number(data.points_balance ?? 0)) throw new GameError("Niewystarczające punkty");
   return data;
+}
+
+async function joinTysiac(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
+  if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
+  const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
+  const name = profile.game_nick || profile.display_name || email;
+
+  let partial = parseState(room) as { players?: { id: string }[]; totalScores?: Record<string, number> };
+  if (!partial.players?.length) {
+    partial = tysiacJoin(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
+  }
+  if (partial.players!.some((p) => p.id === uid)) throw new GameError("Już jesteś w tym pokoju.");
+
+  partial = tysiacJoin(partial, { id: uid, name });
+  const players = partial.players!;
+  const full = players.length >= Number(room.max_players ?? 3);
+
+  let state: unknown = partial;
+  let turnUid: string | null = null;
+  if (full) {
+    state = initTysiac(players as Parameters<typeof initTysiac>[0]);
+    turnUid = (state as { trick: { leader: string } }).trick.leader;
+  }
+
+  const roomPatch: Record<string, unknown> = {};
+  if (players.length === 2) {
+    roomPatch.player2_id = uid;
+    roomPatch.player2_email = email;
+    roomPatch.player2_name = name;
+    roomPatch.player2_login = profile.login ?? null;
+    roomPatch.player2_elo = profile.elo_rating ?? 1000;
+  }
+  if (full) roomPatch.status = "active";
+
+  return persist(admin, room, { state, turnUid, roomPatch });
 }
 
 async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
@@ -150,6 +188,7 @@ async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: s
 
 async function join(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.game_type === "ludo") return joinLudo(admin, room, uid, email);
+  if (room.game_type === "tysiac") return joinTysiac(admin, room, uid, email);
   if (room.status !== "waiting" || room.player2_id) throw new GameError("Pokój jest już pełny.");
   if (room.player1_id === uid) throw new GameError("Nie możesz dołączyć do własnego pokoju.");
 
@@ -160,6 +199,10 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   if (room.game_type === "literaki") {
     state = initLiteraki(room.player1_id as string, uid);
     turnUid = (state as { openingPlayer: string }).openingPlayer;
+  }
+  if (room.game_type === "domino") {
+    state = initDomino(room.player1_id as string, uid);
+    turnUid = (state as { roundStarter: string }).roundStarter;
   }
 
   return persist(admin, room, {
@@ -186,6 +229,17 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "checkers") return checkersMove(ctx);
       if (game_type === "ludo") return ludoMove(ctx);
       if (game_type === "literaki") return literakiMove(ctx);
+      if (game_type === "domino") return dominoMove(ctx);
+      if (game_type === "tysiac") return tysiacMove(ctx);
+      break;
+    case "play":
+      if (game_type === "tysiac") return tysiacMove(ctx);
+      break;
+    case "bid":
+      if (game_type === "tysiac") return tysiacBid(ctx);
+      break;
+    case "take":
+      if (game_type === "tysiac") return tysiacTake(ctx);
       break;
     case "roll":
       if (game_type === "ludo") return ludoRoll(ctx);

@@ -7,7 +7,7 @@ import {
   Ship, Grid3X3, Circle, Plus, Users, Trophy, Coins,
   Loader2, Play, Clock, X, Copy, Swords, ChevronRight,
   Crown, CircleDot, Dices, Gamepad2, Brain, Layers, ChevronDown,
-  Sparkles, Zap, Star, Type
+  Sparkles, Zap, Star, Type, Square, Spade, BookOpen
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +25,9 @@ import ChessGame from '@/components/games/ChessGame.jsx';
 import CheckersGame from '@/components/games/CheckersGame.jsx';
 import LudoGame from '@/components/games/LudoGame.jsx';
 import LiterakiGame from '@/components/games/LiterakiGame.jsx';
+import DominoGame from '@/components/games/DominoGame.jsx';
+import TysiacGame from '@/components/games/TysiacGame.jsx';
+import GameRulesDialog from '@/components/games/GameRulesDialog.jsx';
 import { gameAction } from '@/api/gameActions';
 import GameRankings from '@/components/games/GameRankings.jsx';
 import PostGameSummary from '@/components/games/PostGameSummary.jsx';
@@ -40,13 +43,15 @@ import PreGameBanner from '@/components/games/PreGameBanner.jsx';
 
 // ── Multiplayer game definitions with subcategory ──────────────────────────
 const MULTIPLAYER_TYPES = {
-  chess:    { name: 'Szachy',          icon: Crown,     color: 'from-stone-500 to-stone-700',   desc: 'Klasyczna gra — szach-mat!',          subcategory: 'planszowe' },
-  checkers: { name: 'Warcaby',         icon: CircleDot, color: 'from-red-700 to-rose-900',      desc: 'Zbij wszystkie pionki przeciwnika',    subcategory: 'planszowe' },
-  ludo:     { name: 'Chińczyk',        icon: Dices,     color: 'from-green-600 to-emerald-800', desc: 'Wyścig 4 pionków do mety',             subcategory: 'planszowe' },
-  battleship:{ name: 'Okręty',         icon: Ship,      color: 'from-blue-600 to-cyan-600',     desc: 'Zatop flotę przeciwnika',              subcategory: 'strategiczne' },
-  tictactoe: { name: 'Kółko i Krzyżyk',icon: Grid3X3,  color: 'from-purple-600 to-pink-600',   desc: 'Klasyczna gra 3×3',                   subcategory: 'strategiczne' },
-  connect4:  { name: 'Cztery w rzędzie',icon: Circle,   color: 'from-red-600 to-yellow-500',    desc: 'Ustaw 4 w linii zanim zrobi to rywal', subcategory: 'strategiczne' },
-  literaki:  { name: 'Literaki',        icon: Type,     color: 'from-amber-500 to-orange-700',   desc: 'Słowa na planszy 15×15 — zasady jak na Kurniku', subcategory: 'umyslowe' },
+  chess:    { name: 'Szachy',          icon: Crown,     color: 'from-stone-500 to-stone-700',   desc: 'Szach-mat królowi — roszada, promocja piona, obowiązkowa obrona szacha.', subcategory: 'planszowe', maxPlayers: 2 },
+  checkers: { name: 'Warcaby',         icon: CircleDot, color: 'from-red-700 to-rose-900',      desc: 'Plansza 8×8: obowiązkowe bicia, damki po przekątnej — zgodnie z zasadami Kurnika.', subcategory: 'planszowe', maxPlayers: 2 },
+  domino:   { name: 'Domino',          icon: Square,    color: 'from-lime-600 to-green-800',    desc: 'Double-six: dopasuj oczka, dobieraj z puli, pierwszy do 100 punktów wygrywa mecz.', subcategory: 'planszowe', maxPlayers: 2 },
+  ludo:     { name: 'Chińczyk',        icon: Dices,     color: 'from-green-600 to-emerald-800', desc: 'Czterech graczy, pionki od startu do mety — rzut kością decyduje.', subcategory: 'planszowe', maxPlayers: 4 },
+  battleship:{ name: 'Okręty',         icon: Ship,      color: 'from-blue-600 to-cyan-600',     desc: 'Flota 10×10: ustaw statki, zatop wszystkie jednostki przeciwnika.', subcategory: 'strategiczne', maxPlayers: 2 },
+  tictactoe: { name: 'Kółko i Krzyżyk',icon: Grid3X3,  color: 'from-purple-600 to-pink-600',   desc: 'Trzy w linii na planszy 3×3 — klasyczny pojedynek w chwilę.', subcategory: 'strategiczne', maxPlayers: 2 },
+  connect4:  { name: 'Cztery w rzędzie',icon: Circle,   color: 'from-red-600 to-yellow-500',    desc: 'Pionowa plansza: połóż cztery żetony w jednej linii.', subcategory: 'strategiczne', maxPlayers: 2 },
+  literaki:  { name: 'Literaki',        icon: Type,     color: 'from-amber-500 to-orange-700',   desc: 'Plansza 15×15, słowa ze słownika PL, premie literowe i słowne — jak na Kurniku.', subcategory: 'umyslowe', maxPlayers: 2 },
+  tysiac:   { name: 'Tysiąc',          icon: Spade,     color: 'from-indigo-600 to-purple-900', desc: '3 graczy, licytacja od 100, lewy atutowe — pierwszy z 1000 pkt wygrywa.', subcategory: 'umyslowe', maxPlayers: 3 },
 };
 
 const MULTI_SUBCATEGORIES = [
@@ -136,7 +141,7 @@ function SoloGameCard({ game, enabled, onPlay, delay = 0 }) {
 }
 
 // ── Multiplayer game card ──────────────────────────────────────────────────
-function MultiGameCard({ gameKey, game, onClick, delay = 0 }) {
+function MultiGameCard({ gameKey, game, onClick, onRules, delay = 0 }) {
   return (
     <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
       <Card
@@ -149,8 +154,14 @@ function MultiGameCard({ gameKey, game, onClick, delay = 0 }) {
           </div>
           <h3 className="text-slate-900 font-bold text-base mb-1">{game.name}</h3>
           <p className="text-slate-500 text-sm mb-3 leading-snug">{game.desc}</p>
-          <div className="flex items-center gap-1 text-cyan-600 text-xs font-semibold group-hover:gap-2 transition-all">
-            <span>Utwórz pokój</span><ChevronRight className="w-3.5 h-3.5" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1 text-cyan-600 text-xs font-semibold group-hover:gap-2 transition-all">
+              <span>Utwórz pokój</span><ChevronRight className="w-3.5 h-3.5" />
+            </span>
+            <Button type="button" variant="ghost" size="sm" className="text-purple-600 h-8 px-2 text-xs"
+              onClick={(e) => { e.stopPropagation(); onRules(); }}>
+              <BookOpen className="w-3.5 h-3.5 mr-1" /> Zasady
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -188,6 +199,7 @@ export default function Games() {
   const [pendingMultiGame, setPendingMultiGame] = useState(null);
   const [settings, setSettings] = useState({});
   const [postGame, setPostGame] = useState(null);
+  const [rulesGameKey, setRulesGameKey] = useState(null);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -514,6 +526,8 @@ export default function Games() {
                     {activeRoom.game_type === 'checkers'   && <CheckersGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'ludo'       && <LudoGame       room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'literaki'   && <LiterakiGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'domino'    && <DominoGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'tysiac'    && <TysiacGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                   </CardContent>
                 </Card>
               </div>
@@ -663,20 +677,34 @@ export default function Games() {
                   <SectionHeader icon="♟️" label="Gry Planszowe" count={Object.values(MULTIPLAYER_TYPES).filter(g => g.subcategory === 'planszowe').length} />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                     {Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === 'planszowe').map(([key, game], i) => (
-                      <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
+                      <MultiGameCard key={key} gameKey={key} game={game}
+                        onRules={() => setRulesGameKey(key)}
+                        onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
                     ))}
                   </div>
                   <SectionHeader icon="⚔️" label="Gry Strategiczne" count={Object.values(MULTIPLAYER_TYPES).filter(g => g.subcategory === 'strategiczne').length} />
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                     {Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === 'strategiczne').map(([key, game], i) => (
-                      <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
+                      <MultiGameCard key={key} gameKey={key} game={game}
+                        onRules={() => setRulesGameKey(key)}
+                        onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
+                    ))}
+                  </div>
+                  <SectionHeader icon="📝" label="Gry słowne i karciane" count={Object.values(MULTIPLAYER_TYPES).filter(g => g.subcategory === 'umyslowe').length} />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === 'umyslowe').map(([key, game], i) => (
+                      <MultiGameCard key={key} gameKey={key} game={game}
+                        onRules={() => setRulesGameKey(key)}
+                        onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
                     ))}
                   </div>
                 </>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {visibleMultiGames.map(([key, game], i) => (
-                    <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); setShowCreate(true); }} delay={i * 0.07} />
+                    <MultiGameCard key={key} gameKey={key} game={game}
+                      onRules={() => setRulesGameKey(key)}
+                      onClick={() => { setSelectedGameType(key); setShowCreate(true); }} delay={i * 0.07} />
                   ))}
                 </div>
               )}
@@ -897,6 +925,16 @@ export default function Games() {
 
         </AnimatePresence>
       </div>
+
+      <GameRulesDialog
+        open={!!rulesGameKey}
+        gameKey={rulesGameKey}
+        onClose={() => setRulesGameKey(null)}
+        onPlay={rulesGameKey ? () => {
+          setSelectedGameType(rulesGameKey);
+          getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(rulesGameKey) : setShowCreate(true);
+        } : undefined}
+      />
 
       <CreateRoomDialog
         open={showCreate}

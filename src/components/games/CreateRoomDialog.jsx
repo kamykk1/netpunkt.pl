@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Coins, Lock, Plus, Loader2, Swords, Trophy, Gamepad2, Ship, Grid3X3, Circle, Crown, CircleDot, Dices, Type } from 'lucide-react';
+import { Coins, Lock, Plus, Loader2, Swords, Trophy, Gamepad2, Ship, Grid3X3, Circle, Crown, CircleDot, Dices, Type, Square, Spade } from 'lucide-react';
 
 const MULTIPLAYER_TYPES = {
   battleship: { name: 'Okręty', icon: Ship, color: 'from-blue-600 to-cyan-600' },
@@ -15,6 +15,8 @@ const MULTIPLAYER_TYPES = {
   checkers: { name: 'Warcaby', icon: CircleDot, color: 'from-red-700 to-rose-900' },
   ludo: { name: 'Chińczyk', icon: Dices, color: 'from-green-600 to-emerald-800' },
   literaki: { name: 'Literaki', icon: Type, color: 'from-amber-500 to-orange-700' },
+  domino: { name: 'Domino', icon: Square, color: 'from-lime-600 to-green-800' },
+  tysiac: { name: 'Tysiąc', icon: Spade, color: 'from-indigo-600 to-purple-900' },
 };
 
 const GAME_MODES = [
@@ -67,7 +69,10 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
 
   // Sync when initialGameType changes (e.g. dialog re-opened with new game)
   React.useEffect(() => {
-    if (open && initialGameType) setForm(p => ({ ...p, game_type: initialGameType, max_players: 2 }));
+    if (open && initialGameType) {
+      const max = initialGameType === 'ludo' ? 4 : initialGameType === 'tysiac' ? 3 : 2;
+      setForm(p => ({ ...p, game_type: initialGameType, max_players: max }));
+    }
   }, [open, initialGameType]);
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
@@ -180,12 +185,11 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
             </div>
           )}
 
-          {/* Liczba graczy — tylko dla Chińczyka */}
-          {(form.game_type === 'ludo') && (
+          {(form.game_type === 'ludo' || form.game_type === 'tysiac') && (
             <div className="space-y-2 p-3 rounded-xl bg-green-500/5 border border-green-500/20">
               <Label className="text-green-300 text-sm">🎲 Liczba graczy</Label>
               <div className="grid grid-cols-3 gap-2">
-                {[2, 3, 4].map(n => (
+                {(form.game_type === 'tysiac' ? [3] : [2, 3, 4]).map(n => (
                   <button
                     key={n}
                     onClick={() => set('max_players', n)}

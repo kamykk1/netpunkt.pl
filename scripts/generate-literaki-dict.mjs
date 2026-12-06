@@ -1,21 +1,20 @@
 /**
- * Generuje słownik Literaki z pakietu dictionary-pl (słowa 2–9 znaków).
+ * Generuje słownik Literaki z pakietu dictionary-pl (słowa 2–15 znaków, ortografia PL).
  */
 import { readFileSync, writeFileSync, existsSync } from 'fs';
-import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(__dirname, '../supabase/functions/game-action/literaki-words.txt');
-const require = createRequire(import.meta.url);
+const dicCandidates = [
+  path.resolve(__dirname, '../node_modules/dictionary-pl/index.dic'),
+  path.resolve(process.cwd(), 'node_modules/dictionary-pl/index.dic'),
+];
 
 function main() {
-  let dicPath;
-  try {
-    const pkg = path.dirname(require.resolve('dictionary-pl/package.json'));
-    dicPath = path.join(pkg, 'index.dic');
-  } catch {
+  const dicPath = dicCandidates.find((p) => existsSync(p));
+  if (!dicPath) {
     if (existsSync(out)) {
       console.log('literaki-words.txt już istnieje, pomijam (brak dictionary-pl).');
       return;
@@ -28,7 +27,7 @@ function main() {
   const words = new Set();
   for (const line of lines) {
     const w = line.replace(/\/.*$/, '').trim().toLowerCase();
-    if (w.length >= 2 && w.length <= 9 && /^[a-ząćęłńóśźż]+$/.test(w)) words.add(w);
+    if (w.length >= 2 && w.length <= 15 && /^[a-ząćęłńóśźż]+$/.test(w)) words.add(w);
   }
   writeFileSync(out, [...words].sort().join('\n') + '\n');
   console.log(`Zapisano ${words.size} słów → ${out}`);

@@ -403,18 +403,28 @@ export function literakiMove(ctx: Ctx): Outcome {
   }
 
   validatePlacement(state, placements);
-  const rackBefore = [...rack];
-  const newRack = rack.filter((_, idx) => !rawPlacements.some((p) => p.rackIndex === idx));
-  state.racks[uid] = newRack;
 
-  applyPlacements(state.board, placements, uid);
-  const words = collectNewWords(state.board, placements);
+  const boardTrial = state.board.map((row) => [...row]);
+  applyPlacements(boardTrial, placements, uid);
+  const words = collectNewWords(boardTrial, placements);
   for (const w of words) {
     if (w.length < 2) throw new GameError("Słowa muszą mieć co najmniej 2 litery.");
+    if (!isValidLiterakiWord(w)) {
+      throw new GameError(`„${w}” nie występuje w słowniku języka polskiego.`);
+    }
   }
-  const score = scoreMove(state.board, placements);
 
-  state.phase = "review";
-  state.pending = { by: uid, placements, words, score, rackBefore };
-  return { state, turnUid: opp, response: { review: true, words, score } };
+  state.racks[uid] = rack.filter((_, idx) => !rawPlacements.some((p) => p.rackIndex === idx));
+  state.board = boardTrial;
+  const score = scoreMove(state.board, placements);
+  state.scores[uid] = (state.scores[uid] ?? 0) + score;
+  state.firstMovePending = false;
+  state.consecutivePasses = 0;
+  state.phase = "play";
+  state.pending = undefined;
+  drawFromBag(state, 0);
+
+  const fin = maybeFinishAfterMove(state, uid, ctx.room);
+  if (fin) return fin;
+  return { state, turnUid: opp, response: { words, score } };
 }

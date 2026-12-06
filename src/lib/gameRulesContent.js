@@ -1,0 +1,128 @@
+/**
+ * Zasady gier — opisy do pokazania w lobby (styl Kurnik / oficjalne reguły).
+ */
+export const GAME_RULES = {
+  literaki: {
+    title: 'Literaki — zasady gry',
+    source: 'https://www.kurnik.pl/literaki/zasady.phtml',
+    sections: [
+      {
+        heading: 'Cel',
+        body: 'Gra na planszy 15×15. Układasz słowa z losowych liter na kolorowych płytkach, jak w krzyżówce. Wygrywa gracz z największą liczbą punktów po zakończeniu partii.',
+      },
+      {
+        heading: 'Ruch',
+        body: 'Możesz: wyłożyć płytki w jednym wierszu lub kolumnie, wymienić płytki (do 3×, gdy w puli zostaje ≥7 płytek) lub spasować. Pierwsze słowo musi przechodzić przez pole centralne i mieć co najmniej 2 litery.',
+      },
+      {
+        heading: 'Słownik',
+        body: 'Dozwolone są wyłącznie słowa z polskiego słownika ortograficznego (wraz z odmianami) — serwer odrzuca nieznane wyrazy. Poprawne są wyrazy obce bez wielkiej litery na początku.',
+      },
+      {
+        heading: 'Punktacja',
+        body: 'Wartość liter: 1 / 2 / 3 / 5 pkt zależnie od koloru płytki. Premia ×3, gdy kolor płytki zgadza się z kolorem pola planszy. Premie słowne 2× i 3× na oznaczonych polach. +50 pkt za ułożenie wszystkich 7 płytek w jednym ruchu. Na koniec odejmowane są niewykorzystane płytki; gracz, który „domknął” rękę, dodaje pipsy przeciwnika.',
+      },
+    ],
+  },
+  domino: {
+    title: 'Domino — zasady gry',
+    source: 'https://www.kurnik.pl/domino/zasady.phtml',
+    sections: [
+      {
+        heading: 'Zestaw',
+        body: 'Klasyczne domino double-six (28 płytek). Każdy gracz dostaje 7 płytek na start rozdania.',
+      },
+      {
+        heading: 'Rozgrywka',
+        body: 'Dokładasz płytkę do lewego lub prawego końca łańcucha, dopasowując liczbę oczek. Jeśli nie możesz zagrać — dobierasz z kryjówki lub spasujesz, gdy jej nie ma.',
+      },
+      {
+        heading: 'Punkty',
+        body: 'Po zakończeniu rozdania (pusta ręka lub blokada) zwycięzca dodaje sumę oczek pozostałych płytek przeciwnika. Gra toczy się do 100 punktów — wtedy wygrywasz mecz i stawkę punktów netpunkt.',
+      },
+    ],
+  },
+  checkers: {
+    title: 'Warcaby — zasady gry',
+    source: 'https://www.kurnik.pl/warcaby/zasady.phtml',
+    sections: [
+      {
+        heading: 'Plansza',
+        body: '8×8 pól, 12 pionków na gracza. Ruszaj się po przekątnych ciemnych polach.',
+      },
+      {
+        heading: 'Bicie',
+        body: 'Przeskakujesz pionek przeciwnika na wolne pole za nim. Wiele bić w jednym ruchu, gdy są możliwe, są obowiązkowe. Damka bije w dowolnym kierunku po przekątnej.',
+      },
+      {
+        heading: 'Zwycięstwo',
+        body: 'Wygrywasz, gdy zbijesz wszystkie pionki przeciwnika lub zablokujesz mu ruch. Remis przy powtarzającej się pozycji lub braku progresu — zgodnie z zasadami serwera.',
+      },
+    ],
+  },
+  tysiac: {
+    title: 'Tysiąc — zasady gry',
+    source: 'https://www.kurnik.pl/tysiac/zasady.phtml',
+    sections: [
+      {
+        heading: 'Gracze i talia',
+        body: 'Gra dla 3 osób. Talia 24 karty (9, 10, walet, dama, król, as w każdej barwie). Rozdawane po 7 kart, 3 w kicie — ostatnia karta odkrywa atut.',
+      },
+      {
+        heading: 'Licytacja i kontrakt',
+        body: 'Licytujesz od 100 w górę co 10 pkt lub spasujesz. Zwycięzca licytacji bierze kit, wyrzuca 3 karty i musi zdobyć co najmniej tyle punktów, ile zadeklarował.',
+      },
+      {
+        heading: 'Lewy i punkty',
+        body: 'Musisz dołożyć do koloru, jeśli możesz; atut bije kolor. As=11, 10=10, król=4, dama=3, walet=2, dziewiątka=0. Zbierasz lewy i punkty kart. Pierwszy z 1000 pkt wygrywa mecz i stawkę w netpunkt (w pojedynku rankingu 1. miejsce vs przegrany w rozliczeniu 2-osobowym).',
+      },
+    ],
+  },
+  chess: {
+    title: 'Szachy — zasady gry',
+    sections: [
+      { heading: 'Cel', body: 'Szach-mat królowi przeciwnika. Remis: pat, trzykrotne powtórzenie pozycji, 50 ruchów bez bicia/pionka, niewystarczający materiał.' },
+      { heading: 'Ruchy', body: 'Zasady FIDE: roszada, bicie w przelocie, promocja piona, szach obowiązkowy do obrony.' },
+    ],
+  },
+  battleship: {
+    title: 'Okręty',
+    sections: [
+      { heading: 'Cel', body: 'Umieść flotę na planszy 10×10 i zatop wszystkie statki przeciwnika strzałami na współrzędnych.' },
+    ],
+  },
+  tictactoe: {
+    title: 'Kółko i krzyżyk',
+    sections: [
+      { heading: 'Cel', body: 'Ułóż 3 swoje symbole w linii (poziom, pion lub przekątna) na planszy 3×3.' },
+    ],
+  },
+  connect4: {
+    title: 'Cztery w rzędzie',
+    sections: [
+      { heading: 'Cel', body: 'Ustaw 4 żetony swojego koloru w jednej linii na planszy pionowej, zanim zrobi to przeciwnik.' },
+    ],
+  },
+  ludo: {
+    title: 'Chińczyk',
+    sections: [
+      { heading: 'Cel', body: 'Pierwszy wprowadź wszystkie 4 pionki do domu mety na planszy — rzuty kością, kolizje wysyłają pionek na start.' },
+    ],
+  },
+  quiz: {
+    title: 'Quiz',
+    sections: [{ heading: 'Zasady', body: '5 pytań wielokrotnego wyboru. Każda poprawna odpowiedź daje punkty netpunkt zgodnie z ustawieniami administratora.' }],
+  },
+  memory: {
+    title: 'Memory',
+    sections: [{ heading: 'Zasady', body: 'Odkrywasz pary kart — im mniej ruchów, tym lepszy wynik i więcej punktów za ukończenie.' }],
+  },
+  minesweeper: {
+    title: 'Saper',
+    sections: [{ heading: 'Zasady', body: 'Oznacz wszystkie miny na planszy 9×9 bez wybuchu. Wygrana w limicie czasu daje nagrodę punktową.' }],
+  },
+  snake: {
+    title: 'Snake',
+    sections: [{ heading: 'Zasady', body: 'Steruj wężem, zbieraj jedzenie, unikaj ścian i własnego ogona. Wynik dzielony przez 5 to przybliżona liczba punktów.' }],
+  },
+};
