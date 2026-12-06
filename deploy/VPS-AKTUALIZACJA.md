@@ -35,11 +35,11 @@ systemctl enable --now netpunkt-deployment-watcher.service
 
 ## Standardowa aktualizacja (jako root)
 
-Do czasu scalenia PR z poprawkami SP/cashback używaj gałęzi `cursor/fix-ad-view-security-50a1`; po merge ustaw `NETPUNKT_GIT_BRANCH='main'`.
+Do czasu scalenia PR #3 używaj gałęzi `cursor/literaki-financial-login-50a1`; po merge ustaw `NETPUNKT_GIT_BRANCH='main'`.
 
 ```bash
 export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
-export NETPUNKT_GIT_BRANCH='cursor/fix-ad-view-security-50a1'
+export NETPUNKT_GIT_BRANCH='cursor/literaki-financial-login-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 
@@ -50,7 +50,7 @@ Jeśli repozytorium nie jest jeszcze sklonowane:
 
 ```bash
 export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
-export NETPUNKT_GIT_BRANCH='cursor/fix-ad-view-security-50a1'
+export NETPUNKT_GIT_BRANCH='cursor/literaki-financial-login-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 
@@ -83,11 +83,37 @@ grep -rl "Sprawdź połączenie SP" /var/www/netpunkt.pl/assets/
 
 W `.env` pole `API_EXTERNAL_URL` powinno być **`https://netpunkt.pl`** (nie `http://`), żeby przeglądarka nie trafiała na przekierowania.
 
+## Centrum finansowe / API `functions/v1` zwraca HTML lub 404
+
+1. **Nginx na hoście** musi mieć `location /functions/v1/` → `proxy_pass http://127.0.0.1:8000` (nie tylko SPA):
+
+   ```bash
+   bash /opt/netpunkt-src/deploy/fix-vps-nginx-api-proxy.sh
+   ```
+
+2. **Bramka Docker (`netpunkt-gateway`)** musi proxyować do **edge-runtime** (Deno na porcie `9000`). Stary stack miał tylko `public-client-config` jako plik JSON — reszta dostawała 404.
+
+   Po `git pull`:
+
+   ```bash
+   bash /opt/netpunkt-src/deploy/fix-vps-edge-functions.sh
+   ```
+
+   Oczekiwany test:
+
+   ```bash
+   source /opt/netpunkt-src/deploy/stack/.env
+   curl -sS "http://127.0.0.1:8000/functions/v1/public-financial-offers" \
+     -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" | head -c 200
+   ```
+
+   Powinien pojawić się JSON z `"categories"`, nie `<html>`.
+
 ## Po aktualizacji — sprawdzenie
 
 1. `https://netpunkt.pl` — strona główna  
 2. `https://netpunkt.pl/login` — logowanie  
-3. `docker compose -f /opt/netpunkt-src/deploy/stack/docker-compose.yml --env-file /opt/netpunkt-src/deploy/stack/.env ps` — kontenery `Up`
+3. `docker compose -f /opt/netpunkt-src/deploy/stack/docker-compose.yml --env-file /opt/netpunkt-src/deploy/stack/.env ps` — kontenery `Up`, w tym **`netpunkt-edge`**
 
 ## Publish (podgląd Cursor)
 

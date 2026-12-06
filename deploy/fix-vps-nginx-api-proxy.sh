@@ -67,5 +67,6 @@ if [[ -f /opt/netpunkt-src/deploy/stack/.env ]]; then
   else
     echo "UWAGA: HTTP $CODE, początek: $HEAD"
     echo "Jeśli nadal <!doctype html> — sprawdź certbot/duplikat server{} w nginx -T"
+    echo "Jeśli nginx 404 z Server: nginx na :8000 — uruchom: bash deploy/fix-vps-edge-functions.sh"
   fi
 fi

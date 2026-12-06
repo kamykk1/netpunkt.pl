@@ -92,7 +92,7 @@ for key, value in updates.items():
         out.append(f"{key}={value}")
 open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
-  docker compose --env-file "$STACK/.env" -f "$STACK/docker-compose.yml" up -d --force-recreate auth gateway
+  docker compose --env-file "$STACK/.env" -f "$STACK/docker-compose.yml" up -d --force-recreate auth edge gateway
 fi
 
 set -a

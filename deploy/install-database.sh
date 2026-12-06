@@ -4,7 +4,7 @@
 #   bash deploy/install-database.sh
 # Na VPS woła ten skrypt deploy/install-vps.sh.
 # Zmienne, które można podać przed startem: API_EXTERNAL_URL, SITE_URL, PUBLIC_ORIGIN,
-# GATEWAY_PORT, ADMIN_EMAIL, ADMIN_PASSWORD.
+# GATEWAY_PORT, EDGE_FUNCTIONS_PORT, ADMIN_EMAIL, ADMIN_PASSWORD.
 
 set -euo pipefail
 
@@ -80,6 +80,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
   JWT_SECRET="${JWT_SECRET:-$(openssl rand -hex 32)}"
   JWT_EXPIRY="${JWT_EXPIRY:-3600}"
   GATEWAY_PORT="${GATEWAY_PORT:-8000}"
+  EDGE_FUNCTIONS_PORT="${EDGE_FUNCTIONS_PORT:-9000}"
   API_EXTERNAL_URL="${API_EXTERNAL_URL:-http://127.0.0.1:${GATEWAY_PORT}}"
   SITE_URL="${SITE_URL:-http://127.0.0.1:3000}"
   PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-http://127.0.0.1:3000}"
@@ -96,6 +97,8 @@ POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 JWT_SECRET=${JWT_SECRET}
 JWT_EXPIRY=${JWT_EXPIRY}
 GATEWAY_PORT=${GATEWAY_PORT}
+EDGE_FUNCTIONS_PORT=${EDGE_FUNCTIONS_PORT}
+FUNCTIONS_VERIFY_JWT=false
 API_EXTERNAL_URL=${API_EXTERNAL_URL}
 SITE_URL=${SITE_URL}
 PUBLIC_ORIGIN=${PUBLIC_ORIGIN}
@@ -110,6 +113,12 @@ EOF
   umask 022
 else
   info "Używam istniejącej konfiguracji $ENV_FILE"
+  if ! grep -q '^EDGE_FUNCTIONS_PORT=' "$ENV_FILE"; then
+    echo "EDGE_FUNCTIONS_PORT=9000" >> "$ENV_FILE"
+  fi
+  if ! grep -q '^FUNCTIONS_VERIFY_JWT=' "$ENV_FILE"; then
+    echo "FUNCTIONS_VERIFY_JWT=false" >> "$ENV_FILE"
+  fi
 fi
 
 set -a
@@ -163,6 +172,7 @@ info "Przekazuję schemat auth usłudze logowania."
 compose exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < "$STACK/db/auth-owner.sql"
 info "Uruchamiam logowanie i API."
 compose up -d --force-recreate --no-deps auth rest
+compose up -d --force-recreate --no-deps edge
 compose up -d --force-recreate --no-deps gateway
 
 AUTH_INTERNAL="$(auth_internal_base)"
@@ -317,7 +327,7 @@ EOF
 umask 022
 
 write_public_client_config
-compose up -d --force-recreate --no-deps gateway 2>/dev/null || compose up -d --force-recreate gateway
+compose up -d --force-recreate --no-deps edge gateway 2>/dev/null || compose up -d --force-recreate edge gateway
 
 info "Baza jest gotowa."
 echo "  API:    ${API_EXTERNAL_URL}"

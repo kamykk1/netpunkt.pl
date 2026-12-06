@@ -36,8 +36,12 @@ if [[ ! -d "$SRC_DIR/.git" ]]; then
 else
   info "Pobieram zmiany ($GIT_BRANCH) z $REPO_URL"
   git -C "$SRC_DIR" fetch origin "$GIT_BRANCH" --depth 1
-  git -C "$SRC_DIR" checkout "$GIT_BRANCH"
-  git -C "$SRC_DIR" reset --hard "origin/${GIT_BRANCH}"
+  git -C "$SRC_DIR" checkout -B "$GIT_BRANCH" FETCH_HEAD 2>/dev/null || git -C "$SRC_DIR" checkout "$GIT_BRANCH"
+  if git -C "$SRC_DIR" show-ref --verify --quiet "refs/remotes/origin/${GIT_BRANCH}"; then
+    git -C "$SRC_DIR" reset --hard "origin/${GIT_BRANCH}"
+  else
+    git -C "$SRC_DIR" reset --hard FETCH_HEAD
+  fi
 fi
 
 STACK="$SRC_DIR/deploy/stack"
@@ -51,8 +55,15 @@ set -a
 source "$STACK/.env"
 set +a
 
-info "Migracje bazy (bez kasowania wolumenu Docker)."
+info "Migracje bazy i usługi Docker (bez kasowania wolumenu Docker)."
 bash "$SRC_DIR/deploy/install-database.sh" --no-frontend-env
+
+info "Odświeżam edge functions i bramkę API."
+compose_early() {
+  docker compose -f "$STACK/docker-compose.yml" --env-file "$STACK/.env" "$@"
+}
+compose_early pull edge 2>/dev/null || true
+compose_early up -d --force-recreate edge gateway
 
 info "Buduję frontend (VITE_SUPABASE_URL=$API_EXTERNAL_URL)."
 cd "$SRC_DIR"
