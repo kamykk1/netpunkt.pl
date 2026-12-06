@@ -33,6 +33,34 @@ systemctl daemon-reload
 systemctl enable --now netpunkt-deployment-watcher.service
 ```
 
+## Gdy `deploy/*.sh` nie istnieje w `/opt/netpunkt-src`
+
+Stary katalog lub niedokończony klon — skrypty są tylko w repozytorium Git. **Bootstrap (root):**
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/cursor/game-catalog-expansion-50a1/deploy/bootstrap-vps-src.sh" | bash
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-vps-health.sh
+```
+
+Ręcznie (bez curl):
+
+```bash
+mkdir -p /etc/netpunkt
+cat > /etc/netpunkt/update.env <<'EOF'
+NETPUNKT_REPO_URL=https://github.com/kamykk1/netpunkt.pl.git
+NETPUNKT_GIT_BRANCH=cursor/game-catalog-expansion-50a1
+NETPUNKT_APP_DIR=/var/www/netpunkt.pl
+NETPUNKT_SRC_DIR=/opt/netpunkt-src
+NETPUNKT_LEGACY_APP_DIR=/var/www/netpunkt
+EOF
+rm -rf /opt/netpunkt-src
+git clone --branch cursor/game-catalog-expansion-50a1 --depth 1 https://github.com/kamykk1/netpunkt.pl.git /opt/netpunkt-src
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Diagnostyka: `ls -la /opt/netpunkt-src` i `test -d /opt/netpunkt-src/deploy && echo OK || echo brak deploy`.
+
 ## Standardowa aktualizacja (jako root)
 
 **Zalecane (gałąź + update w jednym kroku):**
