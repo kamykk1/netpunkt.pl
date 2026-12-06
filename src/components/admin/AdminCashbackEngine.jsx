@@ -47,6 +47,7 @@ function StoreForm({ open, onClose, editing }) {
         subid_position: form.subid_position,
         subid_template: form.subid_template || '{CLICK_ID}',
         is_active: !!form.is_active,
+        is_approved: true,
         sort_order: Number(form.sort_order) || 0,
       };
       if (editing) {
@@ -276,7 +277,7 @@ function AutoSyncPanel() {
           <p className="text-xs text-slate-500 -mt-1">Zatwierdzone transakcje przeliczają się tym kursem na punkty i automatycznie trafiają na konta użytkowników.</p>
         </div>
         <Toggle label="Auto-synchronizacja włączona" settingKey="cashback_sync_enabled" hint="Gdy włączona, przycisk poniżej pobiera kupony i programy z sieci." />
-        <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe sklepy trafiają jako nieaktywne — weryfikujesz stawki przed publikacją." />
+        <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe programy z sync są od razu widoczne w Cashback (is_active). Stawki możesz poprawić w panelu." />
         <div className="pt-2 border-t border-slate-100">
           <p className="text-sm font-medium text-slate-900 mb-1">Sieci do synchronizacji</p>
           <Toggle label="Admitad" settingKey="cashback_sync_admitad" hint="Wymaga kluczy admitad_client_id / admitad_client_secret poniżej. Wspólne z afiliacją." />
@@ -492,6 +493,19 @@ export default function AdminCashbackEngine() {
     </Table>
   );
 
+  const publishAllPending = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('admin_publish_pending_cashback_stores');
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (count) => {
+      queryClient.invalidateQueries({ queryKey: ['adminCashbackStores'] });
+      toast.success(`Opublikowano ${count ?? 0} programów cashback.`);
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się opublikować programów.'),
+  });
+
   const approveMutation = useMutation({
     mutationFn: async ({ id, approved, rate, active }) => {
       const payload = { is_approved: approved, is_active: approved ? (active ?? true) : false };
@@ -589,6 +603,16 @@ export default function AdminCashbackEngine() {
                 Aktywne
               </button>
             </div>
+            {stores.filter((s) => !s.is_approved).length > 0 && (
+              <Button
+                variant="outline"
+                className="border-emerald-400 text-emerald-700"
+                disabled={publishAllPending.isPending}
+                onClick={() => publishAllPending.mutate()}
+              >
+                {publishAllPending.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Opublikuj wszystkie oczekujące'}
+              </Button>
+            )}
             <Button onClick={() => { setEditing(null); setFormOpen(true); }} className="bg-cyan-600 hover:bg-cyan-500 text-white">
               <Plus className="w-4 h-4 mr-2" />Dodaj sklep
             </Button>

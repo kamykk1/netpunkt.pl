@@ -1,7 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase, getSupabaseUrl } from '@/lib/supabase';
+import {
+  fetchPublicFinancialOffers,
+  fetchFinancialOffersForUser,
+} from '@/lib/fetchFinancialOffers';
+import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -372,7 +377,10 @@ export default function FinancialCenter() {
     queryFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return null;
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-money2money?action=sync`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
+      const response = await fetch(`${base}/functions/v1/proxy-money2money?action=sync`, {
+        headers: supabaseFunctionHeaders(session.access_token),
+      });
       if (!response.ok) throw new Error('Synchronizacja Money2Money nie powiodła się');
       return response.json();
     },
@@ -381,43 +389,18 @@ export default function FinancialCenter() {
   });
 
   // Logged-in users get the personalized feed (with subid tracking).
-  const { data: spData, isLoading: spLoading } = useQuery({
-    queryKey: ['spProducts', user?.id],
-    queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return { categories: [] };
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-sp-products?action=products`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!res.ok) return { categories: [] };
-      return res.json();
-    },
-    enabled: !!user && spEnabled, staleTime: 5 * 60 * 1000,
-  });
+  const apiConfigured = !!(getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL);
 
-  const { data: tdData, isLoading: tdLoading } = useQuery({
-    queryKey: ['tdProducts', user?.id],
+  const { data: offersPayload, isLoading: offersLoading } = useQuery({
+    queryKey: ['financialOffersBundle', user?.id, spEnabled, tdEnabled],
     queryFn: async () => {
+      if (!user) return fetchPublicFinancialOffers();
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return { categories: [] };
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-td-products?action=products`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!res.ok) return { categories: [] };
-      return res.json();
+      return fetchFinancialOffersForUser(session, { spEnabled, tdEnabled });
     },
-    enabled: !!user && tdEnabled, staleTime: 5 * 60 * 1000,
-  });
-
-  // Guests get the same offers from a public feed (no tracking subid).
-  const { data: guestData, isLoading: guestLoading } = useQuery({
-    queryKey: ['publicFinancialOffers'],
-    queryFn: async () => {
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-financial-offers`, {
-        headers: {
-          apikey: getAnonKey(),
-        },
-      });
-      if (!res.ok) return { categories: [] };
-      return res.json();
-    },
-    enabled: !user, staleTime: 5 * 60 * 1000,
+    enabled: apiConfigured,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 
   const { data: rules = [] } = useQuery({
@@ -447,9 +430,10 @@ export default function FinancialCenter() {
     setClicking(`sp:${product.product_id}`);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-sp-products?action=click`, {
+      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
+      await fetch(`${base}/functions/v1/proxy-sp-products?action=click`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        headers: supabaseFunctionHeaders(session?.access_token),
         body: JSON.stringify({
           product_id: product.product_id, product_name: product.product_name,
           bank_name: product.bank_name, action_type: category.key, lead_url: product.lead_url,
@@ -468,9 +452,10 @@ export default function FinancialCenter() {
     setClicking(`td:${category.key}`);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-td-products?action=click`, {
+      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
+      await fetch(`${base}/functions/v1/proxy-td-products?action=click`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        headers: supabaseFunctionHeaders(session?.access_token),
         body: JSON.stringify({ program_id: category.program_id, action_type: category.key, tracking_url: product.tracking_url, product_name: product.product_name }),
       });
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
@@ -489,8 +474,9 @@ export default function FinancialCenter() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (rule.partner_slug === 'money2money') {
-        const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-money2money?action=click`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        const base = (getSupabaseUrl() || '').replace(/\/$/, '');
+        const response = await fetch(`${base}/functions/v1/proxy-money2money?action=click`, {
+          method: 'POST', headers: supabaseFunctionHeaders(session?.access_token),
           body: JSON.stringify({ product_id: rule.action_type, action_type: rule.action_type }),
         });
         if (!response.ok) throw new Error('Nie udało się przygotować linku Money2Money');
@@ -522,14 +508,12 @@ export default function FinancialCenter() {
     setGuestClicking(null);
   };
 
-  const spCategories = spData?.categories || [];
-  const tdCategories = (tdData?.categories || []).map(c => ({ ...c, products: c.products.map(p => ({ ...p, lead_url: p.tracking_url })) }));
-  const guestCategories = (guestData?.categories || []).map(c => ({
+  const allCategories = (offersPayload?.categories || []).map((c) => ({
     ...c,
-    products: c.products.map(p => ({ ...p, lead_url: p.lead_url || p.tracking_url })),
+    products: (c.products || []).map((p) => ({ ...p, lead_url: p.lead_url || p.tracking_url })),
   }));
-  const allCategories = user ? [...spCategories, ...tdCategories] : guestCategories;
-  const offersLoading = user ? (spLoading || tdLoading) : guestLoading;
+  const offersError = offersPayload?.error || null;
+  const offersDiagnostics = offersPayload?.diagnostics || null;
 
   const { data: contestsBannerSetting = [] } = useQuery({
     queryKey: ['financialContestsBannerSetting'],
@@ -649,12 +633,28 @@ export default function FinancialCenter() {
               </div>
             )}
 
-            {spEnabled && user && !spLoading && spCategories.length === 0 && (
-              <div className="flex items-center gap-3 bg-amber-100 border border-amber-500/20 rounded-xl p-4 mb-6 text-amber-300 text-sm">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            {offersError && !offersLoading && (
+              <div className="flex items-start gap-3 bg-amber-100 border border-amber-500/30 rounded-xl p-4 mb-6 text-sm">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-700" />
+                <div className="text-slate-800">
+                  <span className="font-medium">Nie udało się załadować ofert: </span>
+                  {offersError}
+                  {offersDiagnostics && (
+                    <p className="text-xs text-slate-600 mt-2">
+                      SP: {offersDiagnostics.spCategoriesWithKeys ?? '?'}/{offersDiagnostics.spCategoriesTotal ?? 7} kluczy kategorii
+                      {offersDiagnostics.tdSiteIdConfigured === false ? ' · brak td_site_id' : ''}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!offersError && !offersLoading && allCategories.length === 0 && (
+              <div className="flex items-start gap-3 bg-slate-100 border border-slate-200 rounded-xl p-4 mb-6 text-sm text-slate-700">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-900 font-medium">SystemPartnerski.pl nie jest skonfigurowany.</span>
-                  {' '}Administrator musi ustawić token API w panelu administratora, aby oferty bankowe były widoczne.
+                  Brak ofert bankowych. Administrator powinien w <strong>Ustawieniach</strong> uzupełnić klucze{' '}
+                  <code className="text-xs">sp_api_key_*</code>, <code className="text-xs">sp_publisher_domain</code> oraz opcjonalnie programy TradeDoubler.
                 </div>
               </div>
             )}
@@ -794,12 +794,6 @@ export default function FinancialCenter() {
               </div>
             )}
 
-            {!offersLoading && allCategories.length === 0 && rules.length === 0 && (
-              <div className="text-center py-16 text-slate-500">
-                <Landmark className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                <p>Brak aktywnych ofert. Administrator skonfiguruje je wkrótce.</p>
-              </div>
-            )}
           </TabsContent>
 
           {/* HISTORY TAB */}

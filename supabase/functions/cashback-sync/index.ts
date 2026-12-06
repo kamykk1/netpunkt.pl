@@ -349,8 +349,8 @@ async function upsertStore(admin: any, u: StoreUpsert, autoCreate: boolean): Pro
       external_id: u.externalId,
       rate_type: u.rateType ?? "percent",
       rate_value: startRate,
-      is_active: false,
-      is_approved: false,
+      is_active: true,
+      is_approved: true,
     })
     .select("id")
     .single();
@@ -448,9 +448,9 @@ async function syncNetworkStoresCoupons(
       network_commission: s.networkCommission ?? null,
       rate_type: s.rateType ?? "percent",
       rate_value: s.rateValue ?? parseCommissionValue(s.networkCommission) ?? 0,
-      // Nowe programy czekają na zatwierdzenie przez admina (zatwierdzenie = publikacja).
-      is_active: false,
-      is_approved: false,
+      // auto_import: publikacja od razu (admin może później wyłączyć program).
+      is_active: autoCreate,
+      is_approved: autoCreate,
       last_synced_at: now,
       updated_at: now,
     }));
@@ -487,6 +487,8 @@ async function syncNetworkStoresCoupons(
           network,
           external_id: ext,
           name: `Sklep ${ext}`,
+          is_active: true,
+          is_approved: true,
           last_synced_at: now,
           updated_at: now,
         })),

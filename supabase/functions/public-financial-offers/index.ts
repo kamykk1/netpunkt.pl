@@ -245,7 +245,16 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const payload = JSON.stringify({ categories });
+    const spKeysConfigured = PRODUCT_CATEGORIES.filter((c) => !!getSetting(c.settingKey)).length;
+    const diagnostics = {
+      spEnabled,
+      tdEnabled,
+      spCategoriesWithKeys: spKeysConfigured,
+      spCategoriesTotal: PRODUCT_CATEGORIES.length,
+      tdSiteIdConfigured: !!tdSiteId,
+      categoriesCount: categories.length,
+    };
+    const payload = JSON.stringify({ categories, diagnostics });
     offersCacheAt = now;
     offersCacheBody = payload;
     return new Response(payload, {
