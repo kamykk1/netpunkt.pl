@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -46,9 +46,13 @@ import PartyGameRoom from '@/components/games/PartyGameRoom.jsx';
 import DurenGame from '@/components/games/DurenGame.jsx';
 import MakaoGame from '@/components/games/MakaoGame.jsx';
 import KierkiGame from '@/components/games/KierkiGame.jsx';
+import Game358Game from '@/components/games/Game358Game.jsx';
+import PikiGame from '@/components/games/PikiGame.jsx';
+import KanastaGame from '@/components/games/KanastaGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
+import { aggregateOnlineByGameType } from '@/lib/gamePresence';
 
 const MULTI_SECTION_META = {
   planszowe: { icon: '♟️', label: 'Gry planszowe' },
@@ -139,7 +143,16 @@ function SoloGameCard({ game, enabled, onPlay, delay = 0 }) {
 }
 
 // ── Multiplayer game card ──────────────────────────────────────────────────
-function MultiGameCard({ gameKey, game, onClick, onRules, delay = 0 }) {
+function sortCatalogEntries(entries, onlineByGame) {
+  return [...entries].sort((a, b) => {
+    const da = onlineByGame[a[0]] ?? 0;
+    const db = onlineByGame[b[0]] ?? 0;
+    if (db !== da) return db - da;
+    return a[1].name.localeCompare(b[1].name, 'pl');
+  });
+}
+
+function MultiGameCard({ gameKey, game, playersOnline = 0, onClick, onRules, delay = 0 }) {
   return (
     <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
       <Card
@@ -152,9 +165,13 @@ function MultiGameCard({ gameKey, game, onClick, onRules, delay = 0 }) {
           </div>
           <div className="flex items-start justify-between gap-2 mb-1">
             <h3 className="text-slate-900 font-bold text-base">{game.name}</h3>
-            {game.popularity ? (
-              <Badge variant="outline" className="text-[10px] border-slate-200 text-slate-500 shrink-0">{game.popularity}+</Badge>
-            ) : null}
+            <Badge
+              variant="outline"
+              className="text-[10px] border-cyan-200 text-cyan-700 shrink-0"
+              title="Gracze aktualnie w pokojach tej gry"
+            >
+              ({playersOnline})
+            </Badge>
           </div>
           <p className="text-slate-500 text-sm mb-2 leading-snug">{game.desc}</p>
           {game.engine === ENGINE.PARTY && (
@@ -214,6 +231,24 @@ export default function Games() {
     queryFn: () => base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 20),
     refetchInterval: 5000
   });
+
+  const { data: presenceRooms = [] } = useQuery({
+    queryKey: ['gamePresenceRooms'],
+    queryFn: async () => {
+      const [waiting, active] = await Promise.all([
+        base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 250),
+        base44.entities.GameRoom.filter({ status: 'active' }, '-created_date', 250),
+      ]);
+      const seen = new Set();
+      return [...waiting, ...active].filter((r) => !seen.has(r.id) && seen.add(r.id));
+    },
+    refetchInterval: 12000,
+  });
+
+  const onlineByGame = useMemo(
+    () => aggregateOnlineByGameType(presenceRooms),
+    [presenceRooms],
+  );
 
   // Active games the user is part of — lets them re-enter a room after a page
   // refresh, which was previously impossible ("cannot get into the room").
@@ -543,6 +578,9 @@ export default function Games() {
                     {activeRoom.game_type === 'duren'   && <DurenGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'makao'   && <MakaoGame     room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'kierki'  && <KierkiGame    room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'game358' && <Game358Game  room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'piki'    && <PikiGame     room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kanasta' && <KanastaGame  room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {MULTIPLAYER_TYPES[activeRoom.game_type]?.engine === ENGINE.PARTY && (
                       <PartyGameRoom room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />
                     )}
@@ -588,8 +626,7 @@ export default function Games() {
 
   // ── Filtered game lists ────────────────────────────────────────────────
   const visibleSoloGames  = soloSub  === 'all' ? SOLO_GAMES  : SOLO_GAMES.filter(g => g.subcategory === soloSub);
-  const visibleMultiGames = catalogEntries(multiSub)
-    .sort((a, b) => (b[1].popularity ?? 0) - (a[1].popularity ?? 0));
+  const visibleMultiGames = sortCatalogEntries(catalogEntries(multiSub), onlineByGame);
 
   // ── Main lobby render ──────────────────────────────────────────────────
   return (
@@ -692,14 +729,14 @@ export default function Games() {
               {multiSub === 'all' ? (
                 <>
                   {Object.entries(MULTI_SECTION_META).map(([subKey, meta]) => {
-                    const items = catalogEntries(subKey).sort((a, b) => (b[1].popularity ?? 0) - (a[1].popularity ?? 0));
+                    const items = sortCatalogEntries(catalogEntries(subKey), onlineByGame);
                     if (!items.length) return null;
                     return (
                       <div key={subKey} className="mb-6">
                         <SectionHeader icon={meta.icon} label={meta.label} count={items.length} />
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                           {items.map(([key, game], i) => (
-                            <MultiGameCard key={key} gameKey={key} game={game}
+                            <MultiGameCard key={key} gameKey={key} game={game} playersOnline={onlineByGame[key] ?? 0}
                               onRules={() => setRulesGameKey(key)}
                               onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.04} />
                           ))}
@@ -711,7 +748,7 @@ export default function Games() {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {visibleMultiGames.map(([key, game], i) => (
-                    <MultiGameCard key={key} gameKey={key} game={game}
+                    <MultiGameCard key={key} gameKey={key} game={game} playersOnline={onlineByGame[key] ?? 0}
                       onRules={() => setRulesGameKey(key)}
                       onClick={() => { setSelectedGameType(key); setShowCreate(true); }} delay={i * 0.07} />
                   ))}

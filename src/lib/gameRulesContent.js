@@ -169,6 +169,27 @@ export const GAME_RULES = {
       { heading: 'Przebieg', body: 'Na początku rundy przekazujesz 3 karty (lewo/prawo/przeciw). Obowiązkowe dołożenie koloru. Kierem nie wychodzisz, dopóki nie „pęknie”.' },
     ],
   },
+  game358: {
+    title: '3-5-8',
+    sections: [
+      { heading: 'Gracze', body: 'Dokładnie 3 osoby. Talia 52 kart, po 16 na gracza i 4 na talon — pierwsza karta talonu wyznacza atut.' },
+      { heading: 'Kontrakty', body: 'Każdy musi zebrać określoną liczbę lew (3, 5 lub 8). Brak kontraktu to kara punktowa, nadwyżka lew też punktuje. Gra do 11 pkt.' },
+    ],
+  },
+  piki: {
+    title: 'Piki (Spades)',
+    sections: [
+      { heading: 'Drużyny', body: '4 graczy w parach naprzeciwko siebie. Przed rozdaniem każdy licytuje liczbę lew (0–13).' },
+      { heading: 'Atut', body: 'Piki są zawsze atutem. Nie wychodzisz pikem, dopóki nie są „otwarte”. Wygrana drużyna pierwsza z 300 pkt.' },
+    ],
+  },
+  kanasta: {
+    title: 'Kanasta',
+    sections: [
+      { heading: 'Tura', body: 'Dobierz jedną kartę z talii (104 karty), opcjonalnie połóż meld min. 3 tej samej rangi, na koniec odrzuć jedną kartę.' },
+      { heading: 'Cel', body: 'Punkty za meldy w parze. Uproszczona wersja NetPunkt — pierwsza drużyna z 1500 pkt lub gracz bez kart w ręce wygrywa rozdanie.' },
+    ],
+  },
   party_card: {
     title: 'Gra karciana towarzyska',
     sections: [

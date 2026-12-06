@@ -38,6 +38,33 @@ export function deck52(): Card[] {
   return d;
 }
 
+/** Dwie talie — kanasta. */
+export function deck104(): Card[] {
+  const one = deck52();
+  return [...one, ...one.map((c) => ({ ...c }))];
+}
+
+export function winnerOfTrick(
+  plays: { player: string; card: Card }[],
+  trump: Suit | null,
+  strength: (c: Card) => number = strength52,
+): string {
+  const lead = plays[0].card.suit;
+  let best = plays[0];
+  for (const p of plays.slice(1)) {
+    const card = p.card;
+    const bestCard = best.card;
+    const cardTrump = trump && card.suit === trump;
+    const bestTrump = trump && bestCard.suit === trump;
+    if (cardTrump && !bestTrump) { best = p; continue; }
+    if (!cardTrump && bestTrump) continue;
+    if (cardTrump && bestTrump && strength(card) > strength(bestCard)) { best = p; continue; }
+    if (!cardTrump && !bestTrump && card.suit === lead && bestCard.suit !== lead) { best = p; continue; }
+    if (card.suit === lead && bestCard.suit === lead && strength(card) > strength(bestCard)) best = p;
+  }
+  return best.player;
+}
+
 export function cardEq(a: Card, b: Card) {
   return a.suit === b.suit && a.rank === b.rank;
 }
