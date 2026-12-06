@@ -23,6 +23,11 @@ import { kanastaAction, kanastaJoin, kanastaMyHand, initKanasta } from "./kanast
 import { remikGinAction, remikGinMyHand, initRemikGin } from "./remikGin.ts";
 import { skatAction, skatJoin, skatMyHand, initSkat } from "./skat.ts";
 import { bridgeAction, bridgeJoin, bridgeMyHand, initBridge } from "./bridge.ts";
+import {
+  kierkiAnulowaneAction, kierkiAnulowaneJoin, kierkiAnulowaneMyHand, initKierkiAnulowane,
+} from "./kierkiAnulowane.ts";
+import { panAction, panJoin, panMyHand, initPan } from "./pan.ts";
+import { baskaAction, baskaJoin, baskaMyHand, initBaska } from "./baska.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
@@ -45,7 +50,7 @@ function parseState(room: Room): Record<string, unknown> {
 }
 
 const MULTI_SEAT_TYPES = new Set([
-  "ludo", "tysiac", "skat", "bridge", "piki", "kierki_anulowane",
+  "ludo", "tysiac", "skat", "bridge", "piki", "kierki_anulowane", "pan",
   "kalambury", "baska", "kosci", "planowanie", "makao", "kierki", "kanasta", "game358", "mahjong",
 ]);
 
@@ -277,6 +282,21 @@ async function joinBridge(admin: SupabaseClient, room: Room, uid: string, email:
   });
 }
 
+async function joinKierkiAnulowane(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 4, kierkiAnulowaneJoin, initKierkiAnulowane, (st) => {
+    const s = st as { phase: string; trick: { leader: string }; players: { id: string }[] };
+    return s.phase === "pass" ? s.players[0].id : s.trick.leader;
+  });
+}
+
+async function joinPan(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 4, panJoin, initPan, (st) => (st as { trick: { leader: string } }).trick.leader);
+}
+
+async function joinBaska(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 3, baskaJoin, initBaska, (st) => (st as { performerId: string }).performerId);
+}
+
 async function joinKierki(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
@@ -405,6 +425,9 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   if (room.game_type === "kanasta") return joinKanasta(admin, room, uid, email);
   if (room.game_type === "skat") return joinSkat(admin, room, uid, email);
   if (room.game_type === "bridge") return joinBridge(admin, room, uid, email);
+  if (room.game_type === "kierki_anulowane") return joinKierkiAnulowane(admin, room, uid, email);
+  if (room.game_type === "pan") return joinPan(admin, room, uid, email);
+  if (room.game_type === "baska") return joinBaska(admin, room, uid, email);
   const maxP = Number(room.max_players ?? 2);
   if (PARTY_GAME_TYPES.has(room.game_type) && maxP > 2) {
     return joinMultiSeat(admin, room, uid, email, (_partial, players) => {
@@ -493,6 +516,8 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "tysiac") return tysiacMove(ctx);
       if (game_type === "kierki") return kierkiAction(ctx);
       if (game_type === "game358") return game358Action(ctx);
+      if (game_type === "kierki_anulowane") return kierkiAnulowaneAction(ctx);
+      if (game_type === "pan") return panAction(ctx);
       break;
     case "duren":
       if (game_type === "duren") return durenAction(ctx);
@@ -520,6 +545,15 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       break;
     case "bridge":
       if (game_type === "bridge") return bridgeAction(ctx);
+      break;
+    case "kierki_anulowane":
+      if (game_type === "kierki_anulowane") return kierkiAnulowaneAction(ctx);
+      break;
+    case "pan":
+      if (game_type === "pan") return panAction(ctx);
+      break;
+    case "baska":
+      if (game_type === "baska") return baskaAction(ctx);
       break;
     case "bid":
       if (game_type === "tysiac") return tysiacBid(ctx);
@@ -549,6 +583,9 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "remik_gin") return remikGinMyHand(ctx);
       if (game_type === "skat") return skatMyHand(ctx);
       if (game_type === "bridge") return bridgeMyHand(ctx);
+      if (game_type === "kierki_anulowane") return kierkiAnulowaneMyHand(ctx);
+      if (game_type === "pan") return panMyHand(ctx);
+      if (game_type === "baska") return baskaMyHand(ctx);
       break;
     case "party":
       if (PARTY_GAME_TYPES.has(game_type)) return partyAction(ctx);

@@ -11,8 +11,7 @@ export const ENGINE = { FULL: 'full', PARTY: 'party' };
 
 export const PARTY_GAME_KEYS = [
   'kulki', 'mahjong', 'monopoly', 'pilka', 'kalambury', 'kosci', 'tryktrak',
-  'baska', 'pan', 'planowanie',
-  'kierki_anulowane',
+  'planowanie',
 ];
 
 export const MULTIPLAYER_GAME_CATALOG = {
@@ -32,8 +31,8 @@ export const MULTIPLAYER_GAME_CATALOG = {
   tryktrak: { key: 'tryktrak', name: 'Tryktrak', icon: Gem, color: 'from-amber-700 to-yellow-900', desc: 'Backgammon / tryktrak z notowaniem wyniku.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.PARTY, popularity: 953 },
   game358: { key: 'game358', name: '3-5-8', icon: Spade, color: 'from-indigo-700 to-violet-900', desc: 'Trzech graczy, kontrakty 3/5/8 lew, atut z talonu — gra do 11 pkt.', subcategory: 'karciane', maxPlayers: 3, engine: ENGINE.FULL },
   makao: { key: 'makao', name: 'Makao', icon: Club, color: 'from-green-700 to-lime-900', desc: 'Układaj karty na stos (kolor/ranga), specjalne 2 i walet/dama, rzuć „Makao” przy jednej karcie.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL, popularity: 174 },
-  baska: { key: 'baska', name: 'Baśka', icon: Users, color: 'from-violet-600 to-purple-800', desc: 'Imprezowa gra słowna z czatem.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.PARTY, popularity: 96 },
-  pan: { key: 'pan', name: 'Pan', icon: Crown, color: 'from-stone-600 to-zinc-800', desc: 'Karciana gra towarzyska wieloosobowa.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 340 },
+  baska: { key: 'baska', name: 'Baśka', icon: Users, color: 'from-violet-600 to-purple-800', desc: 'Jedno słowo podpowiedzi, zgaduj hasło — pierwszy do 10 pkt.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.FULL },
+  pan: { key: 'pan', name: 'Pan', icon: Crown, color: 'from-stone-600 to-zinc-800', desc: '4 graczy, atut, lewy — unikaj punktów (1 za lewę), wygraj mając najmniej do 50.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL },
   bridge: { key: 'bridge', name: 'Brydż', icon: Layers, color: 'from-blue-800 to-indigo-950', desc: 'Licytacja 1♣–7NT, kontrakt 6+lew, gra w parach — uproszczony brydż NetPunkt.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL },
   piki: { key: 'piki', name: 'Piki', icon: Spade, color: 'from-slate-700 to-gray-900', desc: 'Spades w parach: licytacja 0–13 lew, piki jako atut — do 300 pkt drużynowo.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL },
   duren: { key: 'duren', name: 'Dureń', icon: Heart, color: 'from-rose-600 to-pink-900', desc: 'Durak 2-os.: atak, obrona, podkładanie — talia 36, atut z talii.', subcategory: 'karciane', maxPlayers: 2, engine: ENGINE.FULL, popularity: 121 },
@@ -42,7 +41,7 @@ export const MULTIPLAYER_GAME_CATALOG = {
   remik_gin: { key: 'remik_gin', name: 'Remik gin', icon: Circle, color: 'from-teal-700 to-emerald-900', desc: 'Gin rummy 2-os.: dobieranie, knock do 10 deadwood, gin +25 — gra do 100 pkt.', subcategory: 'karciane', maxPlayers: 2, engine: ENGINE.FULL },
   kierki: { key: 'kierki', name: 'Kierki', icon: Heart, color: 'from-red-600 to-rose-900', desc: 'Hearts: lewy, unikaj kierów i pikowej damy, gra do 100 pkt.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL, popularity: 441 },
   skat: { key: 'skat', name: 'Skat', icon: Spade, color: 'from-zinc-700 to-stone-900', desc: 'Skat 3-os.: licytacja, skat, atut, deklarujący ≥61 pkt kart w lewach.', subcategory: 'karciane', maxPlayers: 3, engine: ENGINE.FULL },
-  kierki_anulowane: { key: 'kierki_anulowane', name: 'Kierki anulowane', icon: Heart, color: 'from-rose-700 to-red-950', desc: 'Wariant kierków z anulowanymi lewami.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 423 },
+  kierki_anulowane: { key: 'kierki_anulowane', name: 'Kierki anulowane', icon: Heart, color: 'from-rose-700 to-red-950', desc: 'Kierki: lewy bez kar = anulowane; runda bez punktów, gdy każdy wziął lewę.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL },
   tysiac: { key: 'tysiac', name: 'Tysiąc', icon: Spade, color: 'from-indigo-600 to-purple-900', desc: '3 graczy, licytacja, 1000 pkt.', subcategory: 'karciane', maxPlayers: 3, engine: ENGINE.FULL, popularity: 2804 },
   battleship: { key: 'battleship', name: 'Okręty', icon: Ship, color: 'from-blue-600 to-cyan-600', desc: 'Zatop flotę przeciwnika 10×10.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
   tictactoe: { key: 'tictactoe', name: 'Kółko i Krzyżyk', icon: Grid3X3, color: 'from-purple-600 to-pink-600', desc: 'Trzy w linii 3×3.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },

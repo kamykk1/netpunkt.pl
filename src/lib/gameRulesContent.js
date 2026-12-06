@@ -211,6 +211,27 @@ export const GAME_RULES = {
       { heading: 'Gra', body: 'Para rozgrywającego musi wziąć 6 + poziom kontraktu lew. Partnerzy siedzą naprzeciwko siebie (miejsca 0–2 vs 1–3).' },
     ],
   },
+  kierki_anulowane: {
+    title: 'Kierki anulowane',
+    sections: [
+      { heading: 'Anulowane lewy', body: 'Lewa bez kierów i bez pikowej damy nie daje punktów karnych.' },
+      { heading: 'Anulowana runda', body: 'Jeśli w rundzie każdy gracz wziął co najmniej jedną lewę — punkty rundy nie są zapisywane.' },
+    ],
+  },
+  pan: {
+    title: 'Pan',
+    sections: [
+      { heading: 'Cel', body: '4 graczy, wyznaczony atut. Za każdą wygraną lewę dostajesz 1 punkt karny — wygrywasz mając najmniej punktów w całej grze (przegrywa się przy 50+).' },
+      { heading: 'Zasady', body: 'Obowiązkowe dołożenie koloru. Wyższa karta w kolorze lub atut bierze lewę.' },
+    ],
+  },
+  baska: {
+    title: 'Baśka',
+    sections: [
+      { heading: 'Zasady', body: '3–8 graczy. Prowadzący widzi hasło i podaje jedno słowo podpowiedzi (bez spacji).' },
+      { heading: 'Punkty', body: 'Kto pierwszy wpisze poprawne hasło — dostaje 1 punkt. Gra do 10 punktów.' },
+    ],
+  },
   party_card: {
     title: 'Gra karciana towarzyska',
     sections: [
