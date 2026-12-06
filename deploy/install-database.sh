@@ -117,6 +117,15 @@ set -a
 source "$ENV_FILE"
 set +a
 
+# Po stronie serwera auth wołamy bramkę Docker (localhost), nie publiczny URL — unikamy 301 HTTP→HTTPS przy POST.
+auth_internal_base() {
+  if [[ -n "${NETPUNKT_AUTH_INTERNAL_URL:-}" ]]; then
+    printf '%s' "${NETPUNKT_AUTH_INTERNAL_URL%/}"
+    return
+  fi
+  printf 'http://127.0.0.1:%s' "${GATEWAY_PORT:-8000}"
+}
+
 if [[ -z "${ALLOWED_ORIGINS// }" ]]; then
   echo "BŁĄD: ALLOWED_ORIGINS w $ENV_FILE jest puste — ustaw domeny frontu (np. https://netpunkt.pl, https://netpunkt-podglad.apps.grok.bot)." >&2
   exit 1
@@ -156,9 +165,14 @@ info "Uruchamiam logowanie i API."
 compose up -d --force-recreate --no-deps auth rest
 compose up -d --force-recreate --no-deps gateway
 
-info "Czekam, aż logowanie odpowie na ${API_EXTERNAL_URL}/auth/v1/health"
+AUTH_INTERNAL="$(auth_internal_base)"
+info "Czekam, aż logowanie odpowie (${AUTH_INTERNAL}/auth/v1/health)"
 ready=0
 for _ in $(seq 1 90); do
+  if curl -sf "${AUTH_INTERNAL}/auth/v1/health" >/dev/null; then
+    ready=1
+    break
+  fi
   if curl -sf "${API_EXTERNAL_URL}/auth/v1/health" >/dev/null; then
     ready=1
     break
@@ -210,7 +224,7 @@ psql_exec -c "NOTIFY pgrst, 'reload schema';" </dev/null
 
 info "Zakładam konto administratora ${ADMIN_EMAIL}"
 signup_body="$(ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" node --input-type=module -e 'process.stdout.write(JSON.stringify({email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD}))')"
-signup_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/signup" \
+signup_response="$(curl -sS -X POST "${AUTH_INTERNAL}/auth/v1/signup" \
   -H "apikey: ${ANON_KEY}" \
   -H "Authorization: Bearer ${ANON_KEY}" \
   -H "Content-Type: application/json" \
@@ -225,7 +239,7 @@ if (id) process.stdout.write(id);
 ')"
 
 if [[ -z "$user_id" ]]; then
-  login_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/token?grant_type=password" \
+  login_response="$(curl -sS -X POST "${AUTH_INTERNAL}/auth/v1/token?grant_type=password" \
     -H "apikey: ${ANON_KEY}" \
     -H "Authorization: Bearer ${ANON_KEY}" \
     -H "Content-Type: application/json" \
@@ -239,8 +253,13 @@ if (id) process.stdout.write(id);
 ')"
 fi
 
-[[ -n "$user_id" ]] || die "Nie udało się utworzyć ani zalogować administratora. Odpowiedź: ${signup_response}"
-
+if [[ -z "$user_id" ]]; then
+  if [[ "$WRITE_FRONTEND_ENV" -eq 0 ]]; then
+    info "Pominięto bootstrap admina (aktualizacja VPS). Konto już może istnieć — w razie potrzeby: ADMIN_EMAIL=… ADMIN_PASSWORD=… bash deploy/upsert-admin.sh"
+  else
+    die "Nie udało się utworzyć ani zalogować administratora. Odpowiedź: ${signup_response}"
+  fi
+else
 psql_exec <<SQL
 DO \$\$
 BEGIN
@@ -277,6 +296,7 @@ BEGIN
   END IF;
 END \$\$;
 SQL
+fi
 
 if [[ "$WRITE_FRONTEND_ENV" -eq 1 ]]; then
   cat > "$ROOT/.env" <<EOF

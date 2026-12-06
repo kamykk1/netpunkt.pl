@@ -25,6 +25,12 @@ set +a
 
 die() { printf '\033[0;31m[BŁĄD]\033[0m %s\n' "$*" >&2; exit 1; }
 
+if [[ -n "${NETPUNKT_AUTH_INTERNAL_URL:-}" ]]; then
+  AUTH_INTERNAL="${NETPUNKT_AUTH_INTERNAL_URL%/}"
+else
+  AUTH_INTERNAL="http://127.0.0.1:${GATEWAY_PORT:-8000}"
+fi
+
 if docker info >/dev/null 2>&1; then
   DOCKER=(docker)
 elif sudo docker info >/dev/null 2>&1; then
@@ -43,7 +49,7 @@ psql_exec() {
 
 signup_body="$(ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" node --input-type=module -e 'process.stdout.write(JSON.stringify({email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD}))')"
 
-signup_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/signup" \
+signup_response="$(curl -sS -X POST "${AUTH_INTERNAL}/auth/v1/signup" \
   -H "apikey: ${ANON_KEY}" \
   -H "Authorization: Bearer ${ANON_KEY}" \
   -H "Content-Type: application/json" \
@@ -55,7 +61,7 @@ const id=d.user?.id||d.id||""; if(id) process.stdout.write(id);
 ')"
 
 if [[ -z "$user_id" ]]; then
-  login_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/token?grant_type=password" \
+  login_response="$(curl -sS -X POST "${AUTH_INTERNAL}/auth/v1/token?grant_type=password" \
     -H "apikey: ${ANON_KEY}" \
     -H "Authorization: Bearer ${ANON_KEY}" \
     -H "Content-Type: application/json" \

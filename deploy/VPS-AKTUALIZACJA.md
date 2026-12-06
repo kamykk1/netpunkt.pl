@@ -64,6 +64,24 @@ cd /opt/netpunkt-src
 sudo ADMIN_EMAIL='p.kamecki@o2.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
 ```
 
+## Aktualizacja zatrzymała się na „301 Moved Permanently” przy adminie
+
+Migracje mogły przejść, ale **build frontendu się nie wykonał**. Na VPS uruchom ponownie (po `git pull` z poprawką deploy) albo ręcznie dokończ build:
+
+```bash
+cd /opt/netpunkt-src
+source deploy/stack/.env
+export VITE_SUPABASE_URL="${API_EXTERNAL_URL}"
+export VITE_SUPABASE_ANON_KEY="${ANON_KEY}"
+npm ci && npm run build
+rm -rf /var/www/netpunkt.pl/*
+cp -a dist/. /var/www/netpunkt.pl/
+chown -R www-data:www-data /var/www/netpunkt.pl
+grep -rl "Sprawdź połączenie SP" /var/www/netpunkt.pl/assets/
+```
+
+W `.env` pole `API_EXTERNAL_URL` powinno być **`https://netpunkt.pl`** (nie `http://`), żeby przeglądarka nie trafiała na przekierowania.
+
 ## Po aktualizacji — sprawdzenie
 
 1. `https://netpunkt.pl` — strona główna  
