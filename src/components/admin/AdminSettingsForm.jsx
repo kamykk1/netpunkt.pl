@@ -1287,9 +1287,9 @@ export default function AdminSettingsForm({ settings }) {
         <CardContent className="space-y-4">
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              Automatyczny import ofert AliExpress do sklepu. Użytkownicy kupują za punkty,
-              administrator akceptuje zamówienie i składa je przez link afiliacyjny.
-              Prowizja jest śledzona automatycznie przez postback.
+              Import promocji i linków z Admitad/MyLead. Domyślnie nowe pozycje trafiają do kolejki w panelu
+              „Nagrody AliExpress”, a dopiero po akceptacji są widoczne w katalogu punktowym. Zamówienia użytkowników
+              zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia).
             </p>
           </div>
 
@@ -1330,8 +1330,8 @@ export default function AdminSettingsForm({ settings }) {
             </div>
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
               <div>
-                <Label className="text-slate-600 text-sm">Auto-import do sklepu</Label>
-                <p className="text-xs text-slate-500">Nowe oferty automatycznie aktywne</p>
+                <Label className="text-slate-600 text-sm">Publikuj nowe od razu</Label>
+                <p className="text-xs text-slate-500">Wyłączone = kolejka „Do akceptacji” (zalecane)</p>
               </div>
               <Switch
                 checked={formData.affiliate_auto_import_enabled === 'true'}
