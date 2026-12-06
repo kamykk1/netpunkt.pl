@@ -259,6 +259,8 @@ if [[ -z "$user_id" ]]; then
   else
     die "Nie udało się utworzyć ani zalogować administratora. Odpowiedź: ${signup_response}"
   fi
+elif [[ "$WRITE_FRONTEND_ENV" -eq 0 ]]; then
+  info "Aktualizacja VPS: pomijam zapis profilu bootstrap (${ADMIN_EMAIL}) — użyj deploy/upsert-admin.sh dla moderatora."
 else
 psql_exec <<SQL
 DO \$\$
