@@ -19,6 +19,14 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
+# sudo -E często NIE przenosi zmiennych — gałąź ustaw w /etc/netpunkt/update.env
+if [[ -f /etc/netpunkt/update.env ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source /etc/netpunkt/update.env
+  set +a
+fi
+
 REPO_URL="${NETPUNKT_REPO_URL:-https://github.com/kamykk1/netpunkt.pl.git}"
 GIT_BRANCH="${NETPUNKT_GIT_BRANCH:-main}"
 SRC_DIR="${NETPUNKT_SRC_DIR:-/opt/netpunkt-src}"
@@ -58,12 +66,17 @@ set +a
 info "Migracje bazy i usługi Docker (bez kasowania wolumenu Docker)."
 bash "$SRC_DIR/deploy/install-database.sh" --no-frontend-env
 
-info "Odświeżam edge functions i bramkę API."
 compose_early() {
   docker compose -f "$STACK/docker-compose.yml" --env-file "$STACK/.env" "$@"
 }
-compose_early pull edge 2>/dev/null || true
-compose_early up -d --force-recreate edge gateway
+if compose_early config --services 2>/dev/null | grep -qx edge; then
+  info "Odświeżam edge functions i bramkę API."
+  compose_early pull edge 2>/dev/null || true
+  compose_early up -d --force-recreate edge gateway
+else
+  info "Brak serwisu edge w docker-compose (np. gałąź main) — tylko gateway."
+  compose_early up -d --force-recreate gateway
+fi
 
 info "Buduję frontend (VITE_SUPABASE_URL=$API_EXTERNAL_URL)."
 cd "$SRC_DIR"
