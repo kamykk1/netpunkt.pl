@@ -58,8 +58,11 @@ if [[ -f /opt/netpunkt-src/deploy/stack/.env ]]; then
   set +a
   echo ""
   echo "=== Test API (powinien być JSON, nie HTML) ==="
+  ORIGIN="${SITE_URL:-https://netpunkt.pl}"
+  ORIGIN="${ORIGIN%/}"
   CODE=$(curl -sS -o /tmp/np-offers.json -w '%{http_code}' \
     "https://netpunkt.pl/functions/v1/public-financial-offers" \
+    -H "Origin: ${ORIGIN}" \
     -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" || true)
   HEAD=$(head -c 80 /tmp/np-offers.json 2>/dev/null || true)
   if [[ "$CODE" == "200" && "$HEAD" == *"categories"* ]]; then
