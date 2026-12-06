@@ -2,6 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { GameError, otherPlayer, type Ctx, type Outcome, type Room } from "./types.ts";
 import { tictactoeMove, connect4Move, initTictactoe, initConnect4 } from "./boards.ts";
+import { gomokuMove, initGomoku } from "./gomoku.ts";
+import { reversiMove, initReversi } from "./reversi.ts";
 import { chessMove, INIT_CHESS_BOARD } from "./chess.ts";
 import { checkersMove, initCheckersBoard } from "./checkers.ts";
 import { battleshipPlaceFleet, battleshipFire, battleshipMyBoard } from "./battleship.ts";
@@ -96,6 +98,8 @@ function initialGameState(room: Room): unknown {
   switch (room.game_type) {
     case "tictactoe": return initTictactoe();
     case "connect4": return initConnect4();
+    case "gomoku": return initGomoku();
+    case "reversi": return initReversi();
     case "chess": return { board: INIT_CHESS_BOARD, lastMove: null, check: null };
     case "checkers": return { board: initCheckersBoard(), chain: null };
     case "battleship": return { phase: "setup", ready: {}, shots: {} };
@@ -231,6 +235,8 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "literaki") return literakiMove(ctx);
       if (game_type === "domino") return dominoMove(ctx);
       if (game_type === "tysiac") return tysiacMove(ctx);
+      if (game_type === "gomoku") return gomokuMove(ctx);
+      if (game_type === "reversi") return reversiMove(ctx);
       break;
     case "play":
       if (game_type === "tysiac") return tysiacMove(ctx);

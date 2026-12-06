@@ -27,7 +27,11 @@ import LudoGame from '@/components/games/LudoGame.jsx';
 import LiterakiGame from '@/components/games/LiterakiGame.jsx';
 import DominoGame from '@/components/games/DominoGame.jsx';
 import TysiacGame from '@/components/games/TysiacGame.jsx';
+import GomokuGame from '@/components/games/GomokuGame.jsx';
+import ReversiGame from '@/components/games/ReversiGame.jsx';
 import GameRulesDialog from '@/components/games/GameRulesDialog.jsx';
+import { MULTIPLAYER_TYPES } from '@/lib/gameCatalog';
+import { usePageSeo } from '@/hooks/usePageSeo';
 import { gameAction } from '@/api/gameActions';
 import GameRankings from '@/components/games/GameRankings.jsx';
 import PostGameSummary from '@/components/games/PostGameSummary.jsx';
@@ -40,19 +44,6 @@ import SnakeGame from '@/components/games/SnakeGame.jsx';
 import ScratchCard from '@/components/games/ScratchCard.jsx';
 import FortuneWheel from '@/components/games/FortuneWheel.jsx';
 import PreGameBanner from '@/components/games/PreGameBanner.jsx';
-
-// ── Multiplayer game definitions with subcategory ──────────────────────────
-const MULTIPLAYER_TYPES = {
-  chess:    { name: 'Szachy',          icon: Crown,     color: 'from-stone-500 to-stone-700',   desc: 'Szach-mat królowi — roszada, promocja piona, obowiązkowa obrona szacha.', subcategory: 'planszowe', maxPlayers: 2 },
-  checkers: { name: 'Warcaby',         icon: CircleDot, color: 'from-red-700 to-rose-900',      desc: 'Plansza 8×8: obowiązkowe bicia, damki po przekątnej — zgodnie z zasadami Kurnika.', subcategory: 'planszowe', maxPlayers: 2 },
-  domino:   { name: 'Domino',          icon: Square,    color: 'from-lime-600 to-green-800',    desc: 'Double-six: dopasuj oczka, dobieraj z puli, pierwszy do 100 punktów wygrywa mecz.', subcategory: 'planszowe', maxPlayers: 2 },
-  ludo:     { name: 'Chińczyk',        icon: Dices,     color: 'from-green-600 to-emerald-800', desc: 'Czterech graczy, pionki od startu do mety — rzut kością decyduje.', subcategory: 'planszowe', maxPlayers: 4 },
-  battleship:{ name: 'Okręty',         icon: Ship,      color: 'from-blue-600 to-cyan-600',     desc: 'Flota 10×10: ustaw statki, zatop wszystkie jednostki przeciwnika.', subcategory: 'strategiczne', maxPlayers: 2 },
-  tictactoe: { name: 'Kółko i Krzyżyk',icon: Grid3X3,  color: 'from-purple-600 to-pink-600',   desc: 'Trzy w linii na planszy 3×3 — klasyczny pojedynek w chwilę.', subcategory: 'strategiczne', maxPlayers: 2 },
-  connect4:  { name: 'Cztery w rzędzie',icon: Circle,   color: 'from-red-600 to-yellow-500',    desc: 'Pionowa plansza: połóż cztery żetony w jednej linii.', subcategory: 'strategiczne', maxPlayers: 2 },
-  literaki:  { name: 'Literaki',        icon: Type,     color: 'from-amber-500 to-orange-700',   desc: 'Plansza 15×15, słowa ze słownika PL, premie literowe i słowne — jak na Kurniku.', subcategory: 'umyslowe', maxPlayers: 2 },
-  tysiac:   { name: 'Tysiąc',          icon: Spade,     color: 'from-indigo-600 to-purple-900', desc: '3 graczy, licytacja od 100, lewy atutowe — pierwszy z 1000 pkt wygrywa.', subcategory: 'umyslowe', maxPlayers: 3 },
-};
 
 const MULTI_SUBCATEGORIES = [
   { key: 'all',         label: 'Wszystkie',   icon: Gamepad2 },
@@ -184,6 +175,12 @@ function SectionHeader({ icon, label, count }) {
 }
 
 export default function Games() {
+  usePageSeo({
+    title: 'Gry online — szachy, literaki, domino | netpunkt.pl',
+    description:
+      'Graj z innymi w szachy, warcaby, literaki, tysiąc, gomoku, reversi i więcej. Ranking, stawki punktowe i gry solo.',
+    path: '/Games',
+  });
   const queryClient = useQueryClient();
   const [mainTab, setMainTab] = useState('solo');
   const [soloSub, setSoloSub]     = useState('all');
@@ -528,6 +525,8 @@ export default function Games() {
                     {activeRoom.game_type === 'literaki'   && <LiterakiGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'domino'    && <DominoGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'tysiac'    && <TysiacGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'gomoku'   && <GomokuGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'reversi'  && <ReversiGame    room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                   </CardContent>
                 </Card>
               </div>

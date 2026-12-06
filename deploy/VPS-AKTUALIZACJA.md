@@ -109,6 +109,10 @@ W `.env` pole `API_EXTERNAL_URL` powinno być **`https://netpunkt.pl`** (nie `ht
 
    Powinien pojawić się JSON z `"categories"`, nie `<html>`.
 
+3. Przy **403 Forbidden** mimo `Origin: https://netpunkt.pl` — w `.env` często zostaje stary  
+   `http://` w `ALLOWED_ORIGINS`. Skrypt `fix-vps-edge-functions.sh` scala listę z `SITE_URL`;  
+   ręcznie: `grep -E '^(ALLOWED_ORIGINS|SITE_URL|API_EXTERNAL_URL)=' deploy/stack/.env`
+
 ## Po aktualizacji — sprawdzenie
 
 1. `https://netpunkt.pl` — strona główna  
