@@ -10,15 +10,16 @@ VALUES
   ('cl_referral_param', 'subid', 'text', 'comperialead', 'Parametr URL śledzenia poleceń')
 ON CONFLICT (setting_key) DO NOTHING;
 
-INSERT INTO public.partner_programs (
-  slug, name, network, is_enabled, api_url, default_points, default_commission_percent, status
-)
-VALUES (
-  'comperialead', 'ComperiaLead.pl', 'comperialead', false, 'https://www.comperialead.pl', 150, 5, 'active'
-)
-ON CONFLICT (slug) DO UPDATE SET
-  name = EXCLUDED.name,
-  network = EXCLUDED.network;
+INSERT INTO public.partner_programs (slug, name, network, is_enabled, api_url, default_points_per_action, points_multiplier, status)
+SELECT v.slug, v.name, v.network, v.is_enabled, v.api_url, v.default_points, v.multiplier, v.status
+FROM (VALUES
+  ('comperialead'::text, 'ComperiaLead.pl'::text, 'comperialead'::text, false, 'https://www.comperialead.pl'::text, 150, 1::numeric, 'active'::text)
+) AS v(slug, name, network, is_enabled, api_url, default_points, multiplier, status)
+WHERE NOT EXISTS (SELECT 1 FROM public.partner_programs pp WHERE pp.slug = v.slug);
+
+UPDATE public.partner_programs
+SET name = 'ComperiaLead.pl', network = 'comperialead', api_url = COALESCE(NULLIF(api_url, ''), 'https://www.comperialead.pl')
+WHERE slug = 'comperialead';
 
 UPDATE public.partner_programs SET is_enabled = false WHERE slug = 'money2money';
 
