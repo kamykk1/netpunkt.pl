@@ -21,14 +21,17 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $function$
 BEGIN
-  IF TG_TABLE_NAME = 'advertisements' AND NOT public.is_safe_http_url(NEW.url) THEN
-    RAISE EXCEPTION 'Ad URL must be empty or start with http:// or https://';
-  END IF;
-  IF TG_TABLE_NAME = 'partner_programs' AND NOT public.is_safe_http_url(NEW.tracking_url) THEN
-    RAISE EXCEPTION 'Tracking URL must be empty or start with http:// or https://';
-  END IF;
-  IF TG_TABLE_NAME = 'partner_programs' AND NOT public.is_safe_http_url(NEW.api_url) THEN
-    RAISE EXCEPTION 'API URL must be empty or start with http:// or https://';
+  IF TG_TABLE_NAME = 'advertisements' THEN
+    IF NOT public.is_safe_http_url(NEW.url) THEN
+      RAISE EXCEPTION 'Ad URL must be empty or start with http:// or https://';
+    END IF;
+  ELSIF TG_TABLE_NAME = 'partner_programs' THEN
+    IF NOT public.is_safe_http_url(NEW.tracking_url) THEN
+      RAISE EXCEPTION 'Tracking URL must be empty or start with http:// or https://';
+    END IF;
+    IF NOT public.is_safe_http_url(NEW.api_url) THEN
+      RAISE EXCEPTION 'API URL must be empty or start with http:// or https://';
+    END IF;
   END IF;
   RETURN NEW;
 END;

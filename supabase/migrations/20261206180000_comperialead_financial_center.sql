@@ -2,6 +2,29 @@
   Centrum finansowe: ComperiaLead zamiast Money2Money w UI.
 */
 
+-- Naprawa triggera URL (na prod starsza wersja odwoływała się do NEW.url przy INSERT partner_programs).
+CREATE OR REPLACE FUNCTION public.guard_safe_http_url()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF TG_TABLE_NAME = 'advertisements' THEN
+    IF NOT public.is_safe_http_url(NEW.url) THEN
+      RAISE EXCEPTION 'Ad URL must be empty or start with http:// or https://';
+    END IF;
+  ELSIF TG_TABLE_NAME = 'partner_programs' THEN
+    IF NOT public.is_safe_http_url(NEW.tracking_url) THEN
+      RAISE EXCEPTION 'Tracking URL must be empty or start with http:// or https://';
+    END IF;
+    IF NOT public.is_safe_http_url(NEW.api_url) THEN
+      RAISE EXCEPTION 'API URL must be empty or start with http:// or https://';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 INSERT INTO public.site_settings (setting_key, setting_value, setting_type, category, description)
 VALUES
   ('cl_enabled', 'false', 'boolean', 'comperialead', 'Integracja ComperiaLead w Centrum finansowym'),
