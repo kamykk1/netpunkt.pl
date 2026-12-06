@@ -5,6 +5,7 @@ import { tictactoeMove, connect4Move, initTictactoe, initConnect4 } from "./boar
 import { chessMove, INIT_CHESS_BOARD } from "./chess.ts";
 import { checkersMove, initCheckersBoard } from "./checkers.ts";
 import { battleshipPlaceFleet, battleshipFire, battleshipMyBoard } from "./battleship.ts";
+import { initLiteraki, literakiMove } from "./literaki.ts";
 import { ludoRoll, ludoMove, ludoSeat, ludoSkipTurn } from "./ludo.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
@@ -73,6 +74,15 @@ async function expireTurn(admin: SupabaseClient, room: Room): Promise<Response> 
   const state = parseState(room);
   if (room.game_type === "ludo") {
     await persist(admin, room, ludoSkipTurn(state as Parameters<typeof ludoSkipTurn>[0]));
+  } else if (room.game_type === "literaki") {
+    const lite = state as { consecutivePasses?: number };
+    lite.consecutivePasses = (lite.consecutivePasses ?? 0) + 1;
+    const winner = otherPlayer(room, room.current_turn as string);
+    if ((lite.consecutivePasses ?? 0) >= 2) {
+      await persist(admin, room, { state: lite, turnUid: null, finished: true, winnerId: winner });
+    } else {
+      await persist(admin, room, { state: lite, turnUid: winner, finished: false });
+    }
   } else {
     const winner = otherPlayer(room, room.current_turn as string);
     await persist(admin, room, { state, turnUid: null, finished: true, winnerId: winner });
@@ -87,6 +97,7 @@ function initialGameState(room: Room): unknown {
     case "chess": return { board: INIT_CHESS_BOARD, lastMove: null, check: null };
     case "checkers": return { board: initCheckersBoard(), chain: null };
     case "battleship": return { phase: "setup", ready: {}, shots: {} };
+    case "literaki": return initLiteraki(room.player1_id as string, room.player2_id as string);
     default: throw new GameError("Ta gra nie jest obsługiwana.");
   }
 }
@@ -144,8 +155,12 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
 
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
   const name = profile.game_nick || profile.display_name || email;
-  const state = initialGameState(room);
-  const turnUid = room.game_type === "battleship" ? null : room.player1_id;
+  let state = initialGameState(room);
+  let turnUid = room.game_type === "battleship" ? null : room.player1_id;
+  if (room.game_type === "literaki") {
+    state = initLiteraki(room.player1_id as string, uid);
+    turnUid = (state as { openingPlayer: string }).openingPlayer;
+  }
 
   return persist(admin, room, {
     state,
@@ -170,6 +185,7 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "chess") return chessMove(ctx);
       if (game_type === "checkers") return checkersMove(ctx);
       if (game_type === "ludo") return ludoMove(ctx);
+      if (game_type === "literaki") return literakiMove(ctx);
       break;
     case "roll":
       if (game_type === "ludo") return ludoRoll(ctx);

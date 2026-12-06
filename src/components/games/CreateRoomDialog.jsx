@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Coins, Lock, Plus, Loader2, Swords, Trophy, Gamepad2, Ship, Grid3X3, Circle, Crown, CircleDot, Dices } from 'lucide-react';
+import { Coins, Lock, Plus, Loader2, Swords, Trophy, Gamepad2, Ship, Grid3X3, Circle, Crown, CircleDot, Dices, Type } from 'lucide-react';
 
 const MULTIPLAYER_TYPES = {
   battleship: { name: 'Okręty', icon: Ship, color: 'from-blue-600 to-cyan-600' },
@@ -14,6 +14,7 @@ const MULTIPLAYER_TYPES = {
   chess: { name: 'Szachy', icon: Crown, color: 'from-stone-500 to-stone-700' },
   checkers: { name: 'Warcaby', icon: CircleDot, color: 'from-red-700 to-rose-900' },
   ludo: { name: 'Chińczyk', icon: Dices, color: 'from-green-600 to-emerald-800' },
+  literaki: { name: 'Literaki', icon: Type, color: 'from-amber-500 to-orange-700' },
 };
 
 const GAME_MODES = [

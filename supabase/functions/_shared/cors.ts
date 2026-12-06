@@ -29,6 +29,21 @@ export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): 
       ok = origin.startsWith("http://127.0.0.1:") || origin.startsWith("http://localhost:");
     }
 
+    if (!ok && origin) {
+      const suffixList = (Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? ".apps.grok.bot,.cursor.app,.cursor.sh")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      try {
+        const host = new URL(origin).hostname.toLowerCase();
+        if (suffixList.some((suf) => host === suf.replace(/^\./, "") || host.endsWith(suf.startsWith(".") ? suf : `.${suf}`))) {
+          ok = true;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
     if (!ok && !dev && allowed.length === 0) {
       ok = false;
     }

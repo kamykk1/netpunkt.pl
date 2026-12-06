@@ -5,6 +5,7 @@ import { apiKeyFingerprint, clientIp, rateLimit } from "../_shared/rateLimit.ts"
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { fetchComperiaLeadCategories } from "../_shared/comperialeadOffers.ts";
+import { fetchFinancialCatalogFallback } from "../_shared/financialCatalogFallback.ts";
 
 // Public (no-login) products feed for the Financial Center page.
 // Wymaga apikey projektu; klucze partnerów nie trafiają do odpowiedzi.
@@ -251,6 +252,15 @@ Deno.serve(async (req: Request) => {
     }
 
     const spKeysConfigured = PRODUCT_CATEGORIES.filter((c) => !!getSetting(c.settingKey)).length;
+    let usedCatalogFallback = false;
+    if (categories.length === 0) {
+      const catalog = await fetchFinancialCatalogFallback(serviceClient);
+      if (catalog.length) {
+        categories.push(...catalog);
+        usedCatalogFallback = true;
+      }
+    }
+
     const diagnostics = {
       spEnabled,
       tdEnabled,
@@ -260,6 +270,7 @@ Deno.serve(async (req: Request) => {
       spCategoriesTotal: PRODUCT_CATEGORIES.length,
       tdSiteIdConfigured: !!tdSiteId,
       categoriesCount: categories.length,
+      usedCatalogFallback,
     };
     const payload = JSON.stringify({ categories, diagnostics });
     offersCacheAt = now;

@@ -96,14 +96,20 @@ export async function fetchFinancialOffersForUser(session, { spEnabled, tdEnable
           ...c,
           products: (c.products || []).map((p) => ({ ...p, lead_url: p.lead_url || p.tracking_url })),
         })),
-        error: errors[0] || pub.error || null,
+        error: pub.diagnostics?.usedCatalogFallback ? null : errors[0] || pub.error || null,
         diagnostics: pub.diagnostics,
         usedPublicFallback: true,
       };
     }
+    const hint =
+      pub.diagnostics?.usedCatalogFallback
+        ? null
+        : pub.diagnostics?.clFeedConfigured === false && pub.diagnostics?.spCategoriesWithKeys === 0
+          ? 'Uzupełnij klucze SystemPartnerski, feed ComperiaLead lub włącz programy partnerskie w panelu.'
+          : 'Brak ofert z API — wyświetlono katalog partnerski lub skonfiguruj integracje w ustawieniach.';
     return {
       categories: [],
-      error: pub.error || errors[0] || 'Brak ofert — sprawdź klucze API w panelu administratora.',
+      error: pub.error || errors[0] || hint || 'Brak ofert do wyświetlenia.',
       diagnostics: pub.diagnostics,
       usedPublicFallback: true,
     };

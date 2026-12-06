@@ -63,6 +63,7 @@ if [[ -f package-lock.json ]]; then
 else
   npm install
 fi
+npm run literaki:dict 2>/dev/null || true
 npm run build
 
 deploy_static_to_dir() {

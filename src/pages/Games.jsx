@@ -7,7 +7,7 @@ import {
   Ship, Grid3X3, Circle, Plus, Users, Trophy, Coins,
   Loader2, Play, Clock, X, Copy, Swords, ChevronRight,
   Crown, CircleDot, Dices, Gamepad2, Brain, Layers, ChevronDown,
-  Sparkles, Zap, Star
+  Sparkles, Zap, Star, Type
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +24,7 @@ import Connect4Game from '@/components/games/Connect4Game.jsx';
 import ChessGame from '@/components/games/ChessGame.jsx';
 import CheckersGame from '@/components/games/CheckersGame.jsx';
 import LudoGame from '@/components/games/LudoGame.jsx';
+import LiterakiGame from '@/components/games/LiterakiGame.jsx';
 import { gameAction } from '@/api/gameActions';
 import GameRankings from '@/components/games/GameRankings.jsx';
 import PostGameSummary from '@/components/games/PostGameSummary.jsx';
@@ -45,12 +46,14 @@ const MULTIPLAYER_TYPES = {
   battleship:{ name: 'Okręty',         icon: Ship,      color: 'from-blue-600 to-cyan-600',     desc: 'Zatop flotę przeciwnika',              subcategory: 'strategiczne' },
   tictactoe: { name: 'Kółko i Krzyżyk',icon: Grid3X3,  color: 'from-purple-600 to-pink-600',   desc: 'Klasyczna gra 3×3',                   subcategory: 'strategiczne' },
   connect4:  { name: 'Cztery w rzędzie',icon: Circle,   color: 'from-red-600 to-yellow-500',    desc: 'Ustaw 4 w linii zanim zrobi to rywal', subcategory: 'strategiczne' },
+  literaki:  { name: 'Literaki',        icon: Type,     color: 'from-amber-500 to-orange-700',   desc: 'Słowa na planszy 15×15 — zasady jak na Kurniku', subcategory: 'umyslowe' },
 };
 
 const MULTI_SUBCATEGORIES = [
   { key: 'all',         label: 'Wszystkie',   icon: Gamepad2 },
   { key: 'planszowe',   label: 'Planszowe',   icon: Layers },
   { key: 'strategiczne',label: 'Strategiczne',icon: Brain },
+  { key: 'umyslowe',    label: 'Słowne',      icon: Type },
 ];
 
 // ── Solo game definitions with subcategory ────────────────────────────────
@@ -510,6 +513,7 @@ export default function Games() {
                     {activeRoom.game_type === 'chess'      && <ChessGame      room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'checkers'   && <CheckersGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'ludo'       && <LudoGame       room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'literaki'   && <LiterakiGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                   </CardContent>
                 </Card>
               </div>

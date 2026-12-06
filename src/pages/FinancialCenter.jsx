@@ -642,7 +642,7 @@ export default function FinancialCenter() {
               </div>
             )}
 
-            {offersError && !offersLoading && (
+            {offersError && !offersLoading && allCategories.length === 0 && (
               <div className="flex items-start gap-3 bg-amber-100 border border-amber-500/30 rounded-xl p-4 mb-6 text-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-700" />
                 <div className="text-slate-800">

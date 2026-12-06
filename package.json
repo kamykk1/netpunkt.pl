@@ -7,6 +7,7 @@
     "dev": "vite --host :: --port 3000 --strictPort",
     "dev:ensure": "bash .cursor/dev-ensure.sh",
     "build": "vite build",
+    "literaki:dict": "node scripts/generate-literaki-dict.mjs",
     "lint": "eslint . --quiet",
     "preview": "vite preview"
   },
@@ -78,6 +79,7 @@
     "@types/node": "^22.13.5",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "dictionary-pl": "^2.0.0",
     "eslint": "^9.19.0",
     "eslint-plugin-react": "^7.37.4",
     "eslint-plugin-react-hooks": "^5.0.0",
