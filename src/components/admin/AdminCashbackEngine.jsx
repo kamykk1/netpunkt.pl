@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase, getAnonKey, getSupabaseUrl } from '@/lib/supabase';
+import { loadAdminSiteSettings, shouldSkipEmptySecretSave } from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2, Plus, Pencil, Trash2, Check, X, Eye, EyeOff, ShieldCheck, RefreshCw } from 'lucide-react';
@@ -160,6 +161,11 @@ const SYNC_KEYS = [
   'tradedoubler_vouchers_token', 'cashback_point_rate',
 ];
 
+const CASHBACK_SECRET_KEYS = [
+  'admitad_client_id', 'admitad_client_secret', 'awin_api_token', 'tradedoubler_api_token',
+  'tradedoubler_vouchers_token', 'mylead_api_key', 'mylead_campaign_id',
+];
+
 function AutoSyncPanel() {
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
@@ -169,12 +175,18 @@ function AutoSyncPanel() {
   const { data: settings = [] } = useQuery({
     queryKey: ['cashbackSyncSettings'],
     queryFn: async () => {
+      const publicKeys = SYNC_KEYS.filter((k) => !CASHBACK_SECRET_KEYS.includes(k));
       const { data, error } = await supabase
         .from('site_settings')
         .select('setting_key, setting_value')
-        .in('setting_key', SYNC_KEYS);
+        .in('setting_key', publicKeys);
       if (error) throw error;
-      return data ?? [];
+      const secrets = await loadAdminSiteSettings(CASHBACK_SECRET_KEYS);
+      const fromSecrets = Object.entries(secrets).map(([setting_key, setting_value]) => ({
+        setting_key,
+        setting_value,
+      }));
+      return [...(data ?? []), ...fromSecrets];
     },
   });
 
@@ -223,7 +235,20 @@ function AutoSyncPanel() {
       setLastResult(data);
       queryClient.invalidateQueries({ queryKey: ['adminCashbackStores'] });
       queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
-      toast.success('Synchronizacja zakończona.');
+      const nets = data?.networks ?? [];
+      if (data?.message && nets.length === 0) {
+        toast.warning(data.message);
+      } else if (nets.length > 0) {
+        const okN = nets.filter((n) => n.status === 'ok' && ((n.stores ?? 0) > 0 || (n.programmes ?? 0) > 0));
+        const imported = okN.reduce((s, n) => s + (n.stores ?? n.programmes ?? 0), 0);
+        if (imported > 0) toast.success(`Synchronizacja: dodano/zaktualizowano ok. ${imported} pozycji.`);
+        else {
+          const hints = nets.map((n) => (n.hint ? `${n.network}: ${n.hint}` : `${n.network}: ${n.status}`)).join(' · ');
+          toast.warning(hints || 'Sync zakończony, ale 0 programów — włącz sieć, uzupełnij klucze API i zapisz (kliknij poza pole).');
+        }
+      } else {
+        toast.success('Synchronizacja zakończona.');
+      }
     } catch (err) {
       toast.error(err?.message || 'Błąd synchronizacji.');
     } finally {
@@ -252,9 +277,11 @@ function AutoSyncPanel() {
         value={draft[settingKey] ?? ''}
         onChange={(e) => setDraft((d) => ({ ...d, [settingKey]: e.target.value }))}
         onBlur={(e) => {
+          const val = e.target.value;
+          if (shouldSkipEmptySecretSave(settingKey, val)) return;
           const saved = get(settingKey, '');
-          if (e.target.value !== saved) {
-            saveSetting.mutate({ key: settingKey, value: e.target.value });
+          if (val !== saved) {
+            saveSetting.mutate({ key: settingKey, value: val });
           }
         }}
         disabled={saveSetting.isPending}
@@ -309,6 +336,11 @@ function AutoSyncPanel() {
             <span className="text-xs text-slate-500">Ostatnia: {new Date(get('cashback_last_sync_at')).toLocaleString('pl-PL')}</span>
           )}
         </div>
+        {lastResult?.message && !lastResult?.networks?.length && (
+          <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+            {lastResult.message}
+          </p>
+        )}
         {lastResult?.networks?.length > 0 && (
           <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1">
             {lastResult.networks.map((n) => (

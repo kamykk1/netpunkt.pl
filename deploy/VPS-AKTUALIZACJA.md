@@ -34,9 +34,11 @@ systemctl enable --now netpunkt-deployment-watcher.service
 
 ## Standardowa aktualizacja (jako root)
 
+Do czasu scalenia PR z poprawkami SP/cashback używaj gałęzi `cursor/fix-ad-view-security-50a1`; po merge ustaw `NETPUNKT_GIT_BRANCH='main'`.
+
 ```bash
 export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
-export NETPUNKT_GIT_BRANCH='main'
+export NETPUNKT_GIT_BRANCH='cursor/fix-ad-view-security-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 
@@ -47,7 +49,7 @@ Jeśli repozytorium nie jest jeszcze sklonowane:
 
 ```bash
 export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
-export NETPUNKT_GIT_BRANCH='main'
+export NETPUNKT_GIT_BRANCH='cursor/fix-ad-view-security-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 

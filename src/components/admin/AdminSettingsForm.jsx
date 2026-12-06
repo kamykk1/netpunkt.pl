@@ -1,7 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase, getSupabaseUrl, getAnonKey } from '@/lib/supabase';
+import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import {
+  saveSiteSettingsMap,
+  loadAdminSiteSettings,
+  SP_SETTING_KEYS,
+  applySpTokenFallbackToSlice,
+  upsertSiteSetting,
+} from '@/lib/siteSettingsSave';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,29 +168,30 @@ export default function AdminSettingsForm({ settings }) {
   const [formData, setFormData] = useState({});
   const queryClient = useQueryClient();
 
+  const spSecretKeys = SP_SETTING_KEYS.filter((k) => /api_key|stats|sp_api_token/.test(k));
+
+  const { data: spSecrets } = useQuery({
+    queryKey: ['adminSpSecrets'],
+    queryFn: () => loadAdminSiteSettings(spSecretKeys),
+    staleTime: 60_000,
+  });
+
+  useEffect(() => {
+    if (spSecrets) setFormData((prev) => ({ ...prev, ...spSecrets }));
+  }, [spSecrets]);
+
   useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
-    settings.forEach(s => {
-      data[s.setting_key] = s.setting_value;
+    settings.forEach((s) => {
+      if (!/api_key|api_token|client_secret|_password/i.test(s.setting_key)) {
+        data[s.setting_key] = s.setting_value;
+      }
     });
-    setFormData(data);
+    setFormData((prev) => ({ ...data, ...prev }));
   }, [settings]);
 
   const saveMutation = useMutation({
-    mutationFn: async (data) => {
-      for (const [key, value] of Object.entries(data)) {
-        const existing = settings.find(s => s.setting_key === key);
-        if (existing) {
-          await base44.entities.SiteSettings.update(existing.id, { setting_value: String(value) });
-        } else {
-          await base44.entities.SiteSettings.create({
-            setting_key: key,
-            setting_value: String(value),
-            category: getCategoryForKey(key)
-          });
-        }
-      }
-    },
+    mutationFn: async (data) => saveSiteSettingsMap(data, getCategoryForKey),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
       toast.success('Ustawienia zostały zapisane!');
@@ -210,6 +220,48 @@ export default function AdminSettingsForm({ settings }) {
   const handleChange = (key, value) => {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
+
+  const saveSpOnly = useMutation({
+    mutationFn: async () => {
+      let slice = {};
+      for (const key of SP_SETTING_KEYS) {
+        if (formData[key] !== undefined) slice[key] = formData[key];
+      }
+      slice = applySpTokenFallbackToSlice(slice, formData);
+      await saveSiteSettingsMap(slice, getCategoryForKey);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminSpSecrets'] });
+      toast.success('Zapisano ustawienia SystemPartnerski.');
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zapisać SP.'),
+  });
+
+  const testSpConnection = useMutation({
+    mutationFn: async () => {
+      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
+      if (!base) throw new Error('Brak adresu API.');
+      const res = await fetch(`${base}/functions/v1/public-financial-offers`, {
+        headers: supabaseFunctionHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || `Błąd HTTP ${res.status}`);
+      const diag = data?.diagnostics;
+      const count = data?.categories?.reduce((s, c) => s + (c.products?.length || 0), 0) ?? 0;
+      return { count, diag, categories: data?.categories?.length ?? 0 };
+    },
+    onSuccess: ({ count, diag, categories }) => {
+      if (count > 0) {
+        toast.success(`SP OK: ${count} ofert w ${categories} kategoriach.`);
+      } else {
+        toast.warning(
+          `Brak ofert (klucze SP: ${diag?.spCategoriesWithKeys ?? '?'}/${diag?.spCategoriesTotal ?? 7}). Uzupełnij klucze i domenę wydawcy, potem Zapisz SP.`,
+        );
+      }
+    },
+    onError: (err) => toast.error(err?.message || 'Test SP nie powiódł się.'),
+  });
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -954,6 +1006,17 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label className="text-slate-600 text-sm">Jeden klucz dla wszystkich kategorii (opcjonalnie)</Label>
+                <Input
+                  type="password"
+                  value={formData.sp_api_token || ''}
+                  onChange={(e) => handleChange('sp_api_token', e.target.value)}
+                  className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono text-xs"
+                  placeholder="Jeśli masz jeden token — wypełni puste pola kategorii przy „Zapisz tylko SystemPartnerski”"
+                />
+              </div>
+
               <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
                 <p className="text-xs text-slate-500">
                   Każda z 7 kategorii produktowych ma swój własny klucz API (nagłówek <code className="text-emerald-300">X-Auth-Token</code>).
@@ -1006,6 +1069,27 @@ export default function AdminSettingsForm({ settings }) {
                 />
                 <p className="text-xs text-slate-500 mt-1">Używany do pobierania statystyk wydawcy z API</p>
               </div>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-emerald-500 text-emerald-800"
+                  disabled={saveSpOnly.isPending}
+                  onClick={() => saveSpOnly.mutate()}
+                >
+                  {saveSpOnly.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Zapisz tylko SystemPartnerski'}
+                </Button>
+                <Button
+                  type="button"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  disabled={testSpConnection.isPending}
+                  onClick={() => testSpConnection.mutate()}
+                >
+                  {testSpConnection.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                  Sprawdź połączenie SP
+                </Button>
+              </div>
+
               <div className="pt-3 border-t border-emerald-500/10">
                 <p className="text-sm text-slate-600 mb-3 font-medium">Punkty za potwierdzoną konwersję (wg kategorii)</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
