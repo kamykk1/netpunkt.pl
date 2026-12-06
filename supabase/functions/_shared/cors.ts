@@ -15,6 +15,36 @@ function isDevelopment(): boolean {
   return env.toLowerCase() === "development" || env.toLowerCase() === "dev";
 }
 
+/** Czy origin (np. https://netpunkt.pl) jest dozwolony. */
+function originMatches(origin: string, allowed: string[], dev: boolean): boolean {
+  let ok = allowed.length > 0 && allowed.includes(origin);
+
+  if (!ok && dev) {
+    ok = origin.startsWith("http://127.0.0.1:") || origin.startsWith("http://localhost:");
+  }
+
+  if (!ok) {
+    const suffixList = (Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? ".apps.grok.bot,.cursor.app,.cursor.sh")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    try {
+      const host = new URL(origin).hostname.toLowerCase();
+      if (suffixList.some((suf) => host === suf.replace(/^\./, "") || host.endsWith(suf.startsWith(".") ? suf : `.${suf}`))) {
+        ok = true;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (!ok && !dev && allowed.length === 0) {
+    ok = false;
+  }
+
+  return ok;
+}
+
 export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): Record<string, string> {
   const origin = req.headers.get("Origin");
   const allowed = parseAllowedOrigins();
@@ -22,33 +52,26 @@ export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): 
 
   let allowOrigin = "";
 
-  if (origin) {
-    let ok = allowed.length > 0 && allowed.includes(origin);
-
-    if (!ok && dev) {
-      ok = origin.startsWith("http://127.0.0.1:") || origin.startsWith("http://localhost:");
-    }
-
-    if (!ok && origin) {
-      const suffixList = (Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? ".apps.grok.bot,.cursor.app,.cursor.sh")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+  if (origin && originMatches(origin, allowed, dev)) {
+    allowOrigin = origin;
+  } else if (!origin) {
+    // curl z serwera i część żądań same-origin nie wysyła Origin — wtedy Referer / Sec-Fetch-Site.
+    const referer = req.headers.get("Referer");
+    if (referer) {
       try {
-        const host = new URL(origin).hostname.toLowerCase();
-        if (suffixList.some((suf) => host === suf.replace(/^\./, "") || host.endsWith(suf.startsWith(".") ? suf : `.${suf}`))) {
-          ok = true;
-        }
+        const refOrigin = new URL(referer).origin;
+        if (originMatches(refOrigin, allowed, dev)) allowOrigin = refOrigin;
       } catch {
         /* ignore */
       }
     }
-
-    if (!ok && !dev && allowed.length === 0) {
-      ok = false;
+    if (!allowOrigin) {
+      const secFetchSite = req.headers.get("Sec-Fetch-Site");
+      if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
+        const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
+        if (site && originMatches(site, allowed, dev)) allowOrigin = site;
+      }
     }
-
-    if (ok) allowOrigin = origin;
   }
 
   const headers: Record<string, string> = {

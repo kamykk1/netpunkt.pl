@@ -26,6 +26,10 @@ set -a
 source "$ENV_FILE"
 set +a
 
+# Funkcje wymagają dozwolonego Origin (curl bez nagłówka → 403 Forbidden).
+TEST_ORIGIN="${SITE_URL:-${API_EXTERNAL_URL:-https://netpunkt.pl}}"
+TEST_ORIGIN="${TEST_ORIGIN%/}"
+
 cd "$STACK"
 echo "Pobieram obraz edge-runtime i uruchamiam netpunkt-edge + netpunkt-gateway..."
 docker compose --env-file "$ENV_FILE" -f docker-compose.yml pull edge
@@ -33,7 +37,8 @@ docker compose --env-file "$ENV_FILE" -f docker-compose.yml up -d --force-recrea
 
 echo "Czekam na port ${EDGE_FUNCTIONS_PORT:-9000}..."
 for _ in $(seq 1 30); do
-  if curl -sf "http://127.0.0.1:${EDGE_FUNCTIONS_PORT:-9000}/public-client-config" -o /dev/null \
+  if curl -sf "http://127.0.0.1:${EDGE_FUNCTIONS_PORT:-9000}/public-financial-offers" -o /dev/null \
+    -H "Origin: ${TEST_ORIGIN}" \
     -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" 2>/dev/null; then
     break
   fi
@@ -42,16 +47,23 @@ done
 
 echo ""
 echo "=== Test edge (bezpośrednio :${EDGE_FUNCTIONS_PORT:-9000}) ==="
+CURL_EXTRA=(-H "Origin: ${TEST_ORIGIN}" -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}")
+
 curl -sS -o /tmp/np-edge-offers.json -w 'HTTP %{http_code}\n' \
   "http://127.0.0.1:${EDGE_FUNCTIONS_PORT:-9000}/public-financial-offers" \
-  -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" || true
+  "${CURL_EXTRA[@]}" || true
 head -c 120 /tmp/np-edge-offers.json 2>/dev/null || true
 echo ""
+if grep -q '"categories"' /tmp/np-edge-offers.json 2>/dev/null; then
+  echo "OK: edge zwraca JSON ofert (Origin=${TEST_ORIGIN})"
+elif grep -q Forbidden /tmp/np-edge-offers.json 2>/dev/null; then
+  echo "UWAGA: 403 — sprawdź ALLOWED_ORIGINS w ${ENV_FILE} (musi zawierać ${TEST_ORIGIN})"
+fi
 
 echo "=== Test przez bramkę (:${GATEWAY_PORT:-8000}) ==="
 curl -sS -o /tmp/np-gw-offers.json -w 'HTTP %{http_code}\n' \
   "http://127.0.0.1:${GATEWAY_PORT:-8000}/functions/v1/public-financial-offers" \
-  -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" || true
+  "${CURL_EXTRA[@]}" || true
 head -c 120 /tmp/np-gw-offers.json 2>/dev/null || true
 echo ""
 
@@ -59,7 +71,7 @@ if command -v nginx >/dev/null 2>&1 && grep -q 'location /functions/v1/' /etc/ng
   echo "=== Test publiczny HTTPS ==="
   curl -sS -o /tmp/np-pub-offers.json -w 'HTTP %{http_code}\n' \
     "https://netpunkt.pl/functions/v1/public-financial-offers" \
-    -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" || true
+    "${CURL_EXTRA[@]}" || true
   head -c 120 /tmp/np-pub-offers.json 2>/dev/null || true
   echo ""
 fi
