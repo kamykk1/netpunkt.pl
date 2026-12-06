@@ -1,10 +1,9 @@
 /**
- * Zasady gier — opisy do pokazania w lobby (styl Kurnik / oficjalne reguły).
+ * Zasady gier — pełne opisy w lobby NetPunkt (bez zewnętrznych odnośników).
  */
 export const GAME_RULES = {
   literaki: {
     title: 'Literaki — zasady gry',
-    source: 'https://www.kurnik.pl/literaki/zasady.phtml',
     sections: [
       {
         heading: 'Cel',
@@ -26,7 +25,6 @@ export const GAME_RULES = {
   },
   domino: {
     title: 'Domino — zasady gry',
-    source: 'https://www.kurnik.pl/domino/zasady.phtml',
     sections: [
       {
         heading: 'Zestaw',
@@ -44,7 +42,6 @@ export const GAME_RULES = {
   },
   checkers: {
     title: 'Warcaby — zasady gry',
-    source: 'https://www.kurnik.pl/warcaby/zasady.phtml',
     sections: [
       {
         heading: 'Plansza',
@@ -62,7 +59,6 @@ export const GAME_RULES = {
   },
   tysiac: {
     title: 'Tysiąc — zasady gry',
-    source: 'https://www.kurnik.pl/tysiac/zasady.phtml',
     sections: [
       {
         heading: 'Gracze i talia',

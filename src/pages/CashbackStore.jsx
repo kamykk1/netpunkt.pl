@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, ShieldCheck, Clock, TicketPercent } from 'lucide-react';
+import { usePageSeo } from '@/hooks/usePageSeo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -41,6 +42,14 @@ export default function CashbackStore() {
     enabled: !!(storeId || storeSlug),
   });
 
+  usePageSeo({
+    title: store ? `Cashback ${store.name}` : 'Sklep partnerski',
+    description: store?.description
+      ? `${store.name} — ${String(store.description).slice(0, 140)}`
+      : 'Aktywuj cashback w sklepie partnerskim i odbierz zwrot na NetPunkt.',
+    canonicalPath: store?.id ? `/#/CashbackStore?id=${store.id}` : undefined,
+  });
+
   if (!storeId && !storeSlug) {
     return (
       <div className="min-h-screen bg-slate-50 py-12 px-4 text-center">
@@ -72,8 +81,8 @@ export default function CashbackStore() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6">
+    <div className="min-h-screen bg-slate-50 pb-24 sm:pb-8">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
         <Button asChild variant="ghost" className="mb-6 text-slate-600 hover:text-slate-900 -ml-2">
           <Link to={createPageUrl('Cashback')}>
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -81,19 +90,19 @@ export default function CashbackStore() {
           </Link>
         </Button>
 
-        <Card className="bg-white border-slate-200 overflow-hidden">
+        <Card className="bg-white border-slate-200 overflow-hidden shadow-sm">
           <CardContent className="p-6 sm:p-8 space-y-6">
             <StoreLogo store={store} variant="detail" />
 
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h1 className="text-2xl font-bold text-slate-900">{store.name}</h1>
-                <Badge className="bg-emerald-100 text-emerald-700">{shortRateBadge(store)}</Badge>
+                <Badge className="bg-emerald-600 text-white text-sm px-3 py-1">{shortRateBadge(store)}</Badge>
               </div>
               {store.category && (
                 <p className="text-slate-500 text-sm">Kategoria: {store.category}</p>
               )}
-              <p className="text-slate-700 text-sm font-medium mt-3">{rateLabel(store)}</p>
+              <p className="text-slate-800 text-base font-semibold mt-3">{rateLabel(store)}</p>
               {store.description && (
                 <p className="text-slate-600 text-sm mt-3 leading-relaxed whitespace-pre-line">{store.description}</p>
               )}
@@ -102,11 +111,36 @@ export default function CashbackStore() {
               )}
             </div>
 
+            <div className="rounded-xl border border-emerald-100 bg-emerald-50/80 p-4 space-y-3 text-sm text-slate-700">
+              <p className="font-semibold text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Zasady tej oferty na NetPunkt
+              </p>
+              <ul className="space-y-2 list-disc list-inside marker:text-emerald-600">
+                <li>Aktywuj cashback przyciskiem poniżej — otworzy się nowa karta ze śledzonym linkiem.</li>
+                <li>Dokończ zakup w tej samej przeglądarce; nie używaj trybu prywatnego, jeśli możesz tego uniknąć.</li>
+                <li className="flex items-start gap-1.5 list-none -ml-0">
+                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>Średni czas potwierdzenia transakcji: od kilku dni do ok. 45 dni (zależy od sklepu).</span>
+                </li>
+              </ul>
+            </div>
+
             <CashbackButton store={store} user={user} />
             <CouponList storeId={store.id} />
-            <CashbackButton store={store} user={user} />
           </CardContent>
         </Card>
+
+        <div className="mt-6 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <TicketPercent className="w-5 h-5 text-amber-500 shrink-0" />
+          <p>
+            Kody rabatowe skopiuj przed wejściem do sklepu. Cashback naliczamy tylko po przejściu przez przycisk aktywacji na tej stronie.
+          </p>
+        </div>
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 border-t border-slate-200 backdrop-blur sm:hidden z-20">
+        <CashbackButton store={store} user={user} />
       </div>
     </div>
   );

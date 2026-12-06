@@ -140,7 +140,7 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
         </div>
         <div className="text-slate-500 text-xs text-center">
           Literaki · plansza 15×15
-          <div className="text-slate-400">premie jak na Kurniku</div>
+          <div className="text-slate-400">premie literowe i słowne</div>
         </div>
         <div className="flex items-center gap-2 flex-row-reverse">
           <UserAvatar user={opponent} size="sm" />

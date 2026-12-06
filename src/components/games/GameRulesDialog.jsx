@@ -3,7 +3,6 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ExternalLink } from 'lucide-react';
 import { GAME_RULES } from '@/lib/gameRulesContent';
 
 export default function GameRulesDialog({ open, onClose, gameKey, onPlay }) {
@@ -15,18 +14,9 @@ export default function GameRulesDialog({ open, onClose, gameKey, onPlay }) {
       <DialogContent className="bg-white border-purple-200 text-slate-900 max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-slate-900">{rules.title}</DialogTitle>
-          {rules.source && (
-            <DialogDescription className="text-left">
-              <a
-                href={rules.source}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-purple-600 hover:underline text-sm"
-              >
-                Pełne zasady na Kurniku <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </DialogDescription>
-          )}
+          <DialogDescription className="text-left text-slate-500 text-sm">
+            Skrót zasad obowiązujących na serwerze NetPunkt — szczegóły weryfikuje silnik gry.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
           {rules.sections.map((s) => (
