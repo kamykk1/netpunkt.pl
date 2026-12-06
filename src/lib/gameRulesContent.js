@@ -138,8 +138,36 @@ export const GAME_RULES = {
   kalambury: {
     title: 'Kalambury',
     sections: [
-      { heading: 'Pokój NetPunkt', body: 'Gospodarz uruchamia rundę. Prezenter losuje hasło (widoczne tylko dla niego) i opisuje je na czacie bez użycia tego słowa.' },
-      { heading: 'Punkty', body: 'Gospodarz przyznaje +1 pkt graczowi, który pierwszy poprawnie zgadnie hasło na czacie. Zmieniaj prezentera przyciskiem „Zmień prezentera”.' },
+      { heading: 'Start', body: 'Minimum 3 graczy. Prezenter widzi hasło na ekranie i opisuje je na czacie — bez użycia tego słowa ani oczywistych homonimów.' },
+      { heading: 'Punkty', body: 'Poprawne zgadnięcie (pole + Zgadnij) daje +1 pkt. Wygrywa pierwszy z 12 pkt. Prezenter może wylosować nowe hasło lub przekazać kolejkę.' },
+    ],
+  },
+  kulki: {
+    title: 'Kulki',
+    sections: [
+      { heading: 'Tura', body: 'Ustaw moc (1–10) i tor (1–8). Wyższa moc i tor środkowy zwiększają szansę trafienia.' },
+      { heading: 'Cel', body: 'Za trafienie dostajesz punkty zależne od mocy. Pierwszy z 50 pkt wygrywa mecz.' },
+    ],
+  },
+  mahjong: {
+    title: 'Mahjong (uproszczony)',
+    sections: [
+      { heading: 'Ręka', body: '13 kart. Na turę możesz dobrać z talii albo — jeśli masz układ — ogłosić wygraną.' },
+      { heading: 'Wygrana', body: 'Meld 4 trójek (ten sam rank barwy b/c/d) plus para — uproszczony wzorzec zwycięskiej ręki w NetPunkt.' },
+    ],
+  },
+  monopoly: {
+    title: 'Monopol (mini)',
+    sections: [
+      { heading: 'Tura', body: 'Rzuć kośćmi, przesuń pionek, traf na pole — możesz kupić nieruchomość jeśli nikt jej nie ma.' },
+      { heading: 'Koniec', body: 'Płacisz czynsz właścicielowi. Przegrywasz przy braku gotówki; ostatni z pieniędzmi wygrywa.' },
+    ],
+  },
+  pilka: {
+    title: 'Piłka (rzuty karne)',
+    sections: [
+      { heading: 'Strzał', body: 'Strzelec wybiera lewo/środek/prawo. Bramkarz wybiera kierunek obrony — różne kierunki to gol.' },
+      { heading: 'Wynik', body: 'Drużyny naprzemiennie strzelają. Pierwsza para z 5 golami wygrywa mecz (parzyste miejsca = jedna drużyna).' },
     ],
   },
   kosci: {

@@ -45,7 +45,7 @@ async function fetchSameOriginClientConfig() {
     const data = await res.json().catch(() => ({}));
     const key = String(data.anonKey ?? '').trim();
     const apiUrl = String(data.supabaseUrl ?? configuredUrl).trim();
-    if (key && apiUrl) return { url: apiUrl, anonKey: key };
+    if (apiUrl) return { url: apiUrl, anonKey: key || '' };
   } catch {
     /* fallback na API VPS */
   }
@@ -87,18 +87,22 @@ async function fetchRuntimeAnonKey(apiBase) {
 }
 
 async function resolveCredentials() {
-  if (!configuredUrl) {
-    return { url: '', anonKey: '' };
-  }
-  if (buildTimeAnonKey) {
+  if (buildTimeAnonKey && configuredUrl) {
     return { url: configuredUrl, anonKey: buildTimeAnonKey };
   }
   const sameOrigin = await fetchSameOriginClientConfig();
-  if (sameOrigin?.anonKey) {
-    return sameOrigin;
+  const apiBase = (sameOrigin?.url || configuredUrl).trim();
+  if (!apiBase) {
+    return { url: '', anonKey: '' };
   }
-  const key = await fetchRuntimeAnonKey(configuredUrl);
-  return { url: configuredUrl, anonKey: key };
+  if (sameOrigin?.anonKey) {
+    return { url: apiBase, anonKey: sameOrigin.anonKey };
+  }
+  if (buildTimeAnonKey) {
+    return { url: apiBase, anonKey: buildTimeAnonKey };
+  }
+  const key = await fetchRuntimeAnonKey(apiBase);
+  return { url: apiBase, anonKey: key };
 }
 
 /**

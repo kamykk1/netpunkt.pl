@@ -1,9 +1,7 @@
 import { type Ctx, type Outcome, GameError } from "./types.ts";
 
 /** Typy gier prowadzonych przez hosta + czat (karty, kalambury, kości itd.). */
-export const PARTY_GAME_TYPES = new Set([
-  "kulki", "mahjong", "monopoly", "pilka", "kalambury",
-]);
+export const PARTY_GAME_TYPES = new Set<string>([]);
 
 const KALAMBURY_WORDS = [
   "astronauta", "parasol", "gitara", "wulkan", "krokodyl", "mikroskop", "teleportacja",

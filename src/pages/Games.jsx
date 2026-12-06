@@ -42,7 +42,6 @@ import FortuneWheel from '@/components/games/FortuneWheel.jsx';
 import PreGameBanner from '@/components/games/PreGameBanner.jsx';
 import GomokuGame from '@/components/games/GomokuGame.jsx';
 import ReversiGame from '@/components/games/ReversiGame.jsx';
-import PartyGameRoom from '@/components/games/PartyGameRoom.jsx';
 import DurenGame from '@/components/games/DurenGame.jsx';
 import MakaoGame from '@/components/games/MakaoGame.jsx';
 import KierkiGame from '@/components/games/KierkiGame.jsx';
@@ -58,6 +57,11 @@ import BaskaGame from '@/components/games/BaskaGame.jsx';
 import KosciGame from '@/components/games/KosciGame.jsx';
 import TryktrakGame from '@/components/games/TryktrakGame.jsx';
 import PlanowanieGame from '@/components/games/PlanowanieGame.jsx';
+import KalamburyGame from '@/components/games/KalamburyGame.jsx';
+import KulkiGame from '@/components/games/KulkiGame.jsx';
+import MahjongGame from '@/components/games/MahjongGame.jsx';
+import MonopolyGame from '@/components/games/MonopolyGame.jsx';
+import PilkaGame from '@/components/games/PilkaGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
@@ -599,9 +603,11 @@ export default function Games() {
                     {activeRoom.game_type === 'kosci' && <KosciGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'tryktrak' && <TryktrakGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'planowanie' && <PlanowanieGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
-                    {MULTIPLAYER_TYPES[activeRoom.game_type]?.engine === ENGINE.PARTY && (
-                      <PartyGameRoom room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />
-                    )}
+                    {activeRoom.game_type === 'kalambury' && <KalamburyGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kulki' && <KulkiGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'mahjong' && <MahjongGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'monopoly' && <MonopolyGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'pilka' && <PilkaGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                   </CardContent>
                 </Card>
               </div>

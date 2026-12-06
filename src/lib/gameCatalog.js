@@ -9,22 +9,20 @@ import {
 
 export const ENGINE = { FULL: 'full', PARTY: 'party' };
 
-export const PARTY_GAME_KEYS = [
-  'kulki', 'mahjong', 'monopoly', 'pilka', 'kalambury',
-];
+export const PARTY_GAME_KEYS = [];
 
 export const MULTIPLAYER_GAME_CATALOG = {
   chess: { key: 'chess', name: 'Szachy', icon: Crown, color: 'from-stone-500 to-stone-700', desc: 'Szach-mat królowi — roszada, promocja piona, obowiązkowa obrona szacha.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 1516 },
   literaki: { key: 'literaki', name: 'Literaki', icon: Type, color: 'from-amber-500 to-orange-700', desc: 'Plansza 15×15, słownik PL z odmianami, premie ×2/×3 i kolorów płytek.', subcategory: 'umyslowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 1839 },
   checkers: { key: 'checkers', name: 'Warcaby', icon: CircleDot, color: 'from-red-700 to-rose-900', desc: '8×8: obowiązkowe bicia, damki po przekątnej.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 373 },
-  kulki: { key: 'kulki', name: 'Kulki', icon: CircleDashed, color: 'from-fuchsia-600 to-purple-800', desc: 'Gra zręcznościowa w pokoju z czatem — ustal zasady i prowadź wynik.', subcategory: 'zrecznosciowe', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 957 },
+  kulki: { key: 'kulki', name: 'Kulki', icon: CircleDashed, color: 'from-fuchsia-600 to-purple-800', desc: 'Strzał po torze z suwakami mocy i celu — pierwszy z 50 pkt wygrywa.', subcategory: 'zrecznosciowe', maxPlayers: 4, engine: ENGINE.FULL, popularity: 957 },
   ludo: { key: 'ludo', name: 'Chińczyk', icon: Dices, color: 'from-green-600 to-emerald-800', desc: 'Do 4 graczy — wprowadź pionki na metę.', subcategory: 'planszowe', maxPlayers: 4, engine: ENGINE.FULL, popularity: 271 },
-  mahjong: { key: 'mahjong', name: 'Mahjong', icon: Layers, color: 'from-teal-600 to-cyan-800', desc: 'Pokój towarzyski do mahjonga z czatem.', subcategory: 'planszowe', maxPlayers: 4, engine: ENGINE.PARTY, popularity: 717 },
+  mahjong: { key: 'mahjong', name: 'Mahjong', icon: Layers, color: 'from-teal-600 to-cyan-800', desc: 'Uproszczony mahjong 2-os.: dobieraj, odrzucaj, złóż zwycięską rękę.', subcategory: 'planszowe', maxPlayers: 4, engine: ENGINE.FULL, popularity: 717 },
   domino: { key: 'domino', name: 'Domino', icon: Square, color: 'from-lime-600 to-green-800', desc: 'Double-six do 100 punktów w meczu.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 443 },
-  monopoly: { key: 'monopoly', name: 'Monopol', icon: Castle, color: 'from-yellow-600 to-amber-800', desc: 'Sesja planszówki z czatem i notatkami hosta.', subcategory: 'planszowe', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 54 },
+  monopoly: { key: 'monopoly', name: 'Monopol', icon: Castle, color: 'from-yellow-600 to-amber-800', desc: 'Minimonopol NetPunkt: rzut kośćmi, kupowanie pól, pierwszy bez gotówki przegrywa.', subcategory: 'planszowe', maxPlayers: 6, engine: ENGINE.FULL, popularity: 54 },
   gomoku: { key: 'gomoku', name: 'Gomoku', icon: Target, color: 'from-slate-600 to-zinc-800', desc: 'Pięć kamieni w rzędzie na 15×15.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL, popularity: 43 },
-  pilka: { key: 'pilka', name: 'Piłka', icon: Footprints, color: 'from-sky-600 to-blue-800', desc: 'Mini-gry piłkarskie z czatem i wynikiem.', subcategory: 'zrecznosciowe', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 21 },
-  kalambury: { key: 'kalambury', name: 'Kalambury', icon: Mic2, color: 'from-pink-600 to-rose-800', desc: 'Losowane hasła, opisywanie bez nazwy, czat na żywo.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.PARTY, popularity: 50 },
+  pilka: { key: 'pilka', name: 'Piłka', icon: Footprints, color: 'from-sky-600 to-blue-800', desc: 'Rzuty karne 1v1 lub drużynowo — strzelec vs bramkarz do 5 goli.', subcategory: 'zrecznosciowe', maxPlayers: 6, engine: ENGINE.FULL, popularity: 21 },
+  kalambury: { key: 'kalambury', name: 'Kalambury', icon: Mic2, color: 'from-pink-600 to-rose-800', desc: 'Prezenter opisuje hasło, reszta zgaduje — pierwszy do 12 pkt.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.FULL, popularity: 50 },
   reversi: { key: 'reversi', name: 'Reversi', icon: FlipHorizontal, color: 'from-emerald-700 to-teal-900', desc: 'Othello 8×8 — odwracaj dyski przeciwnika.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL, popularity: 64 },
   kosci: { key: 'kosci', name: 'Kości', icon: Dice5, color: 'from-orange-600 to-red-800', desc: '5 kości, 3 rzuty w turze — trójki, jedynki i piątki; zbankuj lub ryzykuj farkla. Gra do 10 000.', subcategory: 'towarzyskie', maxPlayers: 6, engine: ENGINE.FULL },
   tryktrak: { key: 'tryktrak', name: 'Tryktrak', icon: Gem, color: 'from-amber-700 to-yellow-900', desc: 'Wyścig 2-os. do 100 pól — rzut 2 kośćmi, para daje podwójny ruch.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },

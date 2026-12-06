@@ -42,7 +42,7 @@ export default function BackendStatusBanner() {
           </>
         ) : (
           <>
-            Brak połączenia z API. W Publish ustaw <strong>VITE_SUPABASE_URL</strong> oraz <strong>NETPUNKT_ANON_KEY</strong>
+            Brak połączenia z API. W Publish ustaw <strong>NETPUNKT_SUPABASE_URL</strong> oraz <strong>NETPUNKT_ANON_KEY</strong>
             (klucz anon z VPS).
           </>
         )}

@@ -31,6 +31,13 @@ import { baskaAction, baskaJoin, baskaMyHand, initBaska } from "./baska.ts";
 import { kosciAction, kosciJoin, kosciMyHand, initKosci } from "./kosci.ts";
 import { tryktrakAction, tryktrakMyHand, initTryktrak } from "./tryktrak.ts";
 import { planowanieAction, planowanieJoin, planowanieMyHand, initPlanowanie } from "./planowanie.ts";
+import {
+  kalamburyAction, kalamburyJoin, kalamburyMyHand, kalamburySecret, initKalambury,
+} from "./kalambury.ts";
+import { kulkiAction, kulkiJoin, kulkiMyHand, initKulki } from "./kulki.ts";
+import { mahjongAction, mahjongJoin, mahjongMyHand, initMahjong } from "./mahjong.ts";
+import { monopolyAction, monopolyJoin, monopolyMyHand, initMonopoly } from "./monopoly.ts";
+import { pilkaAction, pilkaJoin, pilkaMyHand, initPilka } from "./pilka.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
@@ -55,6 +62,7 @@ function parseState(room: Room): Record<string, unknown> {
 const MULTI_SEAT_TYPES = new Set([
   "ludo", "tysiac", "skat", "bridge", "piki", "kierki_anulowane", "pan",
   "kalambury", "baska", "kosci", "planowanie", "makao", "kierki", "kanasta", "game358", "mahjong",
+  "kulki", "monopoly", "pilka",
 ]);
 
 function isParticipant(room: Room, uid: string): boolean {
@@ -316,6 +324,38 @@ async function joinPlanowanie(admin: SupabaseClient, room: Room, uid: string, em
   });
 }
 
+async function joinKalambury(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 3, kalamburyJoin, initKalambury, (st) => (st as { performerId: string }).performerId);
+}
+
+async function joinKulki(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 2, kulkiJoin, initKulki, (st) => {
+    const seat = (st as { currentSeat: number }).currentSeat;
+    const players = (st as { players: { id: string; seat: number }[] }).players;
+    return players.find((p) => p.seat === seat)!.id;
+  });
+}
+
+async function joinMahjong(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 2, mahjongJoin, initMahjong, (st) => {
+    const seat = (st as { currentSeat: number }).currentSeat;
+    const players = (st as { players: { id: string; seat: number }[] }).players;
+    return players.find((p) => p.seat === seat)!.id;
+  });
+}
+
+async function joinMonopoly(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 2, monopolyJoin, initMonopoly, (st) => {
+    const seat = (st as { currentSeat: number }).currentSeat;
+    const players = (st as { players: { id: string; seat: number }[] }).players;
+    return players.find((p) => p.seat === seat)!.id;
+  });
+}
+
+async function joinPilka(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinCardTable(admin, room, uid, email, 2, pilkaJoin, initPilka, (st) => (st as { shooterId: string }).shooterId);
+}
+
 async function joinKierki(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
@@ -449,6 +489,11 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   if (room.game_type === "baska") return joinBaska(admin, room, uid, email);
   if (room.game_type === "kosci") return joinKosci(admin, room, uid, email);
   if (room.game_type === "planowanie") return joinPlanowanie(admin, room, uid, email);
+  if (room.game_type === "kalambury") return joinKalambury(admin, room, uid, email);
+  if (room.game_type === "kulki") return joinKulki(admin, room, uid, email);
+  if (room.game_type === "mahjong") return joinMahjong(admin, room, uid, email);
+  if (room.game_type === "monopoly") return joinMonopoly(admin, room, uid, email);
+  if (room.game_type === "pilka") return joinPilka(admin, room, uid, email);
   const maxP = Number(room.max_players ?? 2);
   if (PARTY_GAME_TYPES.has(room.game_type) && maxP > 2) {
     return joinMultiSeat(admin, room, uid, email, (_partial, players) => {
@@ -593,6 +638,21 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
     case "planowanie":
       if (game_type === "planowanie") return planowanieAction(ctx);
       break;
+    case "kalambury":
+      if (game_type === "kalambury") return kalamburyAction(ctx);
+      break;
+    case "kulki":
+      if (game_type === "kulki") return kulkiAction(ctx);
+      break;
+    case "mahjong":
+      if (game_type === "mahjong") return mahjongAction(ctx);
+      break;
+    case "monopoly":
+      if (game_type === "monopoly") return monopolyAction(ctx);
+      break;
+    case "pilka":
+      if (game_type === "pilka") return pilkaAction(ctx);
+      break;
     case "bid":
       if (game_type === "tysiac") return tysiacBid(ctx);
       break;
@@ -627,6 +687,11 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "kosci") return kosciMyHand(ctx);
       if (game_type === "tryktrak") return tryktrakMyHand(ctx);
       if (game_type === "planowanie") return planowanieMyHand(ctx);
+      if (game_type === "kalambury") return kalamburyMyHand(ctx);
+      if (game_type === "kulki") return kulkiMyHand(ctx);
+      if (game_type === "mahjong") return mahjongMyHand(ctx);
+      if (game_type === "monopoly") return monopolyMyHand(ctx);
+      if (game_type === "pilka") return pilkaMyHand(ctx);
       break;
     case "party":
       if (PARTY_GAME_TYPES.has(game_type)) return partyAction(ctx);
@@ -642,7 +707,11 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       }
       break;
     case "party_secret":
+      if (game_type === "kalambury") return kalamburySecret(ctx);
       if (PARTY_GAME_TYPES.has(game_type)) return partySecret(ctx);
+      break;
+    case "kalambury_secret":
+      if (game_type === "kalambury") return kalamburySecret(ctx);
       break;
   }
   throw new GameError("Ta akcja nie jest dostępna w tej grze.");
@@ -701,7 +770,7 @@ Deno.serve(async (req: Request) => {
 
     const ctx: Ctx = { admin, room, uid, email, body, state: parseState(room) };
     const result = await handleGameAction(ctx, action);
-    if (action === "my_board" || action === "party_secret" || action === "my_hand") return json(result);
+    if (action === "my_board" || action === "party_secret" || action === "kalambury_secret" || action === "my_hand") return json(result);
     if (action === "party_start" || action === "party") return await persist(admin, room, result as Outcome);
     return await persist(admin, room, result as Outcome);
   } catch (err) {
