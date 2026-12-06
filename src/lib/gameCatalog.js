@@ -10,8 +10,7 @@ import {
 export const ENGINE = { FULL: 'full', PARTY: 'party' };
 
 export const PARTY_GAME_KEYS = [
-  'kulki', 'mahjong', 'monopoly', 'pilka', 'kalambury', 'kosci', 'tryktrak',
-  'planowanie',
+  'kulki', 'mahjong', 'monopoly', 'pilka', 'kalambury',
 ];
 
 export const MULTIPLAYER_GAME_CATALOG = {
@@ -27,8 +26,8 @@ export const MULTIPLAYER_GAME_CATALOG = {
   pilka: { key: 'pilka', name: 'Piłka', icon: Footprints, color: 'from-sky-600 to-blue-800', desc: 'Mini-gry piłkarskie z czatem i wynikiem.', subcategory: 'zrecznosciowe', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 21 },
   kalambury: { key: 'kalambury', name: 'Kalambury', icon: Mic2, color: 'from-pink-600 to-rose-800', desc: 'Losowane hasła, opisywanie bez nazwy, czat na żywo.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.PARTY, popularity: 50 },
   reversi: { key: 'reversi', name: 'Reversi', icon: FlipHorizontal, color: 'from-emerald-700 to-teal-900', desc: 'Othello 8×8 — odwracaj dyski przeciwnika.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL, popularity: 64 },
-  kosci: { key: 'kosci', name: 'Kości', icon: Dice5, color: 'from-orange-600 to-red-800', desc: 'Rzuty kośćmi i własne zasady na czacie.', subcategory: 'towarzyskie', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 724 },
-  tryktrak: { key: 'tryktrak', name: 'Tryktrak', icon: Gem, color: 'from-amber-700 to-yellow-900', desc: 'Backgammon / tryktrak z notowaniem wyniku.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.PARTY, popularity: 953 },
+  kosci: { key: 'kosci', name: 'Kości', icon: Dice5, color: 'from-orange-600 to-red-800', desc: '5 kości, 3 rzuty w turze — trójki, jedynki i piątki; zbankuj lub ryzykuj farkla. Gra do 10 000.', subcategory: 'towarzyskie', maxPlayers: 6, engine: ENGINE.FULL },
+  tryktrak: { key: 'tryktrak', name: 'Tryktrak', icon: Gem, color: 'from-amber-700 to-yellow-900', desc: 'Wyścig 2-os. do 100 pól — rzut 2 kośćmi, para daje podwójny ruch.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
   game358: { key: 'game358', name: '3-5-8', icon: Spade, color: 'from-indigo-700 to-violet-900', desc: 'Trzech graczy, kontrakty 3/5/8 lew, atut z talonu — gra do 11 pkt.', subcategory: 'karciane', maxPlayers: 3, engine: ENGINE.FULL },
   makao: { key: 'makao', name: 'Makao', icon: Club, color: 'from-green-700 to-lime-900', desc: 'Układaj karty na stos (kolor/ranga), specjalne 2 i walet/dama, rzuć „Makao” przy jednej karcie.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL, popularity: 174 },
   baska: { key: 'baska', name: 'Baśka', icon: Users, color: 'from-violet-600 to-purple-800', desc: 'Jedno słowo podpowiedzi, zgaduj hasło — pierwszy do 10 pkt.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.FULL },
@@ -36,7 +35,7 @@ export const MULTIPLAYER_GAME_CATALOG = {
   bridge: { key: 'bridge', name: 'Brydż', icon: Layers, color: 'from-blue-800 to-indigo-950', desc: 'Licytacja 1♣–7NT, kontrakt 6+lew, gra w parach — uproszczony brydż NetPunkt.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL },
   piki: { key: 'piki', name: 'Piki', icon: Spade, color: 'from-slate-700 to-gray-900', desc: 'Spades w parach: licytacja 0–13 lew, piki jako atut — do 300 pkt drużynowo.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL },
   duren: { key: 'duren', name: 'Dureń', icon: Heart, color: 'from-rose-600 to-pink-900', desc: 'Durak 2-os.: atak, obrona, podkładanie — talia 36, atut z talii.', subcategory: 'karciane', maxPlayers: 2, engine: ENGINE.FULL, popularity: 121 },
-  planowanie: { key: 'planowanie', name: 'Planowanie', icon: Puzzle, color: 'from-cyan-700 to-blue-900', desc: 'Gra planistyczna z czatem i wynikiem.', subcategory: 'towarzyskie', maxPlayers: 6, engine: ENGINE.PARTY, popularity: 63 },
+  planowanie: { key: 'planowanie', name: 'Planowanie', icon: Puzzle, color: 'from-cyan-700 to-blue-900', desc: '2–6 graczy: surowce, 2 akcje na turę, budowa za 3 pkt — pierwszy z 20 wygrywa.', subcategory: 'towarzyskie', maxPlayers: 6, engine: ENGINE.FULL },
   kanasta: { key: 'kanasta', name: 'Kanasta', icon: Gem, color: 'from-emerald-700 to-green-900', desc: 'Kanasta 4-os. w parach: meld 3+, talia 104 kart — uproszczone reguły do 1500 pkt.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL },
   remik_gin: { key: 'remik_gin', name: 'Remik gin', icon: Circle, color: 'from-teal-700 to-emerald-900', desc: 'Gin rummy 2-os.: dobieranie, knock do 10 deadwood, gin +25 — gra do 100 pkt.', subcategory: 'karciane', maxPlayers: 2, engine: ENGINE.FULL },
   kierki: { key: 'kierki', name: 'Kierki', icon: Heart, color: 'from-red-600 to-rose-900', desc: 'Hearts: lewy, unikaj kierów i pikowej damy, gra do 100 pkt.', subcategory: 'karciane', maxPlayers: 4, engine: ENGINE.FULL, popularity: 441 },

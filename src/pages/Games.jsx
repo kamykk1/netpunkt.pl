@@ -55,6 +55,9 @@ import BridgeGame from '@/components/games/BridgeGame.jsx';
 import KierkiAnulowaneGame from '@/components/games/KierkiAnulowaneGame.jsx';
 import PanGame from '@/components/games/PanGame.jsx';
 import BaskaGame from '@/components/games/BaskaGame.jsx';
+import KosciGame from '@/components/games/KosciGame.jsx';
+import TryktrakGame from '@/components/games/TryktrakGame.jsx';
+import PlanowanieGame from '@/components/games/PlanowanieGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
@@ -593,6 +596,9 @@ export default function Games() {
                     {activeRoom.game_type === 'kierki_anulowane' && <KierkiAnulowaneGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'pan' && <PanGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'baska' && <BaskaGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kosci' && <KosciGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'tryktrak' && <TryktrakGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'planowanie' && <PlanowanieGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {MULTIPLAYER_TYPES[activeRoom.game_type]?.engine === ENGINE.PARTY && (
                       <PartyGameRoom room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />
                     )}

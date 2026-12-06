@@ -35,11 +35,26 @@ systemctl enable --now netpunkt-deployment-watcher.service
 
 ## Standardowa aktualizacja (jako root)
 
-Do czasu scalenia PR #3 używaj gałęzi `cursor/literaki-financial-login-50a1`; po merge ustaw `NETPUNKT_GIT_BRANCH='main'`.
+**Zalecane (gałąź + update w jednym kroku):**
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh cursor/game-catalog-expansion-50a1
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-vps-health.sh
+```
+
+Po scaleniu PR z katalogiem gier przełącz na `main`:
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Gałąź trzymana jest w `/etc/netpunkt/update.env` (działa zwykłe `sudo`, bez `sudo -E`).
 
 ```bash
 export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
-export NETPUNKT_GIT_BRANCH='cursor/literaki-financial-login-50a1'
+export NETPUNKT_GIT_BRANCH='cursor/game-catalog-expansion-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 

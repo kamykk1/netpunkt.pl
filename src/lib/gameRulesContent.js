@@ -145,7 +145,22 @@ export const GAME_RULES = {
   kosci: {
     title: 'Kości',
     sections: [
-      { heading: 'Zasady', body: 'Ustal na czacie grę (np. 1000, kości pokazowe). Używaj „Rzuć kością” — wynik jest widoczny dla wszystkich.' },
+      { heading: 'Tura', body: 'Rzucasz 5 kośćmi (do 3 razy w turze). Każdy wynik punktowy dodajesz do puli tury i możesz rzucić ponownie albo zbankować.' },
+      { heading: 'Punktacja', body: '1 = 100 pkt, 5 = 50 pkt, trójka N = N×100 (trójka asów = 1000). Brak punktów = farkle — tracisz pulę tury. Wygrywa pierwszy z 10 000 pkt.' },
+    ],
+  },
+  tryktrak: {
+    title: 'Tryktrak (uproszczony)',
+    sections: [
+      { heading: 'Wyścig', body: 'Dwóch graczy, wspólny tor 0–100 pól. Na turę rzucasz 2 kośćmi i przesuwasz się o sumę oczek.' },
+      { heading: 'Para', body: 'Przy dublecie (np. 4-4) dodajesz wszystkie cztery kostki — szybsze tempo gry.' },
+    ],
+  },
+  planowanie: {
+    title: 'Planowanie',
+    sections: [
+      { heading: 'Surowce', body: 'Na start masz po 1 drewnie, złocie i kamieniu. Na początku każdej tury dostajesz +1 każdego surowca.' },
+      { heading: 'Akcje', body: 'Masz 2 akcje: zbierz +2 wybranego surowca albo buduj (koszt 2 drewno, 1 złoto, 1 kamień) za 3 punkty. Cel: 20 punktów.' },
     ],
   },
   duren: {
