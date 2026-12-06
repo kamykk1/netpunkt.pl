@@ -119,6 +119,7 @@ services:
       VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT:-false}"
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
       SITE_URL: ${SITE_URL}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
       DENO_ENV: production
     volumes:
       # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki

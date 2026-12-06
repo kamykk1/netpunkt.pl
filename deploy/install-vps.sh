@@ -72,24 +72,48 @@ if [[ "${TLS_READY}" -eq 1 ]]; then
   python3 - "$STACK/.env" "$DOMAIN" <<'PY'
 import sys
 path, domain = sys.argv[1], sys.argv[2]
+https = f"https://{domain}"
 updates = {
-    "API_EXTERNAL_URL": f"https://{domain}",
-    "SITE_URL": f"https://{domain}",
-    "PUBLIC_ORIGIN": f"https://{domain}",
+    "API_EXTERNAL_URL": https,
+    "SITE_URL": https,
+    "PUBLIC_ORIGIN": https,
 }
+
+def merge_allowed_origins(text: str, additions: list[str]) -> str:
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    seen = {p.rstrip("/") for p in parts}
+    for a in additions:
+        a = a.rstrip("/")
+        if a and a not in seen:
+            parts.append(a)
+            seen.add(a)
+    preview = "https://netpunkt-podglad.apps.grok.bot"
+    if preview.rstrip("/") not in seen:
+        parts.append(preview)
+    return ",".join(parts)
 lines = open(path, encoding="utf-8").read().splitlines()
 seen = set()
 out = []
+allowed_val = None
+for line in lines:
+    key = line.split("=", 1)[0] if "=" in line else ""
+    if key == "ALLOWED_ORIGINS" and "=" in line:
+        allowed_val = line.split("=", 1)[1]
 for line in lines:
     key = line.split("=", 1)[0] if "=" in line else ""
     if key in updates:
         out.append(f"{key}={updates[key]}")
         seen.add(key)
+    elif key == "ALLOWED_ORIGINS":
+        out.append(f"ALLOWED_ORIGINS={merge_allowed_origins(allowed_val or '', list(updates.values()))}")
+        seen.add("ALLOWED_ORIGINS")
     else:
         out.append(line)
 for key, value in updates.items():
     if key not in seen:
         out.append(f"{key}={value}")
+if "ALLOWED_ORIGINS" not in seen:
+    out.append(f"ALLOWED_ORIGINS={merge_allowed_origins('', list(updates.values()))}")
 open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
   docker compose --env-file "$STACK/.env" -f "$STACK/docker-compose.yml" up -d --force-recreate auth edge gateway
