@@ -287,7 +287,6 @@ VALUES (
 ON CONFLICT (id) DO UPDATE
   SET is_moderator = true,
       display_name = COALESCE(public.user_profiles.display_name, 'Administrator'),
-      login = COALESCE(public.user_profiles.login, 'admin'),
       updated_date = now();
 DO \$\$
 BEGIN
