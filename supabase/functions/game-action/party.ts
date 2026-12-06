@@ -3,8 +3,8 @@ import { type Ctx, type Outcome, GameError } from "./types.ts";
 /** Typy gier prowadzonych przez hosta + czat (karty, kalambury, kości itd.). */
 export const PARTY_GAME_TYPES = new Set([
   "kulki", "mahjong", "monopoly", "pilka", "kalambury", "kosci", "tryktrak", "game358",
-  "makao", "baska", "pan", "bridge", "piki", "duren", "planowanie", "kanasta", "remik_gin",
-  "kierki", "skat", "kierki_anulowane",
+  "baska", "pan", "bridge", "piki", "planowanie", "kanasta", "remik_gin",
+  "skat", "kierki_anulowane",
 ]);
 
 const KALAMBURY_WORDS = [

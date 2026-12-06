@@ -148,6 +148,27 @@ export const GAME_RULES = {
       { heading: 'Zasady', body: 'Ustal na czacie grę (np. 1000, kości pokazowe). Używaj „Rzuć kością” — wynik jest widoczny dla wszystkich.' },
     ],
   },
+  duren: {
+    title: 'Dureń (durak)',
+    sections: [
+      { heading: 'Talia', body: '36 kart (6–as). Po 6 kart na start, reszta to dobieranie. Ostatnia karta talii określa atut.' },
+      { heading: 'Tura', body: 'Atakujący wychodzi kartą. Obrońca bije wyższą tą samą barwą lub atutem. Można dokładać te same rangi (podkidnoy). Nieobronione karty obrońca zabiera.' },
+    ],
+  },
+  makao: {
+    title: 'Makao',
+    sections: [
+      { heading: 'Zasady', body: '5 kart na start. Graj kartę pasującą do wierzchu stosu (kolor lub ranga). Osmiczka działa jako dowolna. Nie możesz zagrać — dobierz.' },
+      { heading: 'Makao', body: 'Przy jednej karcie przy swojej turze kliknij „Makao!”, inaczej dostaniesz karę 2 karty.' },
+    ],
+  },
+  kierki: {
+    title: 'Kierki (Hearts)',
+    sections: [
+      { heading: 'Cel', body: 'Unikaj punktów: każdy kier to 1 pkt, pikowa dama to 13 pkt. Przy 100+ wygrywa gracz z najmniejszą sumą.' },
+      { heading: 'Przebieg', body: 'Na początku rundy przekazujesz 3 karty (lewo/prawo/przeciw). Obowiązkowe dołożenie koloru. Kierem nie wychodzisz, dopóki nie „pęknie”.' },
+    ],
+  },
   party_card: {
     title: 'Gra karciana towarzyska',
     sections: [

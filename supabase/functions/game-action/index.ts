@@ -14,6 +14,9 @@ import { reversiMove, initReversi } from "./reversi.ts";
 import {
   PARTY_GAME_TYPES, initParty, partySeat, partyStart, partyAction, partySecret,
 } from "./party.ts";
+import { durenAction, durenJoin, durenMyHand, initDuren } from "./duren.ts";
+import { makaoAction, makaoJoin, makaoMyHand, initMakao } from "./makao.ts";
+import { kierkiAction, kierkiJoin, kierkiMyHand, initKierki } from "./kierki.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
@@ -36,8 +39,8 @@ function parseState(room: Room): Record<string, unknown> {
 }
 
 const MULTI_SEAT_TYPES = new Set([
-  "ludo", "tysiac", "skat", "bridge", "piki", "kierki", "kierki_anulowane",
-  "kalambury", "baska", "kosci", "planowanie", "makao", "kanasta", "game358", "mahjong",
+  "ludo", "tysiac", "skat", "bridge", "piki", "kierki_anulowane",
+  "kalambury", "baska", "kosci", "planowanie", "makao", "kierki", "kanasta", "game358", "mahjong",
 ]);
 
 function isParticipant(room: Room, uid: string): boolean {
@@ -168,6 +171,68 @@ async function joinTysiac(admin: SupabaseClient, room: Room, uid: string, email:
   return persist(admin, room, { state, turnUid, roomPatch });
 }
 
+async function joinMakao(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
+  if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
+  const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
+  const name = profile.game_nick || profile.display_name || email;
+  let partial = parseState(room) as { players?: { id: string; name: string; seat: number }[] };
+  if (!partial.players?.length) {
+    partial = makaoJoin(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
+  }
+  if (partial.players!.some((p) => p.id === uid)) throw new GameError("Już jesteś w tym pokoju.");
+  partial = makaoJoin(partial, { id: uid, name });
+  const players = partial.players!;
+  const full = players.length >= Number(room.max_players ?? 2);
+  let state: unknown = partial;
+  let turnUid: string | null = null;
+  if (full) {
+    const st = initMakao(players);
+    state = st;
+    turnUid = st.players[st.currentSeat].id;
+  }
+  const roomPatch: Record<string, unknown> = {};
+  if (players.length === 2) {
+    roomPatch.player2_id = uid;
+    roomPatch.player2_email = email;
+    roomPatch.player2_name = name;
+    roomPatch.player2_login = profile.login ?? null;
+    roomPatch.player2_elo = profile.elo_rating ?? 1000;
+  }
+  if (full) roomPatch.status = "active";
+  return persist(admin, room, { state, turnUid, roomPatch });
+}
+
+async function joinKierki(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
+  if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
+  const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
+  const name = profile.game_nick || profile.display_name || email;
+  let partial = parseState(room) as { players?: { id: string; name: string; seat: number }[] };
+  if (!partial.players?.length) {
+    partial = kierkiJoin(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
+  }
+  if (partial.players!.some((p) => p.id === uid)) throw new GameError("Już jesteś w tym pokoju.");
+  partial = kierkiJoin(partial, { id: uid, name });
+  const players = partial.players!;
+  const full = players.length >= 4;
+  let state: unknown = partial;
+  let turnUid: string | null = null;
+  if (full) {
+    const st = initKierki(players);
+    state = st;
+    turnUid = st.phase === "pass" ? players[0].id : st.trick.leader;
+  }
+  const roomPatch: Record<string, unknown> = {};
+  if (players.length === 2) {
+    roomPatch.player2_id = uid;
+    roomPatch.player2_email = email;
+    roomPatch.player2_name = name;
+    roomPatch.player2_login = profile.login ?? null;
+    roomPatch.player2_elo = profile.elo_rating ?? 1000;
+  }
+  if (full) roomPatch.status = "active";
+  return persist(admin, room, { state, turnUid, roomPatch });
+}
+
 async function joinMultiSeat(
   admin: SupabaseClient,
   room: Room,
@@ -258,6 +323,8 @@ async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: s
 async function join(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.game_type === "ludo") return joinLudo(admin, room, uid, email);
   if (room.game_type === "tysiac") return joinTysiac(admin, room, uid, email);
+  if (room.game_type === "makao") return joinMakao(admin, room, uid, email);
+  if (room.game_type === "kierki") return joinKierki(admin, room, uid, email);
   const maxP = Number(room.max_players ?? 2);
   if (PARTY_GAME_TYPES.has(room.game_type) && maxP > 2) {
     return joinMultiSeat(admin, room, uid, email, (_partial, players) => {
@@ -289,6 +356,11 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   }
   if (room.game_type === "gomoku" || room.game_type === "reversi") {
     turnUid = room.player1_id;
+  }
+  if (room.game_type === "duren") {
+    const st = initDuren(room.player1_id as string, uid);
+    state = st;
+    turnUid = st.attackerId;
   }
   if (PARTY_GAME_TYPES.has(room.game_type)) {
     const p1 = room.player1_id as string;
@@ -331,6 +403,16 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       break;
     case "play":
       if (game_type === "tysiac") return tysiacMove(ctx);
+      if (game_type === "kierki") return kierkiAction(ctx);
+      break;
+    case "duren":
+      if (game_type === "duren") return durenAction(ctx);
+      break;
+    case "makao":
+      if (game_type === "makao") return makaoAction(ctx);
+      break;
+    case "kierki":
+      if (game_type === "kierki") return kierkiAction(ctx);
       break;
     case "bid":
       if (game_type === "tysiac") return tysiacBid(ctx);
@@ -349,6 +431,11 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       break;
     case "my_board":
       if (game_type === "battleship") return battleshipMyBoard(ctx);
+      break;
+    case "my_hand":
+      if (game_type === "duren") return durenMyHand(ctx);
+      if (game_type === "makao") return makaoMyHand(ctx);
+      if (game_type === "kierki") return kierkiMyHand(ctx);
       break;
     case "party":
       if (PARTY_GAME_TYPES.has(game_type)) return partyAction(ctx);
@@ -416,14 +503,14 @@ Deno.serve(async (req: Request) => {
       return await expireTurn(admin, room);
     }
 
-    if (action !== "my_board") {
+    if (action !== "my_board" && action !== "my_hand") {
       if (room.status !== "active") throw new GameError("Gra nie jest aktywna.");
       if (timeLimitExpired(room)) return await expireTurn(admin, room);
     }
 
     const ctx: Ctx = { admin, room, uid, email, body, state: parseState(room) };
     const result = await handleGameAction(ctx, action);
-    if (action === "my_board" || action === "party_secret") return json(result);
+    if (action === "my_board" || action === "party_secret" || action === "my_hand") return json(result);
     if (action === "party_start" || action === "party") return await persist(admin, room, result as Outcome);
     return await persist(admin, room, result as Outcome);
   } catch (err) {

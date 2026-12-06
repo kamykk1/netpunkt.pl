@@ -43,6 +43,9 @@ import PreGameBanner from '@/components/games/PreGameBanner.jsx';
 import GomokuGame from '@/components/games/GomokuGame.jsx';
 import ReversiGame from '@/components/games/ReversiGame.jsx';
 import PartyGameRoom from '@/components/games/PartyGameRoom.jsx';
+import DurenGame from '@/components/games/DurenGame.jsx';
+import MakaoGame from '@/components/games/MakaoGame.jsx';
+import KierkiGame from '@/components/games/KierkiGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
@@ -537,7 +540,10 @@ export default function Games() {
                     {activeRoom.game_type === 'tysiac'    && <TysiacGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'gomoku'   && <GomokuGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'reversi'  && <ReversiGame    room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
-                    {catalogEntries().some(([k]) => k === activeRoom.game_type) && MULTIPLAYER_TYPES[activeRoom.game_type]?.engine === ENGINE.PARTY && (
+                    {activeRoom.game_type === 'duren'   && <DurenGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'makao'   && <MakaoGame     room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kierki'  && <KierkiGame    room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {MULTIPLAYER_TYPES[activeRoom.game_type]?.engine === ENGINE.PARTY && (
                       <PartyGameRoom room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />
                     )}
                   </CardContent>
