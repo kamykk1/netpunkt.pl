@@ -159,6 +159,7 @@ const SYNC_KEYS = [
   'admitad_client_id', 'admitad_client_secret', 'awin_api_token', 'tradedoubler_api_token',
   'mylead_api_key', 'mylead_campaign_id', 'awin_publisher_id', 'tradedoubler_site_id',
   'tradedoubler_vouchers_token', 'cashback_point_rate', 'cashback_user_share_percent',
+  'cashback_translate_to_pl',
 ];
 
 const CASHBACK_SECRET_KEYS = [
@@ -315,6 +316,7 @@ function AutoSyncPanel() {
         </div>
         <Toggle label="Auto-synchronizacja włączona" settingKey="cashback_sync_enabled" hint="Gdy włączona, przycisk poniżej pobiera kupony i programy z sieci." />
         <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe programy z sync są od razu widoczne w Cashback (is_active). Stawki możesz poprawić w panelu." />
+        <Toggle label="Tłumacz opisy na polski (sync)" settingKey="cashback_translate_to_pl" hint="Nazwy sklepów, opisy i tytuły kuponów (bez zmiany kodów kuponów). Używa darmowego API tłumaczenia przy importcie." />
         <div className="pt-2 border-t border-slate-100">
           <p className="text-sm font-medium text-slate-900 mb-1">Sieci do synchronizacji</p>
           <Toggle label="Admitad" settingKey="cashback_sync_admitad" hint="Wymaga kluczy admitad_client_id / admitad_client_secret poniżej. Wspólne z afiliacją." />

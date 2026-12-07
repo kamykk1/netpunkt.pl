@@ -29,7 +29,11 @@ async function callAffiliateApi(action, method = 'GET', body = null) {
   if (!session) throw new Error('Brak sesji');
   const opts = {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: getAnonKey(),
+    },
   };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
@@ -41,15 +45,15 @@ async function callAffiliateApi(action, method = 'GET', body = null) {
 async function triggerSync() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('Brak sesji');
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      apikey: getAnonKey(),
-    },
+  const { data, error } = await supabase.functions.invoke('proxy-affiliate-products', {
+    body: { action: 'sync' },
+    headers: { Authorization: `Bearer ${session.access_token}` },
   });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || 'Synchronizacja nie powiodła się');
-  return json;
+  if (error) {
+    throw new Error(error.message || 'Synchronizacja nie powiodła się — sprawdź, czy konto ma uprawnienia moderatora i edge proxy-affiliate-products jest wdrożony.');
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
 }
 
 const STATUS_CFG = {
@@ -100,9 +104,16 @@ export default function AdminAffiliatePanel() {
         .filter((n) => n.hint)
         .map((n) => `${NETWORK_LABEL[n.network] || n.network}: ${n.hint}`)
         .join(' ');
+      if (data.hint) {
+        toast.message(data.hint, { duration: 8000 });
+      }
       if (data.total_fetched === 0) {
         toast.warning(
           `Nic nie pobrano z sieci.${hintLines ? ` ${hintLines}` : ' Zapisz klucze API i ID kampanii AliExpress w Ustawieniach.'}`,
+        );
+      } else if (data.inserted === 0 && data.updated === 0 && data.skipped > 0) {
+        toast.warning(
+          `Pobrano ${data.total_fetched}, ale nic nie zapisano (pominięto: ${data.skipped}${data.skipped_no_tracking_url ? `, bez linku: ${data.skipped_no_tracking_url}` : ''}).`,
         );
       } else {
         toast.success(
