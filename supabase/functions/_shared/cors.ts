@@ -44,6 +44,11 @@ function originMatches(origin: string, allowed: string[], dev: boolean): boolean
   }
 
   if (!ok) {
+    const suffixEnabled =
+      (Deno.env.get("ALLOWED_ORIGIN_SUFFIX_ENABLED") ?? "false").trim().toLowerCase() === "true";
+    if (!suffixEnabled) {
+      return false;
+    }
     const suffixRaw = Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? "";
     const suffixList = suffixRaw
       .split(",")

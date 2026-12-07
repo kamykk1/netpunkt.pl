@@ -46,6 +46,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.determine_highest_loan_winner(uuid) FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) FROM anon;
-GRANT EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.determine_highest_loan_winner(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) TO service_role;

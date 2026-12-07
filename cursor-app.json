@@ -1,12 +1,39 @@
 {
   "publishExclude": [
     "deploy",
+    "deploy/**",
     "supabase",
+    "supabase/**",
     ".github",
+    ".github/**",
     "docker-compose.yml",
     "Dockerfile",
+    "scripts",
+    "scripts/**",
     "**/*.sql",
     "**/migrations/**",
-    "supabase/functions"
+    "supabase/functions",
+    "supabase/functions/**",
+    "node_modules",
+    "node_modules/**",
+    ".cursor",
+    ".cursor/**",
+    "src",
+    "src/**",
+    "public",
+    "public/**",
+    "package.json",
+    "package-lock.json",
+    "vite.config.js",
+    "eslint.config.js",
+    "jsconfig.json",
+    "tsconfig.json",
+    ".env.example",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "publishInclude": [
+    "dist/**",
+    "vercel.json"
   ]
 }
