@@ -114,7 +114,7 @@ export default function CashbackStore() {
             <div className="rounded-xl border border-emerald-100 bg-emerald-50/80 p-4 space-y-3 text-sm text-slate-700">
               <p className="font-semibold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                Zasady tej oferty na NetPunkt
+                Zasady tej oferty
               </p>
               <ul className="space-y-2 list-disc list-inside marker:text-emerald-600">
                 <li>Aktywuj cashback przyciskiem poniżej — otworzy się nowa karta ze śledzonym linkiem.</li>
