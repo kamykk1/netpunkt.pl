@@ -17,6 +17,7 @@ import {
   shortRateBadge,
 } from '@/components/cashback/storeUi';
 import { parseUserSharePercent } from '@/lib/cashbackHelpers';
+import { usePolishDisplayText } from '@/hooks/usePolishDisplayText';
 
 export default function CashbackStore() {
   const params = new URLSearchParams(window.location.search);
@@ -57,10 +58,14 @@ export default function CashbackStore() {
     enabled: !!(storeId || storeSlug),
   });
 
+  const { text: displayName, translating: nameTranslating } = usePolishDisplayText(store?.name);
+  const { text: displayDescription, translating: descTranslating } = usePolishDisplayText(store?.description);
+  const { text: displayCategory } = usePolishDisplayText(store?.category);
+
   usePageSeo({
-    title: store ? `Cashback ${store.name}` : 'Sklep partnerski',
+    title: store ? `Cashback ${displayName || store.name}` : 'Sklep partnerski',
     description: store?.description
-      ? `${store.name} — ${String(store.description).slice(0, 140)}`
+      ? `${displayName || store.name} — ${String(displayDescription || store.description).slice(0, 140)}`
       : 'Aktywuj cashback w sklepie partnerskim i odbierz zwrot na NetPunkt.',
     canonicalPath: store?.id ? `/#/CashbackStore?id=${store.id}` : undefined,
   });
@@ -111,15 +116,17 @@ export default function CashbackStore() {
 
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <h1 className="text-2xl font-bold text-slate-900">{store.name}</h1>
+                <h1 className="text-2xl font-bold text-slate-900">{displayName}{nameTranslating ? '…' : ''}</h1>
                 <Badge className="bg-emerald-600 text-white text-sm px-3 py-1">{shortRateBadge(store, userSharePercent)}</Badge>
               </div>
               {store.category && (
-                <p className="text-slate-500 text-sm">Kategoria: {store.category}</p>
+                <p className="text-slate-500 text-sm">Kategoria: {displayCategory}</p>
               )}
               <p className="text-slate-800 text-base font-semibold mt-3">{rateLabel(store, userSharePercent)}</p>
               {store.description && (
-                <p className="text-slate-600 text-sm mt-3 leading-relaxed whitespace-pre-line">{store.description}</p>
+                <p className="text-slate-600 text-sm mt-3 leading-relaxed whitespace-pre-line">
+                  {displayDescription}{descTranslating ? '…' : ''}
+                </p>
               )}
               {store.network && (
                 <p className="text-slate-400 text-xs mt-2">Sieć partnerska: {store.network}</p>

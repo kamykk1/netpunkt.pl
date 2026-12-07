@@ -144,6 +144,21 @@ async function fetchCashbackRedirectUrl(storeId) {
 export function CashbackButton({ store, user }) {
   const [opening, setOpening] = useState(false);
   const [openHint, setOpenHint] = useState(null);
+  const [manualOpenUrl, setManualOpenUrl] = useState(null);
+
+  const openStoreWithUrl = (safeRedirect, popup = null) => {
+    const how = openPartnerUrl(safeRedirect, popup);
+    if (!how) throw new Error('Nie udało się otworzyć sklepu.');
+    if (how === 'blocked' || how === 'same_tab') {
+      setManualOpenUrl(safeRedirect);
+      setOpenHint('Kliknij przycisk poniżej, aby otworzyć sklep w nowej karcie (przeglądarka zablokowała automatyczne okno).');
+      toast.message('Potwierdź otwarcie sklepu w nowej karcie.', { duration: 6000 });
+      return false;
+    }
+    setManualOpenUrl(null);
+    toast.success('Cashback aktywowany — dokończ zakup w otwartym sklepie.');
+    return true;
+  };
 
   const openStore = async () => {
     if (!user) {
@@ -152,18 +167,12 @@ export function CashbackButton({ store, user }) {
     }
     setOpening(true);
     setOpenHint(null);
+    setManualOpenUrl(null);
     const popup = prepareExternalPopup();
 
     try {
       const safeRedirect = await fetchCashbackRedirectUrl(store.id);
-      const how = openPartnerUrl(safeRedirect, popup);
-      if (!how) throw new Error('Nie udało się otworzyć sklepu.');
-      if (how === 'same_tab') {
-        setOpenHint('Przeglądarka zablokowała nową kartę — sklep otworzył się w tej karcie. Użyj „wstecz”, aby wrócić do NetPunkt.');
-        toast.message('Otwarto sklep w tej karcie (odblokuj wyskakujące okna, aby otwierać w nowej).', { duration: 6000 });
-      }
-
-      toast.success('Cashback aktywowany — dokończ zakup w otwartym sklepie.');
+      openStoreWithUrl(safeRedirect, popup);
     } catch (err) {
       popup?.close();
       const msg = err?.message || 'Nie udało się aktywować cashbacku.';
@@ -182,6 +191,24 @@ export function CashbackButton({ store, user }) {
           : <ExternalLink className="w-4 h-4 mr-2" />}
         Przejdź do sklepu i aktywuj cashback
       </Button>
+      {manualOpenUrl && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full border-cyan-500 text-cyan-800"
+          onClick={() => {
+            const w = prepareExternalPopup();
+            try {
+              openStoreWithUrl(manualOpenUrl, w);
+            } catch (err) {
+              toast.error(err?.message || 'Nie udało się otworzyć sklepu.');
+            }
+          }}
+        >
+          <ExternalLink className="w-4 h-4 mr-2" />
+          Otwórz sklep w nowej karcie
+        </Button>
+      )}
       {openHint && (
         <p role="status" className="text-xs rounded-lg border border-amber-200 bg-amber-50 text-amber-950 px-3 py-2">
           {openHint}

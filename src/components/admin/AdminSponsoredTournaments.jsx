@@ -41,7 +41,7 @@ export default function AdminSponsoredTournaments() {
   const [editingSponsor, setEditingSponsor] = useState(null);
   const [sponsorForm, setSponsorForm] = useState(EMPTY_SPONSOR);
 
-  const { data: sponsors = [], isLoading: sponsorsLoading } = useQuery({
+  const { data: sponsors = [], isLoading: sponsorsLoading, error: sponsorsError } = useQuery({
     queryKey: ['tournamentSponsors'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -52,6 +52,7 @@ export default function AdminSponsoredTournaments() {
       if (error) throw error;
       return data ?? [];
     },
+    retry: false,
   });
 
   const { data: tournaments = [], isLoading } = useQuery({
@@ -218,6 +219,20 @@ export default function AdminSponsoredTournaments() {
           </CardContent>
         </Card>
       </div>
+
+      {sponsorsError && (
+        <Card className="border-amber-300 bg-amber-50">
+          <CardContent className="p-4 text-sm text-amber-950">
+            <p className="font-medium">Baza sponsorów niedostępna w bazie danych.</p>
+            <p className="mt-1 text-xs">
+              Po wdrożeniu PR #25 uruchom na VPS:{' '}
+              <code className="bg-white/80 px-1 rounded">sudo bash /opt/netpunkt-src/deploy/update-vps.sh</code>
+              {' '}(migracja <code>tournament_sponsors</code>). Odśwież panel (Ctrl+F5).
+            </p>
+            <p className="mt-1 text-xs opacity-80">{sponsorsError.message}</p>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="bg-slate-200/500 border-cyan-500/25">
         <CardHeader className="flex flex-row items-start justify-between gap-4">

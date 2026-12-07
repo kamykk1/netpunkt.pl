@@ -28,7 +28,7 @@ export function prepareExternalPopup(loadingMessage = 'Ładowanie sklepu partner
 
 /**
  * Ustawia URL w wcześniej otwartej karcie lub otwiera nową.
- * @returns {'popup' | 'same_tab' | false}
+ * @returns {'popup' | 'blocked' | false}
  */
 export function navigateExternalPopup(win, url) {
   const safe = sanitizeExternalUrl(url);
