@@ -8,6 +8,9 @@ import {
   saveSiteSettingsMap,
   loadAdminSiteSettings,
   SP_SETTING_KEYS,
+  AFFILIATE_SETTING_KEYS,
+  AFFILIATE_SECRET_KEYS,
+  pickSiteSettingsSlice,
   applySpTokenFallbackToSlice,
   upsertSiteSetting,
 } from '@/lib/siteSettingsSave';
@@ -177,6 +180,12 @@ export default function AdminSettingsForm({ settings }) {
     staleTime: 60_000,
   });
 
+  const { data: affiliateSecrets } = useQuery({
+    queryKey: ['adminAffiliateSecrets'],
+    queryFn: () => loadAdminSiteSettings(AFFILIATE_SECRET_KEYS),
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
     if (spSecrets) setFormData((prev) => ({ ...prev, ...spSecrets }));
   }, [spSecrets]);
@@ -186,21 +195,28 @@ export default function AdminSettingsForm({ settings }) {
   }, [clSecrets]);
 
   useEffect(() => {
+    if (affiliateSecrets) setFormData((prev) => ({ ...prev, ...affiliateSecrets }));
+  }, [affiliateSecrets]);
+
+  useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
     settings.forEach((s) => {
       if (!/api_key|api_token|client_secret|_password/i.test(s.setting_key)) {
         data[s.setting_key] = s.setting_value;
       }
     });
-    setFormData((prev) => ({ ...data, ...prev }));
+    // Wartości z bazy muszą nadpisać domyślne (inaczej po zapisie formularz „cofa się” do DEFAULT_SETTINGS).
+    setFormData((prev) => ({ ...prev, ...data }));
   }, [settings]);
 
   const saveMutation = useMutation({
     mutationFn: async (data) => saveSiteSettingsMap(data, getCategoryForKey),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminAffiliateSecrets'] });
       toast.success('Ustawienia zostały zapisane!');
-    }
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zapisać ustawień.'),
   });
 
   const getCategoryForKey = (key) => {
@@ -226,6 +242,19 @@ export default function AdminSettingsForm({ settings }) {
   const handleChange = (key, value) => {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
+
+  const saveAffiliateOnly = useMutation({
+    mutationFn: async () => {
+      const slice = pickSiteSettingsSlice(formData, AFFILIATE_SETTING_KEYS);
+      await saveSiteSettingsMap(slice, getCategoryForKey);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminAffiliateSecrets'] });
+      toast.success('Zapisano ustawienia sieci afiliacyjnej (AliExpress).');
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zapisać afiliacji.'),
+  });
 
   const saveSpOnly = useMutation({
     mutationFn: async () => {
@@ -1451,6 +1480,21 @@ export default function AdminSettingsForm({ settings }) {
               MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead&amp;secret=…</code>
             </p>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saveAffiliateOnly.isPending}
+            onClick={() => saveAffiliateOnly.mutate()}
+            className="w-full border-orange-500/40 text-orange-800 hover:bg-orange-500/10"
+          >
+            {saveAffiliateOnly.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+            ) : (
+              <Save className="w-4 h-4 mr-2" />
+            )}
+            Zapisz tylko sekcję AliExpress / Admitad / MyLead
+          </Button>
         </CardContent>
       </Card>
 
