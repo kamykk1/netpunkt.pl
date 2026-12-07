@@ -14,12 +14,17 @@ export async function ensureFunctionsApiBase() {
       'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL / VITE_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json.',
     );
   }
-  if (typeof window !== 'undefined' && base.replace(/\/$/, '') === window.location.origin) {
-    throw new Error(
-      'API wskazuje na ten sam host co strona (brak proxy /functions/v1/). Ustaw URL API na domenę VPS (np. https://netpunkt.pl).',
-    );
-  }
   return base.replace(/\/$/, '');
+}
+
+/** Pełny lub względny URL do /functions/v1/ — na VPS często ten sam host (nginx proxy). */
+export async function buildFunctionsUrl(relativePath) {
+  const base = await ensureFunctionsApiBase();
+  const path = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
+  if (typeof window !== 'undefined' && base === window.location.origin) {
+    return path;
+  }
+  return `${base}${path}`;
 }
 
 /**
@@ -61,9 +66,7 @@ export function supabaseAuthHeaders(accessToken) {
  * Wywołanie funkcji edge z opcjonalnym fallbackiem GET przy HTTP 405.
  */
 export async function fetchFunctionsJson(relativePath, { method = 'GET', token = null, body = null, allowGetOn405 = false } = {}) {
-  const base = await ensureFunctionsApiBase();
-  const path = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
-  const url = `${base}${path}`;
+  const url = await buildFunctionsUrl(relativePath);
   const headers = supabaseAuthHeaders(token);
   const init = { method, headers };
   if (body != null && method !== 'GET') init.body = typeof body === 'string' ? body : JSON.stringify(body);

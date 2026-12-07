@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { ensureFunctionsApiBase, fetchFunctionsJson, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
+import { buildFunctionsUrl, fetchFunctionsJson, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -26,9 +26,9 @@ import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 async function callAffiliateApi(action, method = 'GET', body = null) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('Brak sesji');
-  const path = `/functions/v1/proxy-affiliate-products?action=${encodeURIComponent(action)}`;
-  const base = await ensureFunctionsApiBase();
-  const url = `${base}${path}`;
+  const url = await buildFunctionsUrl(
+    `/functions/v1/proxy-affiliate-products?action=${encodeURIComponent(action)}`,
+  );
   const headers = supabaseAuthHeaders(session.access_token);
   const opts = { method, headers };
   if (body) opts.body = JSON.stringify(body);

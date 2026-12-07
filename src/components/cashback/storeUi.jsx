@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeExternalUrl } from '@/lib/safeUrl';
-import { ensureFunctionsApiBase, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
+import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 import { Button } from '@/components/ui/button';
 
@@ -81,41 +81,68 @@ function openPartnerUrl(url, preOpened = null) {
   return 'same_tab';
 }
 
+async function fetchCashbackRedirectViaRpc(storeId) {
+  const { data, error } = await supabase.rpc('cashback_start_redirect', { p_store_id: storeId });
+  if (error) {
+    if (error.code === 'PGRST202' || /function.*does not exist/i.test(error.message || '')) {
+      return null;
+    }
+    throw new Error(error.message || 'Nie udało się aktywować cashbacku (baza).');
+  }
+  const payload = data && typeof data === 'object' ? data : {};
+  if (payload.error) throw new Error(String(payload.error));
+  const safeRedirect = sanitizeExternalUrl(payload.redirect_url);
+  if (!safeRedirect) throw new Error('Nieprawidłowy adres sklepu w bazie — popraw link afiliacyjny w panelu cashback.');
+  return safeRedirect;
+}
+
 async function fetchCashbackRedirectUrl(storeId) {
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData?.session?.access_token;
   if (!token) throw new Error('Sesja wygasła — zaloguj się ponownie.');
 
-  const apiBase = await ensureFunctionsApiBase();
-  const functionUrl = `${apiBase}/functions/v1/cashback-redirect?store_id=${encodeURIComponent(storeId)}`;
+  const functionUrl = await buildFunctionsUrl(
+    `/functions/v1/cashback-redirect?store_id=${encodeURIComponent(storeId)}`,
+  );
   const headers = supabaseAuthHeaders(token);
   let res;
   try {
     res = await fetch(functionUrl, { method: 'POST', headers });
   } catch {
+    const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+    if (rpcUrl) return rpcUrl;
     throw new Error('Błąd sieci — sprawdź połączenie i proxy /functions/v1/ na serwerze.');
   }
 
-  if (res.status === 405) {
+  if (res.status === 405 || res.status === 404) {
     try {
       res = await fetch(functionUrl, { method: 'GET', headers, redirect: 'manual' });
     } catch {
-      throw new Error('Błąd sieci przy GET cashback-redirect.');
+      /* fallback RPC poniżej */
     }
-    if (res.status === 302 || res.status === 301) {
+    if (res && (res.status === 302 || res.status === 301)) {
       const loc = res.headers.get('Location');
       const safeRedirect = sanitizeExternalUrl(loc);
       if (safeRedirect) return safeRedirect;
     }
-    const { data: getData, parseError } = await readFunctionsJson(res);
-    if (parseError) throw new Error(parseError);
-    if (getData?.error) throw new Error(getData.error);
-    throw new Error('Błąd serwera (405) — sprawdź wdrożenie funkcji cashback-redirect na VPS.');
+    const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+    if (rpcUrl) return rpcUrl;
+    throw new Error(
+      'Przekierowanie cashback niedostępne (405) — uruchom migracje bazy lub deploy/update-vps.sh na serwerze.',
+    );
   }
 
   const { data, parseError } = await readFunctionsJson(res);
-  if (parseError) throw new Error(parseError);
+  if (parseError) {
+    const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+    if (rpcUrl) return rpcUrl;
+    throw new Error(parseError);
+  }
   if (!res.ok || !data.redirect_url) {
+    if (res.status >= 500 || res.status === 403) {
+      const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+      if (rpcUrl) return rpcUrl;
+    }
     const msg = data?.error || (res.status === 403 ? 'Dostęp zabroniony (CORS / origin)' : `Błąd serwera (${res.status})`);
     throw new Error(msg);
   }
