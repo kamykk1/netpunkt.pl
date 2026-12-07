@@ -190,7 +190,12 @@ Deno.serve(async (req: Request) => {
       "td_enabled", "td_site_id",
       "td_program_loan", "td_program_account", "td_program_insurance",
       "td_program_mortgage", "td_program_investment",
-      "cl_enabled", "cl_xml_feed_url", "cl_referral_param",
+      "cl_enabled", "cl_referral_param", "cl_data_source", "cl_api_base_url", "cl_publisher_domain",
+      "cl_api_token",
+      "cl_api_key_kredyt_gotowkowy", "cl_api_key_kredyt_konsolidacyjny",
+      "cl_api_key_konto_osobiste", "cl_api_key_konto_firmowe",
+      "cl_api_key_konto_oszczednosciowe", "cl_api_key_lokata", "cl_api_key_kredyt_hipoteczny",
+      "cl_xml_feed_url",
     ];
 
     const { data: settings } = await serviceClient

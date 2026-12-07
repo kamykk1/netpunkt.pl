@@ -8,6 +8,9 @@ import {
   saveSiteSettingsMap,
   loadAdminSiteSettings,
   SP_SETTING_KEYS,
+  CL_SETTING_KEYS,
+  CL_SECRET_KEYS,
+  applyClTokenFallbackToSlice,
   AFFILIATE_SETTING_KEYS,
   AFFILIATE_SECRET_KEYS,
   SP_SECRET_KEYS,
@@ -92,8 +95,19 @@ const DEFAULT_SETTINGS = {
   section_contact_enabled: 'true',
   section_advertiser_enabled: 'true',
   section_pointshistory_enabled: 'true',
-  // ComperiaLead.pl (Centrum finansowe — feed XML z panelu partnera)
+  // ComperiaLead.pl (Centrum finansowe — API jak System Partnerski)
   cl_enabled: 'false',
+  cl_data_source: 'api',
+  cl_api_base_url: 'https://finapi.comperialead.pl',
+  cl_publisher_domain: 'https://kamykk1.produktyfinansowe.pl',
+  cl_api_token: '',
+  cl_api_key_kredyt_gotowkowy: '',
+  cl_api_key_kredyt_konsolidacyjny: '',
+  cl_api_key_konto_osobiste: '',
+  cl_api_key_konto_firmowe: '',
+  cl_api_key_konto_oszczednosciowe: '',
+  cl_api_key_lokata: '',
+  cl_api_key_kredyt_hipoteczny: '',
   cl_xml_feed_url: '',
   cl_display_name: 'ComperiaLead.pl',
   cl_referral_param: 'subid',
@@ -187,7 +201,7 @@ export default function AdminSettingsForm({ settings }) {
 
   const { data: clSecrets } = useQuery({
     queryKey: ['adminClSecrets'],
-    queryFn: () => loadAdminSiteSettings(['cl_xml_feed_url']),
+    queryFn: () => loadAdminSiteSettings(CL_SECRET_KEYS),
     staleTime: 60_000,
     retry: 2,
   });
@@ -280,6 +294,23 @@ export default function AdminSettingsForm({ settings }) {
       toast.success('Zapisano ustawienia sieci afiliacyjnej (AliExpress).');
     },
     onError: (err) => toast.error(err?.message || 'Nie udało się zapisać afiliacji.'),
+  });
+
+  const saveClOnly = useMutation({
+    mutationFn: async () => {
+      let slice = {};
+      for (const key of CL_SETTING_KEYS) {
+        if (formData[key] !== undefined) slice[key] = formData[key];
+      }
+      slice = applyClTokenFallbackToSlice(slice, formData);
+      await saveSiteSettingsMap(slice, getCategoryForKey);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminClSecrets'] });
+      toast.success('Zapisano ustawienia ComperiaLead.');
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zapisać ComperiaLead.'),
   });
 
   const saveSpOnly = useMutation({
@@ -948,7 +979,7 @@ export default function AdminSettingsForm({ settings }) {
           <div className="flex items-center justify-between p-4 rounded-lg bg-sky-500/5 border border-sky-200">
             <div>
               <Label className="text-slate-900 font-medium">Integracja włączona</Label>
-              <p className="text-slate-500 text-sm">Oferty z feedu XML w Centrum finansowym (zamiast Money2Money)</p>
+              <p className="text-slate-500 text-sm">Oferty z API ComperiaLead w Centrum finansowym (nagłówek X-Auth-Token)</p>
             </div>
             <Switch
               checked={formData.cl_enabled === 'true'}
@@ -957,17 +988,93 @@ export default function AdminSettingsForm({ settings }) {
           </div>
           {formData.cl_enabled === 'true' && (
             <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 rounded-lg bg-sky-500/5 border border-sky-200">
+                <div>
+                  <Label className="text-slate-900 font-medium text-sm">Źródło danych</Label>
+                  <p className="text-slate-500 text-xs">Domyślnie API; XML tylko jako zapas lub tryb legacy</p>
+                </div>
+                <select
+                  className="text-sm border border-sky-200 rounded-md px-2 py-1 bg-slate-100"
+                  value={formData.cl_data_source || 'api'}
+                  onChange={(e) => handleChange('cl_data_source', e.target.value)}
+                >
+                  <option value="api">API (zalecane)</option>
+                  <option value="xml">Tylko XML</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Baza URL API</Label>
+                  <Input
+                    value={formData.cl_api_base_url || ''}
+                    onChange={(e) => handleChange('cl_api_base_url', e.target.value)}
+                    className="bg-slate-100 border-sky-200 text-slate-900 font-mono text-xs"
+                    placeholder="https://finapi.comperialead.pl"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Domena wydawcy (Plugin-Domain)</Label>
+                  <Input
+                    value={formData.cl_publisher_domain || ''}
+                    onChange={(e) => handleChange('cl_publisher_domain', e.target.value)}
+                    className="bg-slate-100 border-sky-200 text-slate-900 font-mono text-xs"
+                    placeholder="https://twoja-domena.pl"
+                  />
+                  <p className="text-xs text-slate-500">Ta sama domena co w panelu ComperiaLead → Moje domeny</p>
+                </div>
+              </div>
+
               <div className="space-y-2">
-                <Label className="text-slate-600">URL feedu XML ofert</Label>
+                <Label className="text-slate-600 text-sm">Wspólny token API (opcjonalnie)</Label>
+                <Input
+                  type="password"
+                  value={formData.cl_api_token || ''}
+                  onChange={(e) => handleChange('cl_api_token', e.target.value)}
+                  className="bg-slate-100 border-sky-200 text-slate-900 font-mono text-xs"
+                  placeholder="X-Auth-Token z panelu API — wypełni puste kategorie przy zapisie"
+                />
+              </div>
+
+              <div className="p-3 rounded-lg bg-sky-500/5 border border-sky-200 space-y-2">
+                <p className="text-xs text-slate-600">
+                  Endpoint:{' '}
+                  <code className="text-sky-800">/publishers/financial-products-api/getdata</code>{' '}
+                  (jak System Partnerski). Klucze per kategoria poniżej.
+                </p>
+                {[
+                  ['cl_api_key_kredyt_gotowkowy', 'Kredyt gotówkowy'],
+                  ['cl_api_key_kredyt_konsolidacyjny', 'Kredyt konsolidacyjny'],
+                  ['cl_api_key_konto_osobiste', 'Konto osobiste'],
+                  ['cl_api_key_konto_firmowe', 'Konto firmowe'],
+                  ['cl_api_key_konto_oszczednosciowe', 'Konto oszczędnościowe'],
+                  ['cl_api_key_lokata', 'Lokata'],
+                  ['cl_api_key_kredyt_hipoteczny', 'Kredyt hipoteczny'],
+                ].map(([key, label]) => (
+                  <div key={key} className="space-y-1">
+                    <Label className="text-slate-600 text-xs">{label}</Label>
+                    <Input
+                      type="password"
+                      value={formData[key] || ''}
+                      onChange={(e) => handleChange(key, e.target.value)}
+                      className="bg-slate-100 border-sky-200 text-slate-900 font-mono text-xs"
+                      placeholder="Token API kategorii"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-slate-600">Zapasowy URL feedu XML (opcjonalnie)</Label>
                 <Input
                   type="password"
                   value={formData.cl_xml_feed_url || ''}
                   onChange={(e) => handleChange('cl_xml_feed_url', e.target.value)}
                   className="bg-slate-100 border-sky-200 text-slate-900 font-mono text-xs"
-                  placeholder="https://www.comperialead.pl/… (z panelu → Narzędzia → Oferty XML)"
+                  placeholder="Używany gdy API nie zwróci ofert lub tryb „Tylko XML”"
                 />
-                <p className="text-xs text-slate-500">Link indywidualny z konta ComperiaLead. Pobierany tylko na serwerze — użytkownicy go nie widzą.</p>
               </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-slate-600">Nazwa wyświetlana</Label>
@@ -988,6 +1095,16 @@ export default function AdminSettingsForm({ settings }) {
                   />
                 </div>
               </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="border-sky-300 text-sky-900"
+                disabled={saveClOnly.isPending}
+                onClick={() => saveClOnly.mutate()}
+              >
+                {saveClOnly.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Zapisz tylko ComperiaLead'}
+              </Button>
             </div>
           )}
         </CardContent>

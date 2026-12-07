@@ -24,6 +24,26 @@ const SP_SETTING_KEYS = [
 
 export { SP_SETTING_KEYS };
 
+const CL_SETTING_KEYS = [
+  'cl_enabled',
+  'cl_data_source',
+  'cl_api_base_url',
+  'cl_publisher_domain',
+  'cl_api_token',
+  'cl_api_key_kredyt_gotowkowy',
+  'cl_api_key_kredyt_konsolidacyjny',
+  'cl_api_key_konto_osobiste',
+  'cl_api_key_konto_firmowe',
+  'cl_api_key_konto_oszczednosciowe',
+  'cl_api_key_lokata',
+  'cl_api_key_kredyt_hipoteczny',
+  'cl_display_name',
+  'cl_referral_param',
+  'cl_xml_feed_url',
+];
+
+export { CL_SETTING_KEYS };
+
 /** Klucze sekcji AliExpress / Admitad / MyLead w panelu administracyjnym. */
 export const AFFILIATE_SETTING_KEYS = [
   'affiliate_active_network',
@@ -66,6 +86,10 @@ export const SP_SECRET_KEYS = SP_SETTING_KEYS.filter((k) =>
   /api_key|stats|sp_api_token/i.test(k),
 );
 
+export const CL_SECRET_KEYS = CL_SETTING_KEYS.filter((k) =>
+  /api_key|api_token|xml_feed/i.test(k),
+);
+
 /** Inne pola wrażliwe w formularzu ustawień (Tokeny TD, feed CL, M2M). */
 export const OTHER_FORM_SECRET_KEYS = [
   'td_api_token',
@@ -80,6 +104,7 @@ export const OTHER_FORM_SECRET_KEYS = [
 export const SETTINGS_FORM_PROTECTED_KEYS = [
   ...AFFILIATE_SECRET_KEYS,
   ...SP_SECRET_KEYS,
+  ...CL_SECRET_KEYS,
   ...OTHER_FORM_SECRET_KEYS,
 ];
 
@@ -125,6 +150,19 @@ export function applySpTokenFallbackToSlice(slice, formData) {
   const out = { ...slice };
   for (const key of SP_SETTING_KEYS) {
     if (!key.startsWith('sp_api_key_')) continue;
+    const v = String(out[key] ?? formData?.[key] ?? '').trim();
+    if (!v) out[key] = master;
+  }
+  return out;
+}
+
+/** Po zapisie: jeden cl_api_token wypełnia puste klucze per kategoria. */
+export function applyClTokenFallbackToSlice(slice, formData) {
+  const master = String(formData?.cl_api_token ?? slice.cl_api_token ?? '').trim();
+  if (!master) return slice;
+  const out = { ...slice };
+  for (const key of CL_SETTING_KEYS) {
+    if (!key.startsWith('cl_api_key_')) continue;
     const v = String(out[key] ?? formData?.[key] ?? '').trim();
     if (!v) out[key] = master;
   }
