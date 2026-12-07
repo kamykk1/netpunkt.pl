@@ -66,7 +66,6 @@ import ClassicPackGames from '@/components/games/ClassicPackGames.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
-import { aggregateOnlineByGameType } from '@/lib/gamePresence';
 
 const MULTI_SECTION_META = {
   planszowe: { icon: '♟️', label: 'Gry planszowe' },
@@ -242,27 +241,29 @@ export default function Games() {
 
   const { data: rooms = [], isLoading } = useQuery({
     queryKey: ['gameRooms'],
-    queryFn: () => base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 20),
-    refetchInterval: 5000
+    queryFn: async () => {
+      const rows = await base44.rpc('list_public_waiting_game_rooms', { p_limit: 20 });
+      return rows ?? [];
+    },
+    refetchInterval: 5000,
   });
 
-  const { data: presenceRooms = [] } = useQuery({
-    queryKey: ['gamePresenceRooms'],
+  const { data: presenceByType = [] } = useQuery({
+    queryKey: ['gamePresenceByType'],
     queryFn: async () => {
-      const [waiting, active] = await Promise.all([
-        base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 40),
-        base44.entities.GameRoom.filter({ status: 'active' }, '-created_date', 40),
-      ]);
-      const seen = new Set();
-      return [...waiting, ...active].filter((r) => !seen.has(r.id) && seen.add(r.id));
+      const rows = await base44.rpc('game_presence_by_type');
+      return rows ?? [];
     },
     refetchInterval: 12000,
   });
 
-  const onlineByGame = useMemo(
-    () => aggregateOnlineByGameType(presenceRooms),
-    [presenceRooms],
-  );
+  const onlineByGame = useMemo(() => {
+    const map = {};
+    for (const row of presenceByType) {
+      if (row?.game_type) map[row.game_type] = Number(row.players_online) || 0;
+    }
+    return map;
+  }, [presenceByType]);
 
   // Active games the user is part of — lets them re-enter a room after a page
   // refresh, which was previously impossible ("cannot get into the room").
@@ -305,8 +306,18 @@ export default function Games() {
     const params = new URLSearchParams(window.location.search);
     const joinId = params.get('join_room');
     if (!joinId) return;
-    base44.entities.GameRoom.filter({ id: joinId }).then(async (res) => {
-      const room = res[0];
+    (async () => {
+      let room;
+      try {
+        const joined = await base44.rpc('get_game_room_for_join', { p_room_id: joinId });
+        room = joined?.[0];
+      } catch {
+        room = null;
+      }
+      if (!room) {
+        const res = await base44.entities.GameRoom.filter({ id: joinId });
+        room = res[0];
+      }
       if (!room) return;
       const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
       if (room.status === 'active' && isParticipant) {
@@ -321,7 +332,7 @@ export default function Games() {
       }
       if (room.status !== 'waiting' || room.player1_id === user.id) return;
       joinMutation.mutate(room);
-    });
+    })();
   }, [user]);
 
   // Subscribe to room updates
