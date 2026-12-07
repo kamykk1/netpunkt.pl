@@ -19,15 +19,20 @@ export function parseCommissionPercent(raw) {
   return Number.isFinite(v) ? v : null;
 }
 
-/** Stawka widoczna dla użytkownika (procent zwrotu z zakupu). */
+/**
+ * Stawka widoczna dla użytkownika (procent zwrotu z zakupu).
+ * `rate_value` po sync jest już przeliczoną kwotą dla użytkownika — nie mnożymy ponownie przez network_commission.
+ */
 export function userDisplayedCashbackPercent(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
   if (!store) return 0;
   if (store.rate_type !== 'percent') return Number(store.rate_value) || 0;
-  const ratio = userShareRatio(sharePercent);
+  const saved = Number(store.rate_value);
+  if (Number.isFinite(saved) && saved > 0) return saved;
   const offer = parseCommissionPercent(store.network_commission);
-  if (offer != null) return Math.round(offer * ratio * 100) / 100;
-  const base = Number(store.rate_value);
-  return Number.isFinite(base) ? base : 0;
+  if (offer != null) {
+    return Math.round(offer * userShareRatio(sharePercent) * 100) / 100;
+  }
+  return 0;
 }
 
 /** Efektywna stawka do sortowania i wyróżnień (procent lub kwota stała). */
@@ -44,7 +49,7 @@ export const CASHBACK_FAQ = [
   },
   {
     q: 'Skąd biorą się procenty cashbacku?',
-    a: 'Sieć partnerska podaje stawkę (np. 10% prowizji). Na NetPunkt widzisz ustawiony udział tej prowizji jako zwrot (domyślnie 45% oferty, czyli ok. 4,5% w przykładzie). Stawki aktualizują się przy synchronizacji programów.',
+    a: 'Stawka na karcie sklepu to Twój rzeczywisty procent zwrotu z zakupu. Wartości są aktualizowane automatycznie przy synchronizacji programów partnerskich.',
   },
   {
     q: 'Dlaczego transakcja jest „oczekująca”?',

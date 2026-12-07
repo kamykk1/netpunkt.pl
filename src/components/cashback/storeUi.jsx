@@ -11,9 +11,7 @@ export const fmtPct = (v) => `${String(v).replace('.', ',')}%`;
 
 export function rateLabel(store, userSharePercent) {
   if (store.rate_type === 'percent') {
-    const shown = userDisplayedCashbackPercent(store, userSharePercent);
-    const pct = userSharePercent != null ? Number(userSharePercent) : 45;
-    return `Zwrot do ${fmtPct(shown)} (${pct}% prowizji partnerskiej dla Ciebie)`;
+    return `Zwrot do ${fmtPct(userDisplayedCashbackPercent(store, userSharePercent))}`;
   }
   return `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
 }

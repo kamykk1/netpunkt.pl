@@ -135,7 +135,7 @@ export default function Cashback() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('cashback_stores')
-        .select('id, name, slug, logo_url, description, category, network, rate_type, rate_value, max_rate, network_commission, is_active')
+        .select('id, name, slug, logo_url, description, category, network, rate_type, rate_value, max_rate, is_active')
         .eq('is_active', true)
         .order('sort_order', { ascending: true });
       if (error) throw error;
