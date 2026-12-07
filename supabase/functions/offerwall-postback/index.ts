@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
+import { enforcePostbackRateLimit } from "../_shared/postbackRateLimit.ts";
 import { postbackJson } from "../_shared/postbackResponse.ts";
 
 // Each CPA network sends a slightly different postback. This normalizer maps
@@ -42,6 +43,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "POST") {
     return postbackJson({ error: "Method not allowed" }, 405);
   }
+
+  const rateFail = enforcePostbackRateLimit(req, "offerwall");
+  if (rateFail) return rateFail;
 
   const url = new URL(req.url);
   let body: any = null;

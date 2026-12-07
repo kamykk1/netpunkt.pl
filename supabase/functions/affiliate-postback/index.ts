@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { assertAffiliatePostbackAuthorized } from "../_shared/postbackSecret.ts";
+import { enforcePostbackRateLimit } from "../_shared/postbackRateLimit.ts";
 import { postbackJson } from "../_shared/postbackResponse.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -52,6 +53,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "POST") {
     return postbackJson({ error: "Method not allowed" }, 405);
   }
+
+  const rateFail = enforcePostbackRateLimit(req, "affiliate");
+  if (rateFail) return rateFail;
 
   try {
     const supabase = createClient(

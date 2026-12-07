@@ -15,7 +15,7 @@ const PROGRAM_SLUGS = ['comperialead', 'systempartnerski', 'tradedoubler', 'mone
 /** Katalog z PostgREST (anon może czytać aktywne reguły) — gdy edge API jest puste lub niedostępne. */
 export async function fetchFinancialCatalogFromDb() {
   const { data: programs, error: progErr } = await supabase
-    .from('partner_programs')
+    .from('partner_programs_catalog')
     .select('slug, name, api_url, tracking_url, is_enabled')
     .in('slug', PROGRAM_SLUGS);
 
