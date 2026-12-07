@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -35,6 +36,12 @@ function isModerator(user) {
   return user?.role === 'admin' || user?.is_moderator === true;
 }
 
+const PageLoadFallback = () => (
+  <div className="flex min-h-[40vh] items-center justify-center">
+    <div className="h-8 w-8 animate-spin rounded-full border-4 border-purple-500/30 border-t-purple-500" />
+  </div>
+);
+
 const LayoutWrapper = ({ children, currentPageName }) => {
   // LandingPage manages its own layout (custom header/footer)
   if (currentPageName === 'LandingPage') return <>{children}</>;
@@ -60,7 +67,13 @@ const AppRoutes = () => {
       <Route path="/" element={
         isAuthenticated
           ? <Navigate to="/Dashboard" replace />
-          : <LayoutWrapper currentPageName={mainPageKey}><MainPage /></LayoutWrapper>
+          : (
+            <LayoutWrapper currentPageName={mainPageKey}>
+              <Suspense fallback={<PageLoadFallback />}>
+                <MainPage />
+              </Suspense>
+            </LayoutWrapper>
+          )
       } />
       {Object.entries(Pages).map(([path, Page]) => (
         <Route
@@ -76,7 +89,9 @@ const AppRoutes = () => {
             const page = (
               <LayoutWrapper currentPageName={path}>
                 <SectionGuard pageName={path}>
-                  <Page />
+                  <Suspense fallback={<PageLoadFallback />}>
+                    <Page />
+                  </Suspense>
                 </SectionGuard>
               </LayoutWrapper>
             );

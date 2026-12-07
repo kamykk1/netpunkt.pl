@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /AdminPanel
+Disallow: /AdminBanners
+Disallow: /AdminAchievements
+Disallow: /AdViewer
+Disallow: /login
+
+Sitemap: https://netpunkt.pl/sitemap.xml

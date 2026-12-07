@@ -7,7 +7,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|netpunkt-client-config\\.json).*)",
+      "source": "/((?!assets/|netpunkt-client-config\\.json|robots\\.txt|sitemap\\.xml|edge-api-on-vps\\.json).*)",
       "destination": "/index.html"
     }
   ]

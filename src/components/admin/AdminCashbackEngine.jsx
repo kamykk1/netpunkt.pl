@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase, getAnonKey, getSupabaseUrl } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { callEdgeFunction } from '@/lib/functionsHttp';
 import { loadAdminSiteSettings, shouldSkipEmptySecretSave } from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -223,16 +224,10 @@ function AutoSyncPanel() {
     setLastResult(null);
     try {
       const session = (await supabase.auth.getSession()).data?.session;
-      const api = getSupabaseUrl();
-      if (!api) throw new Error('Brak adresu API.');
-      const res = await fetch(`${api.replace(/\/$/, '')}/functions/v1/cashback-sync`, {
-        headers: {
-          Authorization: `Bearer ${session?.access_token}`,
-          apikey: getAnonKey(),
-        },
+      const data = await callEdgeFunction('/functions/v1/cashback-sync', {
+        method: 'GET',
+        token: session?.access_token,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'Błąd synchronizacji.');
       setLastResult(data);
       queryClient.invalidateQueries({ queryKey: ['adminCashbackStores'] });
       queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });

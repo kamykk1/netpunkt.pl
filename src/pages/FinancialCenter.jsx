@@ -6,7 +6,7 @@ import {
   fetchPublicFinancialOffers,
   fetchFinancialOffersForUser,
 } from '@/lib/fetchFinancialOffers';
-import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -418,10 +418,10 @@ export default function FinancialCenter() {
     setClicking(`sp:${product.product_id}`);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
-      await fetch(`${base}/functions/v1/proxy-sp-products?action=click`, {
+      const url = await buildFunctionsUrl('/functions/v1/proxy-sp-products?action=click');
+      await fetch(url, {
         method: 'POST',
-        headers: supabaseFunctionHeaders(session?.access_token),
+        headers: supabaseAuthHeaders(session?.access_token),
         body: JSON.stringify({
           product_id: product.product_id, product_name: product.product_name,
           bank_name: product.bank_name, action_type: category.key, lead_url: safeLead,
@@ -444,10 +444,10 @@ export default function FinancialCenter() {
     setClicking(`td:${category.key}`);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
-      await fetch(`${base}/functions/v1/proxy-td-products?action=click`, {
+      const url = await buildFunctionsUrl('/functions/v1/proxy-td-products?action=click');
+      await fetch(url, {
         method: 'POST',
-        headers: supabaseFunctionHeaders(session?.access_token),
+        headers: supabaseAuthHeaders(session?.access_token),
         body: JSON.stringify({ program_id: category.program_id, action_type: category.key, tracking_url: safeTrack, product_name: product.product_name }),
       });
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
@@ -466,10 +466,10 @@ export default function FinancialCenter() {
     setClicking(`cl:${product.product_id}`);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
-      const res = await fetch(`${base}/functions/v1/proxy-comperialead?action=click`, {
+      const clickUrl = await buildFunctionsUrl('/functions/v1/proxy-comperialead?action=click');
+      const res = await fetch(clickUrl, {
         method: 'POST',
-        headers: supabaseFunctionHeaders(session?.access_token),
+        headers: supabaseAuthHeaders(session?.access_token),
         body: JSON.stringify({
           product_id: product.product_id,
           product_name: product.product_name,
@@ -477,8 +477,8 @@ export default function FinancialCenter() {
           action_type: category?.key?.replace(/^cl_/, '') || product.product_type,
         }),
       });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload?.error || 'Błąd linku ComperiaLead');
+      const { data: payload, parseError } = await readFunctionsJson(res);
+      if (parseError || !res.ok) throw new Error(payload?.error || parseError || 'Błąd linku ComperiaLead');
       const openUrl = sanitizeExternalUrl(payload?.tracking_url) || url;
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
       if (!openExternalUrl(openUrl)) {
