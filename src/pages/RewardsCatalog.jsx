@@ -155,7 +155,9 @@ function AffiliateOfferCard({ offer, user, onOrder, index }) {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a2e] via-transparent to-transparent" />
           <div className="absolute top-2 left-2 flex gap-1.5">
-            <Badge className="bg-orange-500/80 text-slate-900 text-[10px] backdrop-blur-sm">AliExpress</Badge>
+            <Badge className={`${offer.marketplace === 'allegro' ? 'bg-orange-600/90' : 'bg-orange-500/80'} text-slate-900 text-[10px] backdrop-blur-sm`}>
+              {offer.marketplace === 'allegro' ? 'Allegro' : 'AliExpress'}
+            </Badge>
             {offer.is_featured && <Badge className="bg-yellow-500/80 text-black text-[10px] backdrop-blur-sm"><Star className="w-2.5 h-2.5 mr-0.5 fill-black" /> Hit</Badge>}
           </div>
           <div className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/15 backdrop-blur-sm">
@@ -266,6 +268,14 @@ export default function RewardsCatalog() {
   });
 
   const affiliateOffers = affiliateData?.offers || [];
+  const affiliateAli = useMemo(
+    () => affiliateOffers.filter((o) => (o.marketplace || 'aliexpress') === 'aliexpress'),
+    [affiliateOffers],
+  );
+  const affiliateAllegro = useMemo(
+    () => affiliateOffers.filter((o) => o.marketplace === 'allegro'),
+    [affiliateOffers],
+  );
   const myAffiliateOrders = affiliateOrdersData?.orders || [];
 
   const affiliateOrderMutation = useMutation({
@@ -437,8 +447,10 @@ export default function RewardsCatalog() {
           </div>
         </div>
 
-        {/* AliExpress Affiliate Section */}
-        {affiliateOffers.length > 0 && (
+        {affiliateLoading && (affiliateAli.length + affiliateAllegro.length) === 0 && (
+          <div className="flex justify-center py-10 mt-10"><Loader2 className="w-6 h-6 animate-spin text-orange-500" /></div>
+        )}
+        {affiliateAli.length > 0 && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
@@ -448,18 +460,34 @@ export default function RewardsCatalog() {
                 <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                   AliExpress <Badge className="bg-orange-100 text-orange-300 text-[10px]">Za punkty</Badge>
                 </h2>
-                <p className="text-slate-500 text-sm">Produkty z AliExpress — zamów za punkty, admin zatwierdza zamówienie</p>
+                <p className="text-slate-500 text-sm">Oferty z sieci partnerskich (Admitad / MyLead / TradeDoubler)</p>
               </div>
             </div>
-            {affiliateLoading ? (
-              <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-orange-500" /></div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {affiliateOffers.slice(0, 20).map((offer, i) => (
-                  <AffiliateOfferCard key={offer.id} offer={offer} user={user} index={i} onOrder={() => setAffiliateCheckout(offer)} />
-                ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {affiliateAli.slice(0, 20).map((offer, i) => (
+                <AffiliateOfferCard key={offer.id} offer={offer} user={user} index={i} onOrder={() => setAffiliateCheckout(offer)} />
+              ))}
+            </div>
+          </motion.div>
+        )}
+        {affiliateAllegro.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-600 to-amber-500 flex items-center justify-center">
+                <Tag className="w-5 h-5 text-slate-900" />
               </div>
-            )}
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                  Allegro <Badge className="bg-orange-100 text-orange-700 text-[10px]">Za punkty</Badge>
+                </h2>
+                <p className="text-slate-500 text-sm">Promocje Allegro z sieci afiliacyjnych</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {affiliateAllegro.slice(0, 20).map((offer, i) => (
+                <AffiliateOfferCard key={offer.id} offer={offer} user={user} index={i} onOrder={() => setAffiliateCheckout(offer)} />
+              ))}
+            </div>
           </motion.div>
         )}
 
