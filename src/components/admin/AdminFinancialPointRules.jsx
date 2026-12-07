@@ -306,7 +306,7 @@ export default function AdminFinancialPointRules() {
                     {idx + 1}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-slate-900 font-medium text-sm truncate">{entry.display_name || entry.email || 'Użytkownik'}</p>
+                    <p className="text-slate-900 font-medium text-sm truncate">{entry.display_name || entry.login || 'Użytkownik'}</p>
                     <p className="text-slate-500 text-xs">{entry.loan_count} pożyczek · łącznie {formatPLN(entry.total_loans)}</p>
                   </div>
                   <div className="text-right">
