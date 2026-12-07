@@ -670,7 +670,7 @@ CREATE TABLE IF NOT EXISTS game_rooms (
 
 ALTER TABLE game_rooms ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "rooms_select" ON game_rooms;
-CREATE POLICY "rooms_select" ON game_rooms FOR SELECT TO authenticated USING (true);
+-- SELECT: tylko uczestnicy / lobby waiting — patrz rooms_select_participants w migracjach publish_security.
 DROP POLICY IF EXISTS "rooms_insert" ON game_rooms;
 CREATE POLICY "rooms_insert" ON game_rooms FOR INSERT TO authenticated WITH CHECK (true);
 DROP POLICY IF EXISTS "rooms_update" ON game_rooms;

@@ -629,7 +629,7 @@ export default function Games() {
             opponent={opponent || {
               id: activeRoom.player1_id === user.id ? activeRoom.player2_id : activeRoom.player1_id,
               login: activeRoom.player1_id === user.id ? (activeRoom.player2_login || activeRoom.player2_name) : (activeRoom.player1_login || activeRoom.player1_name),
-              email: activeRoom.player1_id === user.id ? activeRoom.player2_email : activeRoom.player1_email,
+              email: undefined,
             }}
             result={postGame.result}
             eloChange={postGame.eloChange}

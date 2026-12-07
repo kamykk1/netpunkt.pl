@@ -78,23 +78,12 @@ export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): 
 
   if (origin && originMatches(origin, allowed, dev)) {
     allowOrigin = origin;
-  } else if (!origin) {
-    // curl z serwera i część żądań same-origin nie wysyła Origin — wtedy Referer / Sec-Fetch-Site.
-    const referer = req.headers.get("Referer");
-    if (referer) {
-      try {
-        const refOrigin = new URL(referer).origin;
-        if (originMatches(refOrigin, allowed, dev)) allowOrigin = refOrigin;
-      } catch {
-        /* ignore */
-      }
-    }
-    if (!allowOrigin) {
-      const secFetchSite = req.headers.get("Sec-Fetch-Site");
-      if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
-        const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
-        if (site && originMatches(site, allowed, dev)) allowOrigin = site;
-      }
+  } else if (!origin && dev) {
+    // Tylko development: curl / niektóre klienty bez Origin (produkcja wymaga nagłówka Origin).
+    const secFetchSite = req.headers.get("Sec-Fetch-Site");
+    if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
+      const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
+      if (site && originMatches(site, allowed, dev)) allowOrigin = site;
     }
   }
 
