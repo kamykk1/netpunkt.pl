@@ -62,6 +62,5 @@ export function navigateExternalPopup(win, url) {
     return 'popup';
   }
 
-  window.location.assign(safe);
-  return 'same_tab';
+  return 'blocked';
 }

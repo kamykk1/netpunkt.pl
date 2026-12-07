@@ -245,8 +245,8 @@ export function CouponList({ storeId, store, user }) {
         const safeRedirect = await fetchCashbackRedirectUrl(store.id);
         const how = openPartnerUrl(safeRedirect, popup);
         if (!how) throw new Error('Nie udało się otworzyć sklepu.');
-        if (how === 'same_tab') {
-          toast.message('Otwarto sklep w tej karcie.', { duration: 5000 });
+        if (how === 'blocked' || how === 'same_tab') {
+          toast.message('Kliknij „Otwórz sklep w nowej karcie” na stronie sklepu.', { duration: 5000 });
         } else {
           toast.success('Cashback aktywowany — wklej skopiowany kod w sklepie.');
         }
