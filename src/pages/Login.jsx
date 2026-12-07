@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import { supabase, getSupabaseUrl, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Zap, Mail, ArrowLeft } from 'lucide-react';
 import { validateRegistrationMinimal } from '@/lib/personal-data';
-import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
-
 const FORGOT_COOLDOWN_MS = 90_000;
 
 const EMPTY_NAME = {
@@ -88,24 +86,13 @@ export default function LoginPage() {
         if (Date.now() - last < FORGOT_COOLDOWN_MS) {
           throw new Error('Odczekaj chwilę przed ponownym wysłaniem linku resetu.');
         }
-        const api = getSupabaseUrl();
-        if (!api) throw new Error('Brak skonfigurowanego API.');
-        const res = await fetch(`${api.replace(/\/$/, '')}/functions/v1/send-password-reset`, {
-          method: 'POST',
-          headers: { ...supabaseFunctionHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim() }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          if (res.status === 404 || res.status === 503) {
-            throw new Error(
-              'Reset hasła jest chwilowo niedostępny. Spróbuj za kilka minut lub skontaktuj się z supportem.',
-            );
-          }
-          throw new Error(data?.error || `Błąd ${res.status}`);
+        const redirectTo = `${window.location.origin}/reset-password`;
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        if (resetError) {
+          throw new Error(resetError.message || 'Nie udało się wysłać linku resetu.');
         }
         sessionStorage.setItem('netpunkt_forgot_at', String(Date.now()));
-        setSuccess(data?.message || 'Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.');
+        setSuccess('Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.');
       }
     } catch (err) {
       setError(err.message || 'Wystąpił błąd. Spróbuj ponownie.');
