@@ -54,9 +54,14 @@ const DEFAULT_SETTINGS = {
   scratch_enabled: 'true',
   scratch_daily_limit: '3',
   games_pre_ad_enabled: 'true',
-  games_pre_ad_duration: '5',
-  games_pre_ad_source: 'banners',
-  games_pre_ad_show_multiplayer: 'false',
+  games_pre_ad_duration: '8',
+  games_pre_ad_source: 'admitad',
+  games_pre_ad_must_watch: 'true',
+  games_pre_ad_allow_skip: 'false',
+  games_pre_ad_affiliate_network: 'admitad',
+  games_pre_ad_max_daily: '40',
+  games_pre_ad_show_multiplayer: 'true',
+  games_pre_ad_description: 'Obejrzyj krótką reklamę partnera Admitad. Po zakończeniu odblokujesz grę — kliknięcie w ofertę wspiera NetPunkt.',
   // AdSense
   adsense_enabled: 'false',
   adsense_client: '',
@@ -618,11 +623,14 @@ export default function AdminSettingsForm({ settings }) {
               {/* Ad source selector */}
               <div className="space-y-2">
                 <Label className="text-slate-600">Źródło reklamy</Label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {[
-                    { val: 'banners', label: 'Bannery własne', desc: 'Rotacja bannerów z panelu' },
-                    { val: 'adsense', label: 'Google AdSense', desc: 'Reklamy kontekstowe Google' },
-                    { val: 'tradedoubler', label: 'Tradedoubler', desc: 'Link afiliacyjny TD' },
+                    { val: 'admitad', label: 'Admitad (PL)', desc: 'Oferty z katalogu afiliacji — zalecane' },
+                    { val: 'mylead', label: 'MyLead', desc: 'Katalog ofert MyLead' },
+                    { val: 'affiliate', label: 'Oba sieci', desc: 'Admitad + MyLead z katalogu' },
+                    { val: 'banners', label: 'Bannery własne', desc: 'Rotacja GameBanner' },
+                    { val: 'adsense', label: 'Google AdSense', desc: 'Jednostka display Google' },
+                    { val: 'tradedoubler', label: 'Tradedoubler', desc: 'Pojedynczy link TD' },
                   ].map(opt => (
                     <button key={opt.val} type="button"
                       onClick={() => handleChange('games_pre_ad_source', opt.val)}
@@ -642,12 +650,45 @@ export default function AdminSettingsForm({ settings }) {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-slate-600">Czas wyświetlania (sekundy)</Label>
-                  <Input type="number" min="3" max="30"
-                    value={formData.games_pre_ad_duration || '5'}
+                  <Input type="number" min="3" max="60"
+                    value={formData.games_pre_ad_duration || '8'}
                     onChange={e => handleChange('games_pre_ad_duration', e.target.value)}
                     className="bg-slate-100 border-purple-200 text-slate-900" />
                 </div>
+                <div className="space-y-2">
+                  <Label className="text-slate-600">Max reklam / dzień / użytkownik</Label>
+                  <Input type="number" min="5" max="100"
+                    value={formData.games_pre_ad_max_daily || '40'}
+                    onChange={e => handleChange('games_pre_ad_max_daily', e.target.value)}
+                    className="bg-slate-100 border-purple-200 text-slate-900" />
+                </div>
               </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex items-center justify-between flex-1 p-3 rounded-lg bg-slate-100/80 border border-purple-200">
+                  <div>
+                    <p className="text-slate-700 text-sm font-medium">Wymagaj obejrzenia do końca</p>
+                    <p className="text-xs text-slate-500">Przycisk „Kontynuuj grę” dopiero po odliczeniu</p>
+                  </div>
+                  <Switch checked={formData.games_pre_ad_must_watch !== 'false'} onCheckedChange={v => handleChange('games_pre_ad_must_watch', String(v))} />
+                </div>
+                <div className="flex items-center justify-between flex-1 p-3 rounded-lg bg-slate-100/80 border border-slate-300">
+                  <div>
+                    <p className="text-slate-700 text-sm font-medium">Zezwól na pominięcie</p>
+                    <p className="text-xs text-slate-500">Tylko gdy wyłączysz wymóg obejrzenia</p>
+                  </div>
+                  <Switch
+                    checked={formData.games_pre_ad_allow_skip === 'true'}
+                    disabled={formData.games_pre_ad_must_watch !== 'false'}
+                    onCheckedChange={v => handleChange('games_pre_ad_allow_skip', String(v))}
+                  />
+                </div>
+              </div>
+              {['admitad', 'mylead', 'affiliate'].includes(formData.games_pre_ad_source) && (
+                <div className="p-3 rounded-lg bg-violet-500/5 border border-violet-200 text-xs text-slate-600 space-y-1">
+                  <p className="font-medium text-violet-800">Katalog Admitad / MyLead</p>
+                  <p>Oferty bierze z <strong>Sklep afiliacyjny → Import</strong>. Publikuj zatwierdzone oferty (status active), najlepiej oznaczone jako wyróżnione — rotują się przed grą z linkiem tracking i subid.</p>
+                </div>
+              )}
 
               {/* AdSense config */}
               {formData.games_pre_ad_source === 'adsense' && (

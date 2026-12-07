@@ -1,79 +1,96 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from "@/components/ui/button";
-import { motion, AnimatePresence } from 'framer-motion';
-import { ExternalLink, Clock, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { motion } from 'framer-motion';
+import { ExternalLink, Clock, Play, ShieldCheck, Sparkles } from 'lucide-react';
+import { fetchPregameAffiliateOffer, completePregameAffiliate, trackPregameClick } from '@/api/pregameAffiliate';
+import { openExternalUrl } from '@/lib/safeUrl';
 
-export default function PreGameBanner({ gameName, gameIcon, onStart, onSkip }) {
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [countdown, setCountdown] = useState(5);
-  const [clicked, setClicked] = useState(false);
+function usesAffiliateApi(source) {
+  return ['admitad', 'mylead', 'affiliate'].includes(source);
+}
+
+/**
+ * Bramka reklamy przed grą: pełne obejrzenie → dopiero „Kontynuuj grę”.
+ * Domyślnie oferty z katalogu Admitad/MyLead (monetyzacja afiliacyjna).
+ */
+export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart }) {
+  const [phase, setPhase] = useState('loading'); // loading | watching | ready | error
+  const [remaining, setRemaining] = useState(0);
+  const [totalSec, setTotalSec] = useState(8);
+  const [payload, setPayload] = useState(null);
+  const [error, setError] = useState('');
+  const [finishing, setFinishing] = useState(false);
+  const startedRef = useRef(false);
   const adContainerRef = useRef(null);
   const adsenseLoadedRef = useRef(false);
 
-  const { data: banners = [] } = useQuery({
-    queryKey: ['gameBanners'],
-    queryFn: () => base44.entities.GameBanner.filter({ is_active: true }, 'sort_order', 20)
-  });
-
   const { data: siteSettings = [] } = useQuery({
     queryKey: ['siteSettings'],
-    queryFn: () => base44.entities.SiteSettings.list()
+    queryFn: () => base44.entities.SiteSettings.list(),
   });
 
-  const getSetting = (key) => siteSettings.find(s => s.setting_key === key)?.setting_value;
+  const getSetting = (key, def = '') => siteSettings.find((s) => s.setting_key === key)?.setting_value ?? def;
 
-  const adEnabled = getSetting('games_pre_ad_enabled') !== 'false';
-  const adSource = getSetting('games_pre_ad_source') || 'banners';
-  const adDuration = parseInt(getSetting('games_pre_ad_duration') || '5', 10);
-  const adsenseClient = getSetting('adsense_client') || '';
-  const adsenseSlot = getSetting('adsense_slot_pregame') || '';
-  const tdProgramId = getSetting('games_td_program_id') || '';
-  const tdSiteId = getSetting('td_site_id') || '3369379';
-  const customAdUrl = getSetting('games_pre_ad_url');
-  const customAdImage = getSetting('games_pre_ad_image');
-  const customAdTitle = getSetting('games_pre_ad_title') || 'Sprawdź naszych partnerów!';
+  const adEnabled = getSetting('games_pre_ad_enabled', 'true') !== 'false';
+  const adSource = getSetting('games_pre_ad_source', 'admitad');
 
-  useEffect(() => {
-    if (!adEnabled) { onStart(); return; }
-  }, [adEnabled]);
-
-  const activeBanners = banners.length > 0 ? banners : [{
-    title: customAdTitle,
-    image_url: customAdImage || null,
-    target_url: customAdUrl || null,
-    description: 'Wspieraj platformę klikając w reklamy partnerów.',
-    display_duration: adDuration,
-  }];
-
-  const current = activeBanners[currentIdx] || activeBanners[0];
-  const duration = current?.display_duration || adDuration;
+  const { data: banners = [] } = useQuery({
+    queryKey: ['gameBanners'],
+    queryFn: () => base44.entities.GameBanner.filter({ is_active: true }, 'sort_order', 10),
+    enabled: adSource === 'banners',
+  });
+  const mustWatch = getSetting('games_pre_ad_must_watch', 'true') !== 'false';
+  const allowSkip = !mustWatch && getSetting('games_pre_ad_allow_skip', 'false') === 'true';
+  const adDuration = parseInt(getSetting('games_pre_ad_duration', '8'), 10) || 8;
+  const adsenseClient = getSetting('adsense_client', '');
+  const adsenseSlot = getSetting('adsense_slot_pregame', '');
 
   useEffect(() => {
-    setCountdown(duration);
-  }, [currentIdx, duration]);
+    if (!adEnabled) onStart();
+  }, [adEnabled, onStart]);
 
   useEffect(() => {
-    if (countdown <= 0) return;
-    const t = setTimeout(() => setCountdown(p => p - 1), 1000);
+    if (!adEnabled || startedRef.current) return;
+    startedRef.current = true;
+
+    const load = async () => {
+      if (usesAffiliateApi(adSource)) {
+        try {
+          const data = await fetchPregameAffiliateOffer(gameContext || gameName);
+          setPayload(data);
+          setTotalSec(data.duration_sec || adDuration);
+          setRemaining(data.duration_sec || adDuration);
+          setPhase('watching');
+        } catch (e) {
+          setError(e.message || 'Brak reklamy');
+          setTotalSec(adDuration);
+          setRemaining(adDuration);
+          setPhase('watching');
+        }
+      } else {
+        setTotalSec(adDuration);
+        setRemaining(adDuration);
+        setPhase('watching');
+      }
+    };
+    load();
+  }, [adEnabled, adSource, gameContext, gameName, adDuration]);
+
+  useEffect(() => {
+    if (phase !== 'watching' || remaining <= 0) {
+      if (phase === 'watching' && remaining <= 0) setPhase('ready');
+      return;
+    }
+    const t = setTimeout(() => setRemaining((r) => r - 1), 1000);
     return () => clearTimeout(t);
-  }, [countdown]);
+  }, [phase, remaining]);
 
   useEffect(() => {
-    if (activeBanners.length <= 1) return;
-    if (countdown > 0) return;
-    const t = setTimeout(() => {
-      setCurrentIdx(i => (i + 1) % activeBanners.length);
-    }, 2000);
-    return () => clearTimeout(t);
-  }, [countdown, activeBanners.length]);
-
-  // Load AdSense ad into container
-  useEffect(() => {
-    if (!adEnabled || adSource !== 'adsense' || !adsenseClient || !adsenseSlot) return;
+    if (adSource !== 'adsense' || phase !== 'watching' || !adsenseClient || !adsenseSlot) return;
     if (adsenseLoadedRef.current) return;
-
     const tryLoad = () => {
       if (!adContainerRef.current) return false;
       adContainerRef.current.innerHTML = '';
@@ -89,10 +106,10 @@ export default function PreGameBanner({ gameName, gameIcon, onStart, onSkip }) {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
         adsenseLoadedRef.current = true;
         return true;
-      } catch { return false; }
+      } catch {
+        return false;
+      }
     };
-
-    // Ensure AdSense script is loaded
     if (!document.getElementById('adsbygoogle-script')) {
       const s = document.createElement('script');
       s.id = 'adsbygoogle-script';
@@ -101,144 +118,149 @@ export default function PreGameBanner({ gameName, gameIcon, onStart, onSkip }) {
       s.crossOrigin = 'anonymous';
       document.head.appendChild(s);
       s.onload = () => setTimeout(tryLoad, 100);
-    } else {
-      setTimeout(tryLoad, 100);
-    }
-  }, [adEnabled, adSource, adsenseClient, adsenseSlot]);
+    } else setTimeout(tryLoad, 100);
+  }, [adSource, phase, adsenseClient, adsenseSlot]);
 
-  const canSkip = countdown <= 0;
+  const progress = totalSec > 0 ? ((totalSec - remaining) / totalSec) * 100 : 100;
+
+  const onContinue = async () => {
+    if (phase !== 'ready' || finishing) return;
+    setFinishing(true);
+    try {
+      if (payload?.session_id) {
+        await completePregameAffiliate(payload.session_id, { clicked: false });
+      }
+      onStart();
+    } catch (e) {
+      setError(e.message);
+      onStart();
+    } finally {
+      setFinishing(false);
+    }
+  };
+
+  const openOffer = () => {
+    const url = payload?.creative?.tracking_url || getSetting('games_pre_ad_url');
+    if (!url) return;
+    if (payload?.session_id) trackPregameClick(payload.session_id);
+    openExternalUrl(url);
+  };
 
   if (!adEnabled) return null;
 
-  // Build Tradedoubler URL
-  const tdUrl = customAdUrl || (tdProgramId
+  const networkBadge = payload?.network_label || (adSource === 'adsense' ? 'Google AdSense' : 'Partner');
+
+  const bannerPick = banners.length ? banners[Math.floor(Math.random() * banners.length)] : null;
+  const tdProgramId = getSetting('games_td_program_id', '');
+  const tdSiteId = getSetting('td_site_id', '3369379');
+  const tdUrl = getSetting('games_pre_ad_url') || (tdProgramId
     ? `https://clk.tradedoubler.com/click?p=${tdProgramId}&a=${tdSiteId}`
     : null);
 
+  const creative = payload?.creative || (adSource === 'banners' && bannerPick ? {
+    title: bannerPick.title,
+    description: bannerPick.description || getSetting('games_pre_ad_description'),
+    image_url: bannerPick.image_url,
+    tracking_url: bannerPick.target_url,
+  } : {
+    title: getSetting('games_pre_ad_title', 'Oferta partnera'),
+    description: getSetting('games_pre_ad_description', 'Obejrzyj krótką reklamę — potem odblokujesz grę.'),
+    image_url: getSetting('games_pre_ad_image'),
+    tracking_url: adSource === 'tradedoubler' ? tdUrl : getSetting('games_pre_ad_url'),
+  });
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-white border border-purple-200 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-purple-100 border-b border-purple-200">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">{gameIcon}</span>
-            <span className="text-slate-900 font-semibold text-sm">{gameName}</span>
+        <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-violet-600 to-cyan-600 text-white">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xl shrink-0">{gameIcon}</span>
+            <div className="min-w-0">
+              <p className="font-semibold text-sm truncate">{gameName}</p>
+              <p className="text-[11px] text-white/80">Reklama przed startem</p>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-slate-500 text-xs">
-            <Clock className="w-3 h-3" />
-            {!canSkip ? `Pomiń za ${countdown}s` : 'Możesz pominąć'}
-          </div>
+          <span className="text-[10px] uppercase tracking-wide bg-white/20 px-2 py-1 rounded-full shrink-0">{networkBadge}</span>
         </div>
 
-        {/* Ad Content */}
-        <div className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-slate-500 text-xs uppercase tracking-wider">Reklama</p>
-            {adSource === 'adsense' && (
-              <span className="text-blue-600 text-xs flex items-center gap-1"><DollarSign className="w-3 h-3" /> AdSense</span>
-            )}
-            {activeBanners.length > 1 && adSource === 'banners' && (
-              <div className="flex items-center gap-1">
-                {activeBanners.map((_, i) => (
-                  <button key={i} onClick={() => setCurrentIdx(i)}
-                    className={`w-1.5 h-1.5 rounded-full transition-colors ${i === currentIdx ? 'bg-purple-400' : 'bg-slate-600'}`} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* AdSense source */}
-          {adSource === 'adsense' && adsenseClient && adsenseSlot ? (
-            <div ref={adContainerRef} className="min-h-[200px] flex items-center justify-center rounded-xl border border-blue-500/20 bg-slate-200/50 overflow-hidden">
-              <p className="text-slate-500 text-xs">Ładowanie reklamy AdSense...</p>
-            </div>
-          ) : adSource === 'adsense' ? (
-            <div className="p-6 rounded-xl border border-amber-500/20 bg-amber-500/5 text-center">
-              <p className="text-amber-600 text-sm">AdSense nie jest skonfigurowany</p>
-              <p className="text-slate-500 text-xs mt-1">Ustaw Client ID i Slot ID w panelu administratora</p>
-            </div>
-          ) : null}
-
-          {/* Tradedoubler source */}
-          {adSource === 'tradedoubler' && tdUrl && (
-            <a href={tdUrl} target="_blank" rel="noopener noreferrer sponsored"
-              onClick={() => setClicked(true)}
-              className="block rounded-xl overflow-hidden border border-emerald-500/20 hover:border-emerald-500/50 bg-gradient-to-br from-emerald-600/20 to-teal-600/20 transition-all text-center group p-6">
-              {customAdImage ? (
-                <img src={customAdImage} alt={customAdTitle} className="w-full h-32 object-cover rounded-lg mb-3" />
-              ) : (
-                <div className="text-4xl mb-3">🛒</div>
-              )}
-              <p className="text-slate-900 font-semibold text-sm">{customAdTitle}</p>
-              <p className="text-slate-500 text-xs mt-1">Kliknij aby dowiedzieć się więcej</p>
-              <div className="mt-3 inline-flex items-center gap-1.5 text-xs text-emerald-600 group-hover:text-emerald-300">
-                <ExternalLink className="w-3 h-3" /> Odwiedź ofertę
-              </div>
-            </a>
+        <div className="p-4 space-y-4">
+          {phase === 'loading' && (
+            <p className="text-center text-sm text-slate-500 py-8">Ładowanie reklamy partnera…</p>
           )}
 
-          {/* Banners source */}
-          {adSource === 'banners' && (
-            <AnimatePresence mode="wait">
-              <motion.div key={currentIdx} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                {current?.image_url ? (
-                  <a href={current.target_url || '#'} target="_blank" rel="noopener noreferrer sponsored"
-                    onClick={() => setClicked(true)}
-                    className="block rounded-xl overflow-hidden border border-purple-200 hover:border-purple-300 transition-all">
-                    <img src={current.image_url} alt={current.title} className="w-full h-36 object-cover" />
-                    <div className="p-2 bg-slate-100/80">
-                      <p className="text-slate-900 text-sm font-medium">{current.title}</p>
-                      {current.description && <p className="text-slate-500 text-xs">{current.description}</p>}
-                    </div>
-                  </a>
+          {phase !== 'loading' && (
+            <>
+              <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+                {adSource === 'adsense' && adsenseClient && adsenseSlot ? (
+                  <div ref={adContainerRef} className="min-h-[180px] flex items-center justify-center p-2" />
+                ) : creative.image_url ? (
+                  <img src={creative.image_url} alt="" className="w-full h-40 object-cover" />
                 ) : (
-                  <a href={current?.target_url || '#'} target="_blank" rel="noopener noreferrer sponsored"
-                    onClick={() => setClicked(true)}
-                    className="block p-6 rounded-xl border border-purple-200 hover:border-purple-300 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 transition-all text-center group">
-                    <div className="text-4xl mb-3">📢</div>
-                    <p className="text-slate-900 font-semibold text-sm">{current?.title || customAdTitle}</p>
-                    {current?.description && <p className="text-slate-500 text-xs mt-1">{current.description}</p>}
-                    {current?.target_url && (
-                      <div className="mt-3 inline-flex items-center gap-1.5 text-xs text-purple-600 group-hover:text-purple-600">
-                        <ExternalLink className="w-3 h-3" /> Odwiedź
-                      </div>
-                    )}
-                  </a>
+                  <div className="h-32 flex items-center justify-center bg-gradient-to-br from-violet-100 to-cyan-100 text-4xl">
+                    <Sparkles className="w-10 h-10 text-violet-600" />
+                  </div>
                 )}
-              </motion.div>
-            </AnimatePresence>
+                <div className="p-3 space-y-1">
+                  <p className="font-semibold text-slate-900 text-sm">{creative.title}</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{creative.description}</p>
+                  {creative.commission_hint && (
+                    <p className="text-[11px] text-emerald-700">{creative.commission_hint} przy zakupie u partnera</p>
+                  )}
+                </div>
+              </div>
+
+              {creative.tracking_url && phase === 'watching' && remaining <= Math.ceil(totalSec / 2) && (
+                <Button type="button" variant="outline" className="w-full text-sm" onClick={openOffer}>
+                  <ExternalLink className="w-4 h-4 mr-2" /> Zobacz ofertę partnera (opcjonalnie)
+                </Button>
+              )}
+
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs text-slate-500">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    {phase === 'ready' ? 'Możesz kontynuować' : `Oglądanie: ${remaining}s`}
+                  </span>
+                  <span>{Math.round(progress)}%</span>
+                </div>
+                <Progress value={progress} className="h-2" />
+              </div>
+
+              {error && <p className="text-xs text-amber-700 text-center">{error}</p>}
+
+              <div className="flex gap-2 pt-1">
+                {allowSkip && phase !== 'ready' && (
+                  <Button type="button" variant="ghost" className="flex-1 text-slate-500" onClick={onStart}>
+                    Pomiń
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  disabled={phase !== 'ready' || finishing}
+                  onClick={onContinue}
+                  className="flex-1 bg-gradient-to-r from-violet-600 to-cyan-600 text-white disabled:opacity-40"
+                >
+                  {phase === 'ready' ? (
+                    <>
+                      <Play className="w-4 h-4 mr-2" /> Kontynuuj grę
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-4 h-4 mr-2" /> Poczekaj na koniec reklamy
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <p className="text-[10px] text-center text-slate-400">
+                NetPunkt zarabia na prowizji od partnerów afiliacyjnych (np. Admitad). Dzięki temu gry pozostają darmowe.
+              </p>
+            </>
           )}
-
-          {/* Banner nav arrows */}
-          {adSource === 'banners' && activeBanners.length > 1 && (
-            <div className="flex justify-between">
-              <button onClick={() => setCurrentIdx(i => (i - 1 + activeBanners.length) % activeBanners.length)}
-                className="p-1.5 rounded-lg bg-slate-100/80 text-slate-500 hover:text-slate-900 transition-colors">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button onClick={() => setCurrentIdx(i => (i + 1) % activeBanners.length)}
-                className="p-1.5 rounded-lg bg-slate-100/80 text-slate-500 hover:text-slate-900 transition-colors">
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {clicked && <p className="text-emerald-600 text-xs text-center">Dziękujemy za odwiedzenie partnera!</p>}
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-2 px-4 pb-4">
-          <Button variant="outline" onClick={onSkip} disabled={!canSkip}
-            className="flex-1 border-slate-300 text-slate-500 bg-transparent text-sm">
-            {canSkip ? 'Pomiń' : `Pomiń (${countdown}s)`}
-          </Button>
-          <Button onClick={onStart} className="flex-1 bg-gradient-to-r from-purple-600 to-cyan-600 text-white text-sm">
-            Zagraj!
-          </Button>
         </div>
       </motion.div>
     </div>
