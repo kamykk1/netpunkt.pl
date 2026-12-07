@@ -203,7 +203,11 @@ async function fetchAdmitadMarketplaces(
   return out;
 }
 
-async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<any[]> {
+async function fetchMyLeadProducts(
+  apiKey: string,
+  campaignId: string,
+  defaultMarketplace: Marketplace | null = null,
+): Promise<any[]> {
   const offers: Record<string, unknown>[] = [];
   const page = async (pageParam: string | null): Promise<void> => {
     const params = new URLSearchParams({ api_key: apiKey });
@@ -226,7 +230,14 @@ async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<
   await page(null);
 
   const mapped = offers.map((o: Record<string, unknown>) => {
-    const m = detectMarketplace(String(o.name ?? ""), String(o.title ?? ""), String(o.url ?? ""), String(o.category ?? ""));
+    const m =
+      detectMarketplace(
+        String(o.name ?? ""),
+        String(o.title ?? ""),
+        String(o.url ?? ""),
+        String(o.category ?? ""),
+        String(o.tracking_url ?? ""),
+      ) ?? defaultMarketplace;
     if (!m) return null;
     return {
     external_id: String(o.id || o.offer_id),
@@ -259,12 +270,10 @@ async function fetchMyLeadMarketplaces(
 ): Promise<any[]> {
   const batch = await fetchMyLeadProducts(apiKey, "");
   if (aliCampaignId) {
-    const aliOnly = await fetchMyLeadProducts(apiKey, aliCampaignId);
-    batch.push(...aliOnly.filter((o) => o.marketplace === "aliexpress"));
+    batch.push(...await fetchMyLeadProducts(apiKey, aliCampaignId, "aliexpress"));
   }
   if (allegroCampaignId) {
-    const allegroOnly = await fetchMyLeadProducts(apiKey, allegroCampaignId);
-    batch.push(...allegroOnly.filter((o) => o.marketplace === "allegro"));
+    batch.push(...await fetchMyLeadProducts(apiKey, allegroCampaignId, "allegro"));
   }
   const seen = new Set<string>();
   return batch.filter((o) => {
