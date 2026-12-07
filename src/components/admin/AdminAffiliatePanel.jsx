@@ -96,9 +96,19 @@ export default function AdminAffiliatePanel() {
       const queueHint = data.pending_review
         ? ' Nowe pozycje trafiły do kolejki „Do akceptacji”.'
         : '';
-      toast.success(
-        `Pobrano ${data.total_fetched} z sieci · +${data.inserted} nowych · ${data.updated} zaktualizowanych.${queueHint}`,
-      );
+      const hintLines = (data.networks ?? [])
+        .filter((n) => n.hint)
+        .map((n) => `${NETWORK_LABEL[n.network] || n.network}: ${n.hint}`)
+        .join(' ');
+      if (data.total_fetched === 0) {
+        toast.warning(
+          `Nic nie pobrano z sieci.${hintLines ? ` ${hintLines}` : ' Zapisz klucze API i ID kampanii AliExpress w Ustawieniach.'}`,
+        );
+      } else {
+        toast.success(
+          `Pobrano ${data.total_fetched} z sieci · +${data.inserted} nowych · ${data.updated} zaktualizowanych.${queueHint}`,
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
     },
     onError: (e) => toast.error(e.message || 'Synchronizacja nie powiodła się'),
@@ -210,9 +220,12 @@ export default function AdminAffiliatePanel() {
         <Card className="border-orange-200 bg-orange-50/40">
           <CardContent className="p-4 flex flex-wrap gap-3 text-xs">
             {lastSync.networks.map((n) => (
-              <Badge key={n.network} variant="outline" className="bg-white">
-                {NETWORK_LABEL[n.network] || n.network}: {n.fetched} pobranych · {n.status}
-              </Badge>
+              <div key={n.network} className="flex flex-col gap-0.5">
+                <Badge variant="outline" className="bg-white">
+                  {NETWORK_LABEL[n.network] || n.network}: {n.fetched} pobranych · {n.status}
+                </Badge>
+                {n.hint && <span className="text-amber-800 max-w-xs">{n.hint}</span>}
+              </div>
             ))}
             <span className="text-slate-500 ml-auto">{lastSync.synced_at && new Date(lastSync.synced_at).toLocaleString('pl-PL')}</span>
           </CardContent>

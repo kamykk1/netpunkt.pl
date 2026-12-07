@@ -140,6 +140,8 @@ Migracje mogły przejść, ale **build frontendu się nie wykonał**. Na VPS uru
 ```bash
 cd /opt/netpunkt-src
 source deploy/stack/.env
+# Klucz anon jest publiczny (id projektu w przeglądarce) — wczytaj go z deploy/stack/.env przy buildzie,
+# nie commituj do repozytorium i nie traktuj jak hasła do API partnerskiego.
 export VITE_SUPABASE_URL="${API_EXTERNAL_URL}"
 export VITE_SUPABASE_ANON_KEY="${ANON_KEY}"
 npm ci && npm run build

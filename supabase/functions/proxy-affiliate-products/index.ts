@@ -16,10 +16,12 @@ async function getAdmitadAccessToken(clientId: string, clientSecret: string, sco
   // Admitad uses client_credentials OAuth2 flow
   // Authorization header = Base64(client_id:client_secret)
   const credentials = btoa(`${clientId}:${clientSecret}`);
+  const effectiveScope = (scope || "coupons advcampaigns websites").trim();
   const body = new URLSearchParams({
     grant_type: "client_credentials",
     client_id: clientId,
-    scope: scope,
+    client_secret: clientSecret,
+    scope: effectiveScope,
   });
 
   const res = await fetch(ADMITAD_TOKEN_URL, {
@@ -29,6 +31,7 @@ async function getAdmitadAccessToken(clientId: string, clientSecret: string, sco
       "Authorization": `Basic ${credentials}`,
     },
     body: body.toString(),
+    signal: AbortSignal.timeout(20_000),
   });
 
   if (!res.ok) {
@@ -48,10 +51,14 @@ async function fetchAdmitadCoupons(accessToken: string, campaignId: string, page
       limit: String(pageSize),
       offset: String(offset),
     });
-    if (campaignId) params.set("campaign", campaignId);
+    if (campaignId) {
+      params.set("campaign", campaignId);
+      params.set("advcampaign", campaignId);
+    }
 
     const res = await fetch(`${ADMITAD_API_BASE}/coupons/?${params}`, {
-      headers: { "Authorization": `Bearer ${accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(20_000),
     });
 
     if (!res.ok) {
@@ -83,10 +90,44 @@ async function fetchAdmitadCampaigns(accessToken: string): Promise<any[]> {
   return data.results || [];
 }
 
+function mapAdmitadCampaignRow(c: Record<string, unknown>, campaignId: string) {
+  const id = String(c.id ?? campaignId);
+  const name = (c.name as string) || "Program AliExpress";
+  const siteUrl = (c.site_url as string) || (c.goto_link as string) || "";
+  return {
+    external_id: `campaign-${id}`,
+    name,
+    description: (c.description as string) || (c.advcampaign_description as string) || "",
+    image_url: (c.image as string) || (c.logo as string) || null,
+    product_url: siteUrl,
+    tracking_url: (c.goto_link as string) || siteUrl,
+    category: "AliExpress",
+    price_pln: null,
+    commission_percent: (c as { actions?: { payment?: string }[] }).actions?.[0]?.payment
+      ? parseFloat(String((c as { actions: { payment: string }[] }).actions[0].payment))
+      : null,
+    commission_pln: null,
+    currency: "PLN",
+    source_network: "admitad",
+    metadata: { campaign_id: id, kind: "advcampaign" },
+  };
+}
+
 async function fetchAdmitadProducts(accessToken: string, campaignId: string): Promise<any[]> {
-  // Use admitad's products/coupons API to get AliExpress product offers
-  // First try coupons (deals), then campaigns for program info
   const coupons = await fetchAdmitadCoupons(accessToken, campaignId, 100);
+
+  if (!coupons.length) {
+    const campaigns = await fetchAdmitadCampaigns(accessToken);
+    const filtered = campaignId
+      ? campaigns.filter((c: Record<string, unknown>) => String(c.id) === String(campaignId))
+      : campaigns.filter((c: Record<string, unknown>) => {
+          const n = String(c.name ?? "").toLowerCase();
+          return n.includes("aliexpress") || n.includes("ali express");
+        });
+    if (filtered.length) {
+      return filtered.map((c: Record<string, unknown>) => mapAdmitadCampaignRow(c, campaignId));
+    }
+  }
 
   return coupons.map((c: any) => ({
     external_id: String(c.id),
@@ -114,23 +155,28 @@ async function fetchAdmitadProducts(accessToken: string, campaignId: string): Pr
 }
 
 async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<any[]> {
-  // MyLead API - fetch offers/products for the campaign
-  const params = new URLSearchParams({ api_key: apiKey });
-  if (campaignId) params.set("campaign_id", campaignId);
+  const offers: Record<string, unknown>[] = [];
+  const page = async (pageParam: string | null): Promise<void> => {
+    const params = new URLSearchParams({ api_key: apiKey });
+    if (campaignId) params.set("campaign_id", campaignId);
+    if (pageParam) params.set("page", pageParam);
+    const res = await fetch(`${MYLEAD_API_BASE}/offers?${params}`, {
+      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) {
+      console.error("MyLead products error:", res.status, await res.text());
+      return;
+    }
+    const data = await res.json();
+    const items = Array.isArray(data) ? data : (data.offers ?? data.data ?? []);
+    offers.push(...items);
+    const next = data?.meta?.next_page ?? data?.next_page ?? null;
+    if (next && typeof next === "string" && next !== pageParam) await page(next);
+  };
+  await page(null);
 
-  const res = await fetch(`${MYLEAD_API_BASE}/offers?${params}`, {
-    headers: { "Accept": "application/json" },
-  });
-
-  if (!res.ok) {
-    console.error("MyLead products error:", res.status);
-    return [];
-  }
-
-  const data = await res.json();
-  const offers = Array.isArray(data) ? data : (data.offers || data.data || []);
-
-  return offers.map((o: any) => ({
+  return offers.map((o: Record<string, unknown>) => ({
     external_id: String(o.id || o.offer_id),
     name: o.name || o.title || "Oferta AliExpress",
     description: o.description || o.short_description || "",
@@ -250,7 +296,10 @@ async function syncOffersToDb(
           metadata: p.metadata,
         });
       if (!error) inserted++;
-      else skipped++;
+      else {
+        skipped++;
+        console.error("affiliate_offers insert:", p.external_id, error.message);
+      }
     }
   }
 
@@ -304,12 +353,11 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      const activeNetwork = getSetting("affiliate_active_network", "admitad");
       const defaultPoints = parseInt(getSetting("affiliate_default_points_price", "500"), 10) || 500;
       const defaultCommissionPct = parseFloat(getSetting("affiliate_default_commission_percent", "5")) || 5;
       const autoActivate = getSetting("affiliate_auto_import_enabled", "false") === "true";
 
-      // Also fetch network-specific settings
+      // Klucze sieci (wspólne z sekcją Cashback)
       const { data: netSettings } = await serviceClient
         .from("site_settings")
         .select("setting_key, setting_value")
@@ -324,49 +372,70 @@ Deno.serve(async (req: Request) => {
       const allProducts: any[] = [];
       const syncSummary: any[] = [];
 
-      // ── Admitad ──
-      if (activeNetwork === "admitad" || activeNetwork === "both") {
-        const clientId = getNetSetting("admitad_client_id");
-        const clientSecret = getNetSetting("admitad_client_secret");
-        const scope = getNetSetting("admitad_scope", "coupons public_data");
-        const campaignId = getNetSetting("admitad_aliexpress_campaign_id");
+      // ── Admitad (gdy są klucze — niezależnie od affiliate_active_network) ──
+      const clientId = getNetSetting("admitad_client_id");
+      const clientSecret = getNetSetting("admitad_client_secret");
+      const scope = getNetSetting("admitad_scope", "coupons advcampaigns websites");
+      const admitadCampaignId = getNetSetting("admitad_aliexpress_campaign_id");
 
-        if (clientId && clientSecret) {
-          try {
-            const token = await getAdmitadAccessToken(clientId, clientSecret, scope);
-            if (token) {
-              const products = await fetchAdmitadProducts(token, campaignId);
-              allProducts.push(...products);
-              syncSummary.push({ network: "admitad", fetched: products.length, status: "ok" });
-            } else {
-              syncSummary.push({ network: "admitad", fetched: 0, status: "auth_error" });
-            }
-          } catch (err) {
-            console.error("Admitad sync error:", err);
-            syncSummary.push({ network: "admitad", fetched: 0, status: "error" });
+      if (clientId && clientSecret) {
+        try {
+          const token = await getAdmitadAccessToken(clientId, clientSecret, scope);
+          if (token) {
+            const products = await fetchAdmitadProducts(token, admitadCampaignId);
+            allProducts.push(...products);
+            syncSummary.push({
+              network: "admitad",
+              fetched: products.length,
+              status: products.length ? "ok" : "empty",
+              hint: products.length ? undefined : "Brak kuponów — ustaw ID kampanii AliExpress lub dodaj aktywne kupony w Admitad.",
+            });
+          } else {
+            syncSummary.push({
+              network: "admitad",
+              fetched: 0,
+              status: "auth_error",
+              hint: "Nieprawidłowy Client ID/Secret lub scope (np. coupons advcampaigns websites).",
+            });
           }
-        } else {
-          syncSummary.push({ network: "admitad", fetched: 0, status: "not_configured" });
+        } catch (err) {
+          console.error("Admitad sync error:", err);
+          syncSummary.push({ network: "admitad", fetched: 0, status: "error", message: String(err) });
         }
+      } else {
+        syncSummary.push({
+          network: "admitad",
+          fetched: 0,
+          status: "not_configured",
+          hint: "Zapisz admitad_client_id i admitad_client_secret (Ustawienia → AliExpress lub Cashback).",
+        });
       }
 
       // ── MyLead ──
-      if (activeNetwork === "mylead" || activeNetwork === "both") {
-        const apiKey = getNetSetting("mylead_api_key");
-        const campaignId = getNetSetting("mylead_campaign_id");
+      const apiKey = getNetSetting("mylead_api_key");
+      const myleadCampaignId = getNetSetting("mylead_campaign_id");
 
-        if (apiKey) {
-          try {
-            const products = await fetchMyLeadProducts(apiKey, campaignId);
-            allProducts.push(...products);
-            syncSummary.push({ network: "mylead", fetched: products.length, status: "ok" });
-          } catch (err) {
-            console.error("MyLead sync error:", err);
-            syncSummary.push({ network: "mylead", fetched: 0, status: "error" });
-          }
-        } else {
-          syncSummary.push({ network: "mylead", fetched: 0, status: "not_configured" });
+      if (apiKey) {
+        try {
+          const products = await fetchMyLeadProducts(apiKey, myleadCampaignId);
+          allProducts.push(...products);
+          syncSummary.push({
+            network: "mylead",
+            fetched: products.length,
+            status: products.length ? "ok" : "empty",
+            hint: products.length ? undefined : "Brak ofert — sprawdź mylead_campaign_id lub panel MyLead.",
+          });
+        } catch (err) {
+          console.error("MyLead sync error:", err);
+          syncSummary.push({ network: "mylead", fetched: 0, status: "error", message: String(err) });
         }
+      } else {
+        syncSummary.push({
+          network: "mylead",
+          fetched: 0,
+          status: "not_configured",
+          hint: "Zapisz mylead_api_key w ustawieniach AliExpress.",
+        });
       }
 
       // Sync to database
@@ -379,10 +448,13 @@ Deno.serve(async (req: Request) => {
       );
 
       // Update last sync timestamp
-      await serviceClient
-        .from("site_settings")
-        .update({ setting_value: new Date().toISOString(), updated_date: new Date().toISOString() })
-        .eq("setting_key", "affiliate_last_sync_at");
+      await serviceClient.from("site_settings").upsert({
+        setting_key: "affiliate_last_sync_at",
+        setting_value: new Date().toISOString(),
+        setting_type: "string",
+        category: "affiliate",
+        updated_date: new Date().toISOString(),
+      }, { onConflict: "setting_key" });
 
       return new Response(JSON.stringify({
         ok: true,

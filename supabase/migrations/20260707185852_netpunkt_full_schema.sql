@@ -965,7 +965,7 @@ ALTER TABLE partner_transactions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "pt_select" ON partner_transactions;
 CREATE POLICY "pt_select" ON partner_transactions FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "pt_insert" ON partner_transactions;
-CREATE POLICY "pt_insert" ON partner_transactions FOR INSERT TO authenticated WITH CHECK (true);
+CREATE POLICY "pt_insert" ON partner_transactions FOR INSERT TO authenticated WITH CHECK (false);
 DROP POLICY IF EXISTS "pt_update" ON partner_transactions;
 CREATE POLICY "pt_update" ON partner_transactions FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
 DROP POLICY IF EXISTS "pt_delete" ON partner_transactions;
