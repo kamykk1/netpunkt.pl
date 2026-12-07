@@ -60,7 +60,7 @@ export default function AdminContestManager() {
   const { data: leaderboard = [] } = useQuery({
     queryKey: ['loanLeaderboard'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('loan_leaderboard').select('*').limit(50);
+      const { data, error } = await supabase.rpc('admin_loan_leaderboard', { p_limit: 50 });
       if (error) throw error;
       return data ?? [];
     },
@@ -166,7 +166,7 @@ export default function AdminContestManager() {
         drawn_at: new Date().toISOString(),
       });
       if (insertError) throw insertError;
-      toast.success(`Zwycięzca: ${winner.display_name || winner.email} — ${new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(winner.highest_loan)}`);
+      toast.success(`Zwycięzca: ${winner.display_name || winner.login || 'Użytkownik'} — ${new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(winner.highest_loan)}`);
       queryClient.invalidateQueries({ queryKey: ['adminContestWinners'] });
     } catch (e) {
       toast.error(e.message);

@@ -90,10 +90,7 @@ export default function AdminFinancialPointRules() {
   const { data: leaderboard = [] } = useQuery({
     queryKey: ['loanLeaderboard'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('loan_leaderboard')
-        .select('*')
-        .limit(20);
+      const { data, error } = await supabase.rpc('admin_loan_leaderboard', { p_limit: 20 });
       if (error) throw error;
       return data ?? [];
     },
@@ -309,7 +306,7 @@ export default function AdminFinancialPointRules() {
                     {idx + 1}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-slate-900 font-medium text-sm truncate">{entry.display_name || entry.email || 'Użytkownik'}</p>
+                    <p className="text-slate-900 font-medium text-sm truncate">{entry.display_name || entry.login || 'Użytkownik'}</p>
                     <p className="text-slate-500 text-xs">{entry.loan_count} pożyczek · łącznie {formatPLN(entry.total_loans)}</p>
                   </div>
                   <div className="text-right">
