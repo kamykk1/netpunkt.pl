@@ -1,0 +1,6 @@
+# Nie publikuj serwera / migracji w paczce statycznej aplikacji
+deploy/
+supabase/
+.git/
+node_modules/
+.cursor/

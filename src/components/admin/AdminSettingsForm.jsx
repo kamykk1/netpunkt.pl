@@ -139,7 +139,7 @@ const DEFAULT_SETTINGS = {
   affiliate_default_commission_percent: '5',
   admitad_client_id: '',
   admitad_client_secret: '',
-  admitad_scope: 'coupons public_data advcampaigns',
+  admitad_scope: 'coupons advcampaigns websites',
   admitad_aliexpress_campaign_id: '',
   mylead_api_key: '',
   mylead_campaign_id: '',
