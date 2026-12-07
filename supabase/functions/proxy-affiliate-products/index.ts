@@ -392,6 +392,7 @@ async function syncOffersToDb(
     if (translatePl) {
       p.name = (await translateToPolishIfNeeded(p.name, true)) ?? p.name;
       if (p.description) p.description = (await translateToPolishIfNeeded(p.description, true)) ?? p.description;
+      if (p.category) p.category = (await translateToPolishIfNeeded(p.category, true)) ?? p.category;
     }
     // Check if offer already exists
     const { data: existing } = await supabase
@@ -542,12 +543,16 @@ Deno.serve(async (req: Request) => {
           "tradedoubler_vouchers_token", "tradedoubler_api_token", "tradedoubler_site_id",
           "cashback_sync_program_ids_tradedoubler", "affiliate_sync_tradedoubler",
           "cashback_translate_to_pl",
+          "affiliate_translate_to_pl",
         ]);
 
       const getNetSetting = (key: string, def = "") =>
         netSettings?.find(s => s.setting_key === key)?.setting_value || def;
 
-      const translatePl = getNetSetting("cashback_translate_to_pl", "true") === "true";
+      const affTranslate = getNetSetting("affiliate_translate_to_pl", "");
+      const translatePl = affTranslate === "false"
+        ? false
+        : affTranslate === "true" || getNetSetting("cashback_translate_to_pl", "true") === "true";
 
       const allProducts: any[] = [];
       const syncSummary: any[] = [];
@@ -678,6 +683,7 @@ Deno.serve(async (req: Request) => {
         skipped_no_tracking_url: skippedNoTracking,
         insert_errors: insertErrors,
         pending_review: !autoActivate,
+        translation_enabled: translatePl,
         networks: syncSummary,
         hint: skippedNoTracking > 0
           ? "Część ofert nie ma linku śledzącego — sprawdź ID kampanii AliExpress w Admitad."

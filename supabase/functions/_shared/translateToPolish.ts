@@ -22,6 +22,27 @@ async function throttleTranslate(): Promise<void> {
   lastTranslateMs = Date.now();
 }
 
+/** Kolejność par językowych MyMemory (źródło ofert afiliacyjnych). */
+export function guessTranslateLangPairs(text: string): string[] {
+  const t = String(text ?? "");
+  if (/[\u0400-\u04FF]/.test(t)) return ["ru|pl", "en|pl"];
+  if (/[äöüßÄÖÜ]/.test(t)) return ["de|pl", "en|pl"];
+  if (/[àâçéèêëïîôùûüý]/i.test(t)) return ["fr|pl", "en|pl", "es|pl"];
+  if (/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(t)) return [];
+  return ["en|pl", "de|pl", "ru|pl", "fr|pl", "es|pl"];
+}
+
+async function translateWithPair(text: string, langpair: string): Promise<string | null> {
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langpair}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const out = String(data?.responseData?.translatedText ?? "").trim();
+  if (!out || out.toUpperCase() === "INVALID LANGUAGE PAIR") return null;
+  if (out === text) return null;
+  return out;
+}
+
 export async function translateToPolishIfNeeded(
   text: string | null | undefined,
   enabled: boolean,
@@ -33,15 +54,16 @@ export async function translateToPolishIfNeeded(
     const rest = await translateToPolishIfNeeded(head, true);
     return rest ? `${rest}…` : t;
   }
+  const pairs = guessTranslateLangPairs(t);
+  if (!pairs.length) return t;
   try {
     await throttleTranslate();
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(t)}&langpair=en|pl`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
-    if (!res.ok) return t;
-    const data = await res.json();
-    const out = String(data?.responseData?.translatedText ?? "").trim();
-    if (!out || out.toUpperCase() === "INVALID LANGUAGE PAIR") return t;
-    return out;
+    for (const pair of pairs) {
+      const out = await translateWithPair(t, pair);
+      if (out) return out;
+      await throttleTranslate();
+    }
+    return t;
   } catch {
     return t;
   }

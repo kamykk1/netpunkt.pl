@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/dialog';
 
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
+import { loadAdminSiteSettings, upsertSiteSetting } from '@/lib/siteSettingsSave';
+import { Switch } from '@/components/ui/switch';
 
 async function callAffiliateApi(action, method = 'GET', body = null) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -104,6 +106,29 @@ export default function AdminAffiliatePanel() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [lastSync, setLastSync] = useState(null);
 
+  const { data: translateSettings, isLoading: translateSettingsLoading } = useQuery({
+    queryKey: ['affiliateTranslateSettings'],
+    queryFn: () => loadAdminSiteSettings(['affiliate_translate_to_pl', 'cashback_translate_to_pl']),
+  });
+
+  const translateOffersOn = (() => {
+    const aff = translateSettings?.affiliate_translate_to_pl;
+    if (aff === 'false') return false;
+    if (aff === 'true') return true;
+    return translateSettings?.cashback_translate_to_pl !== 'false';
+  })();
+
+  const translateToggleMutation = useMutation({
+    mutationFn: async (enabled) => {
+      await upsertSiteSetting('affiliate_translate_to_pl', enabled ? 'true' : 'false', 'affiliate');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['affiliateTranslateSettings'] });
+      toast.success('Ustawienie tłumaczenia zapisane — uruchom import ponownie, aby przetłumaczyć istniejące oferty.');
+    },
+    onError: (e) => toast.error(e.message || 'Nie udało się zapisać ustawienia'),
+  });
+
   const { data: offersData, isLoading: offersLoading, isError: offersError, error: offersQueryError } = useQuery({
     queryKey: ['adminAffiliateOffers'],
     queryFn: () => callAffiliateApi('admin-list'),
@@ -130,6 +155,9 @@ export default function AdminAffiliatePanel() {
       }
       if (data.hint) {
         toast.message(data.hint, { duration: 8000 });
+      }
+      if (data.translation_enabled === false) {
+        toast.message('Tłumaczenie na PL jest wyłączone — włącz przełącznik poniżej i importuj ponownie.', { duration: 7000 });
       }
       if (data.total_fetched === 0) {
         toast.warning(
@@ -251,6 +279,31 @@ export default function AdminAffiliatePanel() {
           )}
         </Button>
       </motion.div>
+
+      <Card className="border-slate-200 bg-slate-50/80">
+        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <div>
+            <p className="text-sm font-medium text-slate-900">Tłumaczenie ofert na polski przy imporcie</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Admitad / MyLead / TradeDoubler (EN, DE, RU, FR, ES → PL). Po zmianie przełącznika kliknij „Importuj oferty” jeszcze raz.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {translateSettingsLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin text-orange-600" />
+            ) : (
+              <>
+                <Switch
+                  checked={translateOffersOn}
+                  disabled={translateToggleMutation.isPending}
+                  onCheckedChange={(v) => translateToggleMutation.mutate(v)}
+                />
+                <span className="text-sm text-slate-700">{translateOffersOn ? 'Włączone' : 'Wyłączone'}</span>
+              </>
+            )}
+          </motion.div>
+        </CardContent>
+      </Card>
 
       {offersError && (
         <Card className="border-red-200 bg-red-50/50">

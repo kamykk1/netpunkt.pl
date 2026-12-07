@@ -5,6 +5,7 @@ import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeExternalUrl } from '@/lib/safeUrl';
 import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
+import { navigateExternalPopup, prepareExternalPopup } from '@/lib/openExternalPopup';
 import { userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 import { Button } from '@/components/ui/button';
 
@@ -63,22 +64,9 @@ export function StoreLogo({ store, variant = 'card' }) {
   );
 }
 
-/** Otwiera link partnerski; przy blokadzie popupów — ta sama karta. Zwraca: 'popup' | 'same_tab' | false */
+/** Otwiera link partnerski; przy blokadzie popupów — ta sama karta. */
 function openPartnerUrl(url, preOpened = null) {
-  const safe = sanitizeExternalUrl(url);
-  if (!safe) return false;
-  if (preOpened && !preOpened.closed) {
-    try {
-      preOpened.location.replace(safe);
-      return 'popup';
-    } catch {
-      preOpened.close();
-    }
-  }
-  const popup = window.open(safe, '_blank', 'noopener,noreferrer');
-  if (popup) return 'popup';
-  window.location.assign(safe);
-  return 'same_tab';
+  return navigateExternalPopup(preOpened, url);
 }
 
 async function fetchCashbackRedirectViaRpc(storeId) {
@@ -164,9 +152,7 @@ export function CashbackButton({ store, user }) {
     }
     setOpening(true);
     setOpenHint(null);
-    const popup = typeof window !== 'undefined'
-      ? window.open('about:blank', '_blank', 'noopener,noreferrer')
-      : null;
+    const popup = prepareExternalPopup();
 
     try {
       const safeRedirect = await fetchCashbackRedirectUrl(store.id);
@@ -226,7 +212,7 @@ export function CouponList({ storeId, store, user }) {
 
   const openCouponOffer = async (coupon) => {
     setOpeningCouponId(coupon.id);
-    const popup = window.open('about:blank', '_blank', 'noopener,noreferrer');
+    const popup = prepareExternalPopup('Ładowanie oferty…');
     try {
       if (store && user) {
         const safeRedirect = await fetchCashbackRedirectUrl(store.id);
