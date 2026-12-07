@@ -1,4 +1,5 @@
 import { supabase, getAnonKey } from '@/lib/supabase';
+import { listMemberSiteSettings } from '@/lib/memberSiteSettings';
 
 const TABLE_MAP = {
   Achievement: 'achievements',
@@ -62,6 +63,7 @@ function parseSort(sortStr) {
 const TABLE_COLUMNS = {
   partner_programs:
     'id, name, description, commission_rate, commission_type, status, network, tracking_url, created_by, created_date, updated_date, slug, api_url, is_enabled, points_multiplier, default_points_per_action',
+  site_settings: 'id, setting_key, setting_value, setting_type, category, description',
 };
 
 function buildEntityClient(entityName) {
@@ -161,9 +163,54 @@ function buildEntityClient(entityName) {
 
 const entitiesProxy = new Proxy({}, {
   get(_, entityName) {
+    if (entityName === 'SiteSettings') {
+      const base = buildEntityClient('SiteSettings');
+      return {
+        ...base,
+        list: (sort) => listMemberSiteSettingsSorted(sort),
+        filter: (filters, sort, limit) =>
+          filterMemberSiteSettings(filters, sort, limit),
+      };
+    }
     return buildEntityClient(entityName);
   },
 });
+
+async function listMemberSiteSettingsSorted(sort) {
+  const rows = await listMemberSiteSettings();
+  if (!sort) return rows;
+  const { column, ascending } = parseSort(sort);
+  return [...rows].sort((a, b) => {
+    const av = a[column];
+    const bv = b[column];
+    if (av === bv) return 0;
+    if (av == null) return ascending ? -1 : 1;
+    if (bv == null) return ascending ? 1 : -1;
+    return (av < bv ? -1 : 1) * (ascending ? 1 : -1);
+  });
+}
+
+async function filterMemberSiteSettings(filters = {}, sort, limit) {
+  let rows = await listMemberSiteSettings();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== null) {
+      rows = rows.filter((row) => row[key] === value);
+    }
+  }
+  if (sort) {
+    const { column, ascending } = parseSort(sort);
+    rows = [...rows].sort((a, b) => {
+      const av = a[column];
+      const bv = b[column];
+      if (av === bv) return 0;
+      if (av == null) return ascending ? -1 : 1;
+      if (bv == null) return ascending ? 1 : -1;
+      return (av < bv ? -1 : 1) * (ascending ? 1 : -1);
+    });
+  }
+  if (limit) rows = rows.slice(0, limit);
+  return rows;
+}
 
 const auth = {
   async me() {
