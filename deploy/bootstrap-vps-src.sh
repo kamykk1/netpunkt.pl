@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Odświeża /opt/netpunkt-src z GitHub, gdy brakuje deploy/ lub skryptów update.
 # Użycie (root):
-#   curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/cursor/game-catalog-expansion-50a1/deploy/bootstrap-vps-src.sh" | bash
+#   curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/main/deploy/bootstrap-vps-src.sh" | bash -s main
 # albo po sklonowaniu: sudo bash deploy/bootstrap-vps-src.sh [gałąź]
 set -euo pipefail
 
@@ -10,7 +10,7 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-BRANCH="${1:-cursor/game-catalog-expansion-50a1}"
+BRANCH="${1:-main}"
 REPO_URL="${NETPUNKT_REPO_URL:-https://github.com/kamykk1/netpunkt.pl.git}"
 SRC_DIR="${NETPUNKT_SRC_DIR:-/opt/netpunkt-src}"
 APP_DIR="${NETPUNKT_APP_DIR:-/var/www/netpunkt.pl}"
