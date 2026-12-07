@@ -16,6 +16,12 @@ const GAME_LABELS = {
   battleship: '🚢 Okręty',
   tictactoe: '⭕ Kółko',
   connect4: '🔴 Cztery',
+  literaki: '📝 Literaki',
+  domino: '🁢 Domino',
+  tysiac: '🃏 Tysiąc',
+  chess: '♟ Szachy',
+  checkers: '⚫ Warcaby',
+  ludo: '🎲 Chińczyk',
 };
 
 const SCORE_LABELS = {

@@ -4,7 +4,7 @@
 #   bash deploy/install-database.sh
 # Na VPS woła ten skrypt deploy/install-vps.sh.
 # Zmienne, które można podać przed startem: API_EXTERNAL_URL, SITE_URL, PUBLIC_ORIGIN,
-# GATEWAY_PORT, ADMIN_EMAIL, ADMIN_PASSWORD.
+# GATEWAY_PORT, EDGE_FUNCTIONS_PORT, ADMIN_EMAIL, ADMIN_PASSWORD.
 
 set -euo pipefail
 
@@ -17,8 +17,10 @@ WRITE_FRONTEND_ENV=1
 for arg in "$@"; do
   case "$arg" in
     --no-frontend-env) WRITE_FRONTEND_ENV=0 ;;
+    --local-dev) export GOTRUE_MAILER_AUTOCONFIRM=true ;;
     -h|--help)
-      echo "Użycie: bash deploy/install-database.sh [--no-frontend-env]"
+      echo "Użycie: bash deploy/install-database.sh [--no-frontend-env] [--local-dev]"
+      echo "  --local-dev  potwierdzaj e-mail przy rejestracji bez wysyłki (tylko dev)"
       exit 0
       ;;
     *)
@@ -78,6 +80,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
   JWT_SECRET="${JWT_SECRET:-$(openssl rand -hex 32)}"
   JWT_EXPIRY="${JWT_EXPIRY:-3600}"
   GATEWAY_PORT="${GATEWAY_PORT:-8000}"
+  EDGE_FUNCTIONS_PORT="${EDGE_FUNCTIONS_PORT:-9000}"
   API_EXTERNAL_URL="${API_EXTERNAL_URL:-http://127.0.0.1:${GATEWAY_PORT}}"
   SITE_URL="${SITE_URL:-http://127.0.0.1:3000}"
   PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-http://127.0.0.1:3000}"
@@ -94,6 +97,8 @@ POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 JWT_SECRET=${JWT_SECRET}
 JWT_EXPIRY=${JWT_EXPIRY}
 GATEWAY_PORT=${GATEWAY_PORT}
+EDGE_FUNCTIONS_PORT=${EDGE_FUNCTIONS_PORT}
+FUNCTIONS_VERIFY_JWT=false
 API_EXTERNAL_URL=${API_EXTERNAL_URL}
 SITE_URL=${SITE_URL}
 PUBLIC_ORIGIN=${PUBLIC_ORIGIN}
@@ -101,16 +106,55 @@ ADMIN_EMAIL=${ADMIN_EMAIL}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 ANON_KEY=${ANON_KEY}
 SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
+# Produkcja: false. Tylko --local-dev lub jawne GOTRUE_MAILER_AUTOCONFIRM=true włącza auto-potwierdzenie.
+GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-false}
+ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL},https://netpunkt-podglad.apps.grok.bot
 EOF
   umask 022
 else
   info "Używam istniejącej konfiguracji $ENV_FILE"
+  if ! grep -q '^EDGE_FUNCTIONS_PORT=' "$ENV_FILE"; then
+    echo "EDGE_FUNCTIONS_PORT=9000" >> "$ENV_FILE"
+  fi
+  if ! grep -q '^FUNCTIONS_VERIFY_JWT=' "$ENV_FILE"; then
+    echo "FUNCTIONS_VERIFY_JWT=false" >> "$ENV_FILE"
+  fi
 fi
 
 set -a
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 set +a
+
+# Po stronie serwera auth wołamy bramkę Docker (localhost), nie publiczny URL — unikamy 301 HTTP→HTTPS przy POST.
+auth_internal_base() {
+  if [[ -n "${NETPUNKT_AUTH_INTERNAL_URL:-}" ]]; then
+    printf '%s' "${NETPUNKT_AUTH_INTERNAL_URL%/}"
+    return
+  fi
+  printf 'http://127.0.0.1:%s' "${GATEWAY_PORT:-8000}"
+}
+
+if [[ -z "${ALLOWED_ORIGINS// }" ]]; then
+  echo "BŁĄD: ALLOWED_ORIGINS w $ENV_FILE jest puste — ustaw domeny frontu (np. https://netpunkt.pl, https://netpunkt-podglad.apps.grok.bot)." >&2
+  exit 1
+fi
+
+write_public_client_config() {
+  local cfg="$STACK/public-client-config.json"
+  umask 077
+  node -e "
+    const fs=require('fs');
+    fs.writeFileSync(process.argv[1], JSON.stringify({
+      supabaseUrl: process.argv[2],
+      anonKey: process.argv[3],
+    }));
+  " "$cfg" "${API_EXTERNAL_URL}" "${ANON_KEY}"
+  chmod 600 "$cfg"
+  umask 022
+}
+
+write_public_client_config
 
 cd "$STACK"
 info "Uruchamiam bazę."
@@ -128,11 +172,17 @@ info "Przekazuję schemat auth usłudze logowania."
 compose exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < "$STACK/db/auth-owner.sql"
 info "Uruchamiam logowanie i API."
 compose up -d --force-recreate --no-deps auth rest
+compose up -d --force-recreate --no-deps edge
 compose up -d --force-recreate --no-deps gateway
 
-info "Czekam, aż logowanie odpowie na ${API_EXTERNAL_URL}/auth/v1/health"
+AUTH_INTERNAL="$(auth_internal_base)"
+info "Czekam, aż logowanie odpowie (${AUTH_INTERNAL}/auth/v1/health)"
 ready=0
 for _ in $(seq 1 90); do
+  if curl -sf "${AUTH_INTERNAL}/auth/v1/health" >/dev/null; then
+    ready=1
+    break
+  fi
   if curl -sf "${API_EXTERNAL_URL}/auth/v1/health" >/dev/null; then
     ready=1
     break
@@ -184,7 +234,7 @@ psql_exec -c "NOTIFY pgrst, 'reload schema';" </dev/null
 
 info "Zakładam konto administratora ${ADMIN_EMAIL}"
 signup_body="$(ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" node --input-type=module -e 'process.stdout.write(JSON.stringify({email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD}))')"
-signup_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/signup" \
+signup_response="$(curl -sS -X POST "${AUTH_INTERNAL}/auth/v1/signup" \
   -H "apikey: ${ANON_KEY}" \
   -H "Authorization: Bearer ${ANON_KEY}" \
   -H "Content-Type: application/json" \
@@ -199,7 +249,7 @@ if (id) process.stdout.write(id);
 ')"
 
 if [[ -z "$user_id" ]]; then
-  login_response="$(curl -sS -X POST "${API_EXTERNAL_URL}/auth/v1/token?grant_type=password" \
+  login_response="$(curl -sS -X POST "${AUTH_INTERNAL}/auth/v1/token?grant_type=password" \
     -H "apikey: ${ANON_KEY}" \
     -H "Authorization: Bearer ${ANON_KEY}" \
     -H "Content-Type: application/json" \
@@ -213,8 +263,15 @@ if (id) process.stdout.write(id);
 ')"
 fi
 
-[[ -n "$user_id" ]] || die "Nie udało się utworzyć ani zalogować administratora. Odpowiedź: ${signup_response}"
-
+if [[ -z "$user_id" ]]; then
+  if [[ "$WRITE_FRONTEND_ENV" -eq 0 ]]; then
+    info "Pominięto bootstrap admina (aktualizacja VPS). Konto już może istnieć — w razie potrzeby: ADMIN_EMAIL=… ADMIN_PASSWORD=… bash deploy/upsert-admin.sh"
+  else
+    die "Nie udało się utworzyć ani zalogować administratora. Odpowiedź: ${signup_response}"
+  fi
+elif [[ "$WRITE_FRONTEND_ENV" -eq 0 ]]; then
+  info "Aktualizacja VPS: pomijam zapis profilu bootstrap (${ADMIN_EMAIL}) — użyj deploy/upsert-admin.sh dla moderatora."
+else
 psql_exec <<SQL
 DO \$\$
 BEGIN
@@ -240,7 +297,6 @@ VALUES (
 ON CONFLICT (id) DO UPDATE
   SET is_moderator = true,
       display_name = COALESCE(public.user_profiles.display_name, 'Administrator'),
-      login = COALESCE(public.user_profiles.login, 'admin'),
       updated_date = now();
 DO \$\$
 BEGIN
@@ -251,6 +307,7 @@ BEGIN
   END IF;
 END \$\$;
 SQL
+fi
 
 if [[ "$WRITE_FRONTEND_ENV" -eq 1 ]]; then
   cat > "$ROOT/.env" <<EOF
@@ -268,6 +325,9 @@ Hasło administratora: ${ADMIN_PASSWORD}
 Panel (serwer deweloperski): ${SITE_URL}/AdminPanel
 EOF
 umask 022
+
+write_public_client_config
+compose up -d --force-recreate --no-deps edge gateway 2>/dev/null || compose up -d --force-recreate edge gateway
 
 info "Baza jest gotowa."
 echo "  API:    ${API_EXTERNAL_URL}"

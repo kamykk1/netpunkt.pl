@@ -22,7 +22,27 @@ DECLARE
 BEGIN
   bypass := COALESCE(current_setting('app.bypass_guard', true) = 'on', false);
 
-  IF NOT public.is_admin() AND NOT bypass THEN
+  IF TG_OP = 'INSERT' AND NOT public.is_admin() AND NOT bypass THEN
+    IF COALESCE(NEW.is_moderator, false) THEN
+      RAISE EXCEPTION 'Privilege escalation is not allowed.';
+    END IF;
+    IF COALESCE(NEW.is_advertiser, false) THEN
+      RAISE EXCEPTION 'Role modification requires admin privileges.';
+    END IF;
+    IF COALESCE(NEW.is_blocked, false) OR COALESCE(NEW.chat_blocked, false) THEN
+      RAISE EXCEPTION 'Block status can only be changed by an admin.';
+    END IF;
+    IF COALESCE(NEW.invoices_enabled, false) THEN
+      RAISE EXCEPTION 'Invoicing can only be enabled by an admin.';
+    END IF;
+    IF COALESCE(NEW.points_balance, 0) <> 0
+       OR COALESCE(NEW.total_points_earned, 0) <> 0
+       OR COALESCE(NEW.advertiser_balance, 0) <> 0 THEN
+      RAISE EXCEPTION 'Direct balance modification is not allowed.';
+    END IF;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND NOT public.is_admin() AND NOT bypass THEN
     -- Privilege/role columns
     IF NEW.is_moderator IS DISTINCT FROM OLD.is_moderator THEN
       RAISE EXCEPTION 'Privilege escalation is not allowed.';
@@ -154,3 +174,8 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+DROP TRIGGER IF EXISTS enforce_user_profile_security ON public.user_profiles;
+CREATE TRIGGER enforce_user_profile_security
+  BEFORE INSERT OR UPDATE ON public.user_profiles
+  FOR EACH ROW EXECUTE FUNCTION public.guard_user_profile_fields();

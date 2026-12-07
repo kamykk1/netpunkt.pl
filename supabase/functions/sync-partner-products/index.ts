@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const SYNC_METHODS = "POST, OPTIONS";
 
 // ── Category → action_type inference ──────────────────────────────────────
 const ACTION_MAP: Record<string, string> = {
@@ -211,6 +209,8 @@ const ALLOWED_PARTNER_HOSTS = new Set([
   "systempartnerski.pl",
   "money2money.com.pl",
   "api.money2money.com.pl",
+  "comperialead.pl",
+  "www.comperialead.pl",
   "api.mylead.global",
   "api.vivnetwork.com.pl",
   "api.superpartners.pl",
@@ -259,13 +259,14 @@ async function fetchOffers(slug: string, apiUrl: string, apiKey: string): Promis
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, SYNC_METHODS) });
   }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Method not allowed" }, 405, SYNC_METHODS);
   }
+
+  const originFail = requireAllowedOrigin(req, SYNC_METHODS);
+  if (originFail) return originFail;
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -280,9 +281,7 @@ Deno.serve(async (req: Request) => {
   );
   const { data: { user } } = await userAuth.auth.getUser();
   if (!user) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Unauthorized" }, 401, SYNC_METHODS);
   }
   const { data: profile } = await supabase
     .from("user_profiles")
@@ -290,9 +289,7 @@ Deno.serve(async (req: Request) => {
     .eq("id", user.id)
     .maybeSingle();
   if (!profile?.is_moderator) {
-    return new Response(JSON.stringify({ error: "Admin only" }), {
-      status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Admin only" }, 403, SYNC_METHODS);
   }
 
   const body = await req.json().catch(() => ({}));
@@ -316,9 +313,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (programs.length === 0) {
-    return new Response(JSON.stringify({ error: "No partner programs to sync" }), {
-      status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "No partner programs to sync" }, 404, SYNC_METHODS);
   }
 
   const results: any[] = [];
@@ -415,6 +410,6 @@ Deno.serve(async (req: Request) => {
   }
 
   return new Response(JSON.stringify({ ok: true, partners: results }), {
-    status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    status: 200, headers: { ...buildCorsHeaders(req, SYNC_METHODS), "Content-Type": "application/json" },
   });
 });

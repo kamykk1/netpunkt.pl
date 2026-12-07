@@ -53,7 +53,6 @@ REVOKE EXECUTE ON FUNCTION public.admin_award_points(uuid, numeric, text) FROM P
 REVOKE EXECUTE ON FUNCTION public.generate_random_login(integer) FROM PUBLIC;
 
 -- ── Grant back ONLY to authenticated for user-facing / admin-RPC functions ──
-GRANT EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.award_referral_bonus(uuid, numeric, text) TO authenticated;
+-- award_points / award_referral_bonus: service_role only (see edge functions + claim_reward).
 GRANT EXECUTE ON FUNCTION public.admin_award_points(uuid, numeric, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.generate_random_login(integer) TO authenticated;

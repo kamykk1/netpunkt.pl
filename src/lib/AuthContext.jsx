@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, initSupabase } from '@/lib/supabase';
 import { base44 } from '@/api/base44Client';
 
 const AuthContext = createContext();
@@ -34,22 +34,30 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    // Listen for auth changes (includes initial session in v2)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!session) {
-        setUser(null);
-        setIsAuthenticated(false);
+    let subscription;
+    initSupabase().finally(() => {
+      if (!isSupabaseConfigured) {
         setIsLoadingAuth(false);
+        setIsAuthenticated(false);
+        setUser(null);
         return;
       }
-      // Silent refreshes (TOKEN_REFRESHED) keep the session valid — just update
-      // the token in place without reloading the user or showing the splash.
-      if (event === 'TOKEN_REFRESHED') return;
-      if (event === 'SIGNED_OUT') return;
-      loadUser(!initializedRef.current);
+
+      const { data: { subscription: sub } } = supabase.auth.onAuthStateChange((event, session) => {
+        if (!session) {
+          setUser(null);
+          setIsAuthenticated(false);
+          setIsLoadingAuth(false);
+          return;
+        }
+        if (event === 'TOKEN_REFRESHED') return;
+        if (event === 'SIGNED_OUT') return;
+        loadUser(!initializedRef.current);
+      });
+      subscription = sub;
     });
 
-    return () => subscription.unsubscribe();
+    return () => subscription?.unsubscribe();
   }, []);
 
   const logout = async () => {

@@ -15,6 +15,7 @@ import {
 
 const PARTNER_LOGOS = {
   systempartnerski: { name: 'SystemPartnerski', color: 'bg-blue-500' },
+  comperialead: { name: 'ComperiaLead', color: 'bg-sky-500' },
   money2money: { name: 'Money2Money', color: 'bg-cyan-500' },
   mylead: { name: 'MyLead', color: 'bg-orange-500' },
   vivnetwork: { name: 'VivNetwork', color: 'bg-purple-500' },

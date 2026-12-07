@@ -5,10 +5,10 @@
   2. Add default product rules for awin.
 */
 
--- Enable awin and set the API token
+-- Enable awin; token must be configured in admin (never commit live secrets).
 UPDATE public.partner_programs
    SET is_enabled = true,
-       api_key = 'f3a24d2b-0fec-4fd5-930d-9e2142033808',
+       api_key = NULL,
        api_url = 'https://api.awin.com',
        name = 'AWIN',
        default_points_per_action = 100,

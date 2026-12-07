@@ -1,11 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+import { postbackJson } from "../_shared/postbackResponse.ts";
 
 const MAX_POINTS_PER_POSTBACK = 20000;
 
@@ -75,7 +70,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204 });
   }
 
   const url = new URL(req.url);
@@ -88,9 +83,7 @@ Deno.serve(async (req: Request) => {
     normalizePayload(url, body);
 
   if (!subid || !actionType) {
-    return new Response(JSON.stringify({ error: "Missing subid or action" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "Missing subid or action" }, 400);
   }
 
   const supabase = createClient(
@@ -106,23 +99,17 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (!program?.is_enabled) {
-    return new Response(JSON.stringify({ error: `Partner '${partnerSlug}' disabled or unknown` }), {
-      status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: `Partner '${partnerSlug}' disabled or unknown` }, 403);
   }
 
   // Fail closed: a program without a configured shared secret cannot be
   // authenticated, so its postbacks are rejected rather than trusted.
   if (!program.api_secret || String(program.api_secret).trim() === "") {
     console.error(`partner-postback: no api_secret configured for '${partnerSlug}'`);
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "Unauthorized" }, 401);
   }
   if (!timingSafeEqual(String(program.api_secret), String(token ?? ""))) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "Unauthorized" }, 401);
   }
 
   // ── Prevent duplicate postbacks ──────────────────────────────────────
@@ -185,9 +172,7 @@ Deno.serve(async (req: Request) => {
           }).then(() => {}).catch(() => {});
         }
       }
-      return new Response(JSON.stringify({ ok: true, duplicate: true, status }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return postbackJson({ ok: true, duplicate: true, status }, 200);
     }
   }
 
@@ -209,9 +194,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!userId) {
-    return new Response(JSON.stringify({ error: "User not found", subid }), {
-      status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return postbackJson({ error: "User not found", subid }, 404);
   }
 
   // ── Determine points for this action type ────────────────────────────
@@ -295,8 +278,9 @@ Deno.serve(async (req: Request) => {
     // automatically when the transaction status flips to 'confirmed'.
   }
 
-  return new Response(
-    JSON.stringify({ ok: true, points_awarded: status === "confirmed" ? pointsEarned : 0, status }),
-    { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-  );
+  return postbackJson({
+    ok: true,
+    points_awarded: status === "confirmed" ? pointsEarned : 0,
+    status,
+  }, 200);
 });

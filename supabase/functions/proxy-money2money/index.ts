@@ -1,20 +1,15 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "GET, POST, PUT, DELETE, OPTIONS";
 
 const MAX_SYNC_PAGES = 10;
 const DEFAULT_DAYS = 30;
 
-function response(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+function response(req: Request, body: unknown, status = 200) {
+  return jsonCors(req, body, status, methods);
 }
 
 function inferActionType(value: unknown): string {
@@ -208,11 +203,16 @@ async function syncProvisions(supabase: any, apiUrl: string, token: string, days
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
+  }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return response({ error: "Unauthorized" }, 401);
+    if (!authHeader) return response(req, { error: "Unauthorized" }, 401);
 
     const userClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -224,7 +224,7 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
     const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return response({ error: "Unauthorized" }, 401);
+    if (!user) return response(req,{ error: "Unauthorized" }, 401);
 
     const { data: settings } = await supabase
       .from("site_settings")
@@ -235,16 +235,16 @@ Deno.serve(async (req: Request) => {
       ]);
     const getSetting = (key: string, fallback = "") => settings?.find((item) => item.setting_key === key)?.setting_value || fallback;
 
-    if (getSetting("m2m_enabled", "false") !== "true") return response({ error: "Integracja money2money.com.pl jest wyłączona" }, 403);
+    if (getSetting("m2m_enabled", "false") !== "true") return response(req,{ error: "Integracja money2money.com.pl jest wyłączona" }, 403);
 
     const apiUrl = getSetting("m2m_api_url", "https://api.money2money.com.pl").replace(/\/$/, "");
     const parsedUrl = new URL(apiUrl);
     if (parsedUrl.protocol !== "https:" || !["api.money2money.com.pl", "money2money.com.pl"].includes(parsedUrl.hostname.toLowerCase())) {
-      return response({ error: "API URL not allowed" }, 500);
+      return response(req,{ error: "API URL not allowed" }, 500);
     }
 
     const profileResult = await supabase.from("user_profiles").select("referral_code, is_blocked").eq("id", user.id).maybeSingle();
-    if (profileResult.data?.is_blocked) return response({ error: "Konto zablokowane" }, 403);
+    if (profileResult.data?.is_blocked) return response(req,{ error: "Konto zablokowane" }, 403);
 
     const url = new URL(req.url);
     const action = url.searchParams.get("action") || "products";
@@ -252,11 +252,11 @@ Deno.serve(async (req: Request) => {
 
     if (action === "sync") {
       const days = Math.min(90, Math.max(1, Number(getSetting("m2m_sync_days", String(DEFAULT_DAYS))) || DEFAULT_DAYS));
-      return response({ ok: true, ...(await syncProvisions(supabase, apiUrl, token, days)) });
+      return response(req,{ ok: true, ...(await syncProvisions(supabase, apiUrl, token, days)) });
     }
 
     if (action === "applications") {
-      return response(await fetchM2M(apiUrl, token, "/application", {
+      return response(req,await fetchM2M(apiUrl, token, "/application", {
         from: url.searchParams.get("from") || "",
         to: url.searchParams.get("to") || "",
         sortBy: "ApplicationEnd",
@@ -264,7 +264,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "provisions") {
-      return response(await fetchM2M(apiUrl, token, "/provision", {
+      return response(req,await fetchM2M(apiUrl, token, "/provision", {
         from: url.searchParams.get("from") || "",
         to: url.searchParams.get("to") || "",
         sortBy: "DateProvision",
@@ -273,14 +273,14 @@ Deno.serve(async (req: Request) => {
 
     if (action === "application" || action === "provision") {
       const applicationId = url.searchParams.get("applicationId");
-      if (!applicationId) return response({ error: "Missing applicationId" }, 400);
-      return response(await fetchM2M(apiUrl, token, `/${action}/${encodeURIComponent(applicationId)}`));
+      if (!applicationId) return response(req,{ error: "Missing applicationId" }, 400);
+      return response(req,await fetchM2M(apiUrl, token, `/${action}/${encodeURIComponent(applicationId)}`));
     }
 
     if (action === "products") {
       const subid = profileResult.data?.referral_code || user.id;
       const partnerId = getSetting("m2m_partner_id");
-      return response({
+      return response(req,{
         enabled: true,
         display_name: getSetting("m2m_display_name", "money2money.com.pl"),
         products: getDefaultProducts(subid, getSetting("m2m_referral_param", "subid"), apiUrl, partnerId),
@@ -303,13 +303,13 @@ Deno.serve(async (req: Request) => {
         created_by: user.id,
       });
       const trackingUrl = `${apiUrl}/redirect?${getSetting("m2m_referral_param", "subid")}=${encodeURIComponent(subid)}&partner_id=${encodeURIComponent(partnerId)}&product_id=${encodeURIComponent(productId)}`;
-      return response({ tracking_url: trackingUrl });
+      return response(req,{ tracking_url: trackingUrl });
     }
 
-    return response({ error: "Unknown action" }, 400);
+    return response(req,{ error: "Unknown action" }, 400);
   } catch (error) {
     console.error("proxy-money2money error", error);
-    return response({ error: "Money2Money integration failed" }, 502);
+    return response(req,{ error: "Money2Money integration failed" }, 502);
   }
 });
 

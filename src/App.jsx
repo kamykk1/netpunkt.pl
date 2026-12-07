@@ -8,6 +8,8 @@ import PageNotFound from './lib/PageNotFound';
 import { SectionGuard } from './lib/SectionGuard';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import LoginPage from '@/pages/Login';
+import BackendStatusBanner from '@/components/BackendStatusBanner';
+import { ModeratorRoute } from '@/lib/ModeratorRoute';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -22,6 +24,16 @@ const AUTH_REQUIRED_PAGES = new Set([
   'RewardsCatalog', 'PaidShop',
 ]);
 
+const MODERATOR_ONLY_PAGES = new Set([
+  'AdminPanel',
+  'AdminBanners',
+  'AdminAchievements',
+]);
+
+function isModerator(user) {
+  return user?.role === 'admin' || user?.is_moderator === true;
+}
+
 const LayoutWrapper = ({ children, currentPageName }) => {
   // LandingPage manages its own layout (custom header/footer)
   if (currentPageName === 'LandingPage') return <>{children}</>;
@@ -29,7 +41,7 @@ const LayoutWrapper = ({ children, currentPageName }) => {
 };
 
 const AppRoutes = () => {
-  const { isLoadingAuth, isAuthenticated } = useAuth();
+  const { isLoadingAuth, isAuthenticated, user } = useAuth();
 
   if (isLoadingAuth) {
     return (
@@ -42,6 +54,7 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/login" element={isAuthenticated ? <Navigate to="/Dashboard" replace /> : <LoginPage />} />
+      <Route path="/Login" element={<Navigate to="/login" replace />} />
       {/* Main route: LandingPage for guests, redirect to Dashboard for logged-in users */}
       <Route path="/" element={
         isAuthenticated
@@ -52,11 +65,25 @@ const AppRoutes = () => {
         <Route
           key={path}
           path={`/${path}`}
-          element={
-            AUTH_REQUIRED_PAGES.has(path) && !isAuthenticated
-              ? <Navigate to="/login" replace />
-              : <LayoutWrapper currentPageName={path}><SectionGuard pageName={path}><Page /></SectionGuard></LayoutWrapper>
-          }
+          element={(() => {
+            if (AUTH_REQUIRED_PAGES.has(path) && !isAuthenticated) {
+              return <Navigate to="/login" replace />;
+            }
+            if (MODERATOR_ONLY_PAGES.has(path) && !isModerator(user)) {
+              return <Navigate to="/Dashboard" replace />;
+            }
+            const page = (
+              <LayoutWrapper currentPageName={path}>
+                <SectionGuard pageName={path}>
+                  <Page />
+                </SectionGuard>
+              </LayoutWrapper>
+            );
+            if (MODERATOR_ONLY_PAGES.has(path)) {
+              return <ModeratorRoute>{page}</ModeratorRoute>;
+            }
+            return page;
+          })()}
         />
       ))}
       <Route path="*" element={<PageNotFound />} />
@@ -69,6 +96,7 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
+          <BackendStatusBanner />
           <NavigationTracker />
           <AppRoutes />
         </Router>

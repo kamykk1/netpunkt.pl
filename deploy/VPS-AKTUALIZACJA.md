@@ -1,0 +1,166 @@
+# Aktualizacja Netpunkt na VPS
+
+**Katalog strony (pliki HTML/JS):** `/var/www/netpunkt.pl` — **nginx na serwerze musi mieć ten sam `root`** (u Ciebie często jest `/var/www/netpunkt` bez `.pl`; wtedy strona serwuje stary JS).  
+**Synchronizacja:** `sudo bash deploy/sync-nginx-www-root.sh` albo w nginx: `root /var/www/netpunkt.pl;`  
+**Kod źródłowy (git):** `/opt/netpunkt-src`  
+**Konfiguracja Docker (baza/API):** `/opt/netpunkt-src/deploy/stack`
+
+## Jednorazowo (pierwsza aktualizacja po zmianie ścieżki)
+
+Jeśli nginx wskazuje jeszcze na stary katalog (`/var/www/netpunkt`), popraw `root` w  
+`/etc/nginx/sites-available/netpunkt` na:
+
+```nginx
+root /var/www/netpunkt.pl;
+```
+
+Potem: `nginx -t && systemctl reload nginx`
+
+## Aktualizacja z panelu administracyjnego
+
+Po migracji `20261205200000` i usłudze `netpunkt-deployment-watcher.service`:
+
+1. Zaloguj się jako admin → **Ustawienia** → karta **Aktualizacja aplikacji (VPS)**.
+2. Porównaj wersję na serwerze z GitHub i kliknij **Zainstaluj aktualizację z GitHub**.
+3. Watcher uruchamia `deploy/update-vps.sh` — **baza Docker (wolumen `db-data`) nie jest kasowana**.
+
+Włączenie watchera (jednorazowo na VPS):
+
+```bash
+chmod +x /opt/netpunkt-src/deploy/deployment-watcher.sh
+cp /opt/netpunkt-src/deploy/systemd/netpunkt-deployment-watcher.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now netpunkt-deployment-watcher.service
+```
+
+## Gdy `deploy/*.sh` nie istnieje w `/opt/netpunkt-src`
+
+Stary katalog lub niedokończony klon — skrypty są tylko w repozytorium Git. **Bootstrap (root):**
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/cursor/game-catalog-expansion-50a1/deploy/bootstrap-vps-src.sh" | bash
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-vps-health.sh
+```
+
+Ręcznie (bez curl):
+
+```bash
+mkdir -p /etc/netpunkt
+cat > /etc/netpunkt/update.env <<'EOF'
+NETPUNKT_REPO_URL=https://github.com/kamykk1/netpunkt.pl.git
+NETPUNKT_GIT_BRANCH=cursor/game-catalog-expansion-50a1
+NETPUNKT_APP_DIR=/var/www/netpunkt.pl
+NETPUNKT_SRC_DIR=/opt/netpunkt-src
+NETPUNKT_LEGACY_APP_DIR=/var/www/netpunkt
+EOF
+rm -rf /opt/netpunkt-src
+git clone --branch cursor/game-catalog-expansion-50a1 --depth 1 https://github.com/kamykk1/netpunkt.pl.git /opt/netpunkt-src
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Diagnostyka: `ls -la /opt/netpunkt-src` i `test -d /opt/netpunkt-src/deploy && echo OK || echo brak deploy`.
+
+## Standardowa aktualizacja (jako root)
+
+**Zalecane (gałąź + update w jednym kroku):**
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh cursor/game-catalog-expansion-50a1
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-vps-health.sh
+```
+
+Po scaleniu PR z katalogiem gier przełącz na `main`:
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Gałąź trzymana jest w `/etc/netpunkt/update.env` (działa zwykłe `sudo`, bez `sudo -E`).
+
+```bash
+export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
+export NETPUNKT_GIT_BRANCH='cursor/game-catalog-expansion-50a1'
+export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
+export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
+
+sudo -E bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Jeśli repozytorium nie jest jeszcze sklonowane:
+
+```bash
+export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
+export NETPUNKT_GIT_BRANCH='cursor/literaki-financial-login-50a1'
+export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
+export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
+
+sudo git clone --branch "$NETPUNKT_GIT_BRANCH" --depth 1 "$NETPUNKT_REPO_URL" "$NETPUNKT_SRC_DIR"
+sudo bash "$NETPUNKT_SRC_DIR/deploy/install-vps.sh" netpunkt.pl
+```
+
+## Administrator (hasło tylko w terminalu, nie w repo)
+
+```bash
+cd /opt/netpunkt-src
+sudo ADMIN_EMAIL='p.kamecki@o2.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
+```
+
+## Aktualizacja zatrzymała się na „301 Moved Permanently” przy adminie
+
+Migracje mogły przejść, ale **build frontendu się nie wykonał**. Na VPS uruchom ponownie (po `git pull` z poprawką deploy) albo ręcznie dokończ build:
+
+```bash
+cd /opt/netpunkt-src
+source deploy/stack/.env
+export VITE_SUPABASE_URL="${API_EXTERNAL_URL}"
+export VITE_SUPABASE_ANON_KEY="${ANON_KEY}"
+npm ci && npm run build
+rm -rf /var/www/netpunkt.pl/*
+cp -a dist/. /var/www/netpunkt.pl/
+chown -R www-data:www-data /var/www/netpunkt.pl
+grep -rl "Sprawdź połączenie SP" /var/www/netpunkt.pl/assets/
+```
+
+W `.env` pole `API_EXTERNAL_URL` powinno być **`https://netpunkt.pl`** (nie `http://`), żeby przeglądarka nie trafiała na przekierowania.
+
+## Centrum finansowe / API `functions/v1` zwraca HTML lub 404
+
+1. **Nginx na hoście** musi mieć `location /functions/v1/` → `proxy_pass http://127.0.0.1:8000` (nie tylko SPA):
+
+   ```bash
+   bash /opt/netpunkt-src/deploy/fix-vps-nginx-api-proxy.sh
+   ```
+
+2. **Bramka Docker (`netpunkt-gateway`)** musi proxyować do **edge-runtime** (Deno na porcie `9000`). Stary stack miał tylko `public-client-config` jako plik JSON — reszta dostawała 404.
+
+   Po `git pull`:
+
+   ```bash
+   bash /opt/netpunkt-src/deploy/fix-vps-edge-functions.sh
+   ```
+
+   Oczekiwany test:
+
+   ```bash
+   source /opt/netpunkt-src/deploy/stack/.env
+   curl -sS "http://127.0.0.1:8000/functions/v1/public-financial-offers" \
+     -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" | head -c 200
+   ```
+
+   Powinien pojawić się JSON z `"categories"`, nie `<html>`.
+
+## Po aktualizacji — sprawdzenie
+
+1. `https://netpunkt.pl` — strona główna  
+2. `https://netpunkt.pl/login` — logowanie  
+3. `docker compose -f /opt/netpunkt-src/deploy/stack/docker-compose.yml --env-file /opt/netpunkt-src/deploy/stack/.env ps` — kontenery `Up`, w tym **`netpunkt-edge`**
+
+## Publish (podgląd Cursor)
+
+- Adres: `https://netpunkt-podglad.apps.grok.bot/login`  
+- Secrets: `NETPUNKT_ANON_KEY` + `VITE_SUPABASE_URL` w ustawieniach Publish  
+- W `deploy/stack/.env` na VPS pole `ALLOWED_ORIGINS` musi zawierać  
+  `https://netpunkt-podglad.apps.grok.bot`

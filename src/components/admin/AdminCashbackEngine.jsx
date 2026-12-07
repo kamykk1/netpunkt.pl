@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey, getSupabaseUrl } from '@/lib/supabase';
+import { loadAdminSiteSettings, shouldSkipEmptySecretSave } from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2, Plus, Pencil, Trash2, Check, X, Eye, EyeOff, ShieldCheck, RefreshCw } from 'lucide-react';
@@ -47,6 +48,7 @@ function StoreForm({ open, onClose, editing }) {
         subid_position: form.subid_position,
         subid_template: form.subid_template || '{CLICK_ID}',
         is_active: !!form.is_active,
+        is_approved: true,
         sort_order: Number(form.sort_order) || 0,
       };
       if (editing) {
@@ -159,35 +161,59 @@ const SYNC_KEYS = [
   'tradedoubler_vouchers_token', 'cashback_point_rate',
 ];
 
+const CASHBACK_SECRET_KEYS = [
+  'admitad_client_id', 'admitad_client_secret', 'awin_api_token', 'tradedoubler_api_token',
+  'tradedoubler_vouchers_token', 'mylead_api_key', 'mylead_campaign_id',
+];
+
 function AutoSyncPanel() {
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
   const [lastResult, setLastResult] = useState(null);
+  const [draft, setDraft] = useState({});
 
   const { data: settings = [] } = useQuery({
     queryKey: ['cashbackSyncSettings'],
     queryFn: async () => {
+      const publicKeys = SYNC_KEYS.filter((k) => !CASHBACK_SECRET_KEYS.includes(k));
       const { data, error } = await supabase
         .from('site_settings')
         .select('setting_key, setting_value')
-        .in('setting_key', SYNC_KEYS);
+        .in('setting_key', publicKeys);
       if (error) throw error;
-      return data ?? [];
+      const secrets = await loadAdminSiteSettings(CASHBACK_SECRET_KEYS);
+      const fromSecrets = Object.entries(secrets).map(([setting_key, setting_value]) => ({
+        setting_key,
+        setting_value,
+      }));
+      return [...(data ?? []), ...fromSecrets];
     },
   });
 
   const get = (key, def = '') => settings.find(s => s.setting_key === key)?.setting_value ?? def;
-  const isOn = (key) => get(key, 'false') === 'true';
+  const isOn = (key) => (draft[key] ?? get(key, 'false')) === 'true';
+
+  React.useEffect(() => {
+    const next = {};
+    for (const key of SYNC_KEYS) {
+      next[key] = settings.find((s) => s.setting_key === key)?.setting_value ?? '';
+    }
+    setDraft(next);
+  }, [settings]);
 
   const saveSetting = useMutation({
     mutationFn: async ({ key, value }) => {
-      const { error } = await supabase
-        .from('site_settings')
-        .update({ setting_value: value, updated_date: new Date().toISOString() })
-        .eq('setting_key', key);
+      const { error } = await supabase.rpc('admin_upsert_site_setting', {
+        p_key: key,
+        p_value: value ?? '',
+        p_category: 'cashback',
+      });
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] }),
+    onSuccess: (_, { key, value }) => {
+      queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
+      setDraft((d) => ({ ...d, [key]: value }));
+    },
     onError: (err) => toast.error(err?.message || 'Błąd zapisu.'),
   });
 
@@ -196,10 +222,12 @@ function AutoSyncPanel() {
     setLastResult(null);
     try {
       const session = (await supabase.auth.getSession()).data?.session;
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cashback-sync`, {
+      const api = getSupabaseUrl();
+      if (!api) throw new Error('Brak adresu API.');
+      const res = await fetch(`${api.replace(/\/$/, '')}/functions/v1/cashback-sync`, {
         headers: {
           Authorization: `Bearer ${session?.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          apikey: getAnonKey(),
         },
       });
       const data = await res.json().catch(() => ({}));
@@ -207,7 +235,20 @@ function AutoSyncPanel() {
       setLastResult(data);
       queryClient.invalidateQueries({ queryKey: ['adminCashbackStores'] });
       queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
-      toast.success('Synchronizacja zakończona.');
+      const nets = data?.networks ?? [];
+      if (data?.message && nets.length === 0) {
+        toast.warning(data.message);
+      } else if (nets.length > 0) {
+        const okN = nets.filter((n) => n.status === 'ok' && ((n.stores ?? 0) > 0 || (n.programmes ?? 0) > 0));
+        const imported = okN.reduce((s, n) => s + (n.stores ?? n.programmes ?? 0), 0);
+        if (imported > 0) toast.success(`Synchronizacja: dodano/zaktualizowano ok. ${imported} pozycji.`);
+        else {
+          const hints = nets.map((n) => (n.hint ? `${n.network}: ${n.hint}` : `${n.network}: ${n.status}`)).join(' · ');
+          toast.warning(hints || 'Sync zakończony, ale 0 programów — włącz sieć, uzupełnij klucze API i zapisz (kliknij poza pole).');
+        }
+      } else {
+        toast.success('Synchronizacja zakończona.');
+      }
     } catch (err) {
       toast.error(err?.message || 'Błąd synchronizacji.');
     } finally {
@@ -233,13 +274,19 @@ function AutoSyncPanel() {
       <Label className="text-xs text-slate-500">{label}</Label>
       <Input
         type={type}
-        defaultValue={get(settingKey)}
+        value={draft[settingKey] ?? ''}
+        onChange={(e) => setDraft((d) => ({ ...d, [settingKey]: e.target.value }))}
         onBlur={(e) => {
-          if (e.target.value !== get(settingKey)) {
-            saveSetting.mutate({ key: settingKey, value: e.target.value });
+          const val = e.target.value;
+          if (shouldSkipEmptySecretSave(settingKey, val)) return;
+          const saved = get(settingKey, '');
+          if (val !== saved) {
+            saveSetting.mutate({ key: settingKey, value: val });
           }
         }}
-        className="bg-white"
+        disabled={saveSetting.isPending}
+        className="bg-white border-slate-300"
+        autoComplete="off"
       />
     </div>
   );
@@ -257,7 +304,7 @@ function AutoSyncPanel() {
           <p className="text-xs text-slate-500 -mt-1">Zatwierdzone transakcje przeliczają się tym kursem na punkty i automatycznie trafiają na konta użytkowników.</p>
         </div>
         <Toggle label="Auto-synchronizacja włączona" settingKey="cashback_sync_enabled" hint="Gdy włączona, przycisk poniżej pobiera kupony i programy z sieci." />
-        <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe sklepy trafiają jako nieaktywne — weryfikujesz stawki przed publikacją." />
+        <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe programy z sync są od razu widoczne w Cashback (is_active). Stawki możesz poprawić w panelu." />
         <div className="pt-2 border-t border-slate-100">
           <p className="text-sm font-medium text-slate-900 mb-1">Sieci do synchronizacji</p>
           <Toggle label="Admitad" settingKey="cashback_sync_admitad" hint="Wymaga kluczy admitad_client_id / admitad_client_secret poniżej. Wspólne z afiliacją." />
@@ -289,6 +336,11 @@ function AutoSyncPanel() {
             <span className="text-xs text-slate-500">Ostatnia: {new Date(get('cashback_last_sync_at')).toLocaleString('pl-PL')}</span>
           )}
         </div>
+        {lastResult?.message && !lastResult?.networks?.length && (
+          <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+            {lastResult.message}
+          </p>
+        )}
         {lastResult?.networks?.length > 0 && (
           <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1">
             {lastResult.networks.map((n) => (
@@ -473,6 +525,19 @@ export default function AdminCashbackEngine() {
     </Table>
   );
 
+  const publishAllPending = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('admin_publish_pending_cashback_stores');
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (count) => {
+      queryClient.invalidateQueries({ queryKey: ['adminCashbackStores'] });
+      toast.success(`Opublikowano ${count ?? 0} programów cashback.`);
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się opublikować programów.'),
+  });
+
   const approveMutation = useMutation({
     mutationFn: async ({ id, approved, rate, active }) => {
       const payload = { is_approved: approved, is_active: approved ? (active ?? true) : false };
@@ -570,6 +635,16 @@ export default function AdminCashbackEngine() {
                 Aktywne
               </button>
             </div>
+            {stores.filter((s) => !s.is_approved).length > 0 && (
+              <Button
+                variant="outline"
+                className="border-emerald-400 text-emerald-700"
+                disabled={publishAllPending.isPending}
+                onClick={() => publishAllPending.mutate()}
+              >
+                {publishAllPending.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Opublikuj wszystkie oczekujące'}
+              </Button>
+            )}
             <Button onClick={() => { setEditing(null); setFormOpen(true); }} className="bg-cyan-600 hover:bg-cyan-500 text-white">
               <Plus className="w-4 h-4 mr-2" />Dodaj sklep
             </Button>

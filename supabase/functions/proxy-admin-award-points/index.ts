@@ -1,21 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 Deno.serve(async (req: Request) => {
+  const methods = "POST, OPTIONS";
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Method not allowed" }, 405, methods);
   }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   try {
     const anon = createClient(
@@ -25,9 +23,7 @@ Deno.serve(async (req: Request) => {
     );
     const { data: { user } } = await anon.auth.getUser();
     if (!user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "Unauthorized" }, 401, methods);
     }
 
     const service = createClient(
@@ -35,23 +31,18 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Admin-only: verify moderator flag
     const { data: profile } = await service
       .from("user_profiles")
       .select("is_moderator")
       .eq("id", user.id)
       .maybeSingle();
     if (!profile?.is_moderator) {
-      return new Response(JSON.stringify({ error: "Admin only" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "Admin only" }, 403, methods);
     }
 
     const { user_id, amount, reason } = await req.json().catch(() => ({}));
     if (!user_id || typeof amount !== "number" || amount === 0) {
-      return new Response(JSON.stringify({ error: "user_id and non-zero amount required" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonCors(req, { error: "user_id and non-zero amount required" }, 400, methods);
     }
 
     const { data, error } = await service.rpc("admin_award_points", {
@@ -62,13 +53,9 @@ Deno.serve(async (req: Request) => {
     });
     if (error) throw error;
 
-    return new Response(JSON.stringify({ data }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { data }, 200, methods);
   } catch (err) {
     console.error("proxy-admin-award-points error:", err);
-    return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Internal error" }, 500, methods);
   }
 });

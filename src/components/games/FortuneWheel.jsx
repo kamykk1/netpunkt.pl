@@ -143,7 +143,26 @@ export default function FortuneWheel({ user }) {
     setResult(null);
     setBurst(false);
 
-    const winIdx = Math.floor(Math.random() * n);
+    let spinResult;
+    try {
+      const { data, error } = await supabase.rpc('spin_fortune_wheel');
+      if (error) throw error;
+      spinResult = data;
+    } catch {
+      setSpinning(false);
+      toast.error('Nie można zakręcić kołem (cooldown lub błąd serwera).');
+      return;
+    }
+
+    const winIdx = typeof spinResult?.segment_index === 'number'
+      ? spinResult.segment_index
+      : 0;
+    const won = segments[winIdx] || {
+      label: spinResult?.label,
+      points: spinResult?.points ?? 0,
+      color: spinResult?.color || segments[winIdx % n]?.color,
+    };
+
     const extraSpins = (6 + Math.floor(Math.random() * 4)) * 360;
     const targetOnWheel = (360 - (winIdx + 0.5) * arc) % 360;
     const currentNorm = rotRef.current % 360;
@@ -152,27 +171,16 @@ export default function FortuneWheel({ user }) {
     rotRef.current = newRotation;
     setRotation(newRotation);
 
-    spinTimeoutRef.current = setTimeout(async () => {
-      const won = segments[winIdx];
-      if (!won) { setSpinning(false); return; }
+    spinTimeoutRef.current = setTimeout(() => {
       setResult(won);
       setSpinning(false);
-      try {
-        const { data, error } = await supabase.rpc('claim_solo_game_reward', {
-          p_game_type: 'wheel',
-          p_score: won.points || 0,
-        });
-        if (error) throw error;
-        const pts = data?.points || 0;
-        if (pts > 0) {
-          setBurst(true);
-          setTimeout(() => setBurst(false), 2000);
-          toast.success(`🎡 Wygrałeś ${won.label}!`);
-        } else {
-          toast('Tym razem bez wygranej. Spróbuj jutro!');
-        }
-      } catch {
-        toast.error('Nie udało się naliczyć punktów.');
+      const pts = spinResult?.points ?? won.points ?? 0;
+      if (pts > 0) {
+        setBurst(true);
+        setTimeout(() => setBurst(false), 2000);
+        toast.success(`🎡 Wygrałeś ${won.label || spinResult?.label}!`);
+      } else {
+        toast('Tym razem bez wygranej. Spróbuj później!');
       }
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       queryClient.invalidateQueries({ queryKey: ['wheelHistory', user?.id] });

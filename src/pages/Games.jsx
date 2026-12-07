@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -7,7 +7,7 @@ import {
   Ship, Grid3X3, Circle, Plus, Users, Trophy, Coins,
   Loader2, Play, Clock, X, Copy, Swords, ChevronRight,
   Crown, CircleDot, Dices, Gamepad2, Brain, Layers, ChevronDown,
-  Sparkles, Zap, Star
+  Sparkles, Zap, Star, Type, Square, Spade, BookOpen
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +24,10 @@ import Connect4Game from '@/components/games/Connect4Game.jsx';
 import ChessGame from '@/components/games/ChessGame.jsx';
 import CheckersGame from '@/components/games/CheckersGame.jsx';
 import LudoGame from '@/components/games/LudoGame.jsx';
+import LiterakiGame from '@/components/games/LiterakiGame.jsx';
+import DominoGame from '@/components/games/DominoGame.jsx';
+import TysiacGame from '@/components/games/TysiacGame.jsx';
+import GameRulesDialog from '@/components/games/GameRulesDialog.jsx';
 import { gameAction } from '@/api/gameActions';
 import GameRankings from '@/components/games/GameRankings.jsx';
 import PostGameSummary from '@/components/games/PostGameSummary.jsx';
@@ -36,22 +40,42 @@ import SnakeGame from '@/components/games/SnakeGame.jsx';
 import ScratchCard from '@/components/games/ScratchCard.jsx';
 import FortuneWheel from '@/components/games/FortuneWheel.jsx';
 import PreGameBanner from '@/components/games/PreGameBanner.jsx';
+import GomokuGame from '@/components/games/GomokuGame.jsx';
+import ReversiGame from '@/components/games/ReversiGame.jsx';
+import DurenGame from '@/components/games/DurenGame.jsx';
+import MakaoGame from '@/components/games/MakaoGame.jsx';
+import KierkiGame from '@/components/games/KierkiGame.jsx';
+import Game358Game from '@/components/games/Game358Game.jsx';
+import PikiGame from '@/components/games/PikiGame.jsx';
+import KanastaGame from '@/components/games/KanastaGame.jsx';
+import RemikGinGame from '@/components/games/RemikGinGame.jsx';
+import SkatGame from '@/components/games/SkatGame.jsx';
+import BridgeGame from '@/components/games/BridgeGame.jsx';
+import KierkiAnulowaneGame from '@/components/games/KierkiAnulowaneGame.jsx';
+import PanGame from '@/components/games/PanGame.jsx';
+import BaskaGame from '@/components/games/BaskaGame.jsx';
+import KosciGame from '@/components/games/KosciGame.jsx';
+import TryktrakGame from '@/components/games/TryktrakGame.jsx';
+import PlanowanieGame from '@/components/games/PlanowanieGame.jsx';
+import KalamburyGame from '@/components/games/KalamburyGame.jsx';
+import KulkiGame from '@/components/games/KulkiGame.jsx';
+import MahjongGame from '@/components/games/MahjongGame.jsx';
+import MonopolyGame from '@/components/games/MonopolyGame.jsx';
+import PilkaGame from '@/components/games/PilkaGame.jsx';
+import ClassicPackGames from '@/components/games/ClassicPackGames.jsx';
+import {
+  MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
+} from '@/lib/gameCatalog';
+import { aggregateOnlineByGameType } from '@/lib/gamePresence';
 
-// ── Multiplayer game definitions with subcategory ──────────────────────────
-const MULTIPLAYER_TYPES = {
-  chess:    { name: 'Szachy',          icon: Crown,     color: 'from-stone-500 to-stone-700',   desc: 'Klasyczna gra — szach-mat!',          subcategory: 'planszowe' },
-  checkers: { name: 'Warcaby',         icon: CircleDot, color: 'from-red-700 to-rose-900',      desc: 'Zbij wszystkie pionki przeciwnika',    subcategory: 'planszowe' },
-  ludo:     { name: 'Chińczyk',        icon: Dices,     color: 'from-green-600 to-emerald-800', desc: 'Wyścig 4 pionków do mety',             subcategory: 'planszowe' },
-  battleship:{ name: 'Okręty',         icon: Ship,      color: 'from-blue-600 to-cyan-600',     desc: 'Zatop flotę przeciwnika',              subcategory: 'strategiczne' },
-  tictactoe: { name: 'Kółko i Krzyżyk',icon: Grid3X3,  color: 'from-purple-600 to-pink-600',   desc: 'Klasyczna gra 3×3',                   subcategory: 'strategiczne' },
-  connect4:  { name: 'Cztery w rzędzie',icon: Circle,   color: 'from-red-600 to-yellow-500',    desc: 'Ustaw 4 w linii zanim zrobi to rywal', subcategory: 'strategiczne' },
+const MULTI_SECTION_META = {
+  planszowe: { icon: '♟️', label: 'Gry planszowe' },
+  strategiczne: { icon: '⚔️', label: 'Gry strategiczne' },
+  umyslowe: { icon: '📝', label: 'Gry słowne' },
+  karciane: { icon: '🃏', label: 'Gry karciane' },
+  towarzyskie: { icon: '🎭', label: 'Gry towarzyskie' },
+  zrecznosciowe: { icon: '🎯', label: 'Zręcznościowe' },
 };
-
-const MULTI_SUBCATEGORIES = [
-  { key: 'all',         label: 'Wszystkie',   icon: Gamepad2 },
-  { key: 'planszowe',   label: 'Planszowe',   icon: Layers },
-  { key: 'strategiczne',label: 'Strategiczne',icon: Brain },
-];
 
 // ── Solo game definitions with subcategory ────────────────────────────────
 const SOLO_GAMES = [
@@ -133,7 +157,16 @@ function SoloGameCard({ game, enabled, onPlay, delay = 0 }) {
 }
 
 // ── Multiplayer game card ──────────────────────────────────────────────────
-function MultiGameCard({ gameKey, game, onClick, delay = 0 }) {
+function sortCatalogEntries(entries, onlineByGame) {
+  return [...entries].sort((a, b) => {
+    const da = onlineByGame[a[0]] ?? 0;
+    const db = onlineByGame[b[0]] ?? 0;
+    if (db !== da) return db - da;
+    return a[1].name.localeCompare(b[1].name, 'pl');
+  });
+}
+
+function MultiGameCard({ gameKey, game, playersOnline = 0, onClick, onRules, delay = 0 }) {
   return (
     <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
       <Card
@@ -144,10 +177,28 @@ function MultiGameCard({ gameKey, game, onClick, delay = 0 }) {
           <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg`}>
             <game.icon className="w-7 h-7 text-slate-900" />
           </div>
-          <h3 className="text-slate-900 font-bold text-base mb-1">{game.name}</h3>
-          <p className="text-slate-500 text-sm mb-3 leading-snug">{game.desc}</p>
-          <div className="flex items-center gap-1 text-cyan-600 text-xs font-semibold group-hover:gap-2 transition-all">
-            <span>Utwórz pokój</span><ChevronRight className="w-3.5 h-3.5" />
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <h3 className="text-slate-900 font-bold text-base">{game.name}</h3>
+            <Badge
+              variant="outline"
+              className="text-[10px] border-cyan-200 text-cyan-700 shrink-0"
+              title="Gracze aktualnie w pokojach tej gry"
+            >
+              ({playersOnline})
+            </Badge>
+          </div>
+          <p className="text-slate-500 text-sm mb-2 leading-snug">{game.desc}</p>
+          {game.engine === ENGINE.PARTY && (
+            <Badge className="bg-purple-100 text-purple-700 text-[10px] mb-2">Czat + host</Badge>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1 text-cyan-600 text-xs font-semibold group-hover:gap-2 transition-all">
+              <span>Utwórz pokój</span><ChevronRight className="w-3.5 h-3.5" />
+            </span>
+            <Button type="button" variant="ghost" size="sm" className="text-purple-600 h-8 px-2 text-xs"
+              onClick={(e) => { e.stopPropagation(); onRules(); }}>
+              <BookOpen className="w-3.5 h-3.5 mr-1" /> Zasady
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -185,6 +236,7 @@ export default function Games() {
   const [pendingMultiGame, setPendingMultiGame] = useState(null);
   const [settings, setSettings] = useState({});
   const [postGame, setPostGame] = useState(null);
+  const [rulesGameKey, setRulesGameKey] = useState(null);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -193,6 +245,24 @@ export default function Games() {
     queryFn: () => base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 20),
     refetchInterval: 5000
   });
+
+  const { data: presenceRooms = [] } = useQuery({
+    queryKey: ['gamePresenceRooms'],
+    queryFn: async () => {
+      const [waiting, active] = await Promise.all([
+        base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 250),
+        base44.entities.GameRoom.filter({ status: 'active' }, '-created_date', 250),
+      ]);
+      const seen = new Set();
+      return [...waiting, ...active].filter((r) => !seen.has(r.id) && seen.add(r.id));
+    },
+    refetchInterval: 12000,
+  });
+
+  const onlineByGame = useMemo(
+    () => aggregateOnlineByGameType(presenceRooms),
+    [presenceRooms],
+  );
 
   // Active games the user is part of — lets them re-enter a room after a page
   // refresh, which was previously impossible ("cannot get into the room").
@@ -462,7 +532,11 @@ export default function Games() {
 
   // Active multiplayer room
   if (activeRoom) {
-    const gt = MULTIPLAYER_TYPES[activeRoom.game_type];
+    const gt = MULTIPLAYER_TYPES[activeRoom.game_type] || {
+      name: activeRoom.game_type,
+      icon: Gamepad2,
+      color: 'from-slate-500 to-slate-700',
+    };
     const isWaiting = activeRoom.status === 'waiting';
     return (
       <div className="min-h-screen bg-slate-50 py-6">
@@ -510,6 +584,34 @@ export default function Games() {
                     {activeRoom.game_type === 'chess'      && <ChessGame      room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'checkers'   && <CheckersGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'ludo'       && <LudoGame       room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'literaki'   && <LiterakiGame   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'domino'    && <DominoGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'tysiac'    && <TysiacGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'gomoku'   && <GomokuGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'reversi'  && <ReversiGame    room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'duren'   && <DurenGame     room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'makao'   && <MakaoGame     room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kierki'  && <KierkiGame    room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'game358' && <Game358Game  room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'piki'    && <PikiGame     room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kanasta' && <KanastaGame  room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'remik_gin' && <RemikGinGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'skat' && <SkatGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'bridge' && <BridgeGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kierki_anulowane' && <KierkiAnulowaneGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'pan' && <PanGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'baska' && <BaskaGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kosci' && <KosciGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'tryktrak' && <TryktrakGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'planowanie' && <PlanowanieGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kalambury' && <KalamburyGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'kulki' && <KulkiGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'mahjong' && <MahjongGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'monopoly' && <MonopolyGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {activeRoom.game_type === 'pilka' && <PilkaGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {['slownoku', 'mlynek', 'go', 'sznap66', 'bino', 'hex', 'mankala', 'szogi', 'xiangqi', 'wyscigi'].includes(activeRoom.game_type) && (
+                      <ClassicPackGames room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />
+                    )}
                   </CardContent>
                 </Card>
               </div>
@@ -552,9 +654,7 @@ export default function Games() {
 
   // ── Filtered game lists ────────────────────────────────────────────────
   const visibleSoloGames  = soloSub  === 'all' ? SOLO_GAMES  : SOLO_GAMES.filter(g => g.subcategory === soloSub);
-  const visibleMultiGames = multiSub === 'all'
-    ? Object.entries(MULTIPLAYER_TYPES)
-    : Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === multiSub);
+  const visibleMultiGames = sortCatalogEntries(catalogEntries(multiSub), onlineByGame);
 
   // ── Main lobby render ──────────────────────────────────────────────────
   return (
@@ -656,23 +756,29 @@ export default function Games() {
               {/* Game selection grid */}
               {multiSub === 'all' ? (
                 <>
-                  <SectionHeader icon="♟️" label="Gry Planszowe" count={Object.values(MULTIPLAYER_TYPES).filter(g => g.subcategory === 'planszowe').length} />
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                    {Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === 'planszowe').map(([key, game], i) => (
-                      <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
-                    ))}
-                  </div>
-                  <SectionHeader icon="⚔️" label="Gry Strategiczne" count={Object.values(MULTIPLAYER_TYPES).filter(g => g.subcategory === 'strategiczne').length} />
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {Object.entries(MULTIPLAYER_TYPES).filter(([, g]) => g.subcategory === 'strategiczne').map(([key, game], i) => (
-                      <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
-                    ))}
-                  </div>
+                  {Object.entries(MULTI_SECTION_META).map(([subKey, meta]) => {
+                    const items = sortCatalogEntries(catalogEntries(subKey), onlineByGame);
+                    if (!items.length) return null;
+                    return (
+                      <div key={subKey} className="mb-6">
+                        <SectionHeader icon={meta.icon} label={meta.label} count={items.length} />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {items.map(([key, game], i) => (
+                            <MultiGameCard key={key} gameKey={key} game={game} playersOnline={onlineByGame[key] ?? 0}
+                              onRules={() => setRulesGameKey(key)}
+                              onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.04} />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {visibleMultiGames.map(([key, game], i) => (
-                    <MultiGameCard key={key} gameKey={key} game={game} onClick={() => { setSelectedGameType(key); setShowCreate(true); }} delay={i * 0.07} />
+                    <MultiGameCard key={key} gameKey={key} game={game} playersOnline={onlineByGame[key] ?? 0}
+                      onRules={() => setRulesGameKey(key)}
+                      onClick={() => { setSelectedGameType(key); setShowCreate(true); }} delay={i * 0.07} />
                   ))}
                 </div>
               )}
@@ -893,6 +999,16 @@ export default function Games() {
 
         </AnimatePresence>
       </div>
+
+      <GameRulesDialog
+        open={!!rulesGameKey}
+        gameKey={rulesGameKey}
+        onClose={() => setRulesGameKey(null)}
+        onPlay={rulesGameKey ? () => {
+          setSelectedGameType(rulesGameKey);
+          getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(rulesGameKey) : setShowCreate(true);
+        } : undefined}
+      />
 
       <CreateRoomDialog
         open={showCreate}

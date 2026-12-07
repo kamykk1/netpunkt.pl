@@ -51,7 +51,7 @@ export default function Offerwall() {
   const { data: networks = [], isLoading: networksLoading } = useQuery({
     queryKey: ['offerwallNetworks'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('offerwall_networks').select('*').eq('is_active', true);
+      const { data, error } = await supabase.from('offerwall_networks_public').select('*');
       if (error) throw error;
       return data ?? [];
     },
@@ -86,16 +86,18 @@ export default function Offerwall() {
   });
 
   const { data: allCompletions = [] } = useQuery({
-    queryKey: ['offerwallAllCompletions'],
+    queryKey: ['offerwallAllCompletions', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('offerwall_completions')
         .select('points_reward, completed_at')
+        .eq('user_id', user.id)
         .order('completed_at', { ascending: false })
-        .limit(500);
+        .limit(100);
       if (error) throw error;
       return data ?? [];
     },
+    enabled: !!user?.id,
   });
 
   const handleOpenOffer = async (offer) => {

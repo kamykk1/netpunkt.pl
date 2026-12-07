@@ -1,21 +1,20 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "POST, OPTIONS";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Method not allowed" }, 405, methods);
   }
+
+  const originFail = requireAllowedOrigin(req, methods);
+  if (originFail) return originFail;
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -30,9 +29,7 @@ Deno.serve(async (req: Request) => {
   );
   const { data: { user } } = await userAuth.auth.getUser();
   if (!user) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Unauthorized" }, 401, methods);
   }
   const { data: profile } = await supabase
     .from("user_profiles")
@@ -40,16 +37,12 @@ Deno.serve(async (req: Request) => {
     .eq("id", user.id)
     .maybeSingle();
   if (!profile?.is_moderator) {
-    return new Response(JSON.stringify({ error: "Admin only" }), {
-      status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Admin only" }, 403, methods);
   }
 
   const { campaign_id } = await req.json().catch(() => ({}));
   if (!campaign_id) {
-    return new Response(JSON.stringify({ error: "campaign_id required" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "campaign_id required" }, 400, methods);
   }
 
   // Load campaign + its template
@@ -59,9 +52,7 @@ Deno.serve(async (req: Request) => {
     .eq("id", campaign_id)
     .maybeSingle();
   if (!campaign) {
-    return new Response(JSON.stringify({ error: "Campaign not found" }), {
-      status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: "Campaign not found" }, 404, methods);
   }
 
   let template: any = null;
@@ -89,17 +80,13 @@ Deno.serve(async (req: Request) => {
   });
   if (rpcError) {
     await supabase.from("email_campaigns").update({ status: "failed" }).eq("id", campaign_id);
-    return new Response(JSON.stringify({ error: rpcError.message }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { error: rpcError.message }, 500, methods);
   }
 
   const list: any[] = recipients ?? [];
   if (list.length === 0) {
     await supabase.from("email_campaigns").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", campaign_id);
-    return new Response(JSON.stringify({ ok: true, sent: 0, message: "No recipients" }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonCors(req, { ok: true, sent: 0, message: "No recipients" }, 200, methods);
   }
 
   let sent = 0;
@@ -144,7 +131,5 @@ Deno.serve(async (req: Request) => {
     .update({ status: "sent", sent_count: sent, sent_at: new Date().toISOString() })
     .eq("id", campaign_id);
 
-  return new Response(JSON.stringify({ ok: true, sent, total: list.length }), {
-    status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+  return jsonCors(req, { ok: true, sent, total: list.length }, 200, methods);
 });

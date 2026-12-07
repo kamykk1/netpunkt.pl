@@ -27,7 +27,8 @@ Missions, and Tournaments refunds.
 
 ## Security
 - Both functions are SECURITY DEFINER with fixed search_path.
-- EXECUTE is granted to `authenticated` (the app uses authenticated sessions).
+- EXECUTE is granted only to `service_role` (edge functions / internal RPC paths).
+- Browser clients must use `claim_reward` and validated proxies, not raw `award_points`.
 - The GUC `app.bypass_guard` is only set inside the SECURITY DEFINER function
   body; a normal client UPDATE cannot set session-level GUCs that the
   trigger checks, so the guard remains effective for direct updates.
@@ -127,7 +128,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.award_points(numeric, text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) TO service_role;
 
 -- ── 3. award_referral_bonus function ─────────────────────────────────────────
 -- Awards bonus points to the referrer of a given referred user.
@@ -145,9 +147,57 @@ AS $$
 DECLARE
   v_referrer_id text;
   v_new_balance numeric;
+  v_ad_view record;
+  v_max_bonus numeric;
+  v_percent numeric;
 BEGIN
   IF p_amount <= 0 THEN
     RAISE EXCEPTION 'Bonus amount must be positive.';
+  END IF;
+  IF p_ad_view_id IS NULL OR btrim(p_ad_view_id) = '' THEN
+    RAISE EXCEPTION 'Ad view reference is required.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.referral_bonuses WHERE ad_view_id = p_ad_view_id
+  ) THEN
+    RETURN 0;
+  END IF;
+
+  SELECT id, user_id, completed, points_earned, ad_id
+    INTO v_ad_view
+  FROM public.ad_views
+  WHERE id = p_ad_view_id::uuid;
+
+  IF v_ad_view.id IS NULL THEN
+    RAISE EXCEPTION 'Ad view not found.';
+  END IF;
+  IF v_ad_view.user_id IS DISTINCT FROM p_referred_user_id THEN
+    RAISE EXCEPTION 'Ad view does not belong to referred user.';
+  END IF;
+  IF COALESCE(v_ad_view.completed, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'Ad view is not completed.';
+  END IF;
+
+  SELECT NULLIF(regexp_replace(setting_value, '\D', '', 'g'), '')::numeric
+    INTO v_percent
+  FROM public.site_settings
+  WHERE setting_key = 'referral_bonus_percent'
+  LIMIT 1;
+  v_percent := LEAST(100, GREATEST(0, COALESCE(v_percent, 10)));
+
+  v_max_bonus := floor(COALESCE(v_ad_view.points_earned, 0) * v_percent / 100);
+  IF v_max_bonus <= 0 AND v_ad_view.ad_id IS NOT NULL THEN
+    SELECT floor(COALESCE(a.points_reward, 0) * v_percent / 100)
+      INTO v_max_bonus
+    FROM public.advertisements a
+    WHERE a.id = v_ad_view.ad_id;
+  END IF;
+  IF v_max_bonus IS NULL OR v_max_bonus <= 0 THEN
+    RETURN 0;
+  END IF;
+  IF p_amount > v_max_bonus THEN
+    RAISE EXCEPTION 'Referral bonus exceeds allowed amount for this ad view.';
   END IF;
 
   -- Look up the referrer of the referred user
@@ -193,7 +243,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.award_referral_bonus(uuid, numeric, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.award_referral_bonus(uuid, numeric, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.award_referral_bonus(uuid, numeric, text) TO service_role;
 
 -- ── 4. Add balance_after column to points_history if missing ──────────────────
 DO $$

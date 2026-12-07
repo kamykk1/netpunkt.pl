@@ -91,8 +91,7 @@ BEGIN
 
   CASE v_game_type
     WHEN 'quiz' THEN
-      v_points := LEAST(GREATEST(0, p_score * 10), 50);
-      v_description := 'Quiz: ' || p_score || ' poprawnych';
+      RAISE EXCEPTION 'Use start_quiz_session() and complete_quiz_session().';
     WHEN 'memory' THEN
       v_points := 25;
       v_description := 'Memory ukononczone';
@@ -100,14 +99,11 @@ BEGIN
       v_points := 40;
       v_description := 'Saper wygrany';
     WHEN 'snake' THEN
-      v_points := LEAST(GREATEST(0, floor(p_score / 5)), 100);
-      v_description := 'Snake: ' || p_score || ' pkt';
+      RAISE EXCEPTION 'Use start_snake_session() and complete_snake_session().';
     WHEN 'scratch' THEN
-      v_points := LEAST(GREATEST(0, p_score), 500);
-      v_description := 'Zdrapka';
+      RAISE EXCEPTION 'Use play_scratch_card() for scratch rewards.';
     WHEN 'wheel' THEN
-      v_points := LEAST(GREATEST(0, p_score), 500);
-      v_description := 'Kolo fortuny';
+      RAISE EXCEPTION 'Use spin_fortune_wheel() for wheel rewards.';
     ELSE
       RAISE EXCEPTION 'Unknown game type: %', v_game_type;
   END CASE;

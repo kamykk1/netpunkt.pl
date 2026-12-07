@@ -1,11 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "GET, POST, PUT, DELETE, OPTIONS";
 
 const ADMITAD_API_BASE = "https://api.admitad.com";
 const ADMITAD_TOKEN_URL = "https://api.admitad.com/token/";
@@ -41,25 +40,32 @@ async function getAdmitadAccessToken(clientId: string, clientSecret: string, sco
   return data.access_token || null;
 }
 
-async function fetchAdmitadCoupons(accessToken: string, campaignId: string, limit = 50): Promise<any[]> {
-  // Fetch coupons/offers from Admitad for the AliExpress campaign
-  const params = new URLSearchParams({
-    limit: String(limit),
-    offset: "0",
-  });
-  if (campaignId) params.set("campaign", campaignId);
+async function fetchAdmitadCoupons(accessToken: string, campaignId: string, pageSize = 50): Promise<any[]> {
+  const all: any[] = [];
+  let offset = 0;
+  for (let page = 0; page < 6; page++) {
+    const params = new URLSearchParams({
+      limit: String(pageSize),
+      offset: String(offset),
+    });
+    if (campaignId) params.set("campaign", campaignId);
 
-  const res = await fetch(`${ADMITAD_API_BASE}/coupons/?${params}`, {
-    headers: { "Authorization": `Bearer ${accessToken}` },
-  });
+    const res = await fetch(`${ADMITAD_API_BASE}/coupons/?${params}`, {
+      headers: { "Authorization": `Bearer ${accessToken}` },
+    });
 
-  if (!res.ok) {
-    console.error("Admitad coupons error:", res.status);
-    return [];
+    if (!res.ok) {
+      console.error("Admitad coupons error:", res.status);
+      break;
+    }
+
+    const data = await res.json();
+    const batch = data.results || [];
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += pageSize;
   }
-
-  const data = await res.json();
-  return data.results || [];
+  return all;
 }
 
 async function fetchAdmitadCampaigns(accessToken: string): Promise<any[]> {
@@ -145,10 +151,51 @@ async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<
   }));
 }
 
+function suggestPointsPrice(
+  product: { price_pln?: number | null; commission_percent?: number | null },
+  defaultPoints: number,
+  defaultCommissionPct: number,
+): number {
+  const price = product.price_pln != null ? Number(product.price_pln) : NaN;
+  const comm = product.commission_percent != null
+    ? Number(product.commission_percent)
+    : defaultCommissionPct;
+  if (Number.isFinite(price) && price > 0 && Number.isFinite(comm) && comm > 0) {
+    return Math.max(50, Math.round(price * comm * 8));
+  }
+  return defaultPoints;
+}
+
+function appendTrackingParams(baseUrl: string, network: string, subid: string): string {
+  if (!baseUrl) return "";
+  try {
+    const u = new URL(baseUrl);
+    if (network === "admitad") {
+      u.searchParams.set("subid", subid);
+    } else if (network === "mylead") {
+      u.searchParams.set("ml_sub1", subid);
+      u.searchParams.set("subid", subid);
+    } else {
+      u.searchParams.set("subid", subid);
+    }
+    return u.toString();
+  } catch {
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    return `${baseUrl}${sep}subid=${encodeURIComponent(subid)}`;
+  }
+}
+
 // Sync products into the database (upsert by external_id + source_network)
-async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice: number, autoImport: boolean) {
+async function syncOffersToDb(
+  supabase: any,
+  products: any[],
+  defaultPointsPrice: number,
+  defaultCommissionPct: number,
+  autoActivate: boolean,
+) {
   let inserted = 0;
   let updated = 0;
+  let skipped = 0;
 
   for (const p of products) {
     // Check if offer already exists
@@ -178,9 +225,9 @@ async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice
         })
         .eq("id", existing.id);
       if (!error) updated++;
-    } else if (autoImport) {
-      // Insert new offer
-      const status = autoImport ? "active" : "pending";
+    } else {
+      const status = autoActivate ? "active" : "pending";
+      const pointsPrice = suggestPointsPrice(p, defaultPointsPrice, defaultCommissionPct);
       const { error } = await supabase
         .from("affiliate_offers")
         .insert({
@@ -193,7 +240,7 @@ async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice
           source_network: p.source_network,
           category: p.category,
           price_pln: p.price_pln,
-          points_price: defaultPointsPrice,
+          points_price: pointsPrice,
           commission_percent: p.commission_percent,
           commission_pln: p.commission_pln,
           currency: p.currency,
@@ -203,31 +250,44 @@ async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice
           metadata: p.metadata,
         });
       if (!error) inserted++;
+      else skipped++;
     }
   }
 
-  return { inserted, updated };
+  return { inserted, updated, skipped };
 }
 
 // ── Main handler ─────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
+  }
+
+  const url = new URL(req.url);
+  const action = url.searchParams.get("action") || "products";
+  if (action !== "sync") {
+    const originFail = requireAllowedOrigin(req, methods);
+    if (originFail) return originFail;
   }
 
   try {
     const authHeader = req.headers.get("Authorization");
-    const url = new URL(req.url);
-    const action = url.searchParams.get("action") || "products";
 
     const serviceClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // ── Public webhook: sync (no auth needed if called by cron) ──
+    // ── Sync: tylko moderator (JWT) lub cron (X-Sync-Cron-Secret) ──
     if (action === "sync") {
+      const authz = await authorizePrivilegedSync(req);
+      if (!authz.authorized) {
+        return new Response(JSON.stringify({ error: authz.error }), {
+          status: authz.status, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
       // Fetch all affiliate_* settings
       const { data: settings } = await serviceClient
         .from("site_settings")
@@ -240,13 +300,14 @@ Deno.serve(async (req: Request) => {
       const syncEnabled = getSetting("affiliate_sync_enabled", "true") !== "false";
       if (!syncEnabled) {
         return new Response(JSON.stringify({ ok: true, message: "Sync disabled" }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
       const activeNetwork = getSetting("affiliate_active_network", "admitad");
       const defaultPoints = parseInt(getSetting("affiliate_default_points_price", "500"), 10) || 500;
-      const autoImport = getSetting("affiliate_auto_import_enabled", "false") === "true";
+      const defaultCommissionPct = parseFloat(getSetting("affiliate_default_commission_percent", "5")) || 5;
+      const autoActivate = getSetting("affiliate_auto_import_enabled", "false") === "true";
 
       // Also fetch network-specific settings
       const { data: netSettings } = await serviceClient
@@ -309,7 +370,13 @@ Deno.serve(async (req: Request) => {
       }
 
       // Sync to database
-      const { inserted, updated } = await syncOffersToDb(serviceClient, allProducts, defaultPoints, autoImport);
+      const { inserted, updated, skipped } = await syncOffersToDb(
+        serviceClient,
+        allProducts,
+        defaultPoints,
+        defaultCommissionPct,
+        autoActivate,
+      );
 
       // Update last sync timestamp
       await serviceClient
@@ -323,14 +390,16 @@ Deno.serve(async (req: Request) => {
         total_fetched: allProducts.length,
         inserted,
         updated,
+        skipped,
+        pending_review: !autoActivate,
         networks: syncSummary,
-      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }), { status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" } });
     }
 
     // ── Auth required for all other actions ──
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -343,7 +412,7 @@ Deno.serve(async (req: Request) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -360,7 +429,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
 
       return new Response(JSON.stringify({ offers: offers || [] }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -368,13 +437,13 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-list") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -387,7 +456,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
 
       return new Response(JSON.stringify({ offers: offers || [] }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -395,13 +464,13 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-update" && req.method === "POST") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -409,7 +478,7 @@ Deno.serve(async (req: Request) => {
       const { id, ...updates } = body;
       if (!id) {
         return new Response(JSON.stringify({ error: "Missing id" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -423,7 +492,45 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
 
       return new Response(JSON.stringify({ ok: true }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+      });
+    }
+
+    // ── ADMIN: bulk update offers (status / featured) ──
+    if (action === "admin-bulk-update" && req.method === "POST") {
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_moderator")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.is_moderator) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      const body = await req.json();
+      const ids = Array.isArray(body.ids) ? body.ids.filter(Boolean) : [];
+      if (!ids.length) {
+        return new Response(JSON.stringify({ error: "Brak ids" }), {
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      const patch: Record<string, unknown> = { updated_date: new Date().toISOString() };
+      if (body.status) patch.status = String(body.status);
+      if (typeof body.is_featured === "boolean") patch.is_featured = body.is_featured;
+
+      const { error } = await serviceClient
+        .from("affiliate_offers")
+        .update(patch)
+        .in("id", ids);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ ok: true, count: ids.length }), {
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -431,20 +538,20 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-delete" && req.method === "POST") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
       const { id } = await req.json();
       if (!id) {
         return new Response(JSON.stringify({ error: "Missing id" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -456,7 +563,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
 
       return new Response(JSON.stringify({ ok: true }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -464,20 +571,20 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-approve-order" && req.method === "POST") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
       const { order_id, status, admin_notes, order_number } = await req.json();
       if (!order_id || !status) {
         return new Response(JSON.stringify({ error: "Missing params" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -504,7 +611,8 @@ Deno.serve(async (req: Request) => {
           .maybeSingle();
 
         if (order && order.points_paid > 0) {
-          await serviceClient.rpc("award_points", {
+          await serviceClient.rpc("award_points_for_user", {
+            p_user_id: order.user_id,
             p_amount: order.points_paid,
             p_type: "refund",
             p_description: `Zwrot: odrzucone zamówienie — ${order.product_name}`,
@@ -514,7 +622,7 @@ Deno.serve(async (req: Request) => {
       }
 
       return new Response(JSON.stringify({ ok: true }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -522,13 +630,13 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-orders") {
       const { data: profile } = await serviceClient
         .from("user_profiles")
-        .select("is_admin")
+        .select("is_moderator")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.is_admin) {
+      if (!profile?.is_moderator) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -541,7 +649,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
 
       return new Response(JSON.stringify({ orders: orders || [] }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -557,7 +665,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
 
       return new Response(JSON.stringify({ orders: orders || [] }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
@@ -568,7 +676,7 @@ Deno.serve(async (req: Request) => {
 
       if (!offer_id) {
         return new Response(JSON.stringify({ error: "Missing offer_id" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -581,13 +689,13 @@ Deno.serve(async (req: Request) => {
 
       if (offerError || !offer) {
         return new Response(JSON.stringify({ error: "Offer not found" }), {
-          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 404, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
       if (offer.status !== "active") {
         return new Response(JSON.stringify({ error: "Offer is not available" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -600,13 +708,13 @@ Deno.serve(async (req: Request) => {
 
       if (profileError || !profile) {
         return new Response(JSON.stringify({ error: "Profile not found" }), {
-          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 404, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
       if (profile.is_blocked) {
         return new Response(JSON.stringify({ error: "Account is blocked" }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
@@ -615,12 +723,12 @@ Deno.serve(async (req: Request) => {
 
       if (balance < price) {
         return new Response(JSON.stringify({ error: "Insufficient points" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
 
       // Deduct points atomically
-      const { data: newBalance, error: spendError } = await serviceClient.rpc("spend_points", {
+      const { data: newBalance, error: spendError } = await userClient.rpc("spend_points", {
         p_amount: price,
         p_type: "affiliate_order",
         p_description: `Zamówienie: ${offer.name}`,
@@ -629,15 +737,7 @@ Deno.serve(async (req: Request) => {
 
       if (spendError) throw spendError;
 
-      // Build tracking URL with user's subid for commission tracking
-      const subid = profile.referral_code || user.id;
-      let trackingUrl = offer.tracking_url || "";
-      if (trackingUrl) {
-        const sep = trackingUrl.includes("?") ? "&" : "?";
-        trackingUrl = `${trackingUrl}${sep}subid=${encodeURIComponent(subid)}`;
-      }
-
-      // Create affiliate order
+      // Create affiliate order (tracking URL z subid dopiero po znanym id zamówienia)
       const { data: order, error: orderError } = await serviceClient
         .from("affiliate_orders")
         .insert({
@@ -645,7 +745,7 @@ Deno.serve(async (req: Request) => {
           offer_id: offer.id,
           product_name: offer.name,
           product_image: offer.image_url,
-          tracking_url: trackingUrl,
+          tracking_url: offer.tracking_url || "",
           points_paid: price,
           cash_price_pln: offer.price_pln,
           commission_pln: offer.commission_pln,
@@ -660,13 +760,23 @@ Deno.serve(async (req: Request) => {
 
       if (orderError) {
         // Refund points
-        await serviceClient.rpc("award_points", {
+        await serviceClient.rpc("award_points_for_user", {
+          p_user_id: user.id,
           p_amount: price,
           p_type: "refund",
           p_description: `Zwrot: błąd zamówienia — ${offer.name}`,
           p_reference_id: offer.id,
         });
         throw orderError;
+      }
+
+      const subid = String(order.id).replace(/-/g, "").slice(0, 24);
+      const trackingUrl = appendTrackingParams(offer.tracking_url || "", offer.source_network || "", subid);
+      if (trackingUrl) {
+        await serviceClient
+          .from("affiliate_orders")
+          .update({ tracking_url: trackingUrl, updated_date: new Date().toISOString() })
+          .eq("id", order.id);
       }
 
       return new Response(JSON.stringify({
@@ -676,17 +786,17 @@ Deno.serve(async (req: Request) => {
         tracking_url: trackingUrl,
         product_name: offer.name,
       }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
 
     return new Response(JSON.stringify({ error: "Unknown action" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("proxy-affiliate-products error:", err);
     return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
     });
   }
 });

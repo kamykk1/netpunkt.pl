@@ -14,6 +14,15 @@ export const PHONE_HINT = 'Numer telefonu jest potrzebny wyłącznie do zamawian
 const PHONE_REGEX = /^\+?[0-9][0-9\s-]{6,16}[0-9]$/;
 const POSTAL_CODE_REGEX = /^\d{2}-\d{3}$/;
 
+/** Minimalna rejestracja — bez adresu i daty urodzenia (profil / nagrody później). */
+export function validateRegistrationMinimal(values) {
+  const first = String(values.first_name ?? '').trim();
+  const last = String(values.last_name ?? '').trim();
+  if (!first) return 'Uzupełnij pole: Imię.';
+  if (!last) return 'Uzupełnij pole: Nazwisko.';
+  return null;
+}
+
 export function validatePersonalData(values) {
   const required = {
     first_name: 'Imię',

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Users, Pencil, Search, Gift, TrendingUp, TrendingDown } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { pickPersonalData, PHONE_HINT } from '@/lib/personal-data';
 
@@ -106,7 +106,7 @@ export default function AdminUsersList({ users, updateUserMutation, title, showA
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session?.session?.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          apikey: getAnonKey(),
         },
         body: JSON.stringify({ user_id: awardUser.id, amount: amt, reason: awardReason || null }),
       });

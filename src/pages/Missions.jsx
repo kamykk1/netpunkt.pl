@@ -1,5 +1,6 @@
 import React from 'react';
 import { base44 } from '@/api/base44Client';
+import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -53,25 +54,10 @@ export default function Missions() {
 
   const claimMutation = useMutation({
     mutationFn: async (mission) => {
-      const userMission = userMissions.find(um => um.mission_id === mission.id);
-      
-      if (userMission) {
-        await base44.entities.UserMission.update(userMission.id, { claimed: true, badge_awarded: !!mission.badge_reward });
-      } else {
-        await base44.entities.UserMission.create({
-          user_id: user.id,
-          mission_id: mission.id,
-          progress: mission.requirement_value,
-          completed: true,
-          claimed: true,
-          badge_awarded: !!mission.badge_reward,
-          completed_date: new Date().toISOString()
-        });
-      }
-
-      // The reward amount, the completion check and the badge are all resolved
-      // server-side from the mission and the account's own counters.
-      await base44.auth.awardPoints(mission.points_reward, 'mission', `Misja: ${mission.title}`, mission.id);
+      const { error } = await supabase.rpc('complete_mission_claim', {
+        p_mission_id: mission.id,
+      });
+      if (error) throw error;
     },
     onError: () => toast.error('Nie udało się odebrać nagrody za tę misję.'),
     onSuccess: () => {

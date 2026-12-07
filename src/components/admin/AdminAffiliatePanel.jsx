@@ -1,23 +1,26 @@
-import React, { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import React, { useMemo, useState } from 'react';
+import { supabase, getAnonKey } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   ShoppingBag, Package, Loader2, CheckCircle2, XCircle, Clock,
   ExternalLink, Trash2, Edit2, RefreshCw, Star, Image as ImageIcon,
-  Truck, AlertCircle, Search, Filter,
+  Truck, AlertCircle, Search, Inbox, Layers, Workflow,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
+
+import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 
 const API_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -30,37 +33,51 @@ async function callAffiliateApi(action, method = 'GET', body = null) {
   };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
-  if (!res.ok) throw new Error(`Błąd API: ${res.status}`);
-  return res.json();
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || `Błąd API: ${res.status}`);
+  return json;
 }
 
 async function triggerSync() {
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`);
-  if (!res.ok) throw new Error('Synchronizacja nie powiodła się');
-  return res.json();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Brak sesji');
+  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: getAnonKey(),
+    },
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'Synchronizacja nie powiodła się');
+  return json;
 }
 
 const STATUS_CFG = {
-  pending:   { label: 'Oczekuje', color: 'bg-amber-100 text-amber-600',   icon: Clock },
-  approved:  { label: 'Zatwierdzone', color: 'bg-blue-100 text-blue-600',  icon: CheckCircle2 },
-  ordered:   { label: 'Zamówione', color: 'bg-cyan-100 text-cyan-600',    icon: Truck },
-  confirmed: { label: 'Potwierdzone', color: 'bg-emerald-100 text-emerald-600', icon: CheckCircle2 },
-  completed: { label: 'Zrealizowane', color: 'bg-emerald-100 text-emerald-600', icon: CheckCircle2 },
-  rejected:  { label: 'Odrzucone', color: 'bg-red-100 text-red-500',      icon: XCircle },
+  pending: { label: 'Oczekuje', color: 'bg-amber-100 text-amber-700', icon: Clock },
+  approved: { label: 'Zatwierdzone', color: 'bg-blue-100 text-blue-700', icon: CheckCircle2 },
+  ordered: { label: 'Zamówione', color: 'bg-cyan-100 text-cyan-700', icon: Truck },
+  confirmed: { label: 'Potwierdzone', color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
+  completed: { label: 'Zrealizowane', color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
+  rejected: { label: 'Odrzucone', color: 'bg-red-100 text-red-600', icon: XCircle },
 };
 
 const OFFER_STATUS_CFG = {
-  pending: { label: 'Nowa', color: 'bg-amber-100 text-amber-600' },
-  active:  { label: 'Aktywna', color: 'bg-emerald-100 text-emerald-600' },
-  inactive: { label: 'Nieaktywna', color: 'bg-slate-500/20 text-slate-500' },
+  pending: { label: 'Do akceptacji', color: 'bg-amber-100 text-amber-700' },
+  active: { label: 'W sklepie', color: 'bg-emerald-100 text-emerald-700' },
+  inactive: { label: 'Wyłączona', color: 'bg-slate-200 text-slate-600' },
 };
+
+const NETWORK_LABEL = { admitad: 'Admitad', mylead: 'MyLead' };
 
 export default function AdminAffiliatePanel() {
   const queryClient = useQueryClient();
   const [editingOffer, setEditingOffer] = useState(null);
-  const [orderAction, setOrderAction] = useState(null); // { order, action: 'approve' | 'reject' }
+  const [orderAction, setOrderAction] = useState(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [networkFilter, setNetworkFilter] = useState('all');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [lastSync, setLastSync] = useState(null);
 
   const { data: offersData, isLoading: offersLoading } = useQuery({
     queryKey: ['adminAffiliateOffers'],
@@ -75,10 +92,16 @@ export default function AdminAffiliatePanel() {
   const syncMutation = useMutation({
     mutationFn: triggerSync,
     onSuccess: (data) => {
-      toast.success(`Synchronizacja zakończona: ${data.total_fetched} ofert pobranych, ${data.inserted} nowych, ${data.updated} zaktualizowanych`);
+      setLastSync(data);
+      const queueHint = data.pending_review
+        ? ' Nowe pozycje trafiły do kolejki „Do akceptacji”.'
+        : '';
+      toast.success(
+        `Pobrano ${data.total_fetched} z sieci · +${data.inserted} nowych · ${data.updated} zaktualizowanych.${queueHint}`,
+      );
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
     },
-    onError: () => toast.error('Synchronizacja nie powiodła się'),
+    onError: (e) => toast.error(e.message || 'Synchronizacja nie powiodła się'),
   });
 
   const updateOfferMutation = useMutation({
@@ -91,6 +114,16 @@ export default function AdminAffiliatePanel() {
     onError: () => toast.error('Błąd aktualizacji oferty'),
   });
 
+  const bulkMutation = useMutation({
+    mutationFn: (payload) => callAffiliateApi('admin-bulk-update', 'POST', payload),
+    onSuccess: (_, vars) => {
+      toast.success(`Zaktualizowano ${vars.ids.length} ofert`);
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
+    },
+    onError: () => toast.error('Błąd zmiany zbiorczej'),
+  });
+
   const deleteOfferMutation = useMutation({
     mutationFn: (id) => callAffiliateApi('admin-delete', 'POST', { id }),
     onSuccess: () => {
@@ -99,233 +132,216 @@ export default function AdminAffiliatePanel() {
     },
   });
 
-  const approveOrderMutation = useMutation({
-    mutationFn: ({ order_id, status, admin_notes, order_number }) =>
-      callAffiliateApi('admin-approve-order', 'POST', { order_id, status, admin_notes, order_number }),
+  const orderStatusMutation = useMutation({
+    mutationFn: (payload) => callAffiliateApi('admin-approve-order', 'POST', payload),
     onSuccess: () => {
-      toast.success('Zamówienie zaktualizowane');
+      toast.success('Status zamówienia zapisany');
       setOrderAction(null);
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateOrders'] });
     },
-    onError: () => toast.error('Błąd aktualizacji zamówienia'),
+    onError: () => toast.error('Błąd zamówienia'),
   });
 
   const offers = offersData?.offers || [];
   const orders = ordersData?.orders || [];
 
-  const filteredOffers = offers.filter(o => {
-    const matchesSearch = !search || o.name?.toLowerCase().includes(search.toLowerCase());
+  const pendingOffers = useMemo(
+    () => offers.filter((o) => o.status === 'pending'),
+    [offers],
+  );
+
+  const filterOffers = (list) => list.filter((o) => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q || o.name?.toLowerCase().includes(q) || o.category?.toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesNet = networkFilter === 'all' || o.source_network === networkFilter;
+    return matchesSearch && matchesStatus && matchesNet;
   });
 
-  const pendingOrders = orders.filter(o => o.status === 'pending');
-  const activeOrders = orders.filter(o => o.status !== 'pending');
+  const catalogOffers = useMemo(
+    () => filterOffers(offers.filter((o) => o.status !== 'pending')),
+    [offers, search, statusFilter, networkFilter],
+  );
+
+  const queueOffers = useMemo(
+    () => filterOffers(pendingOffers),
+    [pendingOffers, search, networkFilter],
+  );
+
+  const pendingOrders = orders.filter((o) => o.status === 'pending');
+  const pipelineOrders = orders.filter((o) => o.status !== 'pending' && o.status !== 'rejected');
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAllQueue = () => {
+    const ids = queueOffers.map((o) => o.id);
+    setSelectedIds((prev) => (prev.length === ids.length ? [] : ids));
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <ShoppingBag className="w-6 h-6 text-orange-600" />
-            Oferty afiliacyjne AliExpress
+            <Workflow className="w-7 h-7 text-orange-600" />
+            Nagrody AliExpress (Admitad / MyLead)
           </h2>
-          <p className="text-slate-500 text-sm mt-1">
-            Import i zarządzanie ofertami z Admitad/MyLead. Akceptacja zamówień użytkowników.
+          <p className="text-slate-600 text-sm mt-2 max-w-2xl leading-relaxed">
+            Pobierasz <strong>promocje i linki afiliacyjne</strong> z sieci (nie pełny katalog SKU).
+            Workflow: <span className="text-orange-700">Import → akceptacja ofert → sklep punktowy → zatwierdzenie zamówień użytkowników</span>.
           </p>
         </div>
         <Button
           onClick={() => syncMutation.mutate()}
           disabled={syncMutation.isPending}
-          className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white"
+          className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white shrink-0"
         >
           {syncMutation.isPending ? (
-            <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Synchronizacja...</>
+            <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importuj z sieci…</>
           ) : (
-            <><RefreshCw className="w-4 h-4 mr-2" /> Synchronizuj oferty</>
+            <><RefreshCw className="w-4 h-4 mr-2" /> Importuj z Admitad / MyLead</>
           )}
         </Button>
+      </motion.div>
+
+      {lastSync?.networks && (
+        <Card className="border-orange-200 bg-orange-50/40">
+          <CardContent className="p-4 flex flex-wrap gap-3 text-xs">
+            {lastSync.networks.map((n) => (
+              <Badge key={n.network} variant="outline" className="bg-white">
+                {NETWORK_LABEL[n.network] || n.network}: {n.fetched} pobranych · {n.status}
+              </Badge>
+            ))}
+            <span className="text-slate-500 ml-auto">{lastSync.synced_at && new Date(lastSync.synced_at).toLocaleString('pl-PL')}</span>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <Stat icon={Inbox} value={pendingOffers.length} label="Oferty w kolejce" accent="amber" />
+        <Stat icon={Layers} value={offers.filter((o) => o.status === 'active').length} label="Aktywne w sklepie" accent="emerald" />
+        <Stat icon={Package} value={offers.length} label="Wszystkie oferty" accent="orange" />
+        <Stat icon={Clock} value={pendingOrders.length} label="Zamówienia czekają" accent="amber" />
+        <Stat icon={Truck} value={orders.length} label="Zamówienia łącznie" accent="cyan" />
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="bg-slate-200/500 border-orange-500/20">
-          <CardContent className="p-4 text-center">
-            <Package className="w-5 h-5 text-orange-600 mx-auto mb-1" />
-            <p className="text-xl font-bold text-slate-900">{offers.length}</p>
-            <p className="text-slate-500 text-xs">Wszystkich ofert</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-slate-200/500 border-emerald-500/20">
-          <CardContent className="p-4 text-center">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto mb-1" />
-            <p className="text-xl font-bold text-slate-900">{offers.filter(o => o.status === 'active').length}</p>
-            <p className="text-slate-500 text-xs">Aktywnych</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-slate-200/500 border-amber-500/20">
-          <CardContent className="p-4 text-center">
-            <Clock className="w-5 h-5 text-amber-600 mx-auto mb-1" />
-            <p className="text-xl font-bold text-slate-900">{pendingOrders.length}</p>
-            <p className="text-slate-500 text-xs">Zamówień oczekuje</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-slate-200/500 border-cyan-200">
-          <CardContent className="p-4 text-center">
-            <Truck className="w-5 h-5 text-cyan-600 mx-auto mb-1" />
-            <p className="text-xl font-bold text-slate-900">{orders.length}</p>
-            <p className="text-slate-500 text-xs">Wszystkich zamówień</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs defaultValue="orders">
-        <TabsList className="bg-slate-100/80 border border-orange-500/20">
-          <TabsTrigger value="orders" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
-            Zamówienia {pendingOrders.length > 0 && <Badge className="ml-2 bg-amber-500 text-slate-900 text-xs">{pendingOrders.length}</Badge>}
+      <Tabs defaultValue="queue">
+        <TabsList className="bg-slate-100/80 border border-orange-200 flex flex-wrap h-auto">
+          <TabsTrigger value="queue" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
+            Kolejka ({pendingOffers.length})
           </TabsTrigger>
-          <TabsTrigger value="offers" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
-            Oferty ({offers.length})
+          <TabsTrigger value="catalog" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
+            Katalog ({offers.filter((o) => o.status === 'active').length})
+          </TabsTrigger>
+          <TabsTrigger value="orders" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
+            Zamówienia {pendingOrders.length > 0 && <Badge className="ml-1 bg-amber-500 text-white text-[10px]">{pendingOrders.length}</Badge>}
           </TabsTrigger>
         </TabsList>
 
-        {/* ORDERS TAB */}
-        <TabsContent value="orders" className="space-y-4">
-          {ordersLoading ? (
-            <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>
-          ) : orders.length === 0 ? (
-            <div className="text-center py-12 text-slate-500">
-              <Package className="w-10 h-10 mx-auto mb-2 opacity-30" />
-              <p>Brak zamówień afiliacyjnych</p>
+        <OfferFilters
+          search={search}
+          setSearch={setSearch}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          networkFilter={networkFilter}
+          setNetworkFilter={setNetworkFilter}
+          showStatus={false}
+        />
+
+        <TabsContent value="queue" className="space-y-4 mt-4">
+          {queueOffers.length > 0 && (
+            <div className="flex flex-wrap gap-2 items-center p-3 rounded-lg bg-amber-50 border border-amber-200">
+              <Checkbox checked={selectedIds.length === queueOffers.length && queueOffers.length > 0} onCheckedChange={toggleAllQueue} />
+              <span className="text-sm text-slate-700">Zaznacz wszystkie ({selectedIds.length})</span>
+              <Button
+                size="sm"
+                disabled={!selectedIds.length || bulkMutation.isPending}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white ml-auto"
+                onClick={() => bulkMutation.mutate({ ids: selectedIds, status: 'active' })}
+              >
+                <CheckCircle2 className="w-3 h-3 mr-1" /> Publikuj w sklepie
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!selectedIds.length || bulkMutation.isPending}
+                onClick={() => bulkMutation.mutate({ ids: selectedIds, status: 'inactive' })}
+              >
+                Odrzuć / wyłącz
+              </Button>
             </div>
+          )}
+          {offersLoading ? <Loading /> : queueOffers.length === 0 ? (
+            <Empty message="Brak ofert do akceptacji. Uruchom import z sieci afiliacyjnej." />
+          ) : (
+            <OfferGrid
+              offers={queueOffers}
+              selectedIds={selectedIds}
+              onToggle={toggleSelect}
+              onEdit={setEditingOffer}
+              onDelete={(id) => { if (confirm('Usunąć ofertę?')) deleteOfferMutation.mutate(id); }}
+              showCheckbox
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="catalog" className="space-y-4 mt-4">
+          <OfferFilters
+            search={search}
+            setSearch={setSearch}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            networkFilter={networkFilter}
+            setNetworkFilter={setNetworkFilter}
+            showStatus
+          />
+          {offersLoading ? <Loading /> : catalogOffers.length === 0 ? (
+            <Empty message="Brak opublikowanych ofert." />
+          ) : (
+            <OfferGrid
+              offers={catalogOffers}
+              selectedIds={[]}
+              onEdit={setEditingOffer}
+              onDelete={(id) => { if (confirm('Usunąć ofertę?')) deleteOfferMutation.mutate(id); }}
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="orders" className="space-y-6 mt-4">
+          {ordersLoading ? <Loading /> : orders.length === 0 ? (
+            <Empty message="Brak zamówień punktowych na nagrody AliExpress." />
           ) : (
             <>
               {pendingOrders.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-amber-600 text-sm font-semibold flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4" /> Oczekujące na akceptację ({pendingOrders.length})
+                <section className="space-y-3">
+                  <h3 className="text-amber-700 text-sm font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4" /> Do zatwierdzenia ({pendingOrders.length})
                   </h3>
                   {pendingOrders.map((order, i) => (
-                    <OrderRow key={order.id} order={order} index={i} onAction={setOrderAction} />
+                    <OrderRow key={order.id} order={order} index={i} onAction={setOrderAction} onStatus={(status) => orderStatusMutation.mutate({ order_id: order.id, status })} />
                   ))}
-                </div>
+                </section>
               )}
-              {activeOrders.length > 0 && (
-                <div className="space-y-3 pt-4">
-                  <h3 className="text-slate-500 text-sm font-semibold">Historia zamówień</h3>
-                  {activeOrders.map((order, i) => (
-                    <OrderRow key={order.id} order={order} index={i} onAction={setOrderAction} />
+              {pipelineOrders.length > 0 && (
+                <section className="space-y-3">
+                  <h3 className="text-slate-500 text-sm font-semibold">W realizacji / archiwum</h3>
+                  {pipelineOrders.map((order, i) => (
+                    <OrderRow key={order.id} order={order} index={i} onAction={setOrderAction} onStatus={(status) => orderStatusMutation.mutate({ order_id: order.id, status })} />
                   ))}
-                </div>
+                </section>
               )}
             </>
           )}
         </TabsContent>
-
-        {/* OFFERS TAB */}
-        <TabsContent value="offers" className="space-y-4">
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Szukaj ofert..."
-                className="bg-slate-100 border-slate-300 text-slate-900 pl-10"
-              />
-            </div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-slate-100 border border-slate-300 text-slate-900 rounded-md px-3 py-2 text-sm"
-            >
-              <option value="all">Wszystkie statusy</option>
-              <option value="active">Aktywne</option>
-              <option value="pending">Nowe</option>
-              <option value="inactive">Nieaktywne</option>
-            </select>
-          </div>
-
-          {offersLoading ? (
-            <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>
-          ) : filteredOffers.length === 0 ? (
-            <div className="text-center py-12 text-slate-500">
-              <Package className="w-10 h-10 mx-auto mb-2 opacity-30" />
-              <p>Brak ofert. Kliknij „Synchronizuj oferty" aby pobrać z sieci afiliacyjnej.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredOffers.map((offer, i) => (
-                <motion.div key={offer.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className={`bg-white/60 ${offer.status === 'active' ? 'border-emerald-500/20' : 'border-slate-200'} overflow-hidden`}>
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3 mb-3">
-                        {offer.image_url ? (
-                          <img src={offer.image_url} alt="" className="w-12 h-12 rounded-lg object-cover bg-slate-200/60" onError={(e) => { e.target.style.display = 'none'; }} />
-                        ) : (
-                          <div className="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0">
-                            <ImageIcon className="w-5 h-5 text-orange-600" />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-slate-900 text-sm font-medium truncate">{offer.name}</h4>
-                          <p className="text-slate-500 text-xs truncate">{offer.source_network} · {offer.category || 'AliExpress'}</p>
-                        </div>
-                        <Badge className={OFFER_STATUS_CFG[offer.status]?.color || 'bg-slate-500/20 text-slate-500'}>
-                          {OFFER_STATUS_CFG[offer.status]?.label || offer.status}
-                        </Badge>
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs mb-3">
-                        <div className="flex items-center gap-1">
-                          <Star className="w-3 h-3 text-yellow-600" />
-                          <span className="text-slate-900 font-bold">{offer.points_price}</span>
-                          <span className="text-slate-500">pkt</span>
-                        </div>
-                        {offer.price_pln && <span className="text-slate-500">{offer.price_pln} zł</span>}
-                        {offer.commission_percent && <span className="text-emerald-600">{offer.commission_percent}% prow.</span>}
-                      </div>
-
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline" size="sm"
-                          onClick={() => setEditingOffer(offer)}
-                          className="flex-1 border-slate-300 text-slate-600 hover:bg-slate-200 text-xs"
-                        >
-                          <Edit2 className="w-3 h-3 mr-1" /> Edytuj
-                        </Button>
-                        {offer.tracking_url && (
-                          <Button
-                            variant="outline" size="sm"
-                            onClick={() => window.open(offer.tracking_url, '_blank', 'noopener')}
-                            className="border-orange-500/30 text-orange-600 hover:bg-orange-100 text-xs"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline" size="sm"
-                          onClick={() => { if (confirm('Usunąć tę ofertę?')) deleteOfferMutation.mutate(offer.id); }}
-                          className="border-red-500/30 text-red-500 hover:bg-red-100 text-xs"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          )}
-        </TabsContent>
       </Tabs>
 
-      {/* Edit Offer Dialog */}
       <Dialog open={!!editingOffer} onOpenChange={() => setEditingOffer(null)}>
-        <DialogContent className="bg-white border-orange-500/30 max-w-md">
+        <DialogContent className="bg-white border-orange-200 max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-slate-900">Edytuj ofertę</DialogTitle>
-            <DialogDescription className="text-slate-500">{editingOffer?.name}</DialogDescription>
+            <DialogTitle>Edycja oferty</DialogTitle>
+            <DialogDescription>{editingOffer?.name}</DialogDescription>
           </DialogHeader>
           {editingOffer && (
             <OfferEditForm
@@ -337,25 +353,22 @@ export default function AdminAffiliatePanel() {
         </DialogContent>
       </Dialog>
 
-      {/* Order Action Dialog */}
       <Dialog open={!!orderAction} onOpenChange={() => setOrderAction(null)}>
-        <DialogContent className="bg-white border-orange-500/30 max-w-md">
+        <DialogContent className="bg-white border-orange-200 max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-slate-900">
-              {orderAction?.action === 'approve' ? 'Zatwierdź zamówienie' : 'Odrzuć zamówienie'}
-            </DialogTitle>
-            <DialogDescription className="text-slate-500">{orderAction?.order?.product_name}</DialogDescription>
+            <DialogTitle>{orderAction?.action === 'approve' ? 'Zatwierdź zamówienie' : 'Odrzuć zamówienie'}</DialogTitle>
+            <DialogDescription>{orderAction?.order?.product_name}</DialogDescription>
           </DialogHeader>
           {orderAction && (
             <OrderActionForm
               order={orderAction.order}
               action={orderAction.action}
-              onSubmit={(data) => approveOrderMutation.mutate({
+              onSubmit={(data) => orderStatusMutation.mutate({
                 order_id: orderAction.order.id,
                 status: orderAction.action === 'approve' ? 'approved' : 'rejected',
                 ...data,
               })}
-              saving={approveOrderMutation.isPending}
+              saving={orderStatusMutation.isPending}
             />
           )}
         </DialogContent>
@@ -364,61 +377,133 @@ export default function AdminAffiliatePanel() {
   );
 }
 
-function OrderRow({ order, index, onAction }) {
+function Stat({ icon: Icon, value, label, accent }) {
+  const ring = { amber: 'border-amber-200', emerald: 'border-emerald-200', orange: 'border-orange-200', cyan: 'border-cyan-200' }[accent];
+  return (
+    <Card className={`${ring} bg-white/80`}>
+      <CardContent className="p-3 text-center">
+        <Icon className="w-5 h-5 text-orange-600 mx-auto mb-1" />
+        <p className="text-xl font-bold text-slate-900">{value}</p>
+        <p className="text-slate-500 text-[11px]">{label}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function OfferFilters({ search, setSearch, statusFilter, setStatusFilter, networkFilter, setNetworkFilter, showStatus }) {
+  return (
+    <div className="flex flex-wrap gap-3 mt-4">
+      <div className="relative flex-1 min-w-[200px]">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Szukaj po nazwie lub kategorii…" className="pl-10" />
+      </div>
+      <select value={networkFilter} onChange={(e) => setNetworkFilter(e.target.value)} className="border rounded-md px-3 py-2 text-sm bg-white">
+        <option value="all">Wszystkie sieci</option>
+        <option value="admitad">Admitad</option>
+        <option value="mylead">MyLead</option>
+      </select>
+      {showStatus && (
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border rounded-md px-3 py-2 text-sm bg-white">
+          <option value="all">Status: wszystkie</option>
+          <option value="active">Aktywne</option>
+          <option value="inactive">Wyłączone</option>
+        </select>
+      )}
+    </div>
+  );
+}
+
+function OfferGrid({ offers, selectedIds = [], onToggle, onEdit, onDelete, showCheckbox }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      {offers.map((offer, i) => (
+        <motion.div key={offer.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
+          <Card className="overflow-hidden border-slate-200 hover:border-orange-300 transition-colors">
+            <CardContent className="p-4 space-y-3">
+              <div className="flex gap-3">
+                {showCheckbox && (
+                  <Checkbox checked={selectedIds.includes(offer.id)} onCheckedChange={() => onToggle?.(offer.id)} className="mt-1" />
+                )}
+                {offer.image_url ? (
+                  <img src={offer.image_url} alt="" className="w-14 h-14 rounded-lg object-cover bg-slate-100" onError={(e) => { e.target.style.display = 'none'; }} />
+                ) : (
+                  <div className="w-14 h-14 rounded-lg bg-orange-100 flex items-center justify-center">
+                    <ImageIcon className="w-6 h-6 text-orange-600" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-medium text-sm text-slate-900 line-clamp-2">{offer.name}</h4>
+                  <p className="text-xs text-slate-500">{NETWORK_LABEL[offer.source_network] || offer.source_network}</p>
+                </div>
+                <Badge className={OFFER_STATUS_CFG[offer.status]?.color}>{OFFER_STATUS_CFG[offer.status]?.label}</Badge>
+              </div>
+              <motion.div className="flex justify-between text-xs text-slate-600">
+                <span><Star className="w-3 h-3 inline text-amber-500" /> <strong>{offer.points_price}</strong> pkt</span>
+                {offer.price_pln != null && <span>~{offer.price_pln} zł</span>}
+                {offer.commission_percent != null && <span className="text-emerald-700">{offer.commission_percent}% prow.</span>}
+              </motion.div>
+              {offer.description && <p className="text-xs text-slate-500 line-clamp-2">{offer.description}</p>}
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => onEdit(offer)}>
+                  <Edit2 className="w-3 h-3 mr-1" /> Edytuj
+                </Button>
+                {offer.tracking_url && (
+                  <Button variant="outline" size="sm" onClick={() => openExternalUrl(offer.tracking_url)}><ExternalLink className="w-3 h-3" /></Button>
+                )}
+                <Button variant="outline" size="sm" className="text-red-600" onClick={() => onDelete(offer.id)}><Trash2 className="w-3 h-3" /></Button>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function OrderRow({ order, index, onAction, onStatus }) {
   const cfg = STATUS_CFG[order.status] || STATUS_CFG.pending;
   const Icon = cfg.icon;
-  const date = new Date(order.created_date).toLocaleDateString('pl-PL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const date = new Date(order.created_date).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}
-      className="flex items-center gap-4 p-4 rounded-xl bg-slate-200/500 border border-slate-200"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.02 }}
+      className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-white border border-slate-200"
     >
-      {order.product_image ? (
-        <img src={order.product_image} alt="" className="w-12 h-12 rounded-lg object-cover bg-slate-200/60 flex-shrink-0" onError={(e) => { e.target.style.display = 'none'; }} />
-      ) : (
-        <div className="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0">
-          <Package className="w-5 h-5 text-orange-600" />
+      <motion.div className="flex items-center gap-3 flex-1 min-w-0">
+        {order.product_image ? (
+          <img src={order.product_image} alt="" className="w-12 h-12 rounded-lg object-cover" />
+        ) : (
+          <div className="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center"><Package className="w-5 h-5 text-orange-600" /></div>
+        )}
+        <div className="min-w-0">
+          <p className="font-medium text-sm truncate">{order.product_name}</p>
+          <p className="text-xs text-slate-500">{date} · {order.points_paid} pkt</p>
+          {order.shipping_address && <p className="text-xs text-slate-500 truncate">Adres: {order.shipping_address}</p>}
         </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <p className="text-slate-900 text-sm font-medium truncate">{order.product_name}</p>
-        <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
-          <span>{date}</span>
-          <span>·</span>
-          <span className="text-yellow-600">{order.points_paid} pkt</span>
-          {order.source_network && <><span>·</span><span className="capitalize">{order.source_network}</span></>}
-        </div>
-        {order.shipping_address && <p className="text-slate-500 text-xs mt-1 truncate">Adres: {order.shipping_address}</p>}
-      </div>
-      <div className="flex items-center gap-2 flex-shrink-0">
+      </motion.div>
+      <div className="flex flex-wrap items-center gap-2">
         <Badge className={cfg.color}><Icon className="w-3 h-3 mr-1" />{cfg.label}</Badge>
         {order.status === 'pending' && (
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              onClick={() => onAction({ order, action: 'approve' })}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white h-8 text-xs"
-            >
-              <CheckCircle2 className="w-3 h-3 mr-1" /> Akceptuj
-            </Button>
-            <Button
-              size="sm" variant="outline"
-              onClick={() => onAction({ order, action: 'reject' })}
-              className="border-red-500/30 text-red-500 hover:bg-red-100 h-8 text-xs"
-            >
-              <XCircle className="w-3 h-3" />
-            </Button>
-          </div>
+          <>
+            <Button size="sm" className="bg-emerald-600 text-white h-8" onClick={() => onAction({ order, action: 'approve' })}>Akceptuj</Button>
+            <Button size="sm" variant="outline" className="text-red-600 h-8" onClick={() => onAction({ order, action: 'reject' })}>Odrzuć</Button>
+          </>
         )}
-        {order.tracking_url && (order.status === 'approved' || order.status === 'ordered') && (
-          <Button
-            size="sm" variant="outline"
-            onClick={() => window.open(order.tracking_url, '_blank', 'noopener')}
-            className="border-orange-500/30 text-orange-600 hover:bg-orange-100 h-8 text-xs"
-          >
-            <ExternalLink className="w-3 h-3 mr-1" /> Zamów
-          </Button>
+        {order.status === 'approved' && (
+          <>
+            {order.tracking_url && (
+              <Button size="sm" variant="outline" className="h-8" onClick={() => openExternalUrl(order.tracking_url)}>
+                <ExternalLink className="w-3 h-3 mr-1" /> Link afiliacyjny
+              </Button>
+            )}
+            <Button size="sm" variant="secondary" className="h-8" onClick={() => onStatus('ordered')}>Oznacz: zamówione</Button>
+          </>
+        )}
+        {order.status === 'ordered' && (
+          <Button size="sm" variant="secondary" className="h-8" onClick={() => onStatus('completed')}>Zakończone</Button>
         )}
       </div>
     </motion.div>
@@ -431,47 +516,42 @@ function OfferEditForm({ offer, onSave, saving }) {
   const [status, setStatus] = useState(offer.status || 'pending');
   const [category, setCategory] = useState(offer.category || '');
   const [isFeatured, setIsFeatured] = useState(offer.is_featured || false);
+  const [description, setDescription] = useState(offer.description || '');
 
   return (
     <div className="space-y-4 py-2">
-      <div className="space-y-2">
-        <Label className="text-slate-600">Nazwa</Label>
-        <Input value={name} onChange={(e) => setName(e.target.value)} className="bg-slate-100 border-slate-300 text-slate-900" />
-      </div>
+      <motion.div className="space-y-2">
+        <Label>Nazwa w sklepie</Label>
+        <Input value={name} onChange={(e) => setName(e.target.value)} />
+      </motion.div>
+      <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Krótki opis dla użytkownika" className="min-h-[72px]" />
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
-          <Label className="text-slate-600">Cena (pkt)</Label>
-          <Input type="number" min="1" value={pointsPrice} onChange={(e) => setPointsPrice(parseInt(e.target.value) || 0)} className="bg-slate-100 border-slate-300 text-slate-900" />
+          <Label>Cena (pkt)</Label>
+          <Input type="number" min={1} value={pointsPrice} onChange={(e) => setPointsPrice(parseInt(e.target.value, 10) || 0)} />
         </div>
         <div className="space-y-2">
-          <Label className="text-slate-600">Status</Label>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full bg-slate-100 border border-slate-300 text-slate-900 rounded-md px-3 py-2">
-            <option value="active">Aktywna</option>
-            <option value="inactive">Nieaktywna</option>
-            <option value="pending">Nowa</option>
+          <Label>Status</Label>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full border rounded-md px-3 py-2">
+            <option value="pending">Kolejka</option>
+            <option value="active">W sklepie</option>
+            <option value="inactive">Wyłączona</option>
           </select>
         </div>
       </div>
-      <div className="space-y-2">
-        <Label className="text-slate-600">Kategoria</Label>
-        <Input value={category} onChange={(e) => setCategory(e.target.value)} className="bg-slate-100 border-slate-300 text-slate-900" placeholder="AliExpress" />
-      </div>
+      <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Kategoria" />
       <div className="flex items-center justify-between">
-        <Label className="text-slate-600">Polecana (na górze listy)</Label>
-        <Button
-          size="sm" variant={isFeatured ? 'default' : 'outline'}
-          onClick={() => setIsFeatured(!isFeatured)}
-          className={isFeatured ? 'bg-yellow-500 text-black' : 'border-slate-300 text-slate-500'}
-        >
+        <Label>Pozycja polecana</Label>
+        <Button type="button" size="sm" variant={isFeatured ? 'default' : 'outline'} onClick={() => setIsFeatured(!isFeatured)}>
           <Star className="w-3 h-3" />
         </Button>
       </div>
       <Button
-        onClick={() => onSave({ name, points_price: pointsPrice, status, category, is_featured: isFeatured })}
+        className="w-full bg-orange-600 hover:bg-orange-500 text-white"
         disabled={saving}
-        className="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white"
+        onClick={() => onSave({ name, description, points_price: pointsPrice, status, category, is_featured: isFeatured })}
       >
-        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Zapisz zmiany'}
+        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Zapisz'}
       </Button>
     </div>
   );
@@ -485,47 +565,37 @@ function OrderActionForm({ order, action, onSubmit, saving }) {
     <div className="space-y-4 py-2">
       {action === 'approve' && (
         <div className="space-y-2">
-          <Label className="text-slate-600">Numer zamówienia (opcjonalne)</Label>
-          <Input
-            value={orderNumber}
-            onChange={(e) => setOrderNumber(e.target.value)}
-            className="bg-slate-100 border-slate-300 text-slate-900"
-            placeholder="np. AE-123456789"
-          />
-          <p className="text-xs text-slate-500">Wpisz numer zamówienia z AliExpress dla śledzenia</p>
+          <Label>Numer zamówienia AliExpress (opcjonalnie)</Label>
+          <Input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="AE-…" />
         </div>
       )}
-      <div className="space-y-2">
-        <Label className="text-slate-600">Notatka administracyjna (opcjonalne)</Label>
-        <Textarea
-          value={adminNotes}
-          onChange={(e) => setAdminNotes(e.target.value)}
-          className="bg-slate-100 border-slate-300 text-slate-900 min-h-[80px]"
-          placeholder={action === 'approve' ? 'Uwagi do zamówienia...' : 'Powód odrzucenia...'}
-        />
-      </div>
-      {action === 'approve' && order.tracking_url && (
-        <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/20">
-          <p className="text-xs text-slate-500 mb-2">Po zatwierdzeniu złóż zamówienie przez ten link (prowizja jest śledzona):</p>
-          <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="text-orange-600 text-xs underline break-all">
-            {order.tracking_url}
-          </a>
-        </div>
+      <Textarea value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} className="min-h-[80px]" placeholder="Notatka dla zespołu" />
+      {action === 'approve' && order.tracking_url && sanitizeExternalUrl(order.tracking_url) && (
+        <p className="text-xs text-slate-600 p-3 bg-orange-50 rounded-lg border border-orange-100">
+          Po zatwierdzeniu złóż zamówienie linkiem afiliacyjnym (prowizja z subid zamówienia).
+        </p>
       )}
-      {action === 'reject' && (
-        <div className="p-3 rounded-lg bg-red-500/5 border border-red-500/20">
-          <p className="text-xs text-red-300">Punkty zostaną zwrócone użytkownikowi automatycznie.</p>
-        </div>
-      )}
+      {action === 'reject' && <p className="text-xs text-red-600">Punkty wrócą na konto użytkownika automatycznie.</p>}
       <Button
-        onClick={() => onSubmit({ admin_notes: adminNotes, order_number: orderNumber })}
+        className={`w-full text-white ${action === 'approve' ? 'bg-emerald-600' : 'bg-red-600'}`}
         disabled={saving}
-        className={`w-full ${action === 'approve'
-          ? 'bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500'
-          : 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500'} text-slate-900`}
+        onClick={() => onSubmit({ admin_notes: adminNotes, order_number: orderNumber })}
       >
-        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : action === 'approve' ? 'Zatwierdź zamówienie' : 'Odrzuć i zwróć punkty'}
+        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : action === 'approve' ? 'Zatwierdź' : 'Odrzuć'}
       </Button>
     </div>
+  );
+}
+
+function Loading() {
+  return <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>;
+}
+
+function Empty({ message }) {
+  return (
+    <motion.div className="text-center py-16 text-slate-500">
+      <ShoppingBag className="w-10 h-10 mx-auto mb-2 opacity-30" />
+      <p>{message}</p>
+    </motion.div>
   );
 }

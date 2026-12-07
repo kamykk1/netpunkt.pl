@@ -1,7 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase, getSupabaseUrl, getAnonKey } from '@/lib/supabase';
+import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import {
+  saveSiteSettingsMap,
+  loadAdminSiteSettings,
+  SP_SETTING_KEYS,
+  applySpTokenFallbackToSlice,
+  upsertSiteSetting,
+} from '@/lib/siteSettingsSave';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,16 +87,11 @@ const DEFAULT_SETTINGS = {
   section_contact_enabled: 'true',
   section_advertiser_enabled: 'true',
   section_pointshistory_enabled: 'true',
-  // money2money.com.pl integration
-  m2m_enabled: 'false',
-  m2m_api_url: 'https://api.money2money.com.pl',
-  m2m_api_key: '',
-  m2m_api_login: '',
-  m2m_api_password: '',
-  m2m_partner_id: '',
-  m2m_display_name: 'money2money.com.pl',
-  m2m_referral_param: 'subid',
-  m2m_sync_days: '30',
+  // ComperiaLead.pl (Centrum finansowe — feed XML z panelu partnera)
+  cl_enabled: 'false',
+  cl_xml_feed_url: '',
+  cl_display_name: 'ComperiaLead.pl',
+  cl_referral_param: 'subid',
   // SystemPartnerski.pl integration
   sp_enabled: 'true',
   sp_api_token: '',
@@ -136,6 +140,9 @@ const DEFAULT_SETTINGS = {
   admitad_aliexpress_campaign_id: '',
   mylead_api_key: '',
   mylead_campaign_id: '',
+  affiliate_postback_secret: '',
+  affiliate_postback_secret_admitad: '',
+  affiliate_postback_secret_mylead: '',
   // Landing page content (editable from admin)
   landing_hero_top: 'Poznawaj nowych ludzi :)',
   landing_hero_main: 'Graj w gry, oglądaj reklady, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
@@ -156,29 +163,40 @@ export default function AdminSettingsForm({ settings }) {
   const [formData, setFormData] = useState({});
   const queryClient = useQueryClient();
 
+  const spSecretKeys = SP_SETTING_KEYS.filter((k) => /api_key|stats|sp_api_token/.test(k));
+
+  const { data: spSecrets } = useQuery({
+    queryKey: ['adminSpSecrets'],
+    queryFn: () => loadAdminSiteSettings(spSecretKeys),
+    staleTime: 60_000,
+  });
+
+  const { data: clSecrets } = useQuery({
+    queryKey: ['adminClSecrets'],
+    queryFn: () => loadAdminSiteSettings(['cl_xml_feed_url']),
+    staleTime: 60_000,
+  });
+
+  useEffect(() => {
+    if (spSecrets) setFormData((prev) => ({ ...prev, ...spSecrets }));
+  }, [spSecrets]);
+
+  useEffect(() => {
+    if (clSecrets) setFormData((prev) => ({ ...prev, ...clSecrets }));
+  }, [clSecrets]);
+
   useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
-    settings.forEach(s => {
-      data[s.setting_key] = s.setting_value;
+    settings.forEach((s) => {
+      if (!/api_key|api_token|client_secret|_password/i.test(s.setting_key)) {
+        data[s.setting_key] = s.setting_value;
+      }
     });
-    setFormData(data);
+    setFormData((prev) => ({ ...data, ...prev }));
   }, [settings]);
 
   const saveMutation = useMutation({
-    mutationFn: async (data) => {
-      for (const [key, value] of Object.entries(data)) {
-        const existing = settings.find(s => s.setting_key === key);
-        if (existing) {
-          await base44.entities.SiteSettings.update(existing.id, { setting_value: String(value) });
-        } else {
-          await base44.entities.SiteSettings.create({
-            setting_key: key,
-            setting_value: String(value),
-            category: getCategoryForKey(key)
-          });
-        }
-      }
-    },
+    mutationFn: async (data) => saveSiteSettingsMap(data, getCategoryForKey),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
       toast.success('Ustawienia zostały zapisane!');
@@ -193,6 +211,7 @@ export default function AdminSettingsForm({ settings }) {
     if (key.includes('paypal') || key.includes('stripe') || key.includes('tpay') || key.includes('faucet')) return 'payments';
     if (key.startsWith('section_')) return 'sections';
     if (key.startsWith('landing_')) return 'landing';
+    if (key.startsWith('cl_')) return 'comperialead';
     if (key.startsWith('m2m_')) return 'm2m';
     if (key.startsWith('sp_')) return 'sp';
     if (key.startsWith('td_')) return 'td';
@@ -207,6 +226,48 @@ export default function AdminSettingsForm({ settings }) {
   const handleChange = (key, value) => {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
+
+  const saveSpOnly = useMutation({
+    mutationFn: async () => {
+      let slice = {};
+      for (const key of SP_SETTING_KEYS) {
+        if (formData[key] !== undefined) slice[key] = formData[key];
+      }
+      slice = applySpTokenFallbackToSlice(slice, formData);
+      await saveSiteSettingsMap(slice, getCategoryForKey);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminSpSecrets'] });
+      toast.success('Zapisano ustawienia SystemPartnerski.');
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zapisać SP.'),
+  });
+
+  const testSpConnection = useMutation({
+    mutationFn: async () => {
+      const base = (getSupabaseUrl() || '').replace(/\/$/, '');
+      if (!base) throw new Error('Brak adresu API.');
+      const res = await fetch(`${base}/functions/v1/public-financial-offers`, {
+        headers: supabaseFunctionHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || `Błąd HTTP ${res.status}`);
+      const diag = data?.diagnostics;
+      const count = data?.categories?.reduce((s, c) => s + (c.products?.length || 0), 0) ?? 0;
+      return { count, diag, categories: data?.categories?.length ?? 0 };
+    },
+    onSuccess: ({ count, diag, categories }) => {
+      if (count > 0) {
+        toast.success(`SP OK: ${count} ofert w ${categories} kategoriach.`);
+      } else {
+        toast.warning(
+          `Brak ofert (klucze SP: ${diag?.spCategoriesWithKeys ?? '?'}/${diag?.spCategoriesTotal ?? 7}). Uzupełnij klucze i domenę wydawcy, potem Zapisz SP.`,
+        );
+      }
+    },
+    onError: (err) => toast.error(err?.message || 'Test SP nie powiódł się.'),
+  });
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -795,113 +856,57 @@ export default function AdminSettingsForm({ settings }) {
         </CardContent>
       </Card>
 
-      {/* money2money.com.pl Integration */}
-      <Card className="bg-slate-200/500 border-cyan-200">
+      {/* ComperiaLead.pl — Centrum finansowe */}
+      <Card className="bg-slate-200/500 border-sky-200">
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2">
-            <Landmark className="w-5 h-5 text-cyan-600" />
-            Integracja money2money.com.pl
+            <Landmark className="w-5 h-5 text-sky-600" />
+            Integracja ComperiaLead.pl
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-lg bg-cyan-500/5 border border-cyan-200">
+          <div className="flex items-center justify-between p-4 rounded-lg bg-sky-500/5 border border-sky-200">
             <div>
               <Label className="text-slate-900 font-medium">Integracja włączona</Label>
-              <p className="text-slate-500 text-sm">Włącz integrację z platformą money2money.com.pl</p>
+              <p className="text-slate-500 text-sm">Oferty z feedu XML w Centrum finansowym (zamiast Money2Money)</p>
             </div>
             <Switch
-              checked={formData.m2m_enabled === 'true'}
-              onCheckedChange={(checked) => handleChange('m2m_enabled', String(checked))}
+              checked={formData.cl_enabled === 'true'}
+              onCheckedChange={(checked) => handleChange('cl_enabled', String(checked))}
             />
           </div>
-          {formData.m2m_enabled === 'true' && (
+          {formData.cl_enabled === 'true' && (
             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-slate-600">URL feedu XML ofert</Label>
+                <Input
+                  type="password"
+                  value={formData.cl_xml_feed_url || ''}
+                  onChange={(e) => handleChange('cl_xml_feed_url', e.target.value)}
+                  className="bg-slate-100 border-sky-200 text-slate-900 font-mono text-xs"
+                  placeholder="https://www.comperialead.pl/… (z panelu → Narzędzia → Oferty XML)"
+                />
+                <p className="text-xs text-slate-500">Link indywidualny z konta ComperiaLead. Pobierany tylko na serwerze — użytkownicy go nie widzą.</p>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Login API M2M</Label>
-                  <Input
-                    value={formData.m2m_api_login || ''}
-                    onChange={(e) => handleChange('m2m_api_login', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="Login wydawcy M2M"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Hasło API M2M</Label>
-                  <Input
-                    type="password"
-                    value={formData.m2m_api_password || ''}
-                    onChange={(e) => handleChange('m2m_api_password', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="Hasło wydawcy M2M"
-                  />
-                </div>
                 <div className="space-y-2">
                   <Label className="text-slate-600">Nazwa wyświetlana</Label>
                   <Input
-                    value={formData.m2m_display_name || ''}
-                    onChange={(e) => handleChange('m2m_display_name', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="money2money.com.pl"
+                    value={formData.cl_display_name || ''}
+                    onChange={(e) => handleChange('cl_display_name', e.target.value)}
+                    className="bg-slate-100 border-sky-200 text-slate-900"
+                    placeholder="ComperiaLead.pl"
                   />
-                  <p className="text-xs text-slate-500">Nazwa partnera widoczna dla użytkowników</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-slate-600">ID partnera</Label>
+                  <Label className="text-slate-600">Parametr śledzenia (subid)</Label>
                   <Input
-                    value={formData.m2m_partner_id || ''}
-                    onChange={(e) => handleChange('m2m_partner_id', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                    placeholder="Twój ID partnera"
+                    value={formData.cl_referral_param || ''}
+                    onChange={(e) => handleChange('cl_referral_param', e.target.value)}
+                    className="bg-slate-100 border-sky-200 text-slate-900"
+                    placeholder="subid"
                   />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-600">URL API</Label>
-                <Input
-                  value={formData.m2m_api_url || ''}
-                  onChange={(e) => handleChange('m2m_api_url', e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="https://api.money2money.com.pl"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-600">Token API (opcjonalnie)</Label>
-                <Input
-                  type="password"
-                  value={formData.m2m_api_key || ''}
-                  onChange={(e) => handleChange('m2m_api_key', e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="Klucz API z panelu money2money"
-                />
-                <p className="text-xs text-slate-500">Klucz jest widoczny wyłącznie dla administratorów i nie jest udostępniany zwykłym użytkownikom.</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Zakres synchronizacji (dni)</Label>
-                  <Input
-                    type="number"
-                    min="1"
-                    max="90"
-                    value={formData.m2m_sync_days || '30'}
-                    onChange={(e) => handleChange('m2m_sync_days', e.target.value)}
-                    className="bg-slate-100 border-cyan-200 text-slate-900"
-                  />
-                  <p className="text-xs text-slate-500">Prowizje będą sprawdzane maksymalnie z ostatnich 90 dni.</p>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Parametr tracking subid</Label>
-                <Input
-                  value={formData.m2m_referral_param || ''}
-                  onChange={(e) => handleChange('m2m_referral_param', e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="subid"
-                />
-                <p className="text-xs text-slate-500">Nazwa parametru URL do śledzenia poleceń (domyślnie: subid)</p>
-                </div>
-              </div>
-              <div className="p-3 rounded-lg bg-cyan-500/5 border border-cyan-500/10">
-                <p className="text-xs text-slate-500">Automatyzacja korzysta z oficjalnych endpointów <code className="text-cyan-600">/authorization</code> i <code className="text-cyan-600">/provision</code>. Prowizje są przypisywane użytkownikom po EPI/EPI2 i nie są naliczane ponownie.</p>
               </div>
             </div>
           )}
@@ -948,6 +953,17 @@ export default function AdminSettingsForm({ settings }) {
                 <Switch
                   checked={formData.sp_auto_sync_enabled === 'true'}
                   onCheckedChange={(checked) => handleChange('sp_auto_sync_enabled', String(checked))}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-slate-600 text-sm">Jeden klucz dla wszystkich kategorii (opcjonalnie)</Label>
+                <Input
+                  type="password"
+                  value={formData.sp_api_token || ''}
+                  onChange={(e) => handleChange('sp_api_token', e.target.value)}
+                  className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono text-xs"
+                  placeholder="Jeśli masz jeden token — wypełni puste pola kategorii przy „Zapisz tylko SystemPartnerski”"
                 />
               </div>
 
@@ -1003,6 +1019,27 @@ export default function AdminSettingsForm({ settings }) {
                 />
                 <p className="text-xs text-slate-500 mt-1">Używany do pobierania statystyk wydawcy z API</p>
               </div>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-emerald-500 text-emerald-800"
+                  disabled={saveSpOnly.isPending}
+                  onClick={() => saveSpOnly.mutate()}
+                >
+                  {saveSpOnly.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Zapisz tylko SystemPartnerski'}
+                </Button>
+                <Button
+                  type="button"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  disabled={testSpConnection.isPending}
+                  onClick={() => testSpConnection.mutate()}
+                >
+                  {testSpConnection.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                  Sprawdź połączenie SP
+                </Button>
+              </div>
+
               <div className="pt-3 border-t border-emerald-500/10">
                 <p className="text-sm text-slate-600 mb-3 font-medium">Punkty za potwierdzoną konwersję (wg kategorii)</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1250,9 +1287,9 @@ export default function AdminSettingsForm({ settings }) {
         <CardContent className="space-y-4">
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              Automatyczny import ofert AliExpress do sklepu. Użytkownicy kupują za punkty,
-              administrator akceptuje zamówienie i składa je przez link afiliacyjny.
-              Prowizja jest śledzona automatycznie przez postback.
+              Import promocji i linków z Admitad/MyLead. Domyślnie nowe pozycje trafiają do kolejki w panelu
+              „Nagrody AliExpress”, a dopiero po akceptacji są widoczne w katalogu punktowym. Zamówienia użytkowników
+              zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia).
             </p>
           </div>
 
@@ -1293,8 +1330,8 @@ export default function AdminSettingsForm({ settings }) {
             </div>
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
               <div>
-                <Label className="text-slate-600 text-sm">Auto-import do sklepu</Label>
-                <p className="text-xs text-slate-500">Nowe oferty automatycznie aktywne</p>
+                <Label className="text-slate-600 text-sm">Publikuj nowe od razu</Label>
+                <p className="text-xs text-slate-500">Wyłączone = kolejka „Do akceptacji” (zalecane)</p>
               </div>
               <Switch
                 checked={formData.affiliate_auto_import_enabled === 'true'}
@@ -1377,10 +1414,42 @@ export default function AdminSettingsForm({ settings }) {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-1 md:col-span-3">
+              <Label className="text-slate-500 text-xs">Wspólny sekret postbacku (fallback)</Label>
+              <Input
+                type="password"
+                value={formData.affiliate_postback_secret || ''}
+                onChange={(e) => handleChange('affiliate_postback_secret', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                placeholder="Losowy ciąg — parametr ?secret= w URL"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-slate-500 text-xs">Sekret postback Admitad</Label>
+              <Input
+                type="password"
+                value={formData.affiliate_postback_secret_admitad || ''}
+                onChange={(e) => handleChange('affiliate_postback_secret_admitad', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-slate-500 text-xs">Sekret postback MyLead</Label>
+              <Input
+                type="password"
+                value={formData.affiliate_postback_secret_mylead || ''}
+                onChange={(e) => handleChange('affiliate_postback_secret_mylead', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+              />
+            </div>
+          </div>
+
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              URL postback dla Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad</code><br />
-              URL postback dla MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead</code>
+              URL postback musi zawierać ten sam sekret co w ustawieniach (np. <code className="text-orange-300">&amp;secret=TWÓJ_SEKRET</code>).<br />
+              Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad&amp;secret=…</code><br />
+              MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead&amp;secret=…</code>
             </p>
           </div>
         </CardContent>

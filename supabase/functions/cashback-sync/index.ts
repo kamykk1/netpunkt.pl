@@ -1,17 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
+import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
+import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
+const methods = "GET, POST, OPTIONS";
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+function json(req: Request, body: unknown, status = 200) {
+  return jsonCors(req, body, status, methods);
 }
 
 function slugify(text: string): string {
@@ -353,8 +349,8 @@ async function upsertStore(admin: any, u: StoreUpsert, autoCreate: boolean): Pro
       external_id: u.externalId,
       rate_type: u.rateType ?? "percent",
       rate_value: startRate,
-      is_active: false,
-      is_approved: false,
+      is_active: true,
+      is_approved: true,
     })
     .select("id")
     .single();
@@ -452,9 +448,9 @@ async function syncNetworkStoresCoupons(
       network_commission: s.networkCommission ?? null,
       rate_type: s.rateType ?? "percent",
       rate_value: s.rateValue ?? parseCommissionValue(s.networkCommission) ?? 0,
-      // Nowe programy czekają na zatwierdzenie przez admina (zatwierdzenie = publikacja).
-      is_active: false,
-      is_approved: false,
+      // auto_import: publikacja od razu (admin może później wyłączyć program).
+      is_active: autoCreate,
+      is_approved: autoCreate,
       last_synced_at: now,
       updated_at: now,
     }));
@@ -491,6 +487,8 @@ async function syncNetworkStoresCoupons(
           network,
           external_id: ext,
           name: `Sklep ${ext}`,
+          is_active: true,
+          is_approved: true,
           last_synced_at: now,
           updated_at: now,
         })),
@@ -532,8 +530,20 @@ async function syncNetworkStoresCoupons(
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
+  }
+  if (req.method !== "GET" && req.method !== "POST") {
+    return json(req, { error: "Method not allowed" }, 405);
+  }
   try {
+    const authz = await authorizePrivilegedSync(req);
+    if (!authz.authorized) {
+      const originFail = requireAllowedOrigin(req, methods);
+      if (originFail) return originFail;
+      return json(req, { error: authz.error }, authz.status);
+    }
+
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
@@ -548,7 +558,7 @@ Deno.serve(async (req: Request) => {
       settings?.find(s => s.setting_key === key)?.setting_value ?? def;
 
     if (get("cashback_sync_enabled", "false") !== "true") {
-      return json({ ok: true, message: "Auto-sync wyłączony (cashback_sync_enabled != true)" });
+      return json(req, { ok: true, message: "Auto-sync wyłączony (cashback_sync_enabled != true)" });
     }
 
     const autoCreate = get("cashback_auto_import_stores", "false") === "true";
@@ -922,9 +932,9 @@ Deno.serve(async (req: Request) => {
       .update({ setting_value: new Date().toISOString(), updated_date: new Date().toISOString() })
       .eq("setting_key", "cashback_last_sync_at");
 
-    return json({ ok: true, synced_at: new Date().toISOString(), networks: summary });
+    return json(req, { ok: true, synced_at: new Date().toISOString(), networks: summary });
   } catch (err) {
     console.error("cashback-sync error:", err);
-    return json({ error: "Błąd synchronizacji." }, 500);
+    return json(req, { error: "Błąd synchronizacji." }, 500);
   }
 });

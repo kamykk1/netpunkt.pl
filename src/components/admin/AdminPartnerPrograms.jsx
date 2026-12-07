@@ -22,7 +22,8 @@ const SYNC_URL = `${SUPABASE_URL}/functions/v1/sync-partner-products`;
 
 const PARTNER_PROGRAMS = [
   { slug: 'systempartnerski', name: 'SystemPartnerski.pl', description: 'Finanse — kredyty, konta, ubezpieczenia' },
-  { slug: 'money2money',      name: 'Money2Money.com.pl',  description: 'Finanse — kredyty, konta, ubezpieczenia' },
+  { slug: 'comperialead',     name: 'ComperiaLead.pl',     description: 'Finanse — feed XML, kredyty, konta' },
+  { slug: 'money2money',      name: 'Money2Money.com.pl',  description: 'Finanse (wyłączone w Centrum finansowym)' },
   { slug: 'tradedoubler',     name: 'TradeDoubler.com',    description: 'Sieć afiliacyjna CPA/CPL — shopping, lead, rejestracje' },
   { slug: 'awin',             name: 'AWIN',                description: 'Sieć afiliacyjna — zakupy, lead, finanse' },
   { slug: 'admitad',           name: 'Admitad',              description: 'Sieć afiliacyjna — zakupy, lead, ecommerce' },

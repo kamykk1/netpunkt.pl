@@ -1,5 +1,4 @@
-# Lokalna i serwerowa baza netpunkt: Postgres, logowanie i API zgodne z klientem Supabase.
-# Studio, storage, realtime i funkcje brzegowe są świadomie pominięte.
+# Lokalna i serwerowa baza netpunkt: Postgres, logowanie, API i funkcje brzegowe (edge-runtime).
 
 name: netpunkt
 
@@ -62,7 +61,7 @@ services:
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
-      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: ${GOTRUE_MAILER_AUTOCONFIRM:-false}
       GOTRUE_SMTP_ADMIN_EMAIL: ${ADMIN_EMAIL}
       GOTRUE_SMTP_HOST: ${SMTP_HOST:-localhost}
       GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
@@ -100,6 +99,46 @@ services:
       PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
     command: ["postgrest"]
 
+  edge:
+    image: supabase/edge-runtime:v1.67.4
+    container_name: netpunkt-edge
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: ${EDGE_MEMORY_LIMIT:-2g}
+    depends_on:
+      db:
+        condition: service_healthy
+      rest:
+        condition: service_started
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      SUPABASE_URL: ${API_EXTERNAL_URL}
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:5432/postgres
+      VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT:-false}"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      SITE_URL: ${SITE_URL}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
+      DENO_ENV: production
+    volumes:
+      # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki
+      # nie mogą być nadpisane — router jest montowany obok.
+      - ../../supabase/functions:/home/deno/functions:ro
+      - ./edge-main:/home/deno/router:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo >/dev/tcp/127.0.0.1/9000' 2>/dev/null || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
+    command:
+      - start
+      - --main-service
+      - /home/deno/router
+      - -p
+      - "9000"
+
   gateway:
     image: nginx:1.27-alpine
     container_name: netpunkt-gateway
@@ -110,11 +149,15 @@ services:
         condition: service_healthy
       rest:
         condition: service_started
+      edge:
+        condition: service_healthy
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:3000}
       GATEWAY_PORT: ${GATEWAY_PORT:-8000}
+      EDGE_FUNCTIONS_PORT: ${EDGE_FUNCTIONS_PORT:-9000}
     volumes:
       - ./nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./public-client-config.json:/etc/nginx/netpunkt/public-client-config.json:ro
 
 volumes:
   db-data:

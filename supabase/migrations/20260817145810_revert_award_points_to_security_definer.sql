@@ -10,9 +10,7 @@ trigger blocks the balance update.
 
 ## Fix
 Switch award_points back to SECURITY DEFINER. It already validates
-auth.uid() internally and only updates the caller's own row. EXECUTE
-stays granted to authenticated (revoked from anon) so only signed-in
-users can call it.
+auth.uid() internally and only updates the caller's own row. EXECUTE stays granted only to service_role; browsers use claim_reward().
 */
 
 CREATE OR REPLACE FUNCTION public.award_points(
@@ -70,5 +68,5 @@ BEGIN
 END;
 $function$;
 
-REVOKE EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) FROM anon;
-GRANT EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.award_points(numeric, text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) TO service_role;
