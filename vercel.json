@@ -1,7 +1,9 @@
 {
   "routes": [
     { "src": "/deploy(?:/.*)?", "status": 404 },
-    { "src": "/supabase(?:/.*)?", "status": 404 }
+    { "src": "/supabase(?:/.*)?", "status": 404 },
+    { "handle": "filesystem" },
+    { "src": "/functions/v1/(.*)", "dest": "/edge-api-on-vps.json", "headers": { "Content-Type": "application/json" } }
   ],
   "rewrites": [
     {

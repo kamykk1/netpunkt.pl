@@ -62,9 +62,10 @@ export async function admitadDeeplink(
   return firstHttpUrl(link, destUrl);
 }
 
-export async function buildAdmitadCampaignDestMap(token: string): Promise<Map<string, string>> {
+export async function buildAdmitadCampaignDestMap(token: string, maxOffset = 800): Promise<Map<string, string>> {
   const map = new Map<string, string>();
-  for (let offset = 0; offset < 3000; offset += 100) {
+  const cap = Math.max(100, Math.min(maxOffset, 2000));
+  for (let offset = 0; offset < cap; offset += 100) {
     const res = await fetch(`https://api.admitad.com/advcampaigns/?limit=100&offset=${offset}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(20_000),
@@ -87,14 +88,17 @@ export async function enrichAffiliateProductsTracking(
   opts: {
     admitadToken?: string | null;
     admitadWebsiteId?: string;
+    /** Limit kosztownych wywołań deeplink API (import sklepu). */
+    maxDeeplinks?: number;
   },
 ): Promise<void> {
   const token = opts.admitadToken;
   let websiteId = opts.admitadWebsiteId?.trim() ?? "";
+  let deeplinkBudget = Math.max(0, opts.maxDeeplinks ?? 40);
   if (token) {
     if (!websiteId) websiteId = await fetchAdmitadWebsiteId(token, "");
     if (websiteId) {
-      const campDest = await buildAdmitadCampaignDestMap(token);
+      const campDest = await buildAdmitadCampaignDestMap(token, 600);
       for (const p of products) {
         const net = String(p.source_network ?? "");
         let track = normalizeTrackingUrl(p.tracking_url) || normalizeTrackingUrl(p.product_url);
@@ -106,8 +110,9 @@ export async function enrichAffiliateProductsTracking(
         const meta = (p.metadata ?? {}) as Record<string, unknown>;
         const campaignId = String(meta.campaign_id ?? "").replace(/^campaign-/, "");
         const dest = firstHttpUrl(p.product_url, campDest.get(campaignId), campDest.get(String(meta.campaign_id ?? "")));
-        if (campaignId && dest && websiteId) {
+        if (campaignId && dest && websiteId && deeplinkBudget > 0) {
           track = await admitadDeeplink(token, websiteId, campaignId, dest);
+          if (track) deeplinkBudget--;
         }
         if (!track && dest) track = dest;
         if (!track) {

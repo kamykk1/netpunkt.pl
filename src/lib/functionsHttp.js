@@ -17,12 +17,23 @@ export async function ensureFunctionsApiBase() {
   return base.replace(/\/$/, '');
 }
 
-/** Pełny lub względny URL do /functions/v1/ — na VPS często ten sam host (nginx proxy). */
+/** Pełny URL do /functions/v1/ — zawsze przez bazę API (VPS), nigdy przez SPA podglądu. */
 export async function buildFunctionsUrl(relativePath) {
   const base = await ensureFunctionsApiBase();
   const path = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
-  if (typeof window !== 'undefined' && base === window.location.origin) {
-    return path;
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    try {
+      const api = new URL(base);
+      const local =
+        api.hostname === '127.0.0.1' ||
+        api.hostname === 'localhost' ||
+        api.hostname === window.location.hostname;
+      if (local && api.origin === window.location.origin) {
+        return path;
+      }
+    } catch {
+      /* bezwzględny URL poniżej */
+    }
   }
   return `${base}${path}`;
 }
@@ -37,11 +48,11 @@ export async function readFunctionsJson(res) {
     return { data: {}, parseError: res.ok ? null : 'Pusta odpowiedź serwera' };
   }
   if (HTML_MARKERS.test(trimmed)) {
-    return {
-      data: {},
-      parseError:
-        'Serwer zwrócił stronę HTML zamiast JSON — sprawdź nginx (location /functions/v1/) lub adres API (VITE_SUPABASE_URL).',
-    };
+    const base = typeof getFunctionsBaseUrl === 'function' ? getFunctionsBaseUrl() : '';
+    const hint = base
+      ? `Wywołanie trafiło w front SPA zamiast w API (${base}). Sprawdź netpunkt-client-config.json / NETPUNKT_SUPABASE_URL.`
+      : 'Serwer zwrócił HTML zamiast JSON — ustaw adres API (NETPUNKT_SUPABASE_URL) i nginx location /functions/v1/.';
+    return { data: {}, parseError: hint };
   }
   try {
     return { data: JSON.parse(raw), parseError: null };

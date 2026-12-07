@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -66,16 +67,14 @@ export default function Shop() {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) throw new Error('Nie jesteś zalogowany');
 
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-shop-purchase`, {
+      const url = await buildFunctionsUrl('/functions/v1/proxy-shop-purchase');
+      const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.session.access_token}`,
-          apikey: getAnonKey(),
-        },
+        headers: supabaseAuthHeaders(session.session.access_token),
         body: JSON.stringify({ product_id: product.id }),
       });
-      const json = await res.json().catch(() => ({}));
+      const { data: json, parseError } = await readFunctionsJson(res);
+      if (parseError) throw new Error(parseError);
       if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
       return json;
     },
