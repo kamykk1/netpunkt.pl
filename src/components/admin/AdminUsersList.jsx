@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Users, Pencil, Search, Gift, TrendingUp, TrendingDown } from 'lucide-react';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { pickPersonalData, PHONE_HINT } from '@/lib/personal-data';
 
@@ -101,17 +101,12 @@ export default function AdminUsersList({ users, updateUserMutation, title, showA
     setAwarding(true);
     try {
       const { data: session } = await supabase.auth.getSession();
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-admin-award-points`, {
+      const { callEdgeFunction } = await import('@/lib/functionsHttp');
+      await callEdgeFunction('/functions/v1/proxy-admin-award-points', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.session?.access_token}`,
-          apikey: getAnonKey(),
-        },
-        body: JSON.stringify({ user_id: awardUser.id, amount: amt, reason: awardReason || null }),
+        token: session?.session?.access_token,
+        body: { user_id: awardUser.id, amount: amt, reason: awardReason || null },
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
       toast.success(`${amt > 0 ? 'Dodano' : 'Odjęto'} ${Math.abs(amt)} pkt użytkownikowi ${awardUser.email || awardUser.display_name}`);
       setAwardUser(null);
       setAwardAmount('');

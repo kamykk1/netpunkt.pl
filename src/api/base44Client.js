@@ -407,17 +407,12 @@ const auth = {
   // ad view; the browser only names which view it completed.
   async awardReferralBonus(adViewId) {
     const { data: session } = await supabase.auth.getSession();
-    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-award-referral-bonus`, {
+    const { callEdgeFunction } = await import('@/lib/functionsHttp');
+    const json = await callEdgeFunction('/functions/v1/proxy-award-referral-bonus', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session?.session?.access_token}`,
-        apikey: getAnonKey(),
-      },
-      body: JSON.stringify({ ad_view_id: adViewId }),
+      token: session?.session?.access_token,
+      body: { ad_view_id: adViewId },
     });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error('Nie udało się przyznać bonusu za polecenie.');
     return json.data;
   },
 

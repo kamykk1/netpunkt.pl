@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -15,10 +15,6 @@ import {
   Copy, CheckCircle2, Plus, Pencil, Trash2, Landmark, RefreshCw
 } from 'lucide-react';
 import { supabase as supabaseClient } from '@/lib/supabase';
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? '';
-const POSTBACK_URL = `${SUPABASE_URL}/functions/v1/partner-postback`;
-const SYNC_URL = `${SUPABASE_URL}/functions/v1/sync-partner-products`;
 
 const PARTNER_PROGRAMS = [
   { slug: 'systempartnerski', name: 'SystemPartnerski.pl', description: 'Finanse — kredyty, konta, ubezpieczenia' },
@@ -58,7 +54,15 @@ export default function AdminPartnerPrograms() {
   const [syncing, setSyncing]               = useState(false);
   const [syncingSlug, setSyncingSlug]       = useState(null);
   const [rulesPartner, setRulesPartner]     = useState('systempartnerski');
+  const [postbackUrl, setPostbackUrl]       = useState('');
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    import('@/lib/functionsHttp')
+      .then(({ getEdgeFunctionUrl }) => getEdgeFunctionUrl('/functions/v1/partner-postback'))
+      .then(setPostbackUrl)
+      .catch(() => setPostbackUrl(''));
+  }, []);
 
   // ── Programs ────────────────────────────────────────────────────────────
   const { data: programs = [], isLoading } = useQuery({
@@ -172,7 +176,7 @@ export default function AdminPartnerPrograms() {
   };
 
   const copyPostbackUrl = () => {
-    navigator.clipboard.writeText(POSTBACK_URL + '?token=SECRET&subid={SUBID}&action={ACTION}&value={VALUE}&order_id={ORDER_ID}');
+    navigator.clipboard.writeText(`${postbackUrl}?token=SECRET&subid={SUBID}&action={ACTION}&value={VALUE}&order_id={ORDER_ID}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
     toast.success('URL skopiowany!');
@@ -183,16 +187,12 @@ export default function AdminPartnerPrograms() {
     setSyncingSlug(slug);
     try {
       const { data: session } = await supabaseClient.auth.getSession();
-      const res = await fetch(SYNC_URL, {
+      const { callEdgeFunction } = await import('@/lib/functionsHttp');
+      const result = await callEdgeFunction('/functions/v1/sync-partner-products', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token ?? ''}`,
-        },
-        body: JSON.stringify(slug ? { slug } : {}),
+        token: session?.access_token ?? '',
+        body: slug ? { slug } : {},
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result?.error || result?.detail || 'Synchronizacja nie powiodła się');
       queryClient.invalidateQueries({ queryKey: ['partnerProductRules'] });
       const summary = (result?.partners ?? []).map(p => `${p.slug}: ${p.synced} ofert`).join(', ');
       toast.success(`Zsynchronizowano: ${summary}`);
@@ -226,7 +226,7 @@ export default function AdminPartnerPrograms() {
             Zastąp <code className="bg-slate-200 px-1 rounded text-xs">{'{SUBID}'}</code> zmienną subid platformy.
           </p>
           <div className="flex items-center gap-2 p-3 bg-white rounded-xl border border-cyan-200 font-mono text-xs text-cyan-600 break-all">
-            <span className="flex-1">{POSTBACK_URL}?token=<span className="text-yellow-600">SECRET</span>&amp;subid=<span className="text-emerald-600">{'{SUBID}'}</span>&amp;action=<span className="text-purple-600">{'{ACTION}'}</span>&amp;value=<span className="text-blue-600">{'{VALUE}'}</span>&amp;order_id=<span className="text-slate-500">{'{ORDER_ID}'}</span></span>
+            <span className="flex-1">{postbackUrl || '…'}?token=<span className="text-yellow-600">SECRET</span>&amp;subid=<span className="text-emerald-600">{'{SUBID}'}</span>&amp;action=<span className="text-purple-600">{'{ACTION}'}</span>&amp;value=<span className="text-blue-600">{'{VALUE}'}</span>&amp;order_id=<span className="text-slate-500">{'{ORDER_ID}'}</span></span>
             <Button size="sm" variant="ghost" onClick={copyPostbackUrl} className="text-cyan-600 hover:text-slate-900 flex-shrink-0">
               {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
             </Button>

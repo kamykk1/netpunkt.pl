@@ -29,9 +29,6 @@ export default function AdminEmailCampaigns() {
   });
   const queryClient = useQueryClient();
 
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? '';
-  const SEND_CAMPAIGN_URL = `${SUPABASE_URL}/functions/v1/send-campaign`;
-
   const { data: programs = [] } = useQuery({
     queryKey: ['partnerProgramsForCampaigns'],
     queryFn: async () => {
@@ -82,17 +79,12 @@ export default function AdminEmailCampaigns() {
   const sendMutation = useMutation({
     mutationFn: async (campaign) => {
       const { data: session } = await supabase.auth.getSession();
-      const res = await fetch(SEND_CAMPAIGN_URL, {
+      const { callEdgeFunction } = await import('@/lib/functionsHttp');
+      return callEdgeFunction('/functions/v1/send-campaign', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token ?? ''}`,
-        },
-        body: JSON.stringify({ campaign_id: campaign.id }),
+        token: session?.access_token ?? '',
+        body: { campaign_id: campaign.id },
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result?.error || 'Wysyłka nie powiodła się');
-      return result;
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['emailCampaigns'] });

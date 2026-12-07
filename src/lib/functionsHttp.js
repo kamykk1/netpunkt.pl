@@ -76,6 +76,23 @@ export function supabaseAuthHeaders(accessToken) {
 /**
  * Wywołanie funkcji edge z opcjonalnym fallbackiem GET przy HTTP 405.
  */
+/** POST/GET do edge z parsowaniem JSON i nagłówkami Supabase. */
+export async function callEdgeFunction(
+  relativePath,
+  { method = 'POST', token = null, body = null, allowGetOn405 = false } = {},
+) {
+  const { res, data } = await fetchFunctionsJson(relativePath, { method, token, body, allowGetOn405 });
+  if (!res.ok) {
+    throw new Error(data?.error || data?.hint || `Błąd API: ${res.status}`);
+  }
+  return data;
+}
+
+/** Publiczny URL funkcji (np. postback) po init Supabase. */
+export async function getEdgeFunctionUrl(relativePath) {
+  return buildFunctionsUrl(relativePath);
+}
+
 export async function fetchFunctionsJson(relativePath, { method = 'GET', token = null, body = null, allowGetOn405 = false } = {}) {
   const url = await buildFunctionsUrl(relativePath);
   const headers = supabaseAuthHeaders(token);

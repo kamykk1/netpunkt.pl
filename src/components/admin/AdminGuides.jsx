@@ -9,7 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || 'https://TWOJ-PROJEKT.supabase.co').replace(/\/$/, '');
+import { getSupabaseUrl } from '@/lib/supabase';
+
+function guideApiBase() {
+  return (getSupabaseUrl() || 'https://TWOJA-DOMENA.pl').replace(/\/$/, '');
+}
 
 function CopyBlock({ label, value, mono = true }) {
   const [copied, setCopied] = useState(false);
@@ -114,7 +118,7 @@ const GUIDES = [
               ['subid_position', 'query — dopisywany jako parametr w adresie (domyślnie); path — dopisywany na końcu adresu po ukośniku.'],
               ['subid_template', 'Gdy sieć wymaga kliku w konkretnym miejscu URL: wklej adres z placeholderem {CLICK_ID} i system podstawi tam identyfikator kliknięcia.'],
             ]} />
-            <CopyBlock label="Przykład — Admitad (parametr w query)" value={`${SUPABASE_URL.replace('.supabase.co', '')} — sklep: https://sklep.pl/?ref=XXX  +  subid_param: subid`} mono={false} />
+            <CopyBlock label="Przykład — Admitad (parametr w query)" value={`${guideApiBase().replace('.supabase.co', '')} — sklep: https://sklep.pl/?ref=XXX  +  subid_param: subid`} mono={false} />
             <CopyBlock label="Przykład — szablon w URL" value="https://sklep.pl/rejestracja?source=netpunkt&sid={CLICK_ID}" mono={false} />
           </>
         ),
@@ -143,7 +147,7 @@ const GUIDES = [
         children: (
           <>
             <p>W panelu danej sieci (jako wydawca) ustaw adres powiadomień o transakcjach na:</p>
-            <CopyBlock label="Adres postbacku cashback" value={`${SUPABASE_URL}/functions/v1/cashback-postback?network=SIEC&secret=SEKRET`} />
+            <CopyBlock label="Adres postbacku cashback" value={`${guideApiBase()}/functions/v1/cashback-postback?network=SIEC&secret=SEKRET`} />
             <p>Zamień <code>SIEC</code> na <code>awin</code>, <code>admitad</code>, <code>tradedoubler</code> lub <code>generic</code>. {POSTBACK_SECRET_HINT}</p>
           </>
         ),
@@ -160,7 +164,7 @@ const GUIDES = [
               ['commission', 'prowizja wydawcy'],
               ['status', 'commissioned / declined / pending'],
             ]} />
-            <CopyBlock label="Przykład" value={`${SUPABASE_URL}/functions/v1/cashback-postback?network=awin&secret=SEKRET&clickref={{clickref}}&transactionId={{transactionId}}&amount={{amount}}&commission={{commission}}&status={{status}}`} />
+            <CopyBlock label="Przykład" value={`${guideApiBase()}/functions/v1/cashback-postback?network=awin&secret=SEKRET&clickref={{clickref}}&transactionId={{transactionId}}&amount={{amount}}&commission={{commission}}&status={{status}}`} />
           </>
         ),
       },
@@ -176,7 +180,7 @@ const GUIDES = [
               ['commission', 'prowizja'],
               ['status', 'approved / declined / pending'],
             ]} />
-            <CopyBlock label="Przykład" value={`${SUPABASE_URL}/functions/v1/cashback-postback?network=admitad&secret=SEKRET&subid={subid}&transaction_id={transaction_id}&order_amount={order_amount}&commission={commission}&status={status}`} />
+            <CopyBlock label="Przykład" value={`${guideApiBase()}/functions/v1/cashback-postback?network=admitad&secret=SEKRET&subid={subid}&transaction_id={transaction_id}&order_amount={order_amount}&commission={commission}&status={status}`} />
           </>
         ),
       },
@@ -191,7 +195,7 @@ const GUIDES = [
               ['orderValue', 'wartość zamówienia'],
               ['commission', 'prowizja wydawcy'],
             ]} />
-            <CopyBlock label="Przykład" value={`${SUPABASE_URL}/functions/v1/cashback-postback?network=tradedoubler&secret=SEKRET&eprt=[epi]&transactionId=[orderNo]&orderValue=[orderValue]&commission=[affiliateCommission]&status=[status]`} />
+            <CopyBlock label="Przykład" value={`${guideApiBase()}/functions/v1/cashback-postback?network=tradedoubler&secret=SEKRET&eprt=[epi]&transactionId=[orderNo]&orderValue=[orderValue]&commission=[affiliateCommission]&status=[status]`} />
           </>
         ),
       },
@@ -357,7 +361,7 @@ const GUIDES = [
         children: (
           <>
             <p>W Admitad ustaw postback na adres poniżej (parametry przekazywane: <code>action</code>, <code>order_id</code>, <code>price</code>, <code>currency</code>, <code>subid</code>, <code>campaign_id</code>):</p>
-            <CopyBlock label="Postback afiliacyjny (Admitad)" value={`${SUPABASE_URL}/functions/v1/affiliate-postback?network=admitad&secret=TWÓJ_SEKRET&subid={subid}&order_id={order_id}&price={price}&currency=PLN&action={status}&campaign_id={advcampaign_id}`} />
+            <CopyBlock label="Postback afiliacyjny (Admitad)" value={`${guideApiBase()}/functions/v1/affiliate-postback?network=admitad&secret=TWÓJ_SEKRET&subid={subid}&order_id={order_id}&price={price}&currency=PLN&action={status}&campaign_id={advcampaign_id}`} />
             <p className="text-xs text-slate-500 mt-2">Sekret ustaw w panelu (Ustawienia → afiliacja) jako <code>affiliate_postback_secret_admitad</code> lub wspólny <code>affiliate_postback_secret</code>. Bez poprawnego sekretu postback jest odrzucany.</p>
             <p>W polu <code>subid</code> użytkownik przekazuje swój kod polecającego — transakcja zostaje przypisana do właściwego konta. Transakcje zapisują się w historii partnera i naliczają punkty po zatwierdzeniu.</p>
           </>
@@ -389,7 +393,7 @@ const GUIDES = [
         children: (
           <>
             <p>Sieć wywoła adres z parametrami (akceptowane różne nazwy parametrów):</p>
-            <CopyBlock label="Postback offerwall" value={`${SUPABASE_URL}/functions/v1/offerwall-postback?network=SLUG&secret=SEKRET&user=ID_UZYTKOWNIKA&offer_id=123&offer_name=Oferta&payout=0.50&points=50&transaction_id=TX&status=approved`} />
+            <CopyBlock label="Postback offerwall" value={`${guideApiBase()}/functions/v1/offerwall-postback?network=SLUG&secret=SEKRET&user=ID_UZYTKOWNIKA&offer_id=123&offer_name=Oferta&payout=0.50&points=50&transaction_id=TX&status=approved`} />
             <ParamTable rows={[
               ['network', 'slug sieci z panelu (wymagany)'],
               ['secret / api_secret / hash', 'sekret zgodny z sekretem sieci (wymagany — bez niego postback jest odrzucany)'],
@@ -432,7 +436,7 @@ const GUIDES = [
         title: 'Skonfiguruj postback w sieci',
         children: (
           <>
-            <CopyBlock label="Uniwersalny postback partnera" value={`${SUPABASE_URL}/functions/v1/partner-postback?partner=SLUG&token=SEKRET&subid=KOD_POLECENIA&action=TYP&value=99.99&order_id=TX123&status=confirmed`} />
+            <CopyBlock label="Uniwersalny postback partnera" value={`${guideApiBase()}/functions/v1/partner-postback?partner=SLUG&token=SEKRET&subid=KOD_POLECENIA&action=TYP&value=99.99&order_id=TX123&status=confirmed`} />
             <ParamTable rows={[
               ['partner', 'slug programu (wymagany)'],
               ['token / api_secret / checksum', 'sekret programu — porównywany w czasie stałym (wymagany)'],
@@ -610,7 +614,7 @@ export default function AdminGuides() {
           <div className="mt-2 rounded-lg bg-amber-50 border border-amber-200 p-4 flex gap-3">
             <KeyRound className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-sm text-amber-800 leading-relaxed">
-              <strong>Wskazówka:</strong> adresy w tym poradniku zawierają automatycznie Twój adres serwera ({SUPABASE_URL}). {POSTBACK_SECRET_HINT}
+              <strong>Wskazówka:</strong> adresy w tym poradniku zawierają automatycznie Twój adres serwera ({guideApiBase()}). {POSTBACK_SECRET_HINT}
             </p>
           </div>
         </CardContent>

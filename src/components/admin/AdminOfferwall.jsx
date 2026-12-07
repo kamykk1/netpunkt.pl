@@ -216,7 +216,13 @@ export default function AdminOfferwall() {
   };
 
   const totalPoints = completions.reduce((s, c) => s + Number(c.points_reward || 0), 0);
-  const postbackUrl = `${import.meta.env.VITE_SUPABASE_URL || ''}/functions/v1/offerwall-postback`;
+  const [postbackUrl, setPostbackUrl] = React.useState('');
+  React.useEffect(() => {
+    import('@/lib/functionsHttp')
+      .then(({ getEdgeFunctionUrl }) => getEdgeFunctionUrl('/functions/v1/offerwall-postback'))
+      .then(setPostbackUrl)
+      .catch(() => setPostbackUrl(''));
+  }, []);
 
   return (
     <div className="space-y-6">
