@@ -674,7 +674,7 @@ CREATE POLICY "rooms_select" ON game_rooms FOR SELECT TO authenticated USING (tr
 DROP POLICY IF EXISTS "rooms_insert" ON game_rooms;
 CREATE POLICY "rooms_insert" ON game_rooms FOR INSERT TO authenticated WITH CHECK (true);
 DROP POLICY IF EXISTS "rooms_update" ON game_rooms;
-CREATE POLICY "rooms_update" ON game_rooms FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+-- UPDATE game_rooms: tylko service_role (edge game-action); patrz migracje publish_blocker / publish_security.
 DROP POLICY IF EXISTS "rooms_delete" ON game_rooms;
 CREATE POLICY "rooms_delete" ON game_rooms FOR DELETE TO authenticated USING (true);
 

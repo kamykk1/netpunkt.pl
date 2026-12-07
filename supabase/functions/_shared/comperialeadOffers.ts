@@ -9,16 +9,77 @@ const ALLOWED_FEED_HOSTS = new Set([
   "api.comperialead.pl",
 ]);
 
-export function comperiaFeedUrlAllowed(raw: string): boolean {
+function isBlockedRedirectHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".localhost")) return true;
+  if (host === "127.0.0.1" || host.startsWith("127.")) return true;
+  if (host.startsWith("10.") || host.startsWith("192.168.") || /^172\.(1[6-9]|2\d|3[01])\./.test(host)) {
+    return true;
+  }
+  if (host === "[::1]" || host.includes(":")) return true;
+  return false;
+}
+
+/** HTTPS i brak adresów wewnętrznych / niebezpiecznych protokołów. */
+export function isSafeHttpsOutboundUrl(raw: string): boolean {
   try {
-    const u = new URL(raw);
+    const u = new URL(raw.trim());
     if (u.protocol !== "https:") return false;
-    const host = u.hostname.toLowerCase();
+    if (u.username || u.password) return false;
+    if (isBlockedRedirectHost(u.hostname)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function comperiaFeedUrlAllowed(raw: string): boolean {
+  if (!isSafeHttpsOutboundUrl(raw)) return false;
+  try {
+    const host = new URL(raw.trim()).hostname.toLowerCase();
     if (ALLOWED_FEED_HOSTS.has(host)) return true;
     return host.endsWith(".comperialead.pl");
   } catch {
     return false;
   }
+}
+
+function normalizeUrlForCompare(raw: string): string {
+  const u = new URL(raw.trim());
+  u.hash = "";
+  return u.toString().replace(/\/$/, "");
+}
+
+/** Sprawdza, czy URL kliknięcia pochodzi z feedu dla danego product_id. */
+export async function verifyComperiaLeadClickUrl(
+  getSetting: (key: string, def?: string) => string,
+  productId: string,
+  candidateUrl: string,
+): Promise<{ ok: boolean; leadUrl?: string; error?: string }> {
+  const id = productId.trim();
+  const candidate = candidateUrl.trim();
+  if (!id || !isSafeHttpsOutboundUrl(candidate)) {
+    return { ok: false, error: "Nieprawidłowy link oferty" };
+  }
+
+  const { categories, error } = await fetchComperiaLeadCategories(getSetting);
+  if (error) return { ok: false, error };
+
+  const normCandidate = normalizeUrlForCompare(candidate);
+  for (const cat of categories) {
+    for (const p of cat.products) {
+      if (p.product_id !== id) continue;
+      const fromFeed = (p.lead_url || "").trim();
+      if (!fromFeed || !isSafeHttpsOutboundUrl(fromFeed)) {
+        return { ok: false, error: "Brak prawidłowego linku w feedzie" };
+      }
+      if (normalizeUrlForCompare(fromFeed) !== normCandidate) {
+        return { ok: false, error: "Link nie zgadza się z ofertą w feedzie" };
+      }
+      return { ok: true, leadUrl: fromFeed };
+    }
+  }
+  return { ok: false, error: "Nie znaleziono produktu w feedzie" };
 }
 
 function decodeXmlText(s: string): string {

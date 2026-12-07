@@ -272,9 +272,7 @@ DROP POLICY IF EXISTS "rooms_update" ON game_rooms;
 DROP POLICY IF EXISTS "rooms_delete" ON game_rooms;
 CREATE POLICY "rooms_insert" ON game_rooms FOR INSERT TO authenticated
   WITH CHECK (auth.uid() = created_by);
-CREATE POLICY "rooms_update" ON game_rooms FOR UPDATE TO authenticated
-  USING (auth.uid() = created_by OR auth.uid()::text = player1_id OR auth.uid()::text = player2_id OR public.is_admin())
-  WITH CHECK (auth.uid() = created_by OR auth.uid()::text = player1_id OR auth.uid()::text = player2_id OR public.is_admin());
+-- Brak UPDATE dla authenticated: pokoje zmienia wyłącznie edge game-action (service_role).
 CREATE POLICY "rooms_delete" ON game_rooms FOR DELETE TO authenticated
   USING (auth.uid() = created_by OR public.is_admin());
 

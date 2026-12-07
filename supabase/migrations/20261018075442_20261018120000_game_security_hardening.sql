@@ -40,15 +40,8 @@ REVOKE EXECUTE ON FUNCTION public.award_points(numeric, text, text, text) FROM a
 REVOKE EXECUTE ON FUNCTION public.award_referral_bonus(uuid, numeric, text) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.award_referral_bonus(uuid, numeric, text) TO service_role;
 
--- 3. Narrow game_rooms UPDATE: players cannot set status or winner_id
+-- 3. game_rooms: brak UPDATE z przeglądarki (stan gry tylko przez service_role / edge).
 REVOKE UPDATE ON public.game_rooms FROM authenticated;
-GRANT UPDATE (
-  game_state, current_turn, game_mode, bet_points, is_private,
-  time_per_move, point_limit,
-  chat_enabled, player1_id, player1_email, player1_name, player1_elo,
-  player2_id, player2_email, player2_name, player2_elo,
-  updated_date
-) ON public.game_rooms TO authenticated;
 
 -- 4. Create claim_solo_game_reward RPC
 CREATE OR REPLACE FUNCTION public.claim_solo_game_reward(

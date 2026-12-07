@@ -43,10 +43,14 @@ function originMatches(origin: string, allowed: string[], dev: boolean): boolean
   }
 
   if (!ok) {
-    const suffixList = (Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? ".apps.grok.bot,.cursor.app,.cursor.sh")
+    const suffixRaw = Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? "";
+    const suffixList = suffixRaw
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+    if (suffixList.length === 0) {
+      return false;
+    }
     try {
       const host = new URL(origin).hostname.toLowerCase();
       if (suffixList.some((suf) => host === suf.replace(/^\./, "") || host.endsWith(suf.startsWith(".") ? suf : `.${suf}`))) {
