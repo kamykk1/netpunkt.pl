@@ -152,7 +152,7 @@ export default function AdminContestManager() {
   const determineHighestLoanWinner = async (contest) => {
     setDetermining(contest.id);
     try {
-      const { data, error } = await supabase.rpc('determine_highest_loan_winner', { p_contest_id: contest.id });
+      const { data, error } = await supabase.rpc('admin_determine_highest_loan_winner', { p_contest_id: contest.id });
       if (error) throw error;
       if (!data || data.length === 0) {
         toast.error('Brak potwierdzonych pożyczek w okresie trwania konkursu.');

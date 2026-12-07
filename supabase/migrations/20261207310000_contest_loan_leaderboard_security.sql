@@ -127,5 +127,5 @@ REVOKE ALL ON FUNCTION public.determine_highest_loan_winner(uuid) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION public.public_loan_leaderboard(int) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_loan_leaderboard(int) TO authenticated;
-REVOKE EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) FROM anon;
-GRANT EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) TO service_role;

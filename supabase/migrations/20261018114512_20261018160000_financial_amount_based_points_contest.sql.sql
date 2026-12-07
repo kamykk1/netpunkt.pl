@@ -181,4 +181,4 @@ $$;
 
 GRANT EXECUTE ON FUNCTION calculate_financial_points(text, numeric) TO authenticated;
 GRANT EXECUTE ON FUNCTION award_confirmed_transaction_points(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION determine_highest_loan_winner(uuid) TO authenticated;
+-- EXECUTE tylko service_role; panel: admin_determine_highest_loan_winner (migracja publish_security_loan_winner_rpc_grants).
