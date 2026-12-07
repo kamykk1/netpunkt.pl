@@ -118,8 +118,11 @@ services:
       SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:5432/postgres
       VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT:-true}"
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      PUBLISH_APP_ORIGINS: ${PUBLISH_APP_ORIGINS:-}
       SITE_URL: ${SITE_URL}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
+      ALLOWED_ORIGIN_SUFFIXES: ${ALLOWED_ORIGIN_SUFFIXES:-}
+      ALLOWED_ORIGIN_SUFFIX_ENABLED: ${ALLOWED_ORIGIN_SUFFIX_ENABLED:-false}
       DENO_ENV: production
     volumes:
       # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki

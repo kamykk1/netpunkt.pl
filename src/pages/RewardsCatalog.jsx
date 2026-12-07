@@ -215,7 +215,16 @@ export default function RewardsCatalog() {
       const res = await fetch(url, { headers: supabaseAuthHeaders(session.session.access_token) });
       const { data, parseError } = await readFunctionsJson(res);
       if (parseError) throw new Error(parseError);
-      if (!res.ok) return { offers: [], error: data?.error };
+      if (!res.ok) {
+        const err = data?.error || `Błąd ${res.status}`;
+        if (res.status === 403 && String(err).toLowerCase() === 'forbidden') {
+          throw new Error(
+            'API odrzuciło żądanie (403 Forbidden). Na VPS w deploy/stack/.env ustaw ALLOWED_ORIGINS '
+              + '(https://netpunkt.pl, podgląd Publish) i uruchom deploy/update-vps.sh lub deploy/fix-vps-edge-functions.sh.',
+          );
+        }
+        return { offers: [], error: err };
+      }
       return data;
     },
   });

@@ -58,6 +58,10 @@ if [[ ! -f "$STACK/.env" ]]; then
   exit 1
 fi
 
+if [[ -f "$SRC_DIR/deploy/merge-allowed-origins.py" ]]; then
+  python3 "$SRC_DIR/deploy/merge-allowed-origins.py" "$STACK/.env" | tee -a "$LOG" || true
+fi
+
 set -a
 # shellcheck disable=SC1090
 source "$STACK/.env"

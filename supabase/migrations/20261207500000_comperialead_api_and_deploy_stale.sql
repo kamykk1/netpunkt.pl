@@ -1,6 +1,6 @@
 -- ComperiaLead: API zamiast samego XML; wygaszanie wiszących wdrożeń
 
-INSERT INTO public.site_settings (setting_key, setting_value, value_type, category, description)
+INSERT INTO public.site_settings (setting_key, setting_value, setting_type, category, description)
 VALUES
   ('cl_data_source', 'api', 'text', 'comperialead', 'Źródło ofert: api lub xml'),
   ('cl_api_base_url', 'https://finapi.comperialead.pl', 'text', 'comperialead', 'Baza URL API ComperiaLead'),
