@@ -6,6 +6,7 @@ import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { fetchComperiaLeadCategories } from "../_shared/comperialeadOffers.ts";
 import { fetchFinancialCatalogFallback } from "../_shared/financialCatalogFallback.ts";
+import { sanitizeExternalUrl } from "../_shared/safeUrl.ts";
 
 // Public (no-login) products feed for the Financial Center page.
 // Wymaga apikey projektu; klucze partnerów nie trafiają do odpowiedzi.
@@ -48,10 +49,10 @@ function buildLeadUrl(p: any, publisherDomain: string): string | null {
   }
   domain = domain.replace(/\/$/, "");
   if (leadPath.startsWith("http://") || leadPath.startsWith("https://")) {
-    return leadPath;
+    return sanitizeExternalUrl(leadPath);
   }
   if (!leadPath.startsWith("/")) leadPath = "/" + leadPath;
-  return `${domain}${leadPath}`;
+  return sanitizeExternalUrl(`${domain}${leadPath}`);
 }
 
 const PRODUCT_CATEGORIES = [
@@ -261,18 +262,19 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const diagnostics = {
-      spEnabled,
-      tdEnabled,
-      clEnabled: getSetting("cl_enabled", "false") === "true",
-      clFeedConfigured: !!getSetting("cl_xml_feed_url", "").trim(),
-      spCategoriesWithKeys: spKeysConfigured,
-      spCategoriesTotal: PRODUCT_CATEGORIES.length,
-      tdSiteIdConfigured: !!tdSiteId,
-      categoriesCount: categories.length,
-      usedCatalogFallback,
-    };
-    const payload = JSON.stringify({ categories, diagnostics });
+    if (usedCatalogFallback) {
+      console.info("public-financial-offers: użyto katalogu DB, kategorii:", categories.length);
+    } else if (categories.length === 0) {
+      console.warn(
+        "public-financial-offers: pusta odpowiedź (SP klucze skonfigurowane:",
+        spKeysConfigured,
+        "/",
+        PRODUCT_CATEGORIES.length,
+        ")",
+      );
+    }
+
+    const payload = JSON.stringify({ categories });
     offersCacheAt = now;
     offersCacheBody = payload;
     return new Response(payload, {

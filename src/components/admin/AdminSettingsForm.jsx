@@ -253,16 +253,15 @@ export default function AdminSettingsForm({ settings }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || `Błąd HTTP ${res.status}`);
-      const diag = data?.diagnostics;
       const count = data?.categories?.reduce((s, c) => s + (c.products?.length || 0), 0) ?? 0;
-      return { count, diag, categories: data?.categories?.length ?? 0 };
+      return { count, categories: data?.categories?.length ?? 0 };
     },
-    onSuccess: ({ count, diag, categories }) => {
+    onSuccess: ({ count, categories }) => {
       if (count > 0) {
         toast.success(`SP OK: ${count} ofert w ${categories} kategoriach.`);
       } else {
         toast.warning(
-          `Brak ofert (klucze SP: ${diag?.spCategoriesWithKeys ?? '?'}/${diag?.spCategoriesTotal ?? 7}). Uzupełnij klucze i domenę wydawcy, potem Zapisz SP.`,
+          `Brak ofert w odpowiedzi (${categories} kategorii). Uzupełnij klucze SP i domenę wydawcy, potem Zapisz.`,
         );
       }
     },

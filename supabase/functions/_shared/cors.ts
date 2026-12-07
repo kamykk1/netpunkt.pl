@@ -57,11 +57,21 @@ function originMatches(origin: string, allowed: string[], dev: boolean): boolean
       if (
         suffixList.some((raw) => {
           const suf = raw.trim().toLowerCase();
-          if (!suf.startsWith(".") || suf.length < 4 || suf.includes("*")) {
+          if (!suf.startsWith(".") || suf.includes("*") || suf.length < 6) {
+            return false;
+          }
+          const labels = suf.slice(1).split(".").filter(Boolean);
+          // Wymagamy co najmniej dwóch etykiet domeny, np. .apps.grok.bot (nie samo .bot / .com).
+          if (labels.length < 2 || labels.some((l) => l.length < 2)) {
+            return false;
+          }
+          const blocked = new Set(["com", "net", "org", "pl", "io", "app", "bot", "dev"]);
+          if (labels.every((l) => blocked.has(l))) {
             return false;
           }
           const bare = suf.slice(1);
-          return host === bare || host.endsWith(suf);
+          if (host === bare) return true;
+          return host.endsWith(suf) && host.length > suf.length;
         })
       ) {
         ok = true;

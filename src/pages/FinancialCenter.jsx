@@ -543,7 +543,6 @@ export default function FinancialCenter() {
     products: (c.products || []).map((p) => ({ ...p, lead_url: p.lead_url || p.tracking_url })),
   }));
   const offersError = offersPayload?.error || null;
-  const offersDiagnostics = offersPayload?.diagnostics || null;
 
   const { data: contestsBannerSetting = [] } = useQuery({
     queryKey: ['financialContestsBannerSetting'],
@@ -679,12 +678,6 @@ export default function FinancialCenter() {
                 <div className="text-slate-800">
                   <span className="font-medium">Nie udało się załadować ofert: </span>
                   {offersError}
-                  {offersDiagnostics && (
-                    <p className="text-xs text-slate-600 mt-2">
-                      SP: {offersDiagnostics.spCategoriesWithKeys ?? '?'}/{offersDiagnostics.spCategoriesTotal ?? 7} kluczy kategorii
-                      {offersDiagnostics.tdSiteIdConfigured === false ? ' · brak td_site_id' : ''}
-                    </p>
-                  )}
                 </div>
               </div>
             )}
