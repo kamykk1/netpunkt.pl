@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Coins, Lock, Plus, Loader2, Swords, Trophy, Gamepad2 } from 'lucide-react';
-import { MULTIPLAYER_TYPES } from '@/lib/gameCatalog';
+import { MULTIPLAYER_TYPES, defaultMaxPlayers } from '@/lib/gameCatalog';
 
 const GAME_MODES = [
   {
@@ -59,7 +59,7 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
   // Sync when initialGameType changes (e.g. dialog re-opened with new game)
   React.useEffect(() => {
     if (open && initialGameType) {
-      const max = initialGameType === 'ludo' ? 4 : initialGameType === 'tysiac' ? 3 : 2;
+      const max = defaultMaxPlayers(initialGameType);
       setForm(p => ({ ...p, game_type: initialGameType, max_players: max }));
     }
   }, [open, initialGameType]);
@@ -79,15 +79,10 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
           {/* Typ gry */}
           {initialGameType ? (
             <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100/80 border border-purple-200">
-              <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${
-                initialGameType === 'battleship' ? 'from-blue-600 to-cyan-600' :
-                initialGameType === 'tictactoe' ? 'from-purple-600 to-pink-600' :
-                'from-red-600 to-yellow-500'} flex items-center justify-center`}>
-                {React.createElement(
-                  initialGameType === 'battleship' ? Ship :
-                  initialGameType === 'tictactoe' ? Grid3X3 : Circle,
-                  { className: 'w-4 h-4 text-slate-900' }
-                )}
+              <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${MULTIPLAYER_TYPES[initialGameType]?.color || 'from-slate-500 to-slate-700'} flex items-center justify-center`}>
+                {MULTIPLAYER_TYPES[initialGameType]?.icon
+                  ? React.createElement(MULTIPLAYER_TYPES[initialGameType].icon, { className: 'w-4 h-4 text-slate-900' })
+                  : null}
               </div>
               <div>
                 <p className="text-slate-900 font-semibold text-sm">{MULTIPLAYER_TYPES[initialGameType]?.name}</p>
@@ -174,11 +169,14 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
             </div>
           )}
 
-          {(form.game_type === 'ludo' || form.game_type === 'tysiac') && (
+          {defaultMaxPlayers(form.game_type) > 2 && (
             <div className="space-y-2 p-3 rounded-xl bg-green-500/5 border border-green-500/20">
               <Label className="text-green-300 text-sm">🎲 Liczba graczy</Label>
-              <div className="grid grid-cols-3 gap-2">
-                {(form.game_type === 'tysiac' ? [3] : [2, 3, 4]).map(n => (
+              <div className="grid grid-cols-4 gap-2">
+                {(form.game_type === 'tysiac' || form.game_type === 'skat'
+                  ? [defaultMaxPlayers(form.game_type)]
+                  : Array.from({ length: defaultMaxPlayers(form.game_type) - 1 }, (_, i) => i + 2)
+                ).map(n => (
                   <button
                     key={n}
                     onClick={() => set('max_players', n)}

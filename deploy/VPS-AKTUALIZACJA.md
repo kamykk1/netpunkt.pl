@@ -33,13 +33,56 @@ systemctl daemon-reload
 systemctl enable --now netpunkt-deployment-watcher.service
 ```
 
+## Gdy `deploy/*.sh` nie istnieje w `/opt/netpunkt-src`
+
+Stary katalog lub niedokończony klon — skrypty są tylko w repozytorium Git. **Bootstrap (root):**
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/main/deploy/bootstrap-vps-src.sh" | bash -s main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-vps-health.sh
+```
+
+Ręcznie (bez curl):
+
+```bash
+mkdir -p /etc/netpunkt
+cat > /etc/netpunkt/update.env <<'EOF'
+NETPUNKT_REPO_URL=https://github.com/kamykk1/netpunkt.pl.git
+NETPUNKT_GIT_BRANCH=main
+NETPUNKT_APP_DIR=/var/www/netpunkt.pl
+NETPUNKT_SRC_DIR=/opt/netpunkt-src
+NETPUNKT_LEGACY_APP_DIR=/var/www/netpunkt
+EOF
+rm -rf /opt/netpunkt-src
+git clone --branch main --depth 1 https://github.com/kamykk1/netpunkt.pl.git /opt/netpunkt-src
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Diagnostyka: `ls -la /opt/netpunkt-src` i `test -d /opt/netpunkt-src/deploy && echo OK || echo brak deploy`.
+
 ## Standardowa aktualizacja (jako root)
 
-Do czasu scalenia PR #3 używaj gałęzi `cursor/literaki-financial-login-50a1`; po merge ustaw `NETPUNKT_GIT_BRANCH='main'`.
+**Zalecane (gałąź + update w jednym kroku):**
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh cursor/game-catalog-expansion-50a1
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-vps-health.sh
+```
+
+Po scaleniu PR z katalogiem gier przełącz na `main`:
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Gałąź trzymana jest w `/etc/netpunkt/update.env` (działa zwykłe `sudo`, bez `sudo -E`).
 
 ```bash
 export NETPUNKT_REPO_URL='https://github.com/kamykk1/netpunkt.pl.git'
-export NETPUNKT_GIT_BRANCH='cursor/literaki-financial-login-50a1'
+export NETPUNKT_GIT_BRANCH='cursor/game-catalog-expansion-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 

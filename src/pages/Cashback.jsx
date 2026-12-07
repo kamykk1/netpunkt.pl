@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Gift, Coins, Clock, CheckCircle, XCircle, ShoppingBag, Loader2,
-  TicketPercent, Wallet, ArrowUpRight, Users,
+  Wallet, ArrowUpRight, Users, Search, ShieldCheck, Sparkles, Percent,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -16,8 +15,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { createPageUrl } from '@/utils';
-import { StoreLogo, fmtPct, shortRateBadge } from '@/components/cashback/storeUi';
+import {
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
+} from '@/components/ui/accordion';
+import StoreCard from '@/components/cashback/StoreCard.jsx';
+import { CASHBACK_FAQ, effectiveCashbackRate } from '@/lib/cashbackHelpers';
+import { usePageSeo } from '@/hooks/usePageSeo';
 
 const statusConfig = {
   pending: { color: 'bg-amber-100 text-amber-700', icon: Clock, label: 'Oczekuje' },
@@ -102,10 +105,24 @@ function PayoutDialog({ open, onClose, balance }) {
   );
 }
 
+const SORT_OPTIONS = [
+  { id: 'featured', label: 'Polecane' },
+  { id: 'rate', label: 'Najwyższy %' },
+  { id: 'name', label: 'Nazwa A–Z' },
+  { id: 'coupons', label: 'Najwięcej kuponów' },
+];
+
 export default function Cashback() {
+  usePageSeo({
+    title: 'Cashback i kupony',
+    description: 'Zwrot części ceny zakupów w setkach sklepów. Aktywuj cashback jednym kliknięciem, kopiuj kody rabatowe i wypłacaj punkty na NetPunkt.',
+    canonicalPath: '/#/Cashback',
+  });
+
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('featured');
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -202,14 +219,33 @@ export default function Cashback() {
     [stores],
   );
 
-  const filteredStores = useMemo(
-    () => stores.filter((s) => {
+  const filteredStores = useMemo(() => {
+    let list = stores.filter((s) => {
       const matchesCategory = category === 'all' || s.category === category;
-      const matchesSearch = !search || s.name.toLowerCase().includes(search.toLowerCase());
+      const q = search.trim().toLowerCase();
+      const matchesSearch = !q
+        || s.name.toLowerCase().includes(q)
+        || (s.category && s.category.toLowerCase().includes(q));
       return matchesCategory && matchesSearch;
-    }),
-    [stores, category, search],
-  );
+    });
+
+    const sorted = [...list];
+    if (sortBy === 'rate') {
+      sorted.sort((a, b) => effectiveCashbackRate(b) - effectiveCashbackRate(a));
+    } else if (sortBy === 'name') {
+      sorted.sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+    } else if (sortBy === 'coupons') {
+      sorted.sort((a, b) => (couponCounts[b.id] || 0) - (couponCounts[a.id] || 0));
+    }
+    return sorted;
+  }, [stores, category, search, sortBy, couponCounts]);
+
+  const featuredStores = useMemo(() => {
+    const byRate = [...stores].sort((a, b) => effectiveCashbackRate(b) - effectiveCashbackRate(a));
+    return byRate.slice(0, 6);
+  }, [stores]);
+
+  const featuredIds = useMemo(() => new Set(featuredStores.map((s) => s.id)), [featuredStores]);
 
   const pendingPln = transactions.filter((t) => t.status === 'pending').reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
   const approvedPln = transactions.filter((t) => t.status === 'approved').reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
@@ -219,12 +255,37 @@ export default function Cashback() {
   const approvedPoints = Math.floor(approvedPln * pointRate);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900">Cashback i kupony</h1>
-          <p className="text-slate-500 mt-1">Kupuj przez nasze linki, zbieraj cashback i wypłacaj go w punktach.</p>
-        </motion.div>
+    <div className="min-h-screen bg-slate-50">
+      <section className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 text-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="flex flex-wrap items-center gap-2 text-emerald-100 text-sm mb-3">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Bezpieczne linki partnerskie · bez dopłat</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Cashback i kody rabatowe</h1>
+            <p className="text-emerald-50/90 mt-2 max-w-2xl text-base sm:text-lg">
+              Kupujesz w sklepie jak zawsze — my śledzimy prowizję i oddajemy Ci część jako zwrot w punktach lub wypłacie.
+            </p>
+            <div className="mt-6 relative max-w-xl">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-700/70" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Szukaj sklepu (np. moda, elektronika, podróże)…"
+                className="pl-11 h-12 bg-white text-slate-900 border-0 shadow-lg shadow-emerald-900/20 rounded-xl"
+              />
+            </div>
+            <div className="flex flex-wrap gap-4 mt-6 text-sm text-emerald-50">
+              <span className="inline-flex items-center gap-1.5"><ShoppingBag className="w-4 h-4" />{stores.length} aktywnych sklepów</span>
+              <span className="inline-flex items-center gap-1.5"><Percent className="w-4 h-4" />Stawki aktualizowane automatycznie</span>
+              <span className="inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4" />Kupony + cashback w jednym miejscu</span>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {/* Wallet summary */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
@@ -275,18 +336,43 @@ export default function Cashback() {
           </Card>
         </div>
 
+        {!storesLoading && featuredStores.length > 0 && !search && category === 'all' && (
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-amber-500" /> Najwyższy cashback teraz
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {featuredStores.map((store, i) => (
+                <StoreCard
+                  key={store.id}
+                  store={store}
+                  couponCount={couponCounts[store.id] || 0}
+                  index={i}
+                  featured
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* How it works + referral */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          {[
+            { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
+            { step: '2', title: 'Kupuj', body: 'Złóż zamówienie w tej samej karcie przeglądarki. Nie usuwaj ciasteczek sklepu przed płatnością.' },
+            { step: '3', title: 'Odbierz', body: 'Transakcja pojawi się jako oczekująca. Po zatwierdzeniu przez sklep punkty trafiają do portfela.' },
+          ].map((item) => (
+            <Card key={item.step} className="bg-white border-slate-200">
+              <CardContent className="p-5">
+                <span className="inline-flex w-8 h-8 items-center justify-center rounded-full bg-emerald-600 text-white text-sm font-bold">{item.step}</span>
+                <h3 className="text-base font-semibold text-slate-900 mt-3">{item.title}</h3>
+                <p className="text-slate-600 text-sm mt-1.5 leading-relaxed">{item.body}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          <Card className="bg-cyan-50 border-cyan-200">
-            <CardContent className="p-6">
-              <h3 className="text-lg font-semibold text-slate-900 mb-3">Jak działa cashback?</h3>
-              <ol className="text-slate-600 text-sm leading-relaxed space-y-1.5 list-decimal list-inside">
-                <li>Kliknij „Przejdź do sklepu" — cashback aktywuje się automatycznie.</li>
-                <li>Zrób zakupy normalnie w sklepie (bez usuwania cookies).</li>
-                <li>Transakcja pojawi się jako „Oczekująca", a po zatwierdzeniu przez sklep punkty trafią do Twojego portfela.</li>
-              </ol>
-            </CardContent>
-          </Card>
           {profile?.referral_code && (
             <Card className="bg-purple-50 border-purple-200">
               <CardContent className="p-6">
@@ -307,17 +393,33 @@ export default function Cashback() {
         {/* Stores */}
         <Card className="bg-white border-slate-200 mb-8">
           <CardHeader>
-            <CardTitle className="text-slate-900 flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-cyan-600" />Sklepy z cashbackiem</CardTitle>
-            <div className="flex flex-col sm:flex-row gap-3 mt-3">
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Szukaj sklepu..." className="sm:max-w-xs border-slate-300" />
+            <CardTitle className="text-slate-900 flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-emerald-600" />Katalog sklepów</CardTitle>
+            <div className="flex flex-col gap-3 mt-4">
               <div className="flex gap-2 flex-wrap">
                 {categories.map((cat) => (
                   <button
                     key={cat}
+                    type="button"
                     onClick={() => setCategory(cat)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${category === cat ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${category === cat ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                   >
                     {cat === 'all' ? 'Wszystkie' : cat}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {SORT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSortBy(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                      sortBy === opt.id
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                        : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    {opt.label}
                   </button>
                 ))}
               </div>
@@ -325,48 +427,38 @@ export default function Cashback() {
           </CardHeader>
           <CardContent>
             {storesLoading ? (
-              <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-cyan-600" /></div>
+              <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-emerald-600" /></div>
             ) : filteredStores.length === 0 ? (
               <p className="text-center text-slate-500 py-8">Brak sklepów spełniających kryteria.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredStores.map((store, i) => (
-                  <motion.div
+                  <StoreCard
                     key={store.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(i * 0.04, 0.3) }}
-                  >
-                    <Link
-                      to={`${createPageUrl('CashbackStore')}?id=${store.id}`}
-                      className="block p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-cyan-300 hover:shadow-md transition-all text-left h-full"
-                    >
-                      <StoreLogo store={store} variant="card" />
-                      <div className="mt-3 flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-slate-900 font-semibold truncate">{store.name}</p>
-                          <p className="text-slate-500 text-xs mt-0.5">
-                            {store.rate_type === 'percent'
-                              ? `od ${fmtPct(Number(store.rate_value))}${store.max_rate ? ` do ${fmtPct(Number(store.max_rate))}` : ''}`
-                              : `${fmtPct(Number(store.rate_value))} zł za zamówienie`}
-                          </p>
-                        </div>
-                        <Badge className="bg-emerald-100 text-emerald-700 shrink-0 text-sm font-bold px-2.5 py-1">
-                          {shortRateBadge(store)}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-slate-500 mt-3 pt-3 border-t border-slate-200">
-                        <span className="text-cyan-700 font-medium">Szczegóły sklepu</span>
-                        <span className="flex items-center gap-1 font-medium text-slate-700">
-                          <TicketPercent className="w-3.5 h-3.5 text-amber-600" />
-                          {couponCounts[store.id] || 0} kuponów
-                        </span>
-                      </div>
-                    </Link>
-                  </motion.div>
+                    store={store}
+                    couponCount={couponCounts[store.id] || 0}
+                    index={i}
+                    featured={featuredIds.has(store.id) && !search && category === 'all'}
+                  />
                 ))}
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white border-slate-200 mb-8">
+          <CardHeader>
+            <CardTitle className="text-slate-900 text-lg">Najczęściej zadawane pytania</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              {CASHBACK_FAQ.map((item, idx) => (
+                <AccordionItem key={item.q} value={`faq-${idx}`}>
+                  <AccordionTrigger className="text-slate-900">{item.q}</AccordionTrigger>
+                  <AccordionContent className="text-slate-600 text-sm leading-relaxed">{item.a}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
           </CardContent>
         </Card>
 

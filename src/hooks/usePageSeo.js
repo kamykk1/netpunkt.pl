@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-const SITE = 'https://netpunkt.pl';
+const SITE_NAME = 'NetPunkt';
+const SITE_ORIGIN = 'https://netpunkt.pl';
 
 function upsertMeta(attr, key, content) {
   if (!content) return;
@@ -24,22 +25,33 @@ function upsertLink(rel, href) {
   el.setAttribute('href', href);
 }
 
-/** Ustawia tytuł, opis i podstawowe tagi Open Graph (SPA). */
-export function usePageSeo({ title, description, path = '/' }) {
+/** Tytuł, opis, canonical i Open Graph (SPA). Obsługuje `path` lub `canonicalPath`. */
+export function usePageSeo({ title, description, path, canonicalPath }) {
+  const routePath = path ?? canonicalPath ?? '/';
+
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = title;
+    const fullTitle = title && !title.includes(SITE_NAME) ? title : title || SITE_NAME;
+    document.title = fullTitle || SITE_NAME;
+
     upsertMeta('name', 'description', description);
-    upsertMeta('property', 'og:title', title);
+    upsertMeta('property', 'og:title', fullTitle);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:type', 'website');
-    upsertMeta('name', 'twitter:title', title);
+    upsertMeta('name', 'twitter:title', fullTitle);
     upsertMeta('name', 'twitter:description', description);
-    const url = `${SITE}${path.startsWith('/') ? path : `/${path}`}`;
-    upsertMeta('property', 'og:url', url);
-    upsertLink('canonical', url);
+
+    const normalized = routePath.startsWith('/') ? routePath : `/${routePath}`;
+    const canonical =
+      normalized.startsWith('/#') || normalized.startsWith('http')
+        ? `${typeof window !== 'undefined' ? window.location.origin : SITE_ORIGIN}${normalized.replace(/^\/#/, '/#')}`
+        : `${SITE_ORIGIN}${normalized}`;
+
+    upsertMeta('property', 'og:url', canonical);
+    upsertLink('canonical', canonical);
+
     return () => {
       document.title = prevTitle;
     };
-  }, [title, description, path]);
+  }, [title, description, routePath]);
 }

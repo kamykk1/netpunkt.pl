@@ -40,25 +40,32 @@ async function getAdmitadAccessToken(clientId: string, clientSecret: string, sco
   return data.access_token || null;
 }
 
-async function fetchAdmitadCoupons(accessToken: string, campaignId: string, limit = 50): Promise<any[]> {
-  // Fetch coupons/offers from Admitad for the AliExpress campaign
-  const params = new URLSearchParams({
-    limit: String(limit),
-    offset: "0",
-  });
-  if (campaignId) params.set("campaign", campaignId);
+async function fetchAdmitadCoupons(accessToken: string, campaignId: string, pageSize = 50): Promise<any[]> {
+  const all: any[] = [];
+  let offset = 0;
+  for (let page = 0; page < 6; page++) {
+    const params = new URLSearchParams({
+      limit: String(pageSize),
+      offset: String(offset),
+    });
+    if (campaignId) params.set("campaign", campaignId);
 
-  const res = await fetch(`${ADMITAD_API_BASE}/coupons/?${params}`, {
-    headers: { "Authorization": `Bearer ${accessToken}` },
-  });
+    const res = await fetch(`${ADMITAD_API_BASE}/coupons/?${params}`, {
+      headers: { "Authorization": `Bearer ${accessToken}` },
+    });
 
-  if (!res.ok) {
-    console.error("Admitad coupons error:", res.status);
-    return [];
+    if (!res.ok) {
+      console.error("Admitad coupons error:", res.status);
+      break;
+    }
+
+    const data = await res.json();
+    const batch = data.results || [];
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += pageSize;
   }
-
-  const data = await res.json();
-  return data.results || [];
+  return all;
 }
 
 async function fetchAdmitadCampaigns(accessToken: string): Promise<any[]> {
@@ -144,10 +151,51 @@ async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<
   }));
 }
 
+function suggestPointsPrice(
+  product: { price_pln?: number | null; commission_percent?: number | null },
+  defaultPoints: number,
+  defaultCommissionPct: number,
+): number {
+  const price = product.price_pln != null ? Number(product.price_pln) : NaN;
+  const comm = product.commission_percent != null
+    ? Number(product.commission_percent)
+    : defaultCommissionPct;
+  if (Number.isFinite(price) && price > 0 && Number.isFinite(comm) && comm > 0) {
+    return Math.max(50, Math.round(price * comm * 8));
+  }
+  return defaultPoints;
+}
+
+function appendTrackingParams(baseUrl: string, network: string, subid: string): string {
+  if (!baseUrl) return "";
+  try {
+    const u = new URL(baseUrl);
+    if (network === "admitad") {
+      u.searchParams.set("subid", subid);
+    } else if (network === "mylead") {
+      u.searchParams.set("ml_sub1", subid);
+      u.searchParams.set("subid", subid);
+    } else {
+      u.searchParams.set("subid", subid);
+    }
+    return u.toString();
+  } catch {
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    return `${baseUrl}${sep}subid=${encodeURIComponent(subid)}`;
+  }
+}
+
 // Sync products into the database (upsert by external_id + source_network)
-async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice: number, autoImport: boolean) {
+async function syncOffersToDb(
+  supabase: any,
+  products: any[],
+  defaultPointsPrice: number,
+  defaultCommissionPct: number,
+  autoActivate: boolean,
+) {
   let inserted = 0;
   let updated = 0;
+  let skipped = 0;
 
   for (const p of products) {
     // Check if offer already exists
@@ -177,9 +225,9 @@ async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice
         })
         .eq("id", existing.id);
       if (!error) updated++;
-    } else if (autoImport) {
-      // Insert new offer
-      const status = autoImport ? "active" : "pending";
+    } else {
+      const status = autoActivate ? "active" : "pending";
+      const pointsPrice = suggestPointsPrice(p, defaultPointsPrice, defaultCommissionPct);
       const { error } = await supabase
         .from("affiliate_offers")
         .insert({
@@ -192,7 +240,7 @@ async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice
           source_network: p.source_network,
           category: p.category,
           price_pln: p.price_pln,
-          points_price: defaultPointsPrice,
+          points_price: pointsPrice,
           commission_percent: p.commission_percent,
           commission_pln: p.commission_pln,
           currency: p.currency,
@@ -202,10 +250,11 @@ async function syncOffersToDb(supabase: any, products: any[], defaultPointsPrice
           metadata: p.metadata,
         });
       if (!error) inserted++;
+      else skipped++;
     }
   }
 
-  return { inserted, updated };
+  return { inserted, updated, skipped };
 }
 
 // ── Main handler ─────────────────────────────────────────────
@@ -257,7 +306,8 @@ Deno.serve(async (req: Request) => {
 
       const activeNetwork = getSetting("affiliate_active_network", "admitad");
       const defaultPoints = parseInt(getSetting("affiliate_default_points_price", "500"), 10) || 500;
-      const autoImport = getSetting("affiliate_auto_import_enabled", "false") === "true";
+      const defaultCommissionPct = parseFloat(getSetting("affiliate_default_commission_percent", "5")) || 5;
+      const autoActivate = getSetting("affiliate_auto_import_enabled", "false") === "true";
 
       // Also fetch network-specific settings
       const { data: netSettings } = await serviceClient
@@ -320,7 +370,13 @@ Deno.serve(async (req: Request) => {
       }
 
       // Sync to database
-      const { inserted, updated } = await syncOffersToDb(serviceClient, allProducts, defaultPoints, autoImport);
+      const { inserted, updated, skipped } = await syncOffersToDb(
+        serviceClient,
+        allProducts,
+        defaultPoints,
+        defaultCommissionPct,
+        autoActivate,
+      );
 
       // Update last sync timestamp
       await serviceClient
@@ -334,6 +390,8 @@ Deno.serve(async (req: Request) => {
         total_fetched: allProducts.length,
         inserted,
         updated,
+        skipped,
+        pending_review: !autoActivate,
         networks: syncSummary,
       }), { status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" } });
     }
@@ -434,6 +492,44 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
 
       return new Response(JSON.stringify({ ok: true }), {
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+      });
+    }
+
+    // ── ADMIN: bulk update offers (status / featured) ──
+    if (action === "admin-bulk-update" && req.method === "POST") {
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_moderator")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.is_moderator) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      const body = await req.json();
+      const ids = Array.isArray(body.ids) ? body.ids.filter(Boolean) : [];
+      if (!ids.length) {
+        return new Response(JSON.stringify({ error: "Brak ids" }), {
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      const patch: Record<string, unknown> = { updated_date: new Date().toISOString() };
+      if (body.status) patch.status = String(body.status);
+      if (typeof body.is_featured === "boolean") patch.is_featured = body.is_featured;
+
+      const { error } = await serviceClient
+        .from("affiliate_offers")
+        .update(patch)
+        .in("id", ids);
+
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ ok: true, count: ids.length }), {
         status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }
@@ -632,7 +728,7 @@ Deno.serve(async (req: Request) => {
       }
 
       // Deduct points atomically
-      const { data: newBalance, error: spendError } = await serviceClient.rpc("spend_points", {
+      const { data: newBalance, error: spendError } = await userClient.rpc("spend_points", {
         p_amount: price,
         p_type: "affiliate_order",
         p_description: `Zamówienie: ${offer.name}`,
@@ -641,15 +737,7 @@ Deno.serve(async (req: Request) => {
 
       if (spendError) throw spendError;
 
-      // Build tracking URL with user's subid for commission tracking
-      const subid = profile.referral_code || user.id;
-      let trackingUrl = offer.tracking_url || "";
-      if (trackingUrl) {
-        const sep = trackingUrl.includes("?") ? "&" : "?";
-        trackingUrl = `${trackingUrl}${sep}subid=${encodeURIComponent(subid)}`;
-      }
-
-      // Create affiliate order
+      // Create affiliate order (tracking URL z subid dopiero po znanym id zamówienia)
       const { data: order, error: orderError } = await serviceClient
         .from("affiliate_orders")
         .insert({
@@ -657,7 +745,7 @@ Deno.serve(async (req: Request) => {
           offer_id: offer.id,
           product_name: offer.name,
           product_image: offer.image_url,
-          tracking_url: trackingUrl,
+          tracking_url: offer.tracking_url || "",
           points_paid: price,
           cash_price_pln: offer.price_pln,
           commission_pln: offer.commission_pln,
@@ -680,6 +768,15 @@ Deno.serve(async (req: Request) => {
           p_reference_id: offer.id,
         });
         throw orderError;
+      }
+
+      const subid = String(order.id).replace(/-/g, "").slice(0, 24);
+      const trackingUrl = appendTrackingParams(offer.tracking_url || "", offer.source_network || "", subid);
+      if (trackingUrl) {
+        await serviceClient
+          .from("affiliate_orders")
+          .update({ tracking_url: trackingUrl, updated_date: new Date().toISOString() })
+          .eq("id", order.id);
       }
 
       return new Response(JSON.stringify({

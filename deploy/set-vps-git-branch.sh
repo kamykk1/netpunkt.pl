@@ -3,7 +3,7 @@
 # Użycie: sudo bash deploy/set-vps-git-branch.sh cursor/literaki-financial-login-50a1
 set -euo pipefail
 
-BRANCH="${1:-cursor/literaki-financial-login-50a1}"
+BRANCH="${1:-main}"
 mkdir -p /etc/netpunkt
 cat > /etc/netpunkt/update.env <<EOF
 NETPUNKT_REPO_URL=https://github.com/kamykk1/netpunkt.pl.git
