@@ -142,7 +142,7 @@ export default function CashbackStore() {
             </div>
 
             <CashbackButton store={store} user={user} />
-            <CouponList storeId={store.id} />
+            <CouponList storeId={store.id} store={store} user={user} />
           </CardContent>
         </Card>
 
