@@ -513,7 +513,17 @@ Deno.serve(async (req: Request) => {
 
       const syncEnabled = getSetting("affiliate_sync_enabled", "true") !== "false";
       if (!syncEnabled) {
-        return new Response(JSON.stringify({ ok: true, message: "Sync disabled" }), {
+        return new Response(JSON.stringify({
+          ok: true,
+          message: "Import wyłączony w ustawieniach (affiliate_sync_enabled). Włącz synchronizację, aby pobierać oferty.",
+          total_fetched: 0,
+          inserted: 0,
+          updated: 0,
+          skipped: 0,
+          skipped_no_tracking_url: 0,
+          networks: [],
+          pending_review: false,
+        }), {
           status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }

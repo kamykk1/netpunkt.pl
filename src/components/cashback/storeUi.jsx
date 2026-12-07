@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { supabase, getFunctionsBaseUrl } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeExternalUrl } from '@/lib/safeUrl';
-import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { ensureFunctionsApiBase, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 import { Button } from '@/components/ui/button';
 
@@ -86,21 +86,35 @@ async function fetchCashbackRedirectUrl(storeId) {
   const token = sessionData?.session?.access_token;
   if (!token) throw new Error('Sesja wygasła — zaloguj się ponownie.');
 
-      const apiBase = getFunctionsBaseUrl();
-  if (!apiBase) throw new Error('Brak adresu API (VITE_SUPABASE_URL).');
-
+  const apiBase = await ensureFunctionsApiBase();
   const functionUrl = `${apiBase}/functions/v1/cashback-redirect?store_id=${encodeURIComponent(storeId)}`;
+  const headers = supabaseAuthHeaders(token);
   let res;
   try {
-    res = await fetch(functionUrl, {
-      method: 'POST',
-      headers: supabaseFunctionHeaders(token),
-    });
+    res = await fetch(functionUrl, { method: 'POST', headers });
   } catch {
     throw new Error('Błąd sieci — sprawdź połączenie i proxy /functions/v1/ na serwerze.');
   }
 
-  const data = await res.json().catch(() => ({}));
+  if (res.status === 405) {
+    try {
+      res = await fetch(functionUrl, { method: 'GET', headers, redirect: 'manual' });
+    } catch {
+      throw new Error('Błąd sieci przy GET cashback-redirect.');
+    }
+    if (res.status === 302 || res.status === 301) {
+      const loc = res.headers.get('Location');
+      const safeRedirect = sanitizeExternalUrl(loc);
+      if (safeRedirect) return safeRedirect;
+    }
+    const { data: getData, parseError } = await readFunctionsJson(res);
+    if (parseError) throw new Error(parseError);
+    if (getData?.error) throw new Error(getData.error);
+    throw new Error('Błąd serwera (405) — sprawdź wdrożenie funkcji cashback-redirect na VPS.');
+  }
+
+  const { data, parseError } = await readFunctionsJson(res);
+  if (parseError) throw new Error(parseError);
   if (!res.ok || !data.redirect_url) {
     const msg = data?.error || (res.status === 403 ? 'Dostęp zabroniony (CORS / origin)' : `Błąd serwera (${res.status})`);
     throw new Error(msg);

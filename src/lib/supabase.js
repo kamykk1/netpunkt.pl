@@ -43,9 +43,21 @@ async function fetchSameOriginClientConfig() {
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return null;
-    const data = await res.json().catch(() => ({}));
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct && !ct.includes('application/json') && !ct.includes('text/json')) {
+      return null;
+    }
+    const raw = await res.text();
+    if (/^\s*<!doctype|^\s*<html[\s>]/i.test(raw.trim())) return null;
+    let data = {};
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    const anonKey = String(data.anonKey ?? '').trim();
     const apiUrl = String(data.supabaseUrl ?? configuredUrl).trim();
-    if (apiUrl) return { url: apiUrl, anonKey: '' };
+    if (apiUrl) return { url: apiUrl, anonKey };
   } catch {
     /* fallback na API VPS */
   }

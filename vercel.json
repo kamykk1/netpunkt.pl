@@ -5,7 +5,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/).*)",
+      "source": "/((?!assets/|netpunkt-client-config\\.json).*)",
       "destination": "/index.html"
     }
   ]
