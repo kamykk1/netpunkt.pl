@@ -20,6 +20,8 @@ is_uuid() {
 }
 
 while true; do
+  compose_db -c "SELECT public.expire_stale_deployment_requests(3);" >/dev/null 2>&1 || true
+
   row="$(compose_db -tA -c "SELECT id::text FROM public.deployment_requests WHERE status = 'pending' ORDER BY created_date ASC LIMIT 1;" 2>/dev/null)" || row=""
   if [[ -z "${row// }" ]]; then
     sleep "$INTERVAL"
