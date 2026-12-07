@@ -16,14 +16,25 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
+import { OFFERWALL_PROVIDERS, DISPLAY_MODES, getProviderMeta } from '@/lib/offerwall/providers';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 
 const emptyNetwork = {
-  name: '', slug: '', api_key: '', api_secret: '', publisher_id: '',
-  postback_secret: '', points_multiplier: '1.0', is_active: true,
-  widget_url: '', description: '',
+  name: '',
+  slug: '',
+  provider: 'custom',
+  display_mode: 'new_tab',
+  integration_config: {},
+  api_key: '',
+  api_secret: '',
+  publisher_id: '',
+  postback_secret: '',
+  points_multiplier: '1.0',
+  is_active: true,
+  widget_url: '',
+  description: '',
 };
 
 const emptyOffer = {
@@ -156,13 +167,32 @@ export default function AdminOfferwall() {
   });
 
   const openCreateNet = () => { setEditingNet(null); setNetForm(emptyNetwork); setShowNetworkForm(true); };
+  const onProviderChange = (providerId) => {
+    const meta = getProviderMeta(providerId);
+    setNetForm((p) => ({
+      ...p,
+      provider: providerId,
+      display_mode: meta?.defaultDisplayMode || p.display_mode,
+      widget_url: p.widget_url || meta?.defaultWidgetUrl || '',
+    }));
+  };
+
   const openEditNet = (n) => {
     setEditingNet(n);
     setNetForm({
-      name: n.name || '', slug: n.slug || '', api_key: n.api_key || '', api_secret: n.api_secret || '',
-      publisher_id: n.publisher_id || '', postback_secret: n.postback_secret || '',
-      points_multiplier: String(n.points_multiplier || '1.0'), is_active: n.is_active,
-      widget_url: n.widget_url || '', description: n.description || '',
+      name: n.name || '',
+      slug: n.slug || '',
+      provider: n.provider || 'custom',
+      display_mode: n.display_mode || 'new_tab',
+      integration_config: n.integration_config || {},
+      api_key: n.api_key || '',
+      api_secret: n.api_secret || '',
+      publisher_id: n.publisher_id || '',
+      postback_secret: n.postback_secret || '',
+      points_multiplier: String(n.points_multiplier || '1.0'),
+      is_active: n.is_active,
+      widget_url: n.widget_url || '',
+      description: n.description || '',
     });
     setShowNetworkForm(true);
   };
@@ -238,7 +268,8 @@ export default function AdminOfferwall() {
                   <Network className="w-5 h-5 text-emerald-600" /> Sieci CPA
                 </CardTitle>
                 <CardDescription className="text-slate-500 text-sm mt-1">
-                  Skonfiguruj sieci CPA (CPX Research, OfferToro, Ayet Studios). Postback URL:
+                  Wybierz typ programu (provider), Publisher ID i postback. URL wejścia może używać {'{user_id}'}, {'{publisher_id}'}, {'{referral_code}'}.
+                  Postback URL:
                 </CardDescription>
                 <code className="text-emerald-600 text-xs mt-1 block break-all bg-white/80 p-2 rounded">
                   {postbackUrl}?network=SLUG&secret=POSTBACK_SECRET&user_id=USER_ID&transaction_id=TXN&points=123
@@ -260,6 +291,7 @@ export default function AdminOfferwall() {
                   <TableHeader>
                     <TableRow className="border-emerald-500/20">
                       <TableHead className="text-slate-500">Nazwa</TableHead>
+                      <TableHead className="text-slate-500">Program</TableHead>
                       <TableHead className="text-slate-500">Slug</TableHead>
                       <TableHead className="text-slate-500">Mnożnik</TableHead>
                       <TableHead className="text-slate-500">Widget</TableHead>
@@ -271,6 +303,7 @@ export default function AdminOfferwall() {
                     {networks.map(n => (
                       <TableRow key={n.id} className="border-emerald-500/10">
                         <TableCell className="text-slate-900 font-medium">{n.name}</TableCell>
+                        <TableCell className="text-slate-600 text-xs">{getProviderMeta(n.provider)?.label || n.provider}</TableCell>
                         <TableCell className="text-slate-600 font-mono text-xs">{n.slug}</TableCell>
                         <TableCell className="text-emerald-600">{n.points_multiplier}x</TableCell>
                         <TableCell className="text-slate-600">{n.widget_url ? <Link2 className="w-4 h-4 text-cyan-600" /> : '—'}</TableCell>
@@ -396,6 +429,36 @@ export default function AdminOfferwall() {
               <div><Label className="text-slate-600">Nazwa</Label><Input value={netForm.name} onChange={e => setNetForm(p => ({ ...p, name: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="CPX Research" /></div>
               <div><Label className="text-slate-600">Slug (unikalny)</Label><Input value={netForm.slug} onChange={e => setNetForm(p => ({ ...p, slug: e.target.value.toLowerCase() }))} className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono" placeholder="cpx_research" disabled={!!editingNet} /></div>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-slate-600">Typ programu</Label>
+                <select
+                  value={netForm.provider}
+                  onChange={(e) => onProviderChange(e.target.value)}
+                  className="w-full mt-1 bg-slate-100 border border-emerald-500/30 text-slate-900 rounded-md px-3 py-2 text-sm"
+                >
+                  {OFFERWALL_PROVIDERS.map((p) => (
+                    <option key={p.id} value={p.id}>{p.label}</option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">{getProviderMeta(netForm.provider)?.description}</p>
+              </div>
+              <div>
+                <Label className="text-slate-600">Tryb wyświetlania</Label>
+                <select
+                  value={netForm.display_mode}
+                  onChange={(e) => setNetForm((p) => ({ ...p, display_mode: e.target.value }))}
+                  className="w-full mt-1 bg-slate-100 border border-emerald-500/30 text-slate-900 rounded-md px-3 py-2 text-sm"
+                >
+                  {DISPLAY_MODES.map((m) => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">
+              Postback: {getProviderMeta(netForm.provider)?.postbackHint}. Sekret min. 16 znaków w polu poniżej.
+            </p>
             <div><Label className="text-slate-600">Opis</Label><Input value={netForm.description} onChange={e => setNetForm(p => ({ ...p, description: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="Ankiety i oferty CPA" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-slate-600">Publisher ID</Label><Input value={netForm.publisher_id} onChange={e => setNetForm(p => ({ ...p, publisher_id: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900" /></div>
@@ -406,7 +469,10 @@ export default function AdminOfferwall() {
               <div><Label className="text-slate-600"><Key className="w-3 h-3 inline mr-1" />API Secret</Label><Input value={netForm.api_secret} onChange={e => setNetForm(p => ({ ...p, api_secret: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono text-xs" /></div>
             </div>
             <div><Label className="text-slate-600"><Key className="w-3 h-3 inline mr-1" />Postback Secret (współdzielony)</Label><Input value={netForm.postback_secret} onChange={e => setNetForm(p => ({ ...p, postback_secret: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono text-xs" placeholder="losowy ciąg znaków" /></div>
-            <div><Label className="text-slate-600"><Link2 className="w-3 h-3 inline mr-1" />Widget URL</Label><Input value={netForm.widget_url} onChange={e => setNetForm(p => ({ ...p, widget_url: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900 text-xs" placeholder="https://..." /></div>
+            <div>
+              <Label className="text-slate-600"><Link2 className="w-3 h-3 inline mr-1" />URL wejścia (opcjonalnie nadpisuje szablon)</Label>
+              <Input value={netForm.widget_url} onChange={e => setNetForm(p => ({ ...p, widget_url: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900 text-xs font-mono" placeholder="{publisher_id} {user_id} …" />
+            </div>
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80">
               <Label className="text-slate-600">Aktywna</Label>
               <Switch checked={netForm.is_active} onCheckedChange={v => setNetForm(p => ({ ...p, is_active: v }))} />
