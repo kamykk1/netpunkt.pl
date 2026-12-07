@@ -301,7 +301,7 @@ export default function AdminAffiliatePanel() {
                 <span className="text-sm text-slate-700">{translateOffersOn ? 'Włączone' : 'Wyłączone'}</span>
               </>
             )}
-          </motion.div>
+          </div>
         </CardContent>
       </Card>
 
