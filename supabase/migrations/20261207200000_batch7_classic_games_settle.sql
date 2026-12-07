@@ -1,5 +1,5 @@
 /*
-  Etykiety rozliczeń: Kalambury, Kulki, Mahjong, Monopol, Piłka.
+  Etykiety rozliczeń: Słówoku, Młynek, Go, Sznap, Bino, Hex, Mankala, Szogi, Xiangqi, Wyścigi (+ wcześniejsze typy).
 */
 CREATE OR REPLACE FUNCTION public.settle_game_room(p_room_id uuid)
 RETURNS jsonb
