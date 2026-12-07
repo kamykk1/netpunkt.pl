@@ -4,21 +4,22 @@ import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
+import { userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 import { Button } from '@/components/ui/button';
 
 export const fmtPct = (v) => `${String(v).replace('.', ',')}%`;
 
 export function rateLabel(store) {
-  return store.rate_type === 'percent'
-    ? `Zwrot od ${fmtPct(Number(store.rate_value))}${store.max_rate ? ` do ${fmtPct(Number(store.max_rate))}` : ''} cashbacku`
-    : `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
+  if (store.rate_type === 'percent') {
+    const shown = userDisplayedCashbackPercent(store);
+    return `Zwrot do ${fmtPct(shown)} z prowizji sklepu (45% oferty sieci)`;
+  }
+  return `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
 }
 
 export function shortRateBadge(store) {
   if (store.rate_type === 'percent') {
-    return store.max_rate
-      ? `do ${fmtPct(Number(store.max_rate))}`
-      : fmtPct(Number(store.rate_value));
+    return fmtPct(userDisplayedCashbackPercent(store));
   }
   return `${fmtPct(Number(store.rate_value))} zł`;
 }

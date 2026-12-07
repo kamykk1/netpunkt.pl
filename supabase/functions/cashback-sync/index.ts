@@ -42,6 +42,18 @@ function parseCommissionValue(raw: unknown): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
+/** Udział użytkownika w prowizji sieci — widoczny % zwrotu (np. 45% z oferty 10% → 4,5). */
+const USER_CASHBACK_SHARE = 0.45;
+
+function userRateFromOffer(offer: number | null): number {
+  if (offer == null || !Number.isFinite(offer) || offer <= 0) return 0;
+  return Math.round(offer * USER_CASHBACK_SHARE * 100) / 100;
+}
+
+function userRateFromRaw(raw: unknown): number {
+  return userRateFromOffer(parseCommissionValue(raw));
+}
+
 // ── Admitad ──────────────────────────────────────────────────────────────
 
 const MYLEAD_API_BASE = "https://api.mylead.global/v1";
@@ -339,7 +351,7 @@ async function upsertStore(admin: any, u: StoreUpsert, autoCreate: boolean): Pro
 
   // Nie istnieje → INSERT (nowe programy czekają na zatwierdzenie przez admina).
   if (!autoCreate) return null;
-  const startRate = u.rateValue ?? parseCommissionValue(u.networkCommission) ?? 0;
+  const startRate = userRateFromRaw(u.networkCommission ?? u.rateValue);
   const { data: created, error } = await admin
     .from("cashback_stores")
     .insert({
@@ -423,6 +435,8 @@ async function syncNetworkStoresCoupons(
         affiliate_url: s.affiliateUrl,
         network_program_id: s.networkProgramId ?? s.externalId,
         network_commission: s.networkCommission ?? null,
+        rate_type: s.rateType ?? "percent",
+        rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue),
         last_synced_at: now,
         updated_at: now,
       }).eq("id", id);
@@ -447,7 +461,7 @@ async function syncNetworkStoresCoupons(
       network_program_id: s.networkProgramId ?? s.externalId,
       network_commission: s.networkCommission ?? null,
       rate_type: s.rateType ?? "percent",
-      rate_value: s.rateValue ?? parseCommissionValue(s.networkCommission) ?? 0,
+      rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue),
       // auto_import: publikacja od razu (admin może później wyłączyć program).
       is_active: autoCreate,
       is_approved: autoCreate,

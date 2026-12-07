@@ -29,7 +29,7 @@ export default function CashbackStore() {
     queryFn: async () => {
       let query = supabase
         .from('cashback_stores')
-        .select('id, name, slug, logo_url, description, category, network, rate_type, rate_value, max_rate, is_active')
+        .select('id, name, slug, logo_url, description, category, network, rate_type, rate_value, max_rate, network_commission, is_active')
         .eq('is_active', true);
       if (storeId) query = query.eq('id', storeId);
       else if (storeSlug) query = query.eq('slug', storeSlug);
