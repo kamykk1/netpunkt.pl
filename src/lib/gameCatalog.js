@@ -4,7 +4,7 @@
 import {
   Crown, CircleDot, Type, Dices, Square, Target, FlipHorizontal, Ship, Grid3X3, Circle,
   Spade, Mic2, Dice5, Castle, Puzzle, Footprints, Layers, Heart, Club, Gem, Users,
-  Gamepad2, CircleDashed,
+  Gamepad2, CircleDashed, Hexagon, Flag, Languages, Grid2X2,
 } from 'lucide-react';
 
 export const ENGINE = { FULL: 'full', PARTY: 'party' };
@@ -43,6 +43,16 @@ export const MULTIPLAYER_GAME_CATALOG = {
   battleship: { key: 'battleship', name: 'Okręty', icon: Ship, color: 'from-blue-600 to-cyan-600', desc: 'Zatop flotę przeciwnika 10×10.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
   tictactoe: { key: 'tictactoe', name: 'Kółko i Krzyżyk', icon: Grid3X3, color: 'from-purple-600 to-pink-600', desc: 'Trzy w linii 3×3.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
   connect4: { key: 'connect4', name: 'Cztery w rzędzie', icon: Circle, color: 'from-red-600 to-yellow-500', desc: 'Cztery żetony w linii.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
+  slownoku: { key: 'slownoku', name: 'Słówoku', icon: Languages, color: 'from-violet-600 to-purple-900', desc: 'Polski Wordle na zmianę — 6 prób, 5 liter, pierwsze trafione słowo wygrywa.', subcategory: 'umyslowe', maxPlayers: 2, engine: ENGINE.FULL, popularity: 420 },
+  mlynek: { key: 'mlynek', name: 'Młynek', icon: Grid2X2, color: 'from-amber-700 to-orange-900', desc: 'Nine men\'s morris — ustaw piony, twórz młynki i zbieraj przeciwnika.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
+  go: { key: 'go', name: 'Go', icon: Circle, color: 'from-slate-700 to-zinc-950', desc: 'Go 9×9 — zajmuj terytorium, chwyć grupy bez libertii.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
+  sznap66: { key: 'sznap66', name: '66 / Sznap', icon: Spade, color: 'from-rose-700 to-red-950', desc: 'Austriacki sznap: talia 24, atut, małżeństwo +20 — pierwszy z 66 pkt.', subcategory: 'karciane', maxPlayers: 2, engine: ENGINE.FULL },
+  bino: { key: 'bino', name: 'Bino', icon: Grid3X3, color: 'from-pink-600 to-rose-800', desc: 'Bingo 2–8 osób — losowane numery, pierwsza linia na karcie wygrywa.', subcategory: 'towarzyskie', maxPlayers: 8, engine: ENGINE.FULL },
+  hex: { key: 'hex', name: 'Hex', icon: Hexagon, color: 'from-indigo-600 to-blue-900', desc: 'Połącz swoje boki planszy hex — czerwony góra–dół, niebieski lewo–prawo.', subcategory: 'strategiczne', maxPlayers: 2, engine: ENGINE.FULL },
+  mankala: { key: 'mankala', name: 'Mankala', icon: CircleDot, color: 'from-lime-700 to-green-900', desc: 'Kalah — rozsiewaj kamienie, zbieraj w magazynie, więcej kamieni wygrywa.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
+  szogi: { key: 'szogi', name: 'Szogi (mini)', icon: Crown, color: 'from-red-800 to-rose-950', desc: 'Uproszczone szogi 5×5 — król i piony w palisadzie.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
+  xiangqi: { key: 'xiangqi', name: 'Xiangqi (mini)', icon: Castle, color: 'from-red-600 to-amber-900', desc: 'Chińskie szachy w wersji mini — złap generała przeciwnika.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
+  wyscigi: { key: 'wyscigi', name: 'Wyścigi', icon: Flag, color: 'from-cyan-600 to-blue-800', desc: 'Tor wyścigowy 2–4 graczy — rzut kością, turbo +2, pierwszy na mecie.', subcategory: 'zrecznosciowe', maxPlayers: 4, engine: ENGINE.FULL },
 };
 
 export const MULTIPLAYER_TYPES = MULTIPLAYER_GAME_CATALOG;

@@ -278,6 +278,76 @@ export const GAME_RULES = {
       { heading: 'Punkty', body: 'Wynik podzielony przez 5 to przybliżona liczba punktów netpunkt.' },
     ],
   },
+  slownoku: {
+    title: 'Słówoku',
+    sections: [
+      { heading: 'Zasada', body: 'Zgadujesz polskie słowo 5-literowe w maksymalnie 6 próbach. Zielone = litera na miejscu, żółte = litera w słowie gdzie indziej.' },
+      { heading: 'Tryb 2-osobowy', body: 'Gracze na przemian wpisują słowo. Kto pierwszy trafi hasło — wygrywa mecz.' },
+    ],
+  },
+  mlynek: {
+    title: 'Młynek',
+    sections: [
+      { heading: 'Fazy', body: 'Najpierw stawiasz 9 pionów na węzłach planszy. Potem przesuwasz się po liniach (przy 3 pionach możesz „latać”).' },
+      { heading: 'Młynek', body: '3 piony w linii = zdejmij jeden pion przeciwnika (nie ze środka młynka). Kto ma mniej niż 3 piony — przegrywa.' },
+    ],
+  },
+  go: {
+    title: 'Go 9×9',
+    sections: [
+      { heading: 'Ruch', body: 'Stawiasz kamień na puste przecięcie. Grupy bez libertii (wolnych sąsiadów) są zdejmowane.' },
+      { heading: 'Koniec', body: 'Uproszczony koniec: pełna plansza — wygrywa więcej kamieni na planszy.' },
+    ],
+  },
+  sznap66: {
+    title: '66 / Sznap',
+    sections: [
+      { heading: 'Talia', body: '24 karty, atut z talii. As i 10 atutowe liczą się najmocniej.' },
+      { heading: 'Punkty', body: 'Bierzesz lewy wartością kart. Małżeństwo król–dama atutu +20. Pierwszy z 66 pkt wygrywa.' },
+    ],
+  },
+  bino: {
+    title: 'Bino',
+    sections: [
+      { heading: 'Karta', body: 'Każdy gracz ma siatkę losowych numerów 1–75.' },
+      { heading: 'Losowanie', body: 'Na zmianę prowadzący losuje numer. Kompletna linia (poziom, pion lub skos) = wygrana.' },
+    ],
+  },
+  hex: {
+    title: 'Hex',
+    sections: [
+      { heading: 'Cel', body: 'Czerwony łączy górną i dolną krawędź, niebieski — lewą i prawą.' },
+      { heading: 'Ruch', body: 'Na turę stawiasz kamień na wolne pole heksagonalnej siatki.' },
+    ],
+  },
+  mankala: {
+    title: 'Mankala',
+    sections: [
+      { heading: 'Ruch', body: 'Bierzesz kamienie z jednego dołu (0–5) i rozsiewasz po kolei. Twój magazyn to dołek po prawej.' },
+      { heading: 'Zasada', body: 'Trafienie w pusty dołek po swojej stronie zabiera także kamienie naprzeciwka. Więcej w magazynie na końcu = wygrana.' },
+    ],
+  },
+  szogi: {
+    title: 'Szogi (mini)',
+    sections: [
+      { heading: 'Figury', body: 'Król w palisadzie 3×3, piony chodzą do przodu (i na boki po promocji w złotym).'},
+      { heading: 'Zwycięstwo', body: 'Zbierz króla przeciwnika.' },
+    ],
+  },
+  xiangqi: {
+    title: 'Xiangqi (mini)',
+    sections: [
+      { heading: 'Generał', body: 'Porusza się o jedno pole w pałacu 3×3.' },
+      { heading: 'Żołnierze', body: 'Idą do przodu i na boki. Złapanie generała = wygrana.' },
+    ],
+  },
+  wyscigi: {
+    title: 'Wyścigi',
+    sections: [
+      { heading: 'Tor', body: 'Wspólna prosta 40 pól — każdy ma kolor auta na torze.' },
+      { heading: 'Ruch', body: 'Rzut 1–6; opcja turbo dodaje +2. Pierwszy na mecie wygrywa (2–4 graczy).' },
+    ],
+  },
   party_card: {
     title: 'Gra towarzyska',
     sections: [

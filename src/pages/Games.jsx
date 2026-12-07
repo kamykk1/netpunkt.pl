@@ -62,6 +62,7 @@ import KulkiGame from '@/components/games/KulkiGame.jsx';
 import MahjongGame from '@/components/games/MahjongGame.jsx';
 import MonopolyGame from '@/components/games/MonopolyGame.jsx';
 import PilkaGame from '@/components/games/PilkaGame.jsx';
+import ClassicPackGames from '@/components/games/ClassicPackGames.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
@@ -608,6 +609,9 @@ export default function Games() {
                     {activeRoom.game_type === 'mahjong' && <MahjongGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'monopoly' && <MonopolyGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'pilka' && <PilkaGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
+                    {['slownoku', 'mlynek', 'go', 'sznap66', 'bino', 'hex', 'mankala', 'szogi', 'xiangqi', 'wyscigi'].includes(activeRoom.game_type) && (
+                      <ClassicPackGames room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />
+                    )}
                   </CardContent>
                 </Card>
               </div>

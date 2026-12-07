@@ -38,6 +38,16 @@ import { kulkiAction, kulkiJoin, kulkiMyHand, initKulki } from "./kulki.ts";
 import { mahjongAction, mahjongJoin, mahjongMyHand, initMahjong } from "./mahjong.ts";
 import { monopolyAction, monopolyJoin, monopolyMyHand, initMonopoly } from "./monopoly.ts";
 import { pilkaAction, pilkaJoin, pilkaMyHand, initPilka } from "./pilka.ts";
+import { slownokuAction, slownokuMyHand, initSlownoku } from "./slownoku.ts";
+import { mlynekMove, initMlynek } from "./mlynek.ts";
+import { goMove, initGo9 } from "./go9.ts";
+import { hexMove, initHex } from "./hex.ts";
+import { mankalaMove, initMankala } from "./mankala.ts";
+import { sznap66Action, sznap66MyHand, initSznap66 } from "./sznap66.ts";
+import { binoAction, binoJoin, binoMyHand, initBino } from "./bino.ts";
+import { wyscigiAction, wyscigiJoin, wyscigiMyHand, initWyscigi } from "./wyscigi.ts";
+import { szogiMove, initSzogi } from "./szogi.ts";
+import { xiangqiMove, initXiangqi } from "./xiangqi.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
@@ -62,7 +72,7 @@ function parseState(room: Room): Record<string, unknown> {
 const MULTI_SEAT_TYPES = new Set([
   "ludo", "tysiac", "skat", "bridge", "piki", "kierki_anulowane", "pan",
   "kalambury", "baska", "kosci", "planowanie", "makao", "kierki", "kanasta", "game358", "mahjong",
-  "kulki", "monopoly", "pilka",
+  "kulki", "monopoly", "pilka", "bino", "wyscigi",
 ]);
 
 function isParticipant(room: Room, uid: string): boolean {
@@ -138,6 +148,12 @@ function initialGameState(room: Room): unknown {
     case "domino": return initDomino(room.player1_id as string, room.player2_id as string);
     case "gomoku": return initGomoku();
     case "reversi": return initReversi();
+    case "mlynek": return initMlynek();
+    case "go": return initGo9();
+    case "hex": return initHex();
+    case "mankala": return initMankala();
+    case "szogi": return initSzogi();
+    case "xiangqi": return initXiangqi();
     default:
       if (PARTY_GAME_TYPES.has(room.game_type)) {
         return initParty(room.game_type, room.player1_id as string, room.player1_name ?? "Gospodarz");
@@ -356,6 +372,60 @@ async function joinPilka(admin: SupabaseClient, room: Room, uid: string, email: 
   return joinCardTable(admin, room, uid, email, 2, pilkaJoin, initPilka, (st) => (st as { shooterId: string }).shooterId);
 }
 
+async function joinBino(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinSeatWaitForMax(admin, room, uid, email, binoJoin, initBino, (st) => {
+    const seat = (st as { players: { id: string; seat: number }[] }).players[0];
+    return seat?.id ?? null;
+  });
+}
+
+async function joinWyscigi(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinSeatWaitForMax(admin, room, uid, email, wyscigiJoin, initWyscigi, (st) => {
+    const seat = (st as { currentSeat: number }).currentSeat;
+    const players = (st as { players: { id: string; seat: number }[] }).players;
+    return players.find((p) => p.seat === seat)!.id;
+  });
+}
+
+async function joinSeatWaitForMax(
+  admin: SupabaseClient,
+  room: Room,
+  uid: string,
+  email: string,
+  joinFn: (partial: { players?: { id: string; name: string; seat: number }[] }, p: { id: string; name: string }) => { players: { id: string; name: string; seat: number }[] },
+  initFn: (players: { id: string; name: string; seat: number }[]) => unknown,
+  firstTurn: (st: Record<string, unknown>) => string | null,
+): Promise<Response> {
+  if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
+  const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
+  const name = profile.game_nick || profile.display_name || email;
+  let partial = parseState(room) as { players?: { id: string; name: string; seat: number }[] };
+  if (!partial.players?.length) {
+    partial = joinFn(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
+  }
+  if (partial.players!.some((p) => p.id === uid)) throw new GameError("Już jesteś w tym pokoju.");
+  partial = joinFn(partial, { id: uid, name });
+  const players = partial.players!;
+  const full = players.length >= Number(room.max_players ?? 2);
+  let state: unknown = partial;
+  let turnUid: string | null = null;
+  if (full) {
+    const st = initFn(players) as Record<string, unknown>;
+    state = st;
+    turnUid = firstTurn(st);
+  }
+  const roomPatch: Record<string, unknown> = {};
+  if (players.length === 2) {
+    roomPatch.player2_id = uid;
+    roomPatch.player2_email = email;
+    roomPatch.player2_name = name;
+    roomPatch.player2_login = profile.login ?? null;
+    roomPatch.player2_elo = profile.elo_rating ?? 1000;
+  }
+  if (full) roomPatch.status = "active";
+  return persist(admin, room, { state, turnUid, roomPatch });
+}
+
 async function joinKierki(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
@@ -494,6 +564,8 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   if (room.game_type === "mahjong") return joinMahjong(admin, room, uid, email);
   if (room.game_type === "monopoly") return joinMonopoly(admin, room, uid, email);
   if (room.game_type === "pilka") return joinPilka(admin, room, uid, email);
+  if (room.game_type === "bino") return joinBino(admin, room, uid, email);
+  if (room.game_type === "wyscigi") return joinWyscigi(admin, room, uid, email);
   const maxP = Number(room.max_players ?? 2);
   if (PARTY_GAME_TYPES.has(room.game_type) && maxP > 2) {
     return joinMultiSeat(admin, room, uid, email, (_partial, players) => {
@@ -547,6 +619,18 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
     state = st;
     turnUid = st.players[0].id;
   }
+  if (room.game_type === "slownoku") {
+    state = initSlownoku(room.player1_id as string, uid);
+    turnUid = room.player1_id;
+  }
+  if (room.game_type === "sznap66") {
+    const st = initSznap66(room.player1_id as string, uid);
+    state = st;
+    turnUid = st.leader;
+  }
+  if (["mlynek", "go", "hex", "mankala", "szogi", "xiangqi"].includes(room.game_type)) {
+    turnUid = room.player1_id;
+  }
   if (PARTY_GAME_TYPES.has(room.game_type)) {
     const p1 = room.player1_id as string;
     state = initParty(room.game_type, p1, room.player1_name ?? "Gospodarz");
@@ -585,6 +669,12 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "tysiac") return tysiacMove(ctx);
       if (game_type === "gomoku") return gomokuMove(ctx);
       if (game_type === "reversi") return reversiMove(ctx);
+      if (game_type === "mlynek") return mlynekMove(ctx);
+      if (game_type === "go") return goMove(ctx);
+      if (game_type === "hex") return hexMove(ctx);
+      if (game_type === "mankala") return mankalaMove(ctx);
+      if (game_type === "szogi") return szogiMove(ctx);
+      if (game_type === "xiangqi") return xiangqiMove(ctx);
       break;
     case "play":
       if (game_type === "tysiac") return tysiacMove(ctx);
@@ -653,6 +743,18 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
     case "pilka":
       if (game_type === "pilka") return pilkaAction(ctx);
       break;
+    case "slownoku":
+      if (game_type === "slownoku") return slownokuAction(ctx);
+      break;
+    case "sznap66":
+      if (game_type === "sznap66") return sznap66Action(ctx);
+      break;
+    case "bino":
+      if (game_type === "bino") return binoAction(ctx);
+      break;
+    case "wyscigi":
+      if (game_type === "wyscigi") return wyscigiAction(ctx);
+      break;
     case "bid":
       if (game_type === "tysiac") return tysiacBid(ctx);
       break;
@@ -692,6 +794,10 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "mahjong") return mahjongMyHand(ctx);
       if (game_type === "monopoly") return monopolyMyHand(ctx);
       if (game_type === "pilka") return pilkaMyHand(ctx);
+      if (game_type === "slownoku") return slownokuMyHand(ctx);
+      if (game_type === "sznap66") return sznap66MyHand(ctx);
+      if (game_type === "bino") return binoMyHand(ctx);
+      if (game_type === "wyscigi") return wyscigiMyHand(ctx);
       break;
     case "party":
       if (PARTY_GAME_TYPES.has(game_type)) return partyAction(ctx);
