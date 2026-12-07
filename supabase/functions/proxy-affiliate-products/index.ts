@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { translateToPolishIfNeeded } from "../_shared/translateToPolish.ts";
 
 const methods = "GET, POST, PUT, DELETE, OPTIONS";
 
@@ -161,7 +162,7 @@ async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<
     if (campaignId) params.set("campaign_id", campaignId);
     if (pageParam) params.set("page", pageParam);
     const res = await fetch(`${MYLEAD_API_BASE}/offers?${params}`, {
-      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+      headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) {
@@ -238,12 +239,26 @@ async function syncOffersToDb(
   defaultPointsPrice: number,
   defaultCommissionPct: number,
   autoActivate: boolean,
+  translatePl: boolean,
 ) {
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
+  let skippedNoTracking = 0;
+  const insertErrors: string[] = [];
 
   for (const p of products) {
+    const tracking = String(p.tracking_url || p.product_url || "").trim();
+    if (!tracking) {
+      skipped++;
+      skippedNoTracking++;
+      continue;
+    }
+    p.tracking_url = tracking;
+    if (translatePl) {
+      p.name = (await translateToPolishIfNeeded(p.name, true)) ?? p.name;
+      if (p.description) p.description = (await translateToPolishIfNeeded(p.description, true)) ?? p.description;
+    }
     // Check if offer already exists
     const { data: existing } = await supabase
       .from("affiliate_offers")
@@ -298,12 +313,14 @@ async function syncOffersToDb(
       if (!error) inserted++;
       else {
         skipped++;
-        console.error("affiliate_offers insert:", p.external_id, error.message);
+        const msg = `${p.external_id}: ${error.message}`;
+        console.error("affiliate_offers insert:", msg);
+        if (insertErrors.length < 5) insertErrors.push(msg);
       }
     }
   }
 
-  return { inserted, updated, skipped };
+  return { inserted, updated, skipped, skippedNoTracking, insertErrors };
 }
 
 // ── Main handler ─────────────────────────────────────────────
@@ -314,7 +331,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const url = new URL(req.url);
-  const action = url.searchParams.get("action") || "products";
+  let action = url.searchParams.get("action") || "";
+  let bodyJson: Record<string, unknown> | null = null;
+  if (!action && (req.method === "POST" || req.method === "PUT")) {
+    bodyJson = await req.json().catch(() => ({}));
+    action = String(bodyJson?.action ?? "products");
+  }
+  if (!action) action = "products";
   if (action !== "sync") {
     const originFail = requireAllowedOrigin(req, methods);
     if (originFail) return originFail;
@@ -356,7 +379,6 @@ Deno.serve(async (req: Request) => {
       const defaultPoints = parseInt(getSetting("affiliate_default_points_price", "500"), 10) || 500;
       const defaultCommissionPct = parseFloat(getSetting("affiliate_default_commission_percent", "5")) || 5;
       const autoActivate = getSetting("affiliate_auto_import_enabled", "false") === "true";
-
       // Klucze sieci (wspólne z sekcją Cashback)
       const { data: netSettings } = await serviceClient
         .from("site_settings")
@@ -364,6 +386,7 @@ Deno.serve(async (req: Request) => {
         .in("setting_key", [
           "admitad_client_id", "admitad_client_secret", "admitad_scope",
           "admitad_aliexpress_campaign_id", "mylead_api_key", "mylead_campaign_id",
+          "cashback_translate_to_pl",
         ]);
 
       const getNetSetting = (key: string, def = "") =>
@@ -439,12 +462,13 @@ Deno.serve(async (req: Request) => {
       }
 
       // Sync to database
-      const { inserted, updated, skipped } = await syncOffersToDb(
+      const { inserted, updated, skipped, skippedNoTracking, insertErrors } = await syncOffersToDb(
         serviceClient,
         allProducts,
         defaultPoints,
         defaultCommissionPct,
         autoActivate,
+        translatePl,
       );
 
       // Update last sync timestamp
@@ -463,8 +487,15 @@ Deno.serve(async (req: Request) => {
         inserted,
         updated,
         skipped,
+        skipped_no_tracking_url: skippedNoTracking,
+        insert_errors: insertErrors,
         pending_review: !autoActivate,
         networks: syncSummary,
+        hint: skippedNoTracking > 0
+          ? "Część ofert nie ma linku śledzącego — sprawdź ID kampanii AliExpress w Admitad."
+          : insertErrors.length
+            ? "Błędy zapisu do bazy — upewnij się, że migracje affiliate_offers są wdrożone na VPS."
+            : undefined,
       }), { status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" } });
     }
 

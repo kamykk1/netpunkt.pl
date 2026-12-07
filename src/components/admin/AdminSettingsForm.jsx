@@ -1476,6 +1476,8 @@ export default function AdminSettingsForm({ settings }) {
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
               URL postback musi zawierać ten sam sekret co w ustawieniach (np. <code className="text-orange-300">&amp;secret=TWÓJ_SEKRET</code>).<br />
+              Admitad nie wymaga osobnego pola „base64_header” — aplikacja sama wysyła nagłówek{' '}
+              <code className="text-orange-300">Authorization: Basic …</code> z Client ID i Client Secret.<br />
               Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad&amp;secret=…</code><br />
               MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead&amp;secret=…</code>
             </p>

@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { translateToPolishIfNeeded } from "../_shared/translateToPolish.ts";
 
 const methods = "GET, POST, OPTIONS";
 
@@ -403,9 +404,21 @@ async function syncNetworkStoresCoupons(
   coupons: CouponUpsert[],
   autoCreate: boolean,
   shareRatio: number,
+  translatePl: boolean,
   outOfTime: () => boolean = () => false,
 ) {
   const now = new Date().toISOString();
+
+  if (translatePl) {
+    for (const s of stores) {
+      s.name = (await translateToPolishIfNeeded(s.name, true)) ?? s.name;
+      if (s.description) s.description = (await translateToPolishIfNeeded(s.description, true)) ?? s.description;
+    }
+    for (const c of coupons) {
+      c.title = (await translateToPolishIfNeeded(c.title, true)) ?? c.title;
+      if (c.description) c.description = (await translateToPolishIfNeeded(c.description, true)) ?? c.description;
+    }
+  }
 
   // 1) UPDATE istniejących po kluczu sieciowym — 1 roundtrip na całą partię
   // (nie rusza pól admina: rate_value, is_approved, is_active).
@@ -586,6 +599,7 @@ Deno.serve(async (req: Request) => {
 
     const autoCreate = get("cashback_auto_import_stores", "false") === "true";
     const shareRatio = parseShareRatio(get("cashback_user_share_percent", "45"));
+    const translatePl = get("cashback_translate_to_pl", "true") === "true";
     const summary: Record<string, unknown>[] = [];
     // Bramka zrywa połączenie po 150 s bezczynności — pilnujemy własnego
     // deadline'u (135 s), by zdążyć zapisać postęp i zwrócić odpowiedź.
@@ -634,7 +648,7 @@ Deno.serve(async (req: Request) => {
               });
             }
           }
-          const r = await syncNetworkStoresCoupons(admin, "mylead", stores, cpons, autoCreate, shareRatio, outOfTime);
+          const r = await syncNetworkStoresCoupons(admin, "mylead", stores, cpons, autoCreate, shareRatio, translatePl, outOfTime);
           summary.push({ network: "mylead", status: "ok", ...r });
         } catch (err) {
           console.error("mylead sync:", err);
@@ -704,7 +718,7 @@ Deno.serve(async (req: Request) => {
               });
             }
           }
-          const r = await syncNetworkStoresCoupons(admin, "awin", stores, cpons, autoCreate, shareRatio, outOfTime);
+          const r = await syncNetworkStoresCoupons(admin, "awin", stores, cpons, autoCreate, shareRatio, translatePl, outOfTime);
           summary.push({ network: "awin", status: "ok", programmes: allIds.length, ...r });
         } catch (err) {
           console.error("awin sync:", err);
@@ -779,7 +793,7 @@ Deno.serve(async (req: Request) => {
               });
             }
           }
-          const r = await syncNetworkStoresCoupons(admin, "tradedoubler", stores, cpons, autoCreate, shareRatio, outOfTime);
+          const r = await syncNetworkStoresCoupons(admin, "tradedoubler", stores, cpons, autoCreate, shareRatio, translatePl, outOfTime);
           summary.push({
             network: "tradedoubler",
             status: "ok",
@@ -895,7 +909,7 @@ Deno.serve(async (req: Request) => {
                 expiresAt: c.date_end ?? null,
               });
             }
-            const r = await syncNetworkStoresCoupons(admin, "admitad", stores, cpons, autoCreate, shareRatio, outOfTime);
+            const r = await syncNetworkStoresCoupons(admin, "admitad", stores, cpons, autoCreate, shareRatio, translatePl, outOfTime);
             summary.push({
               network: "admitad",
               status: "ok",
