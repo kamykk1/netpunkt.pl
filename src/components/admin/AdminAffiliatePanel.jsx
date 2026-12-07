@@ -44,13 +44,28 @@ async function callAffiliateApi(action, method = 'GET', body = null) {
 
 async function triggerSync() {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error('Brak sesji');
-  const { data, error } = await supabase.functions.invoke('proxy-affiliate-products', {
-    body: { action: 'sync' },
-    headers: { Authorization: `Bearer ${session.access_token}` },
+  if (!session) throw new Error('Brak sesji — zaloguj się ponownie.');
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${session.access_token}`,
+    apikey: getAnonKey(),
+  };
+  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ action: 'sync' }),
   });
-  if (error) {
-    throw new Error(error.message || 'Synchronizacja nie powiodła się — sprawdź, czy konto ma uprawnienia moderatora i edge proxy-affiliate-products jest wdrożony.');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 403) {
+      throw new Error('Brak uprawnień moderatora — import wymaga roli moderatora na koncie.');
+    }
+    if (res.status === 401) {
+      throw new Error('Sesja wygasła — odśwież stronę i zaloguj się ponownie.');
+    }
+    throw new Error(
+      data.error || data.hint || `Synchronizacja HTTP ${res.status} — sprawdź wdrożenie funkcji proxy-affiliate-products.`,
+    );
   }
   if (data?.error) throw new Error(data.error);
   return data;

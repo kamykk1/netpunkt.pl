@@ -10,6 +10,8 @@ import {
   SP_SETTING_KEYS,
   AFFILIATE_SETTING_KEYS,
   AFFILIATE_SECRET_KEYS,
+  SP_SECRET_KEYS,
+  SETTINGS_FORM_PROTECTED_KEYS,
   pickSiteSettingsSlice,
   applySpTokenFallbackToSlice,
   upsertSiteSetting,
@@ -141,8 +143,11 @@ const DEFAULT_SETTINGS = {
   admitad_client_secret: '',
   admitad_scope: 'coupons advcampaigns websites',
   admitad_aliexpress_campaign_id: '',
+  admitad_allegro_campaign_id: '',
+  affiliate_sync_tradedoubler: 'true',
   mylead_api_key: '',
   mylead_campaign_id: '',
+  mylead_allegro_campaign_id: '',
   affiliate_postback_secret: '',
   affiliate_postback_secret_admitad: '',
   affiliate_postback_secret_mylead: '',
@@ -166,24 +171,32 @@ export default function AdminSettingsForm({ settings }) {
   const [formData, setFormData] = useState({});
   const queryClient = useQueryClient();
 
-  const spSecretKeys = SP_SETTING_KEYS.filter((k) => /api_key|stats|sp_api_token/.test(k));
+  const protectedKeySet = React.useMemo(
+    () => new Set(SETTINGS_FORM_PROTECTED_KEYS),
+    [],
+  );
 
   const { data: spSecrets } = useQuery({
     queryKey: ['adminSpSecrets'],
-    queryFn: () => loadAdminSiteSettings(spSecretKeys),
+    queryFn: () => loadAdminSiteSettings(SP_SECRET_KEYS),
     staleTime: 60_000,
+    retry: 2,
+    onError: (err) => toast.error(err?.message || 'Nie udało się wczytać kluczy SystemPartnerski.'),
   });
 
   const { data: clSecrets } = useQuery({
     queryKey: ['adminClSecrets'],
     queryFn: () => loadAdminSiteSettings(['cl_xml_feed_url']),
     staleTime: 60_000,
+    retry: 2,
   });
 
   const { data: affiliateSecrets } = useQuery({
     queryKey: ['adminAffiliateSecrets'],
     queryFn: () => loadAdminSiteSettings(AFFILIATE_SECRET_KEYS),
     staleTime: 60_000,
+    retry: 2,
+    onError: (err) => toast.error(err?.message || 'Nie udało się wczytać kluczy Admitad/MyLead.'),
   });
 
   useEffect(() => {
@@ -200,23 +213,32 @@ export default function AdminSettingsForm({ settings }) {
 
   useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
-  for (const key of AFFILIATE_SECRET_KEYS) {
+    for (const key of SETTINGS_FORM_PROTECTED_KEYS) {
       delete data[key];
     }
     settings.forEach((s) => {
-      if (AFFILIATE_SECRET_KEYS.includes(s.setting_key)) return;
+      if (protectedKeySet.has(s.setting_key)) return;
       if (!/api_key|api_token|client_secret|_password/i.test(s.setting_key)) {
         data[s.setting_key] = s.setting_value;
       }
     });
-    setFormData((prev) => ({ ...prev, ...data }));
-  }, [settings]);
+    setFormData((prev) => {
+      const next = { ...prev, ...data };
+      for (const key of SETTINGS_FORM_PROTECTED_KEYS) {
+        const kept = prev[key];
+        if (kept !== undefined && kept !== '') next[key] = kept;
+      }
+      return next;
+    });
+  }, [settings, protectedKeySet]);
 
   const saveMutation = useMutation({
     mutationFn: async (data) => saveSiteSettingsMap(data, getCategoryForKey),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateSecrets'] });
+      queryClient.invalidateQueries({ queryKey: ['adminSpSecrets'] });
+      queryClient.invalidateQueries({ queryKey: ['adminClSecrets'] });
       toast.success('Ustawienia zostały zapisane!');
     },
     onError: (err) => toast.error(err?.message || 'Nie udało się zapisać ustawień.'),
@@ -1003,6 +1025,8 @@ export default function AdminSettingsForm({ settings }) {
                   Każda z 7 kategorii produktowych ma swój własny klucz API (nagłówek <code className="text-emerald-300">X-Auth-Token</code>).
                   Oferty są pobierane z endpointu <code className="text-emerald-300">api.systempartnerski.pl/publishers/financial-products-api/getdata</code>.
                   Klucze są bezpiecznie przechowywane i niewidoczne dla użytkowników.
+                  Puste pola hasła przy zapisie <strong>nie kasują</strong> istniejących kluczy w bazie — wpisz wartość tylko przy zmianie.
+                  Po wejściu w ustawienia klucze ładują się osobno (1–2 s); jeśli pola są puste, użyj „Zapisz tylko SystemPartnerski” po wklejeniu kluczy.
                 </p>
               </div>
 
