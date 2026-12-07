@@ -71,7 +71,8 @@ const OFFER_STATUS_CFG = {
   inactive: { label: 'Wyłączona', color: 'bg-slate-200 text-slate-600' },
 };
 
-const NETWORK_LABEL = { admitad: 'Admitad', mylead: 'MyLead' };
+const NETWORK_LABEL = { admitad: 'Admitad', mylead: 'MyLead', tradedoubler: 'TradeDoubler' };
+const MARKETPLACE_LABEL = { aliexpress: 'AliExpress', allegro: 'Allegro' };
 
 export default function AdminAffiliatePanel() {
   const queryClient = useQueryClient();
@@ -80,6 +81,7 @@ export default function AdminAffiliatePanel() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [networkFilter, setNetworkFilter] = useState('all');
+  const [marketplaceFilter, setMarketplaceFilter] = useState('all');
   const [selectedIds, setSelectedIds] = useState([]);
   const [lastSync, setLastSync] = useState(null);
 
@@ -176,17 +178,18 @@ export default function AdminAffiliatePanel() {
     const matchesSearch = !q || o.name?.toLowerCase().includes(q) || o.category?.toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
     const matchesNet = networkFilter === 'all' || o.source_network === networkFilter;
-    return matchesSearch && matchesStatus && matchesNet;
+    const matchesMp = marketplaceFilter === 'all' || (o.marketplace || 'aliexpress') === marketplaceFilter;
+    return matchesSearch && matchesStatus && matchesNet && matchesMp;
   });
 
   const catalogOffers = useMemo(
     () => filterOffers(offers.filter((o) => o.status !== 'pending')),
-    [offers, search, statusFilter, networkFilter],
+    [offers, search, statusFilter, networkFilter, marketplaceFilter],
   );
 
   const queueOffers = useMemo(
     () => filterOffers(pendingOffers),
-    [pendingOffers, search, networkFilter],
+    [pendingOffers, search, networkFilter, marketplaceFilter],
   );
 
   const pendingOrders = orders.filter((o) => o.status === 'pending');
@@ -207,11 +210,11 @@ export default function AdminAffiliatePanel() {
         <div>
           <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Workflow className="w-7 h-7 text-orange-600" />
-            Nagrody AliExpress (Admitad / MyLead)
+            Sklep partnerski — AliExpress, Allegro
           </h2>
           <p className="text-slate-600 text-sm mt-2 max-w-2xl leading-relaxed">
-            Pobierasz <strong>promocje i linki afiliacyjne</strong> z sieci (nie pełny katalog SKU).
-            Workflow: <span className="text-orange-700">Import → akceptacja ofert → sklep punktowy → zatwierdzenie zamówień użytkowników</span>.
+            Import z <strong>Admitad, MyLead i TradeDoubler</strong> (promocje i linki, nie pełny katalog SKU).
+            Workflow: <span className="text-orange-700">Import → akceptacja → katalog punktowy → zamówienia użytkowników</span>.
           </p>
         </div>
         <Button
@@ -222,7 +225,7 @@ export default function AdminAffiliatePanel() {
           {syncMutation.isPending ? (
             <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importuj z sieci…</>
           ) : (
-            <><RefreshCw className="w-4 h-4 mr-2" /> Importuj z Admitad / MyLead</>
+            <><RefreshCw className="w-4 h-4 mr-2" /> Importuj oferty</>
           )}
         </Button>
       </motion.div>
@@ -271,6 +274,8 @@ export default function AdminAffiliatePanel() {
           setStatusFilter={setStatusFilter}
           networkFilter={networkFilter}
           setNetworkFilter={setNetworkFilter}
+          marketplaceFilter={marketplaceFilter}
+          setMarketplaceFilter={setMarketplaceFilter}
           showStatus={false}
         />
 
@@ -319,6 +324,8 @@ export default function AdminAffiliatePanel() {
             setStatusFilter={setStatusFilter}
             networkFilter={networkFilter}
             setNetworkFilter={setNetworkFilter}
+            marketplaceFilter={marketplaceFilter}
+            setMarketplaceFilter={setMarketplaceFilter}
             showStatus
           />
           {offersLoading ? <Loading /> : catalogOffers.length === 0 ? (
@@ -414,7 +421,10 @@ function Stat({ icon: Icon, value, label, accent }) {
   );
 }
 
-function OfferFilters({ search, setSearch, statusFilter, setStatusFilter, networkFilter, setNetworkFilter, showStatus }) {
+function OfferFilters({
+  search, setSearch, statusFilter, setStatusFilter, networkFilter, setNetworkFilter,
+  marketplaceFilter, setMarketplaceFilter, showStatus,
+}) {
   return (
     <div className="flex flex-wrap gap-3 mt-4">
       <div className="relative flex-1 min-w-[200px]">
@@ -425,6 +435,12 @@ function OfferFilters({ search, setSearch, statusFilter, setStatusFilter, networ
         <option value="all">Wszystkie sieci</option>
         <option value="admitad">Admitad</option>
         <option value="mylead">MyLead</option>
+        <option value="tradedoubler">TradeDoubler</option>
+      </select>
+      <select value={marketplaceFilter} onChange={(e) => setMarketplaceFilter(e.target.value)} className="border rounded-md px-3 py-2 text-sm bg-white">
+        <option value="all">Wszystkie sklepy</option>
+        <option value="aliexpress">AliExpress</option>
+        <option value="allegro">Allegro</option>
       </select>
       {showStatus && (
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border rounded-md px-3 py-2 text-sm bg-white">

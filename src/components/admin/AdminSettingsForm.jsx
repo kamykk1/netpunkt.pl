@@ -141,8 +141,11 @@ const DEFAULT_SETTINGS = {
   admitad_client_secret: '',
   admitad_scope: 'coupons advcampaigns websites',
   admitad_aliexpress_campaign_id: '',
+  admitad_allegro_campaign_id: '',
+  affiliate_sync_tradedoubler: 'true',
   mylead_api_key: '',
   mylead_campaign_id: '',
+  mylead_allegro_campaign_id: '',
   affiliate_postback_secret: '',
   affiliate_postback_secret_admitad: '',
   affiliate_postback_secret_mylead: '',
@@ -1312,14 +1315,14 @@ export default function AdminSettingsForm({ settings }) {
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-orange-600" />
-            Sieć afiliacyjna — AliExpress (Admitad / MyLead)
+            Sklep partnerski — AliExpress, Allegro (Admitad / MyLead / TradeDoubler)
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              Import promocji i linków z Admitad/MyLead. Domyślnie nowe pozycje trafiają do kolejki w panelu
-              „Nagrody AliExpress”, a dopiero po akceptacji są widoczne w katalogu punktowym. Zamówienia użytkowników
+              Import promocji i linków z Admitad, MyLead i TradeDoubler (AliExpress + Allegro). Nowe pozycje trafiają do kolejki
+              w panelu „Sklep partnerski”, a po akceptacji do katalogu punktowego. Zamówienia użytkowników
               zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia).
             </p>
           </div>
@@ -1369,6 +1372,16 @@ export default function AdminSettingsForm({ settings }) {
                 onCheckedChange={(v) => handleChange('affiliate_auto_import_enabled', String(v))}
               />
             </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20 md:col-span-2">
+              <div>
+                <Label className="text-slate-600 text-sm">Import TradeDoubler do sklepu</Label>
+                <p className="text-xs text-slate-500">Kupony TD dla programów Allegro / AliExpress (token VOUCHERS + site ID jak w Cashback)</p>
+              </div>
+              <Switch
+                checked={formData.affiliate_sync_tradedoubler !== 'false'}
+                onCheckedChange={(v) => handleChange('affiliate_sync_tradedoubler', String(v))}
+              />
+            </div>
           </div>
 
           {/* Admitad credentials */}
@@ -1397,7 +1410,7 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-slate-500 text-xs">ID kampanii AliExpress</Label>
+                <Label className="text-slate-500 text-xs">ID kampanii AliExpress (Admitad)</Label>
                 <Input
                   value={formData.admitad_aliexpress_campaign_id || ''}
                   onChange={(e) => handleChange('admitad_aliexpress_campaign_id', e.target.value)}
@@ -1406,12 +1419,21 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">ID kampanii Allegro (Admitad)</Label>
+                <Input
+                  value={formData.admitad_allegro_campaign_id || ''}
+                  onChange={(e) => handleChange('admitad_allegro_campaign_id', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="ID programu Allegro"
+                />
+              </div>
+              <div className="space-y-1">
                 <Label className="text-slate-500 text-xs">OAuth2 scope</Label>
                 <Input
                   value={formData.admitad_scope || ''}
                   onChange={(e) => handleChange('admitad_scope', e.target.value)}
                   className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
-                  placeholder="coupons public_data advcampaigns"
+                  placeholder="coupons advcampaigns websites"
                 />
               </div>
             </div>
@@ -1434,12 +1456,21 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-slate-500 text-xs">Campaign ID</Label>
+                <Label className="text-slate-500 text-xs">Kampania AliExpress (MyLead)</Label>
                 <Input
                   value={formData.mylead_campaign_id || ''}
                   onChange={(e) => handleChange('mylead_campaign_id', e.target.value)}
                   className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
-                  placeholder="MyLead campaign ID"
+                  placeholder="opcjonalnie"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">Kampania Allegro (MyLead)</Label>
+                <Input
+                  value={formData.mylead_allegro_campaign_id || ''}
+                  onChange={(e) => handleChange('mylead_allegro_campaign_id', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="opcjonalnie"
                 />
               </div>
             </div>

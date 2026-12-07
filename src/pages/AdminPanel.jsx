@@ -356,7 +356,7 @@ export default function AdminPanel() {
               <Building2 className="w-4 h-4 mr-2" /> Sponsoring turniejów
             </TabsTrigger>
             <TabsTrigger value="affiliate" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white text-slate-500">
-              <ShoppingBag className="w-4 h-4 mr-2" /> AliExpress / Afiliacja
+              <ShoppingBag className="w-4 h-4 mr-2" /> Sklep partnerski
             </TabsTrigger>
             <TabsTrigger value="cashback-engine" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white text-slate-500">
               <Store className="w-4 h-4 mr-2" /> Cashback

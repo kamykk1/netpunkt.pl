@@ -11,6 +11,16 @@ const ADMITAD_API_BASE = "https://api.admitad.com";
 const ADMITAD_TOKEN_URL = "https://api.admitad.com/token/";
 const MYLEAD_API_BASE = "https://api.mylead.global/v1";
 
+type Marketplace = "aliexpress" | "allegro";
+
+function detectMarketplace(...parts: (string | null | undefined)[]): Marketplace | null {
+  const blob = parts.filter(Boolean).join(" ").toLowerCase();
+  if (!blob) return null;
+  if (blob.includes("allegro")) return "allegro";
+  if (blob.includes("aliexpress") || blob.includes("ali express")) return "aliexpress";
+  return null;
+}
+
 // ── Helpers ──────────────────────────────────────────────────
 
 async function getAdmitadAccessToken(clientId: string, clientSecret: string, scope: string): Promise<string | null> {
@@ -91,18 +101,24 @@ async function fetchAdmitadCampaigns(accessToken: string): Promise<any[]> {
   return data.results || [];
 }
 
-function mapAdmitadCampaignRow(c: Record<string, unknown>, campaignId: string) {
+function mapAdmitadCampaignRow(
+  c: Record<string, unknown>,
+  campaignId: string,
+  marketplace: Marketplace,
+) {
   const id = String(c.id ?? campaignId);
-  const name = (c.name as string) || "Program AliExpress";
+  const name = (c.name as string) || (marketplace === "allegro" ? "Allegro" : "AliExpress");
   const siteUrl = (c.site_url as string) || (c.goto_link as string) || "";
+  const tracking = String(c.goto_link ?? c.site_url ?? "").trim() || siteUrl;
   return {
     external_id: `campaign-${id}`,
+    marketplace,
     name,
     description: (c.description as string) || (c.advcampaign_description as string) || "",
     image_url: (c.image as string) || (c.logo as string) || null,
     product_url: siteUrl,
-    tracking_url: (c.goto_link as string) || siteUrl,
-    category: "AliExpress",
+    tracking_url: tracking,
+    category: marketplace === "allegro" ? "Allegro" : "AliExpress",
     price_pln: null,
     commission_percent: (c as { actions?: { payment?: string }[] }).actions?.[0]?.payment
       ? parseFloat(String((c as { actions: { payment: string }[] }).actions[0].payment))
@@ -114,7 +130,11 @@ function mapAdmitadCampaignRow(c: Record<string, unknown>, campaignId: string) {
   };
 }
 
-async function fetchAdmitadProducts(accessToken: string, campaignId: string): Promise<any[]> {
+async function fetchAdmitadProducts(
+  accessToken: string,
+  campaignId: string,
+  marketplace: Marketplace,
+): Promise<any[]> {
   const coupons = await fetchAdmitadCoupons(accessToken, campaignId, 100);
 
   if (!coupons.length) {
@@ -122,37 +142,65 @@ async function fetchAdmitadProducts(accessToken: string, campaignId: string): Pr
     const filtered = campaignId
       ? campaigns.filter((c: Record<string, unknown>) => String(c.id) === String(campaignId))
       : campaigns.filter((c: Record<string, unknown>) => {
-          const n = String(c.name ?? "").toLowerCase();
-          return n.includes("aliexpress") || n.includes("ali express");
+          return detectMarketplace(String(c.name ?? ""), String(c.site_url ?? "")) === marketplace;
         });
     if (filtered.length) {
-      return filtered.map((c: Record<string, unknown>) => mapAdmitadCampaignRow(c, campaignId));
+      return filtered.map((c: Record<string, unknown>) =>
+        mapAdmitadCampaignRow(c, campaignId || String(c.id), marketplace)
+      );
     }
   }
 
-  return coupons.map((c: any) => ({
-    external_id: String(c.id),
-    name: c.name || c.short_name || "Oferta AliExpress",
-    description: c.description || "",
-    image_url: c.campaign?.logo || null,
-    product_url: c.goto_link || c.promocode_link || null,
-    tracking_url: c.goto_link || null,
-    category: c.category?.name || "AliExpress",
-    price_pln: null,
-    commission_percent: c.campaign?.max_profit?.amount ? parseFloat(c.campaign.max_profit.amount) : null,
-    commission_pln: null,
-    currency: "PLN",
-    source_network: "admitad",
-    metadata: {
-      campaign_id: c.campaign?.id,
-      campaign_name: c.campaign?.name,
-      promocode: c.promocode,
-      discount: c.discount,
-      date_start: c.date_start,
-      date_end: c.date_end,
-      species: c.species,
-    },
-  }));
+  return coupons
+    .map((c: Record<string, unknown>) => {
+      const m = detectMarketplace(
+        String(c.name ?? ""),
+        String((c.campaign as { name?: string })?.name ?? ""),
+        String(c.goto_link ?? ""),
+      ) ?? marketplace;
+      if (m !== marketplace) return null;
+      const tracking = String(c.goto_link ?? c.promocode_link ?? (c.campaign as { goto_link?: string })?.goto_link ?? "").trim();
+      return {
+        external_id: String(c.id),
+        marketplace: m,
+        name: (c.name as string) || (c.short_name as string) || (m === "allegro" ? "Oferta Allegro" : "Oferta AliExpress"),
+        description: (c.description as string) || "",
+        image_url: (c.campaign as { logo?: string })?.logo || null,
+        product_url: c.goto_link || c.promocode_link || null,
+        tracking_url: tracking || null,
+        category: m === "allegro" ? "Allegro" : "AliExpress",
+        price_pln: null,
+        commission_percent: (c.campaign as { max_profit?: { amount?: string } })?.max_profit?.amount
+          ? parseFloat(String((c.campaign as { max_profit: { amount: string } }).max_profit.amount))
+          : null,
+        commission_pln: null,
+        currency: "PLN",
+        source_network: "admitad",
+        metadata: {
+          campaign_id: (c.campaign as { id?: string })?.id,
+          campaign_name: (c.campaign as { name?: string })?.name,
+          promocode: c.promocode,
+          discount: c.discount,
+          date_start: c.date_start,
+          date_end: c.date_end,
+          species: c.species,
+        },
+      };
+    })
+    .filter(Boolean);
+}
+
+async function fetchAdmitadMarketplaces(
+  accessToken: string,
+  aliCampaignId: string,
+  allegroCampaignId: string,
+): Promise<any[]> {
+  const out: any[] = [];
+  if (aliCampaignId) out.push(...await fetchAdmitadProducts(accessToken, aliCampaignId, "aliexpress"));
+  else out.push(...await fetchAdmitadProducts(accessToken, "", "aliexpress"));
+  if (allegroCampaignId) out.push(...await fetchAdmitadProducts(accessToken, allegroCampaignId, "allegro"));
+  else out.push(...await fetchAdmitadProducts(accessToken, "", "allegro"));
+  return out;
 }
 
 async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<any[]> {
@@ -177,17 +225,21 @@ async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<
   };
   await page(null);
 
-  return offers.map((o: Record<string, unknown>) => ({
+  const mapped = offers.map((o: Record<string, unknown>) => {
+    const m = detectMarketplace(String(o.name ?? ""), String(o.title ?? ""), String(o.url ?? ""), String(o.category ?? ""));
+    if (!m) return null;
+    return {
     external_id: String(o.id || o.offer_id),
-    name: o.name || o.title || "Oferta AliExpress",
+    marketplace: m,
+    name: o.name || o.title || (m === "allegro" ? "Oferta Allegro" : "Oferta AliExpress"),
     description: o.description || o.short_description || "",
     image_url: o.image || o.logo || o.thumbnail || null,
     product_url: o.url || o.tracking_url || null,
     tracking_url: o.tracking_url || o.affiliate_url || o.url || null,
-    category: o.category || "AliExpress",
-    price_pln: o.price ? parseFloat(o.price) : null,
-    commission_percent: o.commission ? parseFloat(o.commission) : null,
-    commission_pln: o.payout ? parseFloat(o.payout) : null,
+    category: m === "allegro" ? "Allegro" : "AliExpress",
+    price_pln: o.price ? parseFloat(String(o.price)) : null,
+    commission_percent: o.commission ? parseFloat(String(o.commission)) : null,
+    commission_pln: o.payout ? parseFloat(String(o.payout)) : null,
     currency: o.currency || "PLN",
     source_network: "mylead",
     metadata: {
@@ -195,7 +247,80 @@ async function fetchMyLeadProducts(apiKey: string, campaignId: string): Promise<
       offer_type: o.type,
       epays: o.epays,
     },
-  }));
+  };
+  });
+  return mapped.filter(Boolean);
+}
+
+async function fetchMyLeadMarketplaces(
+  apiKey: string,
+  aliCampaignId: string,
+  allegroCampaignId: string,
+): Promise<any[]> {
+  const batch = await fetchMyLeadProducts(apiKey, "");
+  if (aliCampaignId) {
+    const aliOnly = await fetchMyLeadProducts(apiKey, aliCampaignId);
+    batch.push(...aliOnly.filter((o) => o.marketplace === "aliexpress"));
+  }
+  if (allegroCampaignId) {
+    const allegroOnly = await fetchMyLeadProducts(apiKey, allegroCampaignId);
+    batch.push(...allegroOnly.filter((o) => o.marketplace === "allegro"));
+  }
+  const seen = new Set<string>();
+  return batch.filter((o) => {
+    const k = `${o.source_network}:${o.external_id}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+async function fetchTradeDoublerAffiliateOffers(
+  token: string,
+  siteId: string,
+  manualProgramIds: string[],
+): Promise<any[]> {
+  const res = await fetch(
+    `https://api.tradedoubler.com/1.0/vouchers.json?token=${encodeURIComponent(token)}`,
+    { signal: AbortSignal.timeout(25_000) },
+  );
+  if (!res.ok) {
+    console.error("tradedoubler vouchers:", res.status, await res.text());
+    return [];
+  }
+  const data = await res.json();
+  const items: Record<string, unknown>[] = Array.isArray(data) ? data : (data.vouchers ?? data.items ?? []);
+  const out: any[] = [];
+  for (const v of items) {
+    const pid = String(v.programId ?? (v.program as { id?: string })?.id ?? "");
+    if (manualProgramIds.length && !manualProgramIds.includes(pid)) continue;
+    const programName = String(v.programName ?? (v.program as { name?: string })?.name ?? "");
+    const m = detectMarketplace(programName, String(v.title ?? ""), String(v.description ?? ""));
+    if (!m) continue;
+    const track = String(
+      v.defaultTrackUri ?? v.defaultTrackingUrl ?? v.trackingUrl ?? v.url ?? "",
+    ).trim();
+    const fallback = pid && siteId
+      ? `https://clk.tradedoubler.com/click?p=${pid}&a=${encodeURIComponent(siteId)}`
+      : "";
+    out.push({
+      external_id: `td-${pid}-${v.id ?? v.code ?? v.title}`,
+      marketplace: m,
+      name: String(v.title ?? v.description ?? programName) || (m === "allegro" ? "Promocja Allegro" : "Promocja AliExpress"),
+      description: String(v.description ?? "") || null,
+      image_url: (typeof v.logoPath === "string" && v.logoPath) ? v.logoPath : null,
+      product_url: track || fallback,
+      tracking_url: track || fallback,
+      category: m === "allegro" ? "Allegro" : "AliExpress",
+      price_pln: null,
+      commission_percent: null,
+      commission_pln: null,
+      currency: "PLN",
+      source_network: "tradedoubler",
+      metadata: { program_id: pid, program_name: programName, code: v.code },
+    });
+  }
+  return out;
 }
 
 function suggestPointsPrice(
@@ -280,6 +405,7 @@ async function syncOffersToDb(
           price_pln: p.price_pln,
           commission_percent: p.commission_percent,
           commission_pln: p.commission_pln,
+          marketplace: p.marketplace ?? "aliexpress",
           last_synced_at: new Date().toISOString(),
           updated_date: new Date().toISOString(),
           metadata: p.metadata,
@@ -299,6 +425,7 @@ async function syncOffersToDb(
           product_url: p.product_url,
           external_id: p.external_id,
           source_network: p.source_network,
+          marketplace: p.marketplace ?? "aliexpress",
           category: p.category,
           price_pln: p.price_pln,
           points_price: pointsPrice,
@@ -385,7 +512,10 @@ Deno.serve(async (req: Request) => {
         .select("setting_key, setting_value")
         .in("setting_key", [
           "admitad_client_id", "admitad_client_secret", "admitad_scope",
-          "admitad_aliexpress_campaign_id", "mylead_api_key", "mylead_campaign_id",
+          "admitad_aliexpress_campaign_id", "admitad_allegro_campaign_id",
+          "mylead_api_key", "mylead_campaign_id", "mylead_allegro_campaign_id",
+          "tradedoubler_vouchers_token", "tradedoubler_api_token", "tradedoubler_site_id",
+          "cashback_sync_program_ids_tradedoubler", "affiliate_sync_tradedoubler",
           "cashback_translate_to_pl",
         ]);
 
@@ -401,13 +531,14 @@ Deno.serve(async (req: Request) => {
       const clientId = getNetSetting("admitad_client_id");
       const clientSecret = getNetSetting("admitad_client_secret");
       const scope = getNetSetting("admitad_scope", "coupons advcampaigns websites");
-      const admitadCampaignId = getNetSetting("admitad_aliexpress_campaign_id");
+      const admitadAliCampaignId = getNetSetting("admitad_aliexpress_campaign_id");
+      const admitadAllegroCampaignId = getNetSetting("admitad_allegro_campaign_id");
 
       if (clientId && clientSecret) {
         try {
           const token = await getAdmitadAccessToken(clientId, clientSecret, scope);
           if (token) {
-            const products = await fetchAdmitadProducts(token, admitadCampaignId);
+            const products = await fetchAdmitadMarketplaces(token, admitadAliCampaignId, admitadAllegroCampaignId);
             allProducts.push(...products);
             syncSummary.push({
               network: "admitad",
@@ -438,11 +569,12 @@ Deno.serve(async (req: Request) => {
 
       // ── MyLead ──
       const apiKey = getNetSetting("mylead_api_key");
-      const myleadCampaignId = getNetSetting("mylead_campaign_id");
+      const myleadAliCampaignId = getNetSetting("mylead_campaign_id");
+      const myleadAllegroCampaignId = getNetSetting("mylead_allegro_campaign_id");
 
       if (apiKey) {
         try {
-          const products = await fetchMyLeadProducts(apiKey, myleadCampaignId);
+          const products = await fetchMyLeadMarketplaces(apiKey, myleadAliCampaignId, myleadAllegroCampaignId);
           allProducts.push(...products);
           syncSummary.push({
             network: "mylead",
@@ -460,6 +592,35 @@ Deno.serve(async (req: Request) => {
           fetched: 0,
           status: "not_configured",
           hint: "Zapisz mylead_api_key w ustawieniach AliExpress.",
+        });
+      }
+
+      const syncTd = getSetting("affiliate_sync_tradedoubler", "true") === "true";
+      const tdToken = getNetSetting("tradedoubler_vouchers_token") || getNetSetting("tradedoubler_api_token");
+      const tdSiteId = getNetSetting("tradedoubler_site_id");
+      const tdProgramIds = getNetSetting("cashback_sync_program_ids_tradedoubler")
+        .split(",").map((s) => s.trim()).filter(Boolean);
+
+      if (syncTd && tdToken && tdSiteId) {
+        try {
+          const tdProducts = await fetchTradeDoublerAffiliateOffers(tdToken, tdSiteId, tdProgramIds);
+          allProducts.push(...tdProducts);
+          syncSummary.push({
+            network: "tradedoubler",
+            fetched: tdProducts.length,
+            status: tdProducts.length ? "ok" : "empty",
+            hint: tdProducts.length ? undefined : "Brak kuponów TD dla Allegro/AliExpress — sprawdź programy w TradeDoubler.",
+          });
+        } catch (err) {
+          console.error("TradeDoubler affiliate sync:", err);
+          syncSummary.push({ network: "tradedoubler", fetched: 0, status: "error", message: String(err) });
+        }
+      } else if (syncTd) {
+        syncSummary.push({
+          network: "tradedoubler",
+          fetched: 0,
+          status: "not_configured",
+          hint: "Ustaw tradedoubler_site_id i token VOUCHERS (Ustawienia → TradeDoubler / Cashback).",
         });
       }
 
@@ -523,13 +684,18 @@ Deno.serve(async (req: Request) => {
 
     // ── PRODUCTS: list active affiliate offers ──
     if (action === "products") {
-      const { data: offers, error } = await serviceClient
+      const marketplace = url.searchParams.get("marketplace");
+      let q = serviceClient
         .from("affiliate_offers")
         .select("*")
-        .eq("status", "active")
+        .eq("status", "active");
+      if (marketplace === "aliexpress" || marketplace === "allegro") {
+        q = q.eq("marketplace", marketplace);
+      }
+      const { data: offers, error } = await q
         .order("is_featured", { ascending: false })
         .order("created_date", { ascending: false })
-        .limit(100);
+        .limit(120);
 
       if (error) throw error;
 
