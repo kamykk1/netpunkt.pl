@@ -1,10 +1,20 @@
 import { GameError, otherPlayer, type Ctx, type Outcome } from "./types.ts";
 
-/** 24 węzły — standardowy układ młynka. */
+/** Sąsiedztwo 24 węzłów (układ triple-square). */
 const ADJ: number[][] = [
-  [1, 9], [0, 2, 10], [1, 3], [2, 4, 11], [3, 5], [4, 6, 12], [5, 7], [6, 8, 13],
-  [7], [0, 10, 14], [1, 9, 11, 15], [3, 10, 12, 16], [5, 11, 13, 17], [7, 12, 15], [9, 15, 21],
-  [10, 14, 16], [11, 15, 17, 19], [12, 16, 18], [17, 20], [21, 23], [14, 20, 22], [23], [21],
+  [1, 9], [0, 2, 10], [1, 11], [2, 4, 12], [3, 5, 13], [4, 6, 14], [5, 7, 15], [6, 8, 16],
+  [7, 17], [0, 10, 18], [1, 9, 11, 19], [2, 10, 12, 20], [3, 11, 13, 21], [4, 12, 14, 22],
+  [5, 13, 15, 23], [6, 14, 16], [7, 15, 17], [8, 16, 22], [9, 19], [10, 18, 20], [11, 19, 21],
+  [12, 20, 22], [13, 21, 23], [14, 22, 23], [15, 23],
+];
+
+const MILL_LINES = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [9, 10, 11], [12, 13, 14], [15, 16, 17],
+  [18, 19, 20], [21, 22, 23],
+  [0, 9, 18], [1, 10, 19], [2, 11, 20],
+  [3, 12, 21], [4, 13, 22], [5, 14, 23],
+  [6, 15, 20], [7, 16, 21], [8, 17, 22],
 ];
 
 export function initMlynek() {
@@ -26,13 +36,20 @@ function formsMill(board: (string | null)[], pos: number, color: string): boolea
   return false;
 }
 
-const MILL_LINES = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17], [18, 19, 20], [21, 22, 23],
-  [0, 9, 21], [1, 10, 19], [2, 11, 20], [3, 12, 18], [4, 13, 17], [5, 14, 16], [6, 15, 13], [7, 16, 15],
-];
-
 function countColor(board: (string | null)[], color: string) {
   return board.filter((c) => c === color).length;
+}
+
+function allInMill(board: (string | null)[], color: string): boolean {
+  const positions = board.map((c, i) => (c === color ? i : -1)).filter((i) => i >= 0);
+  if (!positions.length) return false;
+  return positions.every((p) => formsMill(board, p, color));
+}
+
+function canRemoveFrom(board: (string | null)[], rem: number, opp: string): boolean {
+  if (board[rem] !== opp) return false;
+  if (!formsMill(board, rem, opp)) return true;
+  return allInMill(board, opp);
 }
 
 export function mlynekMove(ctx: Ctx): Outcome {
@@ -46,8 +63,10 @@ export function mlynekMove(ctx: Ctx): Outcome {
   if (st.mustRemove) {
     if (color !== st.mustRemove) throw new GameError("Teraz zdejmij pion przeciwnika.");
     const rem = Number(body.remove);
-    if (!Number.isInteger(rem) || st.board[rem] !== opp) throw new GameError("Wybierz pion przeciwnika.");
-    if (formsMill(st.board, rem, opp)) throw new GameError("Nie można zbijać z młynka.");
+    if (!Number.isInteger(rem) || rem < 0 || rem > 23 || st.board[rem] !== opp) {
+      throw new GameError("Wybierz pion przeciwnika.");
+    }
+    if (!canRemoveFrom(st.board, rem, opp)) throw new GameError("Nie można zbijać z młynka (są inne piony).");
     st.board[rem] = null;
     st.mustRemove = null;
     if (countColor(st.board, opp) < 3) {
@@ -73,10 +92,11 @@ export function mlynekMove(ctx: Ctx): Outcome {
   const from = Number(body.from);
   const to = Number(body.to);
   const fly = countColor(st.board, color) === 3;
-  if (!Number.isInteger(from) || !Number.isInteger(to)) throw new GameError("Podaj from/to.");
+  if (st.phase !== "move" && !fly) st.phase = "move";
+  if (!Number.isInteger(from) || !Number.isInteger(to)) throw new GameError("Wybierz pion i pole docelowe.");
   if (st.board[from] !== color) throw new GameError("Nie twój pion.");
   if (st.board[to]) throw new GameError("Pole zajęte.");
-  if (!fly && !ADJ[from]?.includes(to)) throw new GameError("Niedozwolony ruch.");
+  if (!fly && !ADJ[from]?.includes(to)) throw new GameError("Niedozwolony ruch (tylko sąsiednie pole).");
   st.board[from] = null;
   st.board[to] = color;
   if (formsMill(st.board, to, color)) {
@@ -88,3 +108,19 @@ export function mlynekMove(ctx: Ctx): Outcome {
   }
   return { state: st, turnUid: otherPlayer(room, uid) };
 }
+
+/** Współrzędne UI (%), indeks = węzeł. */
+export const MLYNEK_LAYOUT: { x: number; y: number }[] = [
+  { x: 4, y: 4 }, { x: 50, y: 4 }, { x: 96, y: 4 },
+  { x: 96, y: 50 },
+  { x: 96, y: 96 }, { x: 50, y: 96 }, { x: 4, y: 96 },
+  { x: 4, y: 50 },
+  { x: 20, y: 20 }, { x: 50, y: 20 }, { x: 80, y: 20 },
+  { x: 80, y: 50 },
+  { x: 80, y: 80 }, { x: 50, y: 80 }, { x: 20, y: 80 },
+  { x: 20, y: 50 },
+  { x: 34, y: 34 }, { x: 50, y: 34 }, { x: 66, y: 34 },
+  { x: 66, y: 50 },
+  { x: 66, y: 66 }, { x: 50, y: 66 }, { x: 34, y: 66 },
+  { x: 34, y: 50 },
+];

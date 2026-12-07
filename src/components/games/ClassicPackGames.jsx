@@ -60,7 +60,7 @@ function Slownoku({ room, currentUser, onGameEnd }) {
   };
   return (
     <div className="space-y-4 max-w-sm mx-auto">
-      <p className="text-center text-xs text-slate-500">Słówoku — 6 prób, 5 liter. Na zmianę z przeciwnikiem.</p>
+      <p className="text-center text-xs text-slate-500">Słówoku — słownik Literaki (PL), 6 prób, 5 liter z polskimi znakami. Na zmianę.</p>
       {live.status === 'active' && <TurnClock room={live} />}
       <div className="space-y-1">
         {hand.guesses?.map((g, i) => (
@@ -75,7 +75,7 @@ function Slownoku({ room, currentUser, onGameEnd }) {
       </div>
       {myTurn && (
         <div className="flex gap-2">
-          <Input maxLength={5} value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="5 liter" className="uppercase" />
+          <Input maxLength={5} value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="5 liter" className="uppercase" lang="pl" />
           <Button disabled={busy || guess.length !== 5} onClick={submit}>OK</Button>
         </div>
       )}
@@ -221,39 +221,109 @@ function RuntimeTrack({ players, pos, colors, track }) {
   );
 }
 
+const MLYNEK_LAYOUT = [
+  { x: 4, y: 4 }, { x: 50, y: 4 }, { x: 96, y: 4 },
+  { x: 96, y: 50 },
+  { x: 96, y: 96 }, { x: 50, y: 96 }, { x: 4, y: 96 },
+  { x: 4, y: 50 },
+  { x: 20, y: 20 }, { x: 50, y: 20 }, { x: 80, y: 20 },
+  { x: 80, y: 50 },
+  { x: 80, y: 80 }, { x: 50, y: 80 }, { x: 20, y: 80 },
+  { x: 20, y: 50 },
+  { x: 34, y: 34 }, { x: 50, y: 34 }, { x: 66, y: 34 },
+  { x: 66, y: 50 },
+  { x: 66, y: 66 }, { x: 50, y: 66 }, { x: 34, y: 66 },
+  { x: 34, y: 50 },
+];
+
+const MLYNEK_LINES = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [9, 10, 11], [12, 13, 14], [15, 16, 17],
+  [18, 19, 20], [21, 22, 23],
+  [0, 9, 18], [1, 10, 19], [2, 11, 20],
+  [3, 12, 21], [4, 13, 22], [5, 14, 23],
+  [6, 15, 20], [7, 16, 21], [8, 17, 22],
+];
+
 function Mlynek({ room, currentUser, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
   const [busy, setBusy] = useState(false);
+  const [from, setFrom] = useState(null);
   const st = useMemo(() => parse(live), [live.game_state]);
   useEndGame(live, currentUser, onGameEnd);
   const myColor = live.player1_id === currentUser?.id ? 'black' : 'white';
+  const myTurn = live.current_turn === currentUser?.id;
   const act = async (body) => {
     setBusy(true);
     try {
       const res = await gameAction(room.id, 'move', body);
       if (res?.room) setLive(res.room);
+      setFrom(null);
     } catch (e) { toast.error(e.message); }
     finally { setBusy(false); }
   };
+  const board = st.board || Array(24).fill(null);
+  const onNode = (i) => {
+    if (!myTurn || busy) return;
+    if (st.mustRemove) {
+      if (board[i] && board[i] !== myColor) act({ remove: i });
+      return;
+    }
+    if (st.phase === 'place') {
+      if (!board[i]) act({ pos: i });
+      return;
+    }
+    if (from == null) {
+      if (board[i] === myColor) setFrom(i);
+      return;
+    }
+    if (i === from) { setFrom(null); return; }
+    if (!board[i]) act({ from, to: i });
+  };
+  const lineSeg = (a, b) => {
+    const p = MLYNEK_LAYOUT[a];
+    const q = MLYNEK_LAYOUT[b];
+    return { x1: p.x, y1: p.y, x2: q.x, y2: q.y };
+  };
+  const segments = [];
+  const seen = new Set();
+  for (const trio of MLYNEK_LINES) {
+    for (let k = 0; k < 3; k++) {
+      const a = trio[k];
+      const b = trio[(k + 1) % 3];
+      const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      segments.push(lineSeg(a, b));
+    }
+  }
   return (
     <motionDiv className="space-y-2">
-      <p className="text-xs text-center">Młynek — ustaw 9 pionów, twórz młynki (zdejmij pion przeciwnika).</p>
-      {st.mustRemove && <Badge className="mx-auto block w-fit">Zdejmij pion przeciwnika</Badge>}
-      <motionDiv className="grid grid-cols-6 gap-1 max-w-md mx-auto">
-        {st.board?.map((cell, i) => (
-          <button
-            key={i}
-            type="button"
-            disabled={busy || live.current_turn !== currentUser?.id}
-            className={`h-10 rounded border ${cell === 'black' ? 'bg-gray-900' : cell === 'white' ? 'bg-white' : 'bg-amber-50'}`}
-            onClick={() => {
-              if (st.mustRemove) act({ remove: i });
-              else if (st.phase === 'place') act({ pos: i });
-            }}
-          />
-        ))}
-      </motionDiv>
-      {st.phase !== 'place' && <p className="text-xs text-center text-slate-500">Ruch: wybierz from/to w kolejnej wersji — użyj pola jako tap ( uproszczone place/remove )</p>}
+      <p className="text-xs text-center">Młynek — stawianie, potem ruch wzdłuż linii (przy 3 pionach: dowolne pole). Młynek = zbij.</p>
+      {live.status === 'active' && <TurnClock room={live} />}
+      {st.mustRemove && <Badge className="mx-auto block w-fit">Zdejmij pion przeciwnika (nie z młynka, jeśli są inne)</Badge>}
+      {st.phase === 'move' && from != null && <p className="text-xs text-center text-amber-700">Wybierz docelowe pole</p>}
+      <div className="relative w-full max-w-md mx-auto aspect-square bg-amber-50/80 border border-amber-200 rounded-lg">
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+          {segments.map((s, idx) => (
+            <line key={idx} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="#b45309" strokeWidth="0.6" />
+          ))}
+        </svg>
+        {MLYNEK_LAYOUT.map((pos, i) => {
+          const cell = board[i];
+          const selected = from === i;
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={!myTurn || busy}
+              className={`absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full border-2 shadow transition-transform ${selected ? 'ring-2 ring-orange-500 scale-110' : ''} ${cell === 'black' ? 'bg-gray-900 border-gray-700' : cell === 'white' ? 'bg-white border-slate-300' : 'bg-amber-100 border-amber-400 hover:scale-105'}`}
+              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+              onClick={() => onNode(i)}
+            />
+          );
+        })}
+      </div>
     </motionDiv>
   );
 }

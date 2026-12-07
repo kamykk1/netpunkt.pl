@@ -1,6 +1,5 @@
 import { GameError, otherPlayer, type Ctx, type Outcome } from "./types.ts";
-import { POLISH_WORDS_5 } from "./polishWords5.ts";
-import { normWord } from "./wordNorm.ts";
+import { isValidSlownokuGuess, pickSlownokuTarget } from "./slownoku-dict.ts";
 
 const MAX_GUESSES = 6;
 
@@ -12,10 +11,9 @@ export type SlownokuState = {
 };
 
 export function initSlownoku(p1: string, p2: string): SlownokuState {
-  const target = POLISH_WORDS_5[crypto.getRandomValues(new Uint32Array(1))[0] % POLISH_WORDS_5.length];
   return {
     engine: "slownoku",
-    target,
+    target: pickSlownokuTarget(),
     guesses: { [p1]: [], [p2]: [] },
     wonId: null,
   };
@@ -60,9 +58,9 @@ export function slownokuAction(ctx: Ctx): Outcome {
   const st = structuredClone(ctx.state) as unknown as SlownokuState;
   if (st.wonId) throw new GameError("Gra zakończona.");
   if (room.current_turn !== uid) throw new GameError("Nie twoja kolej.");
-  const guess = normWord(String(body.guess ?? ""));
+  const guess = String(body.guess ?? "").trim().toLocaleUpperCase("pl-PL");
   if (guess.length !== 5) throw new GameError("Podaj dokładnie 5 liter.");
-  if (!POLISH_WORDS_5.includes(guess)) throw new GameError("Słowo nie jest na liście (uproszczony słownik).");
+  if (!isValidSlownokuGuess(guess)) throw new GameError("Słowa nie ma w słowniku polskim (5 liter).");
 
   const list = st.guesses[uid] ?? [];
   if (list.length >= MAX_GUESSES) throw new GameError("Wykorzystałeś próby.");

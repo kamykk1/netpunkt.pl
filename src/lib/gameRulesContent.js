@@ -281,7 +281,7 @@ export const GAME_RULES = {
   slownoku: {
     title: 'Słówoku',
     sections: [
-      { heading: 'Zasada', body: 'Zgadujesz polskie słowo 5-literowe w maksymalnie 6 próbach. Zielone = litera na miejscu, żółte = litera w słowie gdzie indziej.' },
+      { heading: 'Zasada', body: 'Hasło to słowo 5-literowe ze słownika Literaki (Hunspell PL). Zgadujesz w max. 6 próbach. Zielone = litera na miejscu, żółte = litera w słowie gdzie indziej.' },
       { heading: 'Tryb 2-osobowy', body: 'Gracze na przemian wpisują słowo. Kto pierwszy trafi hasło — wygrywa mecz.' },
     ],
   },
