@@ -105,7 +105,7 @@ sudo bash "$NETPUNKT_SRC_DIR/deploy/install-vps.sh" netpunkt.pl
 
 ```bash
 cd /opt/netpunkt-src
-sudo ADMIN_EMAIL='p.kamecki@o2.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
+sudo ADMIN_EMAIL='admin@twoja-domena.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
 ```
 
 ## Aktualizacja zatrzymała się na „301 Moved Permanently” przy adminie

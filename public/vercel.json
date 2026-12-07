@@ -1,4 +1,8 @@
 {
+  "routes": [
+    { "src": "/deploy/(.*)", "status": 404 },
+    { "src": "/supabase/(.*)", "status": 404 }
+  ],
   "rewrites": [
     {
       "source": "/((?!assets/).*)",

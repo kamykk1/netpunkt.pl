@@ -1,7 +1,15 @@
 // Router edge-runtime (self-host): /nazwa-funkcji → katalog supabase/functions/<nazwa>.
-// Weryfikacja JWT jest w samych funkcjach (apikey / sesja); VERIFY_JWT w compose = false.
+// Bramka JWT wg supabase/config.toml (FUNCTION_VERIFY_JWT); FUNCTIONS_VERIFY_JWT=true w .env.
+
+import { functionRequiresJwt } from "./functionJwtPolicy.ts";
+import { hasValidSupabaseJwt } from "./jwtGate.ts";
 
 const MAX_WORKER_RETRIES = 3;
+
+function gatewayJwtEnabled(): boolean {
+  const v = (Deno.env.get("VERIFY_JWT") ?? "true").toLowerCase();
+  return v !== "false" && v !== "0";
+}
 
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
@@ -27,6 +35,15 @@ Deno.serve(async (req: Request) => {
     }
     console.error("edge dispatch stat failed", e);
     return Response.json({ msg: "Function failed to start (please check logs)" }, { status: 503 });
+  }
+
+  if (req.method !== "OPTIONS" && gatewayJwtEnabled() && functionRequiresJwt(serviceName)) {
+    if (!(await hasValidSupabaseJwt(req))) {
+      return Response.json({ msg: "Invalid JWT" }, {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
   }
 
   const importMapPath = `/home/deno/functions/deno.jsonc`;
