@@ -4,6 +4,12 @@ import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { translateToPolishIfNeeded } from "../_shared/translateToPolish.ts";
+import {
+  deepHttpUrl,
+  enrichAffiliateProductsTracking,
+  firstHttpUrl,
+  normalizeTrackingUrl,
+} from "../_shared/affiliateTracking.ts";
 
 const methods = "GET, POST, PUT, DELETE, OPTIONS";
 
@@ -159,7 +165,13 @@ async function fetchAdmitadProducts(
         String(c.goto_link ?? ""),
       ) ?? marketplace;
       if (m !== marketplace) return null;
-      const tracking = String(c.goto_link ?? c.promocode_link ?? (c.campaign as { goto_link?: string })?.goto_link ?? "").trim();
+      const tracking = firstHttpUrl(
+        deepHttpUrl(c),
+        c.goto_link,
+        c.gotolink,
+        c.promocode_link,
+        (c.campaign as { goto_link?: string })?.goto_link,
+      );
       return {
         external_id: String(c.id),
         marketplace: m,
@@ -246,7 +258,7 @@ async function fetchMyLeadProducts(
     description: o.description || o.short_description || "",
     image_url: o.image || o.logo || o.thumbnail || null,
     product_url: o.url || o.tracking_url || null,
-    tracking_url: o.tracking_url || o.affiliate_url || o.url || null,
+    tracking_url: firstHttpUrl(deepHttpUrl(o), o.tracking_url, o.affiliate_url, o.url, o.link) || null,
     category: m === "allegro" ? "Allegro" : "AliExpress",
     price_pln: o.price ? parseFloat(String(o.price)) : null,
     commission_percent: o.commission ? parseFloat(String(o.commission)) : null,
@@ -382,7 +394,7 @@ async function syncOffersToDb(
   const insertErrors: string[] = [];
 
   for (const p of products) {
-    const tracking = String(p.tracking_url || p.product_url || "").trim();
+    const tracking = normalizeTrackingUrl(p.tracking_url) || normalizeTrackingUrl(p.product_url);
     if (!tracking) {
       skipped++;
       skippedNoTracking++;
@@ -392,6 +404,7 @@ async function syncOffersToDb(
     if (translatePl) {
       p.name = (await translateToPolishIfNeeded(p.name, true)) ?? p.name;
       if (p.description) p.description = (await translateToPolishIfNeeded(p.description, true)) ?? p.description;
+      if (p.category) p.category = (await translateToPolishIfNeeded(p.category, true)) ?? p.category;
     }
     // Check if offer already exists
     const { data: existing } = await supabase
@@ -513,7 +526,17 @@ Deno.serve(async (req: Request) => {
 
       const syncEnabled = getSetting("affiliate_sync_enabled", "true") !== "false";
       if (!syncEnabled) {
-        return new Response(JSON.stringify({ ok: true, message: "Sync disabled" }), {
+        return new Response(JSON.stringify({
+          ok: true,
+          message: "Import wyłączony w ustawieniach (affiliate_sync_enabled). Włącz synchronizację, aby pobierać oferty.",
+          total_fetched: 0,
+          inserted: 0,
+          updated: 0,
+          skipped: 0,
+          skipped_no_tracking_url: 0,
+          networks: [],
+          pending_review: false,
+        }), {
           status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
@@ -532,12 +555,17 @@ Deno.serve(async (req: Request) => {
           "tradedoubler_vouchers_token", "tradedoubler_api_token", "tradedoubler_site_id",
           "cashback_sync_program_ids_tradedoubler", "affiliate_sync_tradedoubler",
           "cashback_translate_to_pl",
+          "affiliate_translate_to_pl",
+          "admitad_website_id",
         ]);
 
       const getNetSetting = (key: string, def = "") =>
         netSettings?.find(s => s.setting_key === key)?.setting_value || def;
 
-      const translatePl = getNetSetting("cashback_translate_to_pl", "true") === "true";
+      const affTranslate = getNetSetting("affiliate_translate_to_pl", "");
+      const translatePl = affTranslate === "false"
+        ? false
+        : affTranslate === "true" || getNetSetting("cashback_translate_to_pl", "true") === "true";
 
       const allProducts: any[] = [];
       const syncSummary: any[] = [];
@@ -545,7 +573,12 @@ Deno.serve(async (req: Request) => {
       // ── Admitad (gdy są klucze — niezależnie od affiliate_active_network) ──
       const clientId = getNetSetting("admitad_client_id");
       const clientSecret = getNetSetting("admitad_client_secret");
-      const scope = getNetSetting("admitad_scope", "coupons advcampaigns websites");
+      const scope = getNetSetting(
+        "admitad_scope",
+        "coupons advcampaigns websites deeplink_generator",
+      );
+      const admitadWebsiteId = getNetSetting("admitad_website_id", "");
+      let admitadTokenForEnrich: string | null = null;
       const admitadAliCampaignId = getNetSetting("admitad_aliexpress_campaign_id");
       const admitadAllegroCampaignId = getNetSetting("admitad_allegro_campaign_id");
 
@@ -553,6 +586,7 @@ Deno.serve(async (req: Request) => {
         try {
           const token = await getAdmitadAccessToken(clientId, clientSecret, scope);
           if (token) {
+            admitadTokenForEnrich = token;
             const products = await fetchAdmitadMarketplaces(token, admitadAliCampaignId, admitadAllegroCampaignId);
             allProducts.push(...products);
             syncSummary.push({
@@ -639,6 +673,11 @@ Deno.serve(async (req: Request) => {
         });
       }
 
+      await enrichAffiliateProductsTracking(allProducts, {
+        admitadToken: admitadTokenForEnrich,
+        admitadWebsiteId,
+      });
+
       // Sync to database
       const { inserted, updated, skipped, skippedNoTracking, insertErrors } = await syncOffersToDb(
         serviceClient,
@@ -668,9 +707,10 @@ Deno.serve(async (req: Request) => {
         skipped_no_tracking_url: skippedNoTracking,
         insert_errors: insertErrors,
         pending_review: !autoActivate,
+        translation_enabled: translatePl,
         networks: syncSummary,
         hint: skippedNoTracking > 0
-          ? "Część ofert nie ma linku śledzącego — sprawdź ID kampanii AliExpress w Admitad."
+          ? "Część ofert nie ma linku śledzącego — w Admitad dołącz kampanie do konta, ustaw admitad_website_id i scope z deeplink_generator, potem importuj ponownie."
           : insertErrors.length
             ? "Błędy zapisu do bazy — upewnij się, że migracje affiliate_offers są wdrożone na VPS."
             : undefined,

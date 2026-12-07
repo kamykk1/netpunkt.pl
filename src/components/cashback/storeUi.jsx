@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { supabase, getFunctionsBaseUrl } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
 import { sanitizeExternalUrl } from '@/lib/safeUrl';
-import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
+import { navigateExternalPopup, prepareExternalPopup } from '@/lib/openExternalPopup';
 import { userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 import { Button } from '@/components/ui/button';
 
@@ -63,22 +64,24 @@ export function StoreLogo({ store, variant = 'card' }) {
   );
 }
 
-/** Otwiera link partnerski; przy blokadzie popupów — ta sama karta. Zwraca: 'popup' | 'same_tab' | false */
+/** Otwiera link partnerski; przy blokadzie popupów — ta sama karta. */
 function openPartnerUrl(url, preOpened = null) {
-  const safe = sanitizeExternalUrl(url);
-  if (!safe) return false;
-  if (preOpened && !preOpened.closed) {
-    try {
-      preOpened.location.replace(safe);
-      return 'popup';
-    } catch {
-      preOpened.close();
+  return navigateExternalPopup(preOpened, url);
+}
+
+async function fetchCashbackRedirectViaRpc(storeId) {
+  const { data, error } = await supabase.rpc('cashback_start_redirect', { p_store_id: storeId });
+  if (error) {
+    if (error.code === 'PGRST202' || /function.*does not exist/i.test(error.message || '')) {
+      return null;
     }
+    throw new Error(error.message || 'Nie udało się aktywować cashbacku (baza).');
   }
-  const popup = window.open(safe, '_blank', 'noopener,noreferrer');
-  if (popup) return 'popup';
-  window.location.assign(safe);
-  return 'same_tab';
+  const payload = data && typeof data === 'object' ? data : {};
+  if (payload.error) throw new Error(String(payload.error));
+  const safeRedirect = sanitizeExternalUrl(payload.redirect_url);
+  if (!safeRedirect) throw new Error('Nieprawidłowy adres sklepu w bazie — popraw link afiliacyjny w panelu cashback.');
+  return safeRedirect;
 }
 
 async function fetchCashbackRedirectUrl(storeId) {
@@ -86,22 +89,48 @@ async function fetchCashbackRedirectUrl(storeId) {
   const token = sessionData?.session?.access_token;
   if (!token) throw new Error('Sesja wygasła — zaloguj się ponownie.');
 
-      const apiBase = getFunctionsBaseUrl();
-  if (!apiBase) throw new Error('Brak adresu API (VITE_SUPABASE_URL).');
-
-  const functionUrl = `${apiBase}/functions/v1/cashback-redirect?store_id=${encodeURIComponent(storeId)}`;
+  const functionUrl = await buildFunctionsUrl(
+    `/functions/v1/cashback-redirect?store_id=${encodeURIComponent(storeId)}`,
+  );
+  const headers = supabaseAuthHeaders(token);
   let res;
   try {
-    res = await fetch(functionUrl, {
-      method: 'POST',
-      headers: supabaseFunctionHeaders(token),
-    });
+    res = await fetch(functionUrl, { method: 'POST', headers });
   } catch {
+    const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+    if (rpcUrl) return rpcUrl;
     throw new Error('Błąd sieci — sprawdź połączenie i proxy /functions/v1/ na serwerze.');
   }
 
-  const data = await res.json().catch(() => ({}));
+  if (res.status === 405 || res.status === 404) {
+    try {
+      res = await fetch(functionUrl, { method: 'GET', headers, redirect: 'manual' });
+    } catch {
+      /* fallback RPC poniżej */
+    }
+    if (res && (res.status === 302 || res.status === 301)) {
+      const loc = res.headers.get('Location');
+      const safeRedirect = sanitizeExternalUrl(loc);
+      if (safeRedirect) return safeRedirect;
+    }
+    const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+    if (rpcUrl) return rpcUrl;
+    throw new Error(
+      'Przekierowanie cashback niedostępne (405) — uruchom migracje bazy lub deploy/update-vps.sh na serwerze.',
+    );
+  }
+
+  const { data, parseError } = await readFunctionsJson(res);
+  if (parseError) {
+    const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+    if (rpcUrl) return rpcUrl;
+    throw new Error(parseError);
+  }
   if (!res.ok || !data.redirect_url) {
+    if (res.status >= 500 || res.status === 403) {
+      const rpcUrl = await fetchCashbackRedirectViaRpc(storeId);
+      if (rpcUrl) return rpcUrl;
+    }
     const msg = data?.error || (res.status === 403 ? 'Dostęp zabroniony (CORS / origin)' : `Błąd serwera (${res.status})`);
     throw new Error(msg);
   }
@@ -115,6 +144,21 @@ async function fetchCashbackRedirectUrl(storeId) {
 export function CashbackButton({ store, user }) {
   const [opening, setOpening] = useState(false);
   const [openHint, setOpenHint] = useState(null);
+  const [manualOpenUrl, setManualOpenUrl] = useState(null);
+
+  const openStoreWithUrl = (safeRedirect, popup = null) => {
+    const how = openPartnerUrl(safeRedirect, popup);
+    if (!how) throw new Error('Nie udało się otworzyć sklepu.');
+    if (how === 'blocked' || how === 'same_tab') {
+      setManualOpenUrl(safeRedirect);
+      setOpenHint('Kliknij przycisk poniżej, aby otworzyć sklep w nowej karcie (przeglądarka zablokowała automatyczne okno).');
+      toast.message('Potwierdź otwarcie sklepu w nowej karcie.', { duration: 6000 });
+      return false;
+    }
+    setManualOpenUrl(null);
+    toast.success('Cashback aktywowany — dokończ zakup w otwartym sklepie.');
+    return true;
+  };
 
   const openStore = async () => {
     if (!user) {
@@ -123,20 +167,12 @@ export function CashbackButton({ store, user }) {
     }
     setOpening(true);
     setOpenHint(null);
-    const popup = typeof window !== 'undefined'
-      ? window.open('about:blank', '_blank', 'noopener,noreferrer')
-      : null;
+    setManualOpenUrl(null);
+    const popup = prepareExternalPopup();
 
     try {
       const safeRedirect = await fetchCashbackRedirectUrl(store.id);
-      const how = openPartnerUrl(safeRedirect, popup);
-      if (!how) throw new Error('Nie udało się otworzyć sklepu.');
-      if (how === 'same_tab') {
-        setOpenHint('Przeglądarka zablokowała nową kartę — sklep otworzył się w tej karcie. Użyj „wstecz”, aby wrócić do NetPunkt.');
-        toast.message('Otwarto sklep w tej karcie (odblokuj wyskakujące okna, aby otwierać w nowej).', { duration: 6000 });
-      }
-
-      toast.success('Cashback aktywowany — dokończ zakup w otwartym sklepie.');
+      openStoreWithUrl(safeRedirect, popup);
     } catch (err) {
       popup?.close();
       const msg = err?.message || 'Nie udało się aktywować cashbacku.';
@@ -155,6 +191,24 @@ export function CashbackButton({ store, user }) {
           : <ExternalLink className="w-4 h-4 mr-2" />}
         Przejdź do sklepu i aktywuj cashback
       </Button>
+      {manualOpenUrl && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full border-cyan-500 text-cyan-800"
+          onClick={() => {
+            const w = prepareExternalPopup();
+            try {
+              openStoreWithUrl(manualOpenUrl, w);
+            } catch (err) {
+              toast.error(err?.message || 'Nie udało się otworzyć sklepu.');
+            }
+          }}
+        >
+          <ExternalLink className="w-4 h-4 mr-2" />
+          Otwórz sklep w nowej karcie
+        </Button>
+      )}
       {openHint && (
         <p role="status" className="text-xs rounded-lg border border-amber-200 bg-amber-50 text-amber-950 px-3 py-2">
           {openHint}
@@ -185,14 +239,14 @@ export function CouponList({ storeId, store, user }) {
 
   const openCouponOffer = async (coupon) => {
     setOpeningCouponId(coupon.id);
-    const popup = window.open('about:blank', '_blank', 'noopener,noreferrer');
+    const popup = prepareExternalPopup('Ładowanie oferty…');
     try {
       if (store && user) {
         const safeRedirect = await fetchCashbackRedirectUrl(store.id);
         const how = openPartnerUrl(safeRedirect, popup);
         if (!how) throw new Error('Nie udało się otworzyć sklepu.');
-        if (how === 'same_tab') {
-          toast.message('Otwarto sklep w tej karcie.', { duration: 5000 });
+        if (how === 'blocked' || how === 'same_tab') {
+          toast.message('Kliknij „Otwórz sklep w nowej karcie” na stronie sklepu.', { duration: 5000 });
         } else {
           toast.success('Cashback aktywowany — wklej skopiowany kod w sklepie.');
         }

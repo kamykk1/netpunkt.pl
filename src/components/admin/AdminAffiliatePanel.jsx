@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { supabase, getAnonKey, getFunctionsBaseUrl } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { buildFunctionsUrl, fetchFunctionsJson, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -21,49 +22,40 @@ import {
 } from '@/components/ui/dialog';
 
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
-
-function apiBase() {
-  const base = getFunctionsBaseUrl();
-  if (!base) throw new Error('Brak adresu API — sprawdź netpunkt-client-config.json lub VITE_SUPABASE_URL.');
-  return base;
-}
+import { loadAdminSiteSettings, upsertSiteSetting } from '@/lib/siteSettingsSave';
+import { Switch } from '@/components/ui/switch';
 
 async function callAffiliateApi(action, method = 'GET', body = null) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('Brak sesji');
-  const opts = {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
-      apikey: getAnonKey(),
-    },
-  };
+  const url = await buildFunctionsUrl(
+    `/functions/v1/proxy-affiliate-products?action=${encodeURIComponent(action)}`,
+  );
+  const headers = supabaseAuthHeaders(session.access_token);
+  const opts = { method, headers };
   if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(`${apiBase()}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || `Błąd API: ${res.status}`);
-  return json;
+  let res = await fetch(url, opts);
+  if (res.status === 405 && method === 'GET') {
+    throw new Error('Błąd API (405) — sprawdź proxy /functions/v1/ na serwerze.');
+  }
+  const { data, parseError } = await readFunctionsJson(res);
+  if (parseError) throw new Error(parseError);
+  if (!res.ok) throw new Error(data.error || `Błąd API: ${res.status}`);
+  if (action === 'admin-list' && !Array.isArray(data.offers)) {
+    throw new Error('Lista ofert niedostępna — odpowiedź serwera jest niepełna (sprawdź adres API i migracje).');
+  }
+  return data;
 }
 
 async function triggerSync() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('Brak sesji — zaloguj się ponownie.');
-  const headers = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${session.access_token}`,
-    apikey: getAnonKey(),
-  };
-  const syncUrl = `${apiBase()}/functions/v1/proxy-affiliate-products?action=sync`;
-  let res = await fetch(syncUrl, {
+  const { res, data } = await fetchFunctionsJson('/functions/v1/proxy-affiliate-products?action=sync', {
     method: 'POST',
-    headers,
-    body: JSON.stringify({ action: 'sync' }),
+    token: session.access_token,
+    body: { action: 'sync' },
+    allowGetOn405: true,
   });
-  if (res.status === 405) {
-    res = await fetch(syncUrl, { method: 'GET', headers });
-  }
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 403) {
       throw new Error('Brak uprawnień moderatora — import wymaga roli moderatora na koncie.');
@@ -76,6 +68,12 @@ async function triggerSync() {
     );
   }
   if (data?.error) throw new Error(data.error);
+
+  if (typeof data.total_fetched !== 'number') {
+    const msg = data.message || data.hint
+      || 'Synchronizacja zakończona bez statystyk — włącz import w Ustawieniach (affiliate_sync_enabled) lub sprawdź logi edge.';
+    throw new Error(msg);
+  }
   return data;
 }
 
@@ -108,7 +106,30 @@ export default function AdminAffiliatePanel() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [lastSync, setLastSync] = useState(null);
 
-  const { data: offersData, isLoading: offersLoading } = useQuery({
+  const { data: translateSettings, isLoading: translateSettingsLoading } = useQuery({
+    queryKey: ['affiliateTranslateSettings'],
+    queryFn: () => loadAdminSiteSettings(['affiliate_translate_to_pl', 'cashback_translate_to_pl']),
+  });
+
+  const translateOffersOn = (() => {
+    const aff = translateSettings?.affiliate_translate_to_pl;
+    if (aff === 'false') return false;
+    if (aff === 'true') return true;
+    return translateSettings?.cashback_translate_to_pl !== 'false';
+  })();
+
+  const translateToggleMutation = useMutation({
+    mutationFn: async (enabled) => {
+      await upsertSiteSetting('affiliate_translate_to_pl', enabled ? 'true' : 'false', 'affiliate');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['affiliateTranslateSettings'] });
+      toast.success('Ustawienie tłumaczenia zapisane — uruchom import ponownie, aby przetłumaczyć istniejące oferty.');
+    },
+    onError: (e) => toast.error(e.message || 'Nie udało się zapisać ustawienia'),
+  });
+
+  const { data: offersData, isLoading: offersLoading, isError: offersError, error: offersQueryError } = useQuery({
     queryKey: ['adminAffiliateOffers'],
     queryFn: () => callAffiliateApi('admin-list'),
   });
@@ -129,8 +150,14 @@ export default function AdminAffiliatePanel() {
         .filter((n) => n.hint)
         .map((n) => `${NETWORK_LABEL[n.network] || n.network}: ${n.hint}`)
         .join(' ');
+      if (data.message && !data.inserted && !data.updated) {
+        toast.message(data.message, { duration: 8000 });
+      }
       if (data.hint) {
         toast.message(data.hint, { duration: 8000 });
+      }
+      if (data.translation_enabled === false) {
+        toast.message('Tłumaczenie na PL jest wyłączone — włącz przełącznik poniżej i importuj ponownie.', { duration: 7000 });
       }
       if (data.total_fetched === 0) {
         toast.warning(
@@ -252,6 +279,40 @@ export default function AdminAffiliatePanel() {
           )}
         </Button>
       </motion.div>
+
+      <Card className="border-slate-200 bg-slate-50/80">
+        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <div>
+            <p className="text-sm font-medium text-slate-900">Tłumaczenie ofert na polski przy imporcie</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Admitad / MyLead / TradeDoubler (EN, DE, RU, FR, ES → PL). Po zmianie przełącznika kliknij „Importuj oferty” jeszcze raz.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {translateSettingsLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin text-orange-600" />
+            ) : (
+              <>
+                <Switch
+                  checked={translateOffersOn}
+                  disabled={translateToggleMutation.isPending}
+                  onCheckedChange={(v) => translateToggleMutation.mutate(v)}
+                />
+                <span className="text-sm text-slate-700">{translateOffersOn ? 'Włączone' : 'Wyłączone'}</span>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {offersError && (
+        <Card className="border-red-200 bg-red-50/50">
+          <CardContent className="p-4 text-sm text-red-800 flex items-start gap-2">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <span>{offersQueryError?.message || 'Nie udało się wczytać ofert z API.'}</span>
+          </CardContent>
+        </Card>
+      )}
 
       {lastSync?.networks && (
         <Card className="border-orange-200 bg-orange-50/40">
