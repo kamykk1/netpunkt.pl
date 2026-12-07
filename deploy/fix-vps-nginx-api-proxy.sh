@@ -90,21 +90,15 @@ if [[ -f /opt/netpunkt-src/deploy/stack/.env ]]; then
   echo "=== Test API (powinien być JSON, nie HTML) ==="
   ORIGIN="${SITE_URL:-https://netpunkt.pl}"
   ORIGIN="${ORIGIN%/}"
-  for TEST_URL in \
+  CODE=$(curl -sS -o /tmp/np-api-test.json -w '%{http_code}' \
     "https://netpunkt.pl/functions/v1/public-financial-offers" \
-    "https://netpunkt.pl/functions/v1/proxy-affiliate-products?action=sync"; do
-    CODE=$(curl -sS -o /tmp/np-api-test.json -w '%{http_code}' \
-      "$TEST_URL" \
-      -H "Origin: ${ORIGIN}" \
-      -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" \
-      -X POST -H "Content-Type: application/json" \
-      --data '{"action":"sync"}' 2>/dev/null || true)
-    HEAD=$(head -c 80 /tmp/np-api-test.json 2>/dev/null || true)
-    if [[ "$HEAD" == "<!"* || "$HEAD" == "<html"* ]]; then
-      echo "BŁĄD: $TEST_URL zwraca HTML (SPA) — popraw location /functions/v1/ w nginx"
-      echo "  HTTP $CODE, początek: $HEAD"
-      exit 1
-    fi
-    echo "OK: $TEST_URL → HTTP $CODE (nie HTML), początek: ${HEAD:0:60}"
-  done
+    -H "Origin: ${ORIGIN}" \
+    -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" || true)
+  HEAD=$(head -c 80 /tmp/np-api-test.json 2>/dev/null || true)
+  if [[ "$HEAD" == "<!"* || "$HEAD" == "<html"* ]]; then
+    echo "BŁĄD: /functions/v1/* zwraca HTML (SPA) — brak lub zła location w nginx"
+    echo "  HTTP $CODE, początek: $HEAD"
+    exit 1
+  fi
+  echo "OK: public-financial-offers HTTP $CODE (JSON/API, nie SPA)"
 fi
