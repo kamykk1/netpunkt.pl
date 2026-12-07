@@ -108,8 +108,12 @@ ANON_KEY=${ANON_KEY}
 SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
 # Produkcja: false. Tylko --local-dev lub jawne GOTRUE_MAILER_AUTOCONFIRM=true włącza auto-potwierdzenie.
 GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-false}
-ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL},https://netpunkt-podglad.apps.grok.bot
-PUBLISH_APP_ORIGINS=https://netpunkt-podglad.apps.grok.bot
+# Opcjonalny origin podglądu Publish (Cursor): export NETPUNKT_PUBLISH_ORIGIN=https://twoj-podglad.apps.grok.bot
+PUBLISH_APP_ORIGINS=${NETPUNKT_PUBLISH_ORIGIN:-${PUBLISH_APP_ORIGINS:-}}
+ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL}
+if [[ -n "${PUBLISH_APP_ORIGINS}" ]]; then
+  ALLOWED_ORIGINS="${ALLOWED_ORIGINS},${PUBLISH_APP_ORIGINS}"
+fi
 # Bramka edge: FUNCTIONS_VERIFY_JWT=true + supabase/config.toml (postbacki: verify_jwt=false)
 EOF
   umask 022

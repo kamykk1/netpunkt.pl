@@ -465,6 +465,12 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
+  if (!["GET", "POST", "PUT", "DELETE"].includes(req.method)) {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+    });
+  }
 
   const url = new URL(req.url);
   let action = url.searchParams.get("action") || "";

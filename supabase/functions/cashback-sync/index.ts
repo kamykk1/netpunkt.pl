@@ -370,8 +370,8 @@ async function upsertStore(
       external_id: u.externalId,
       rate_type: u.rateType ?? "percent",
       rate_value: startRate,
-      is_active: true,
-      is_approved: true,
+      is_active: false,
+      is_approved: false,
     })
     .select("id")
     .single();
@@ -484,9 +484,9 @@ async function syncNetworkStoresCoupons(
       network_commission: s.networkCommission ?? null,
       rate_type: s.rateType ?? "percent",
       rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue, shareRatio),
-      // auto_import: publikacja od razu (admin może później wyłączyć program).
-      is_active: autoCreate,
-      is_approved: autoCreate,
+      // auto_import: tylko rejestracja — publikacja po zatwierdzeniu w panelu cashback.
+      is_active: false,
+      is_approved: false,
       last_synced_at: now,
       updated_at: now,
     }));
@@ -523,8 +523,8 @@ async function syncNetworkStoresCoupons(
           network,
           external_id: ext,
           name: `Sklep ${ext}`,
-          is_active: true,
-          is_approved: true,
+          is_active: false,
+          is_approved: false,
           last_synced_at: now,
           updated_at: now,
         })),
