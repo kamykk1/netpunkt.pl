@@ -61,6 +61,9 @@ verify_jwt = true
 [functions.proxy-affiliate-products]
 verify_jwt = true
 
+[functions.pregame-affiliate]
+verify_jwt = true
+
 [functions.game-action]
 verify_jwt = true
 

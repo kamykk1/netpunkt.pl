@@ -478,8 +478,8 @@ export default function Games() {
         <PreGameBanner
           gameName={gameMeta?.name || ''}
           gameIcon={gameMeta?.icon || '🎮'}
+          gameContext={`solo:${pendingGame}`}
           onStart={() => { const g = pendingGame; setPendingGame(null); setSoloGame(g); }}
-          onSkip={() =>  { const g = pendingGame; setPendingGame(null); setSoloGame(g); }}
         />
       </>
     );
@@ -494,8 +494,8 @@ export default function Games() {
         <PreGameBanner
           gameName={gameMeta?.name || ''}
           gameIcon="👥"
+          gameContext={`multi:${pendingMultiGame}`}
           onStart={() => { setPendingMultiGame(null); setShowCreate(true); }}
-          onSkip={() =>  { setPendingMultiGame(null); setShowCreate(true); }}
         />
       </>
     );
@@ -778,7 +778,7 @@ export default function Games() {
                   {visibleMultiGames.map(([key, game], i) => (
                     <MultiGameCard key={key} gameKey={key} game={game} playersOnline={onlineByGame[key] ?? 0}
                       onRules={() => setRulesGameKey(key)}
-                      onClick={() => { setSelectedGameType(key); setShowCreate(true); }} delay={i * 0.07} />
+                      onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
                   ))}
                 </div>
               )}
