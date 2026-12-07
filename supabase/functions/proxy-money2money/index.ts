@@ -2,8 +2,18 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 
 const methods = "GET, POST, PUT, DELETE, OPTIONS";
+
+/** Akcje z danymi wydawcy / naliczaniem punktów — tylko moderator lub cron. */
+const PRIVILEGED_ACTIONS = new Set([
+  "sync",
+  "applications",
+  "provisions",
+  "application",
+  "provision",
+]);
 
 const MAX_SYNC_PAGES = 10;
 const DEFAULT_DAYS = 30;
@@ -207,10 +217,84 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 204, headers: buildCorsHeaders(req, methods) });
   }
 
-  const originFail = requireAllowedOrigin(req, methods);
-  if (originFail) return originFail;
+  const url = new URL(req.url);
+  const action = url.searchParams.get("action") || "products";
+
+  if (!PRIVILEGED_ACTIONS.has(action)) {
+    const originFail = requireAllowedOrigin(req, methods);
+    if (originFail) return originFail;
+  }
 
   try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    if (PRIVILEGED_ACTIONS.has(action)) {
+      const authz = await authorizePrivilegedSync(req);
+      if (!authz.authorized) {
+        return response(req, { error: authz.error }, authz.status);
+      }
+
+      const { data: settings } = await supabase
+        .from("site_settings")
+        .select("setting_key, setting_value")
+        .in("setting_key", [
+          "m2m_enabled", "m2m_api_url", "m2m_api_key", "m2m_api_login", "m2m_api_password",
+          "m2m_sync_days",
+        ]);
+      const getSetting = (key: string, fallback = "") =>
+        settings?.find((item) => item.setting_key === key)?.setting_value || fallback;
+
+      if (getSetting("m2m_enabled", "false") !== "true") {
+        return response(req, { error: "Integracja money2money.com.pl jest wyłączona" }, 403);
+      }
+
+      const apiUrl = getSetting("m2m_api_url", "https://api.money2money.com.pl").replace(/\/$/, "");
+      const parsedUrl = new URL(apiUrl);
+      if (
+        parsedUrl.protocol !== "https:" ||
+        !["api.money2money.com.pl", "money2money.com.pl"].includes(parsedUrl.hostname.toLowerCase())
+      ) {
+        return response(req, { error: "API URL not allowed" }, 500);
+      }
+
+      const token = await authenticate(
+        apiUrl,
+        getSetting("m2m_api_login"),
+        getSetting("m2m_api_password"),
+        getSetting("m2m_api_key"),
+      );
+
+      if (action === "sync") {
+      const days = Math.min(90, Math.max(1, Number(getSetting("m2m_sync_days", String(DEFAULT_DAYS))) || DEFAULT_DAYS));
+        return response(req, { ok: true, ...(await syncProvisions(supabase, apiUrl, token, days)) });
+      }
+
+      if (action === "applications") {
+        return response(req, await fetchM2M(apiUrl, token, "/application", {
+          from: url.searchParams.get("from") || "",
+          to: url.searchParams.get("to") || "",
+          sortBy: "ApplicationEnd",
+        }));
+      }
+
+      if (action === "provisions") {
+        return response(req, await fetchM2M(apiUrl, token, "/provision", {
+          from: url.searchParams.get("from") || "",
+          to: url.searchParams.get("to") || "",
+          sortBy: "DateProvision",
+        }));
+      }
+
+      if (action === "application" || action === "provision") {
+        const applicationId = url.searchParams.get("applicationId");
+        if (!applicationId) return response(req, { error: "Missing applicationId" }, 400);
+        return response(req, await fetchM2M(apiUrl, token, `/${action}/${encodeURIComponent(applicationId)}`));
+      }
+    }
+
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return response(req, { error: "Unauthorized" }, 401);
 
@@ -219,12 +303,8 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_ANON_KEY")!,
       { global: { headers: { Authorization: authHeader } } },
     );
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
     const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return response(req,{ error: "Unauthorized" }, 401);
+    if (!user) return response(req, { error: "Unauthorized" }, 401);
 
     const { data: settings } = await supabase
       .from("site_settings")
@@ -233,49 +313,28 @@ Deno.serve(async (req: Request) => {
         "m2m_enabled", "m2m_api_url", "m2m_api_key", "m2m_api_login", "m2m_api_password",
         "m2m_partner_id", "m2m_display_name", "m2m_referral_param", "m2m_sync_days",
       ]);
-    const getSetting = (key: string, fallback = "") => settings?.find((item) => item.setting_key === key)?.setting_value || fallback;
+    const getSetting = (key: string, fallback = "") =>
+      settings?.find((item) => item.setting_key === key)?.setting_value || fallback;
 
-    if (getSetting("m2m_enabled", "false") !== "true") return response(req,{ error: "Integracja money2money.com.pl jest wyłączona" }, 403);
+    if (getSetting("m2m_enabled", "false") !== "true") {
+      return response(req, { error: "Integracja money2money.com.pl jest wyłączona" }, 403);
+    }
 
     const apiUrl = getSetting("m2m_api_url", "https://api.money2money.com.pl").replace(/\/$/, "");
     const parsedUrl = new URL(apiUrl);
-    if (parsedUrl.protocol !== "https:" || !["api.money2money.com.pl", "money2money.com.pl"].includes(parsedUrl.hostname.toLowerCase())) {
-      return response(req,{ error: "API URL not allowed" }, 500);
+    if (
+      parsedUrl.protocol !== "https:" ||
+      !["api.money2money.com.pl", "money2money.com.pl"].includes(parsedUrl.hostname.toLowerCase())
+    ) {
+      return response(req, { error: "API URL not allowed" }, 500);
     }
 
-    const profileResult = await supabase.from("user_profiles").select("referral_code, is_blocked").eq("id", user.id).maybeSingle();
-    if (profileResult.data?.is_blocked) return response(req,{ error: "Konto zablokowane" }, 403);
-
-    const url = new URL(req.url);
-    const action = url.searchParams.get("action") || "products";
-    const token = await authenticate(apiUrl, getSetting("m2m_api_login"), getSetting("m2m_api_password"), getSetting("m2m_api_key"));
-
-    if (action === "sync") {
-      const days = Math.min(90, Math.max(1, Number(getSetting("m2m_sync_days", String(DEFAULT_DAYS))) || DEFAULT_DAYS));
-      return response(req,{ ok: true, ...(await syncProvisions(supabase, apiUrl, token, days)) });
-    }
-
-    if (action === "applications") {
-      return response(req,await fetchM2M(apiUrl, token, "/application", {
-        from: url.searchParams.get("from") || "",
-        to: url.searchParams.get("to") || "",
-        sortBy: "ApplicationEnd",
-      }));
-    }
-
-    if (action === "provisions") {
-      return response(req,await fetchM2M(apiUrl, token, "/provision", {
-        from: url.searchParams.get("from") || "",
-        to: url.searchParams.get("to") || "",
-        sortBy: "DateProvision",
-      }));
-    }
-
-    if (action === "application" || action === "provision") {
-      const applicationId = url.searchParams.get("applicationId");
-      if (!applicationId) return response(req,{ error: "Missing applicationId" }, 400);
-      return response(req,await fetchM2M(apiUrl, token, `/${action}/${encodeURIComponent(applicationId)}`));
-    }
+    const profileResult = await supabase
+      .from("user_profiles")
+      .select("referral_code, is_blocked")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileResult.data?.is_blocked) return response(req, { error: "Konto zablokowane" }, 403);
 
     if (action === "products") {
       const subid = profileResult.data?.referral_code || user.id;
