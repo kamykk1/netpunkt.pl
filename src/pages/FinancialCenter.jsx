@@ -642,6 +642,16 @@ export default function FinancialCenter() {
               </div>
             )}
 
+            {!offersLoading && allCategories.length > 0 && offersPayload?.usedClientCatalog && (
+              <div className="flex items-start gap-3 bg-cyan-50 border border-cyan-200 rounded-xl p-4 mb-6 text-sm text-slate-700">
+                <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-cyan-700" />
+                <div>
+                  Wyświetlamy katalog programów partnerskich z bazy — pełne oferty bankowe pojawią się po skonfigurowaniu
+                  kluczy SystemPartnerski / ComperiaLead w panelu administracyjnym.
+                </div>
+              </div>
+            )}
+
             {offersError && !offersLoading && allCategories.length === 0 && (
               <div className="flex items-start gap-3 bg-amber-100 border border-amber-500/30 rounded-xl p-4 mb-6 text-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-700" />

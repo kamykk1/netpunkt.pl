@@ -109,6 +109,7 @@ SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
 # Produkcja: false. Tylko --local-dev lub jawne GOTRUE_MAILER_AUTOCONFIRM=true włącza auto-potwierdzenie.
 GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-false}
 ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL},https://netpunkt-podglad.apps.grok.bot
+PUBLISH_APP_ORIGINS=https://netpunkt-podglad.apps.grok.bot
 EOF
   umask 022
 else

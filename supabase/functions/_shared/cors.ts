@@ -13,6 +13,7 @@ function parseAllowedOrigins(): string[] {
     Deno.env.get("SITE_URL") ?? "",
     Deno.env.get("PUBLIC_ORIGIN") ?? "",
     Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("PUBLISH_APP_ORIGINS") ?? "https://netpunkt-podglad.apps.grok.bot",
   ];
   const seen = new Set<string>();
   const out: string[] = [];

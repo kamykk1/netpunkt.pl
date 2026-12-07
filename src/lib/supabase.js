@@ -6,6 +6,7 @@ const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 let anonKey = '';
+let resolvedApiUrl = '';
 let client = null;
 let initPromise = null;
 
@@ -114,6 +115,7 @@ export async function initSupabase() {
     initPromise = (async () => {
       const creds = await resolveCredentials();
       anonKey = creds.anonKey;
+      resolvedApiUrl = (creds.url || configuredUrl).trim();
       if (creds.url && creds.anonKey) {
         isSupabaseConfigured = true;
         client = createClient(resolveSupabaseUrl(creds.url), creds.anonKey);
@@ -133,7 +135,7 @@ export function getAnonKey() {
 }
 
 export function getSupabaseUrl() {
-  return configuredUrl;
+  return resolvedApiUrl || configuredUrl;
 }
 
 export const supabase = new Proxy(
