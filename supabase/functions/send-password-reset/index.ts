@@ -2,8 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
-import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
 
 async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
@@ -27,12 +27,13 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const authFail = requireAnonApiKey(req);
-  if (authFail) {
-    return new Response(authFail.body, {
-      status: authFail.status,
-      headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
-    });
+  const edgeSecret = (Deno.env.get("PASSWORD_RESET_EDGE_SECRET") ?? "").trim();
+  if (!isPostbackSecretStrong(edgeSecret)) {
+    return jsonCors(req, { error: "Password reset unavailable" }, 503, "POST, OPTIONS");
+  }
+  const callerSecret = req.headers.get("X-Password-Reset-Edge-Secret") ?? "";
+  if (!timingSafeEqual(edgeSecret, callerSecret)) {
+    return jsonCors(req, { error: "Forbidden" }, 403, "POST, OPTIONS");
   }
 
   const ip = clientIp(req);

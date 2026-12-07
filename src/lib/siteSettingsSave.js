@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 /** Nie nadpisuj sekretów pustym stringiem przy zapisie całego formularza. */
 export function shouldSkipEmptySecretSave(key, value) {
   if (value !== '' && value != null) return false;
-  return /api_key|api_token|client_secret|client_id|_password|postback_secret|private_key/i.test(key);
+  return /api_key|api_token|client_secret|_password|postback_secret|private_key|mylead_api_key/i.test(key);
 }
 
 export async function upsertSiteSetting(key, value, category = 'admin') {

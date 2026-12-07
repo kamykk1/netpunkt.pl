@@ -200,12 +200,15 @@ export default function AdminSettingsForm({ settings }) {
 
   useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
+  for (const key of AFFILIATE_SECRET_KEYS) {
+      delete data[key];
+    }
     settings.forEach((s) => {
+      if (AFFILIATE_SECRET_KEYS.includes(s.setting_key)) return;
       if (!/api_key|api_token|client_secret|_password/i.test(s.setting_key)) {
         data[s.setting_key] = s.setting_value;
       }
     });
-    // Wartości z bazy muszą nadpisać domyślne (inaczej po zapisie formularz „cofa się” do DEFAULT_SETTINGS).
     setFormData((prev) => ({ ...prev, ...data }));
   }, [settings]);
 
