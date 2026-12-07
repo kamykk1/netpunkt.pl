@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Loader2, Clock, CheckCircle, Coins, ExternalLink, AlertTriangle, Zap } from 'lucide-react';
@@ -110,17 +110,12 @@ export default function AdViewer() {
       }
 
       const { data: session } = await supabase.auth.getSession();
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-award-points`, {
+      const { callEdgeFunction } = await import('@/lib/functionsHttp');
+      await callEdgeFunction('/functions/v1/proxy-award-points', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.session?.access_token}`,
-          apikey: getAnonKey(),
-        },
-        body: JSON.stringify({ ad_view_id: adViewId }),
+        token: session?.session?.access_token,
+        body: { ad_view_id: adViewId },
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
 
       if (user.referred_by) {
         try {

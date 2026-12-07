@@ -63,6 +63,12 @@ async function triggerSync() {
     if (res.status === 401) {
       throw new Error('Sesja wygasła — odśwież stronę i zaloguj się ponownie.');
     }
+    if (res.status === 504 || res.status === 502) {
+      throw new Error(
+        'Synchronizacja trwała zbyt długo (limit proxy). Import jest lżejszy po tej aktualizacji — spróbuj ponownie. '
+          + 'Na VPS ustaw proxy_read_timeout 300s dla /functions/v1/ i uruchom update-vps.sh.',
+      );
+    }
     throw new Error(
       data.error || data.hint || `Synchronizacja HTTP ${res.status} — sprawdź wdrożenie funkcji proxy-affiliate-products.`,
     );

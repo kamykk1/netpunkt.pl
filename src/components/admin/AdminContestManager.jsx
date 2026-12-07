@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { buildFunctionsUrl, callEdgeFunction, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -11,9 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? '';
-const DRAW_URL = `${SUPABASE_URL}/functions/v1/draw-contest-winner`;
 
 export default function AdminContestManager() {
   const queryClient = useQueryClient();
@@ -128,17 +126,11 @@ export default function AdminContestManager() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { toast.error('Sesja wygasła. Zaloguj się ponownie.'); return; }
-      const res = await fetch(DRAW_URL, {
+      const result = await callEdgeFunction('/functions/v1/draw-contest-winner', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-          'apikey': getAnonKey(),
-        },
-        body: JSON.stringify({ contest_id: contest.id }),
+        token: session.access_token,
+        body: { contest_id: contest.id },
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result?.error || 'Losowanie nie powiodło się');
       toast.success(`Wylosowano zwycięzcę: ${result.winner?.display_name || 'Użytkownik'}`);
       queryClient.invalidateQueries({ queryKey: ['adminContestWinners'] });
       queryClient.invalidateQueries({ queryKey: ['adminContestParticipants'] });
@@ -179,16 +171,14 @@ export default function AdminContestManager() {
     setGenLoading(true);
     try {
       const { data: session } = await supabase.auth.getSession();
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-generate-random-login`, {
+      const url = await buildFunctionsUrl('/functions/v1/proxy-generate-random-login');
+      const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.session?.access_token}`,
-          apikey: getAnonKey(),
-        },
+        headers: supabaseAuthHeaders(session?.session?.access_token),
         body: JSON.stringify({ count: 10 }),
       });
-      const json = await res.json().catch(() => ({}));
+      const { data: json, parseError } = await readFunctionsJson(res);
+      if (parseError) throw new Error(parseError);
       if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
       setLogins(json.data ?? []);
     } catch (e) {

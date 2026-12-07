@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase, getAnonKey, getFunctionsBaseUrl } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -204,16 +205,18 @@ export default function RewardsCatalog() {
   const { data: settings = [] } = useQuery({ queryKey: ['siteSettings'], queryFn: () => base44.entities.SiteSettings.list() });
 
   // Affiliate offers from Admitad/MyLead
-  const { data: affiliateData, isLoading: affiliateLoading } = useQuery({
+  const { data: affiliateData, isLoading: affiliateLoading, error: affiliateLoadError } = useQuery({
     queryKey: ['affiliateOffers'],
+    retry: 1,
     queryFn: async () => {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) return { offers: [] };
-      const res = await fetch(`${getFunctionsBaseUrl()}/functions/v1/proxy-affiliate-products?action=products`, {
-        headers: { Authorization: `Bearer ${session.session.access_token}` },
-      });
-      if (!res.ok) return { offers: [] };
-      return res.json();
+      const url = await buildFunctionsUrl('/functions/v1/proxy-affiliate-products?action=products');
+      const res = await fetch(url, { headers: supabaseAuthHeaders(session.session.access_token) });
+      const { data, parseError } = await readFunctionsJson(res);
+      if (parseError) throw new Error(parseError);
+      if (!res.ok) return { offers: [], error: data?.error };
+      return data;
     },
   });
 
@@ -223,11 +226,11 @@ export default function RewardsCatalog() {
     queryFn: async () => {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) return { orders: [] };
-      const res = await fetch(`${getFunctionsBaseUrl()}/functions/v1/proxy-affiliate-products?action=my-orders`, {
-        headers: { Authorization: `Bearer ${session.session.access_token}` },
-      });
-      if (!res.ok) return { orders: [] };
-      return res.json();
+      const url = await buildFunctionsUrl('/functions/v1/proxy-affiliate-products?action=my-orders');
+      const res = await fetch(url, { headers: supabaseAuthHeaders(session.session.access_token) });
+      const { data, parseError } = await readFunctionsJson(res);
+      if (parseError || !res.ok) return { orders: [] };
+      return data;
     },
   });
 
@@ -250,16 +253,14 @@ export default function RewardsCatalog() {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) throw new Error('Nie jesteś zalogowany');
 
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-shop-purchase`, {
+      const url = await buildFunctionsUrl('/functions/v1/proxy-shop-purchase');
+      const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.session.access_token}`,
-          apikey: getAnonKey(),
-        },
+        headers: supabaseAuthHeaders(session.session.access_token),
         body: JSON.stringify({ product_id: product.id }),
       });
-      const json = await res.json().catch(() => ({}));
+      const { data: json, parseError } = await readFunctionsJson(res);
+      if (parseError) throw new Error(parseError);
       if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
       return json;
     },
@@ -282,12 +283,14 @@ export default function RewardsCatalog() {
     mutationFn: async ({ offer_id, shipping_address, user_notes }) => {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) throw new Error('Nie jesteś zalogowany');
-      const res = await fetch(`${getFunctionsBaseUrl()}/functions/v1/proxy-affiliate-products?action=place-order`, {
+      const url = await buildFunctionsUrl('/functions/v1/proxy-affiliate-products?action=place-order');
+      const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.session.access_token}` },
+        headers: supabaseAuthHeaders(session.session.access_token),
         body: JSON.stringify({ offer_id, shipping_address, user_notes }),
       });
-      const json = await res.json().catch(() => ({}));
+      const { data: json, parseError } = await readFunctionsJson(res);
+      if (parseError) throw new Error(parseError);
       if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
       return json;
     },
@@ -447,7 +450,13 @@ export default function RewardsCatalog() {
           </div>
         </div>
 
-        {affiliateLoading && (affiliateAli.length + affiliateAllegro.length) === 0 && (
+        {affiliateLoadError && (
+          <div className="mt-10 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-medium">Sklep partnerski — błąd połączenia z API</p>
+            <p className="mt-1 text-amber-900">{affiliateLoadError.message}</p>
+          </div>
+        )}
+        {affiliateLoading && (affiliateAli.length + affiliateAllegro.length) === 0 && !affiliateLoadError && (
           <div className="flex justify-center py-10 mt-10"><Loader2 className="w-6 h-6 animate-spin text-orange-500" /></div>
         )}
         {affiliateAli.length > 0 && (

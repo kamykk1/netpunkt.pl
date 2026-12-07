@@ -1,10 +1,6 @@
-import { getSupabaseUrl, getAnonKey, initSupabase } from '@/lib/supabase';
-import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { getAnonKey, initSupabase } from '@/lib/supabase';
+import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { fetchFinancialCatalogFromDb } from '@/lib/financialCatalogClient';
-
-function apiBase() {
-  return (getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
-}
 
 async function withDbCatalogFallback(result) {
   if (result.categories?.length) return result;
@@ -26,11 +22,11 @@ async function withDbCatalogFallback(result) {
 }
 
 async function parseOfferResponse(res) {
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
+  const { data, parseError } = await readFunctionsJson(res);
+  if (parseError || !res.ok) {
     return {
       categories: [],
-      error: data?.error || `Błąd HTTP ${res.status}`,
+      error: data?.error || parseError || `Błąd HTTP ${res.status}`,
       diagnostics: data?.diagnostics || null,
     };
   }
@@ -44,14 +40,6 @@ async function parseOfferResponse(res) {
 /** Publiczny feed (goście i zapas dla zalogowanych). */
 export async function fetchPublicFinancialOffers() {
   await initSupabase();
-  const base = apiBase();
-  if (!base) {
-    return withDbCatalogFallback({
-      categories: [],
-      error: 'Brak adresu API — uzupełnij NETPUNKT_SUPABASE_URL w Publish Settings.',
-      diagnostics: null,
-    });
-  }
   if (!getAnonKey()) {
     return withDbCatalogFallback({
       categories: [],
@@ -60,9 +48,10 @@ export async function fetchPublicFinancialOffers() {
     });
   }
   try {
-    const res = await fetch(`${base}/functions/v1/public-financial-offers`, {
+    const url = await buildFunctionsUrl('/functions/v1/public-financial-offers');
+    const res = await fetch(url, {
       method: 'GET',
-      headers: supabaseFunctionHeaders(),
+      headers: supabaseAuthHeaders(),
     });
     const parsed = await parseOfferResponse(res);
     if (parsed.categories?.length) return parsed;
@@ -77,23 +66,23 @@ export async function fetchPublicFinancialOffers() {
 }
 
 export async function fetchProxySpProducts(session) {
-  const base = apiBase();
-  if (!base || !session?.access_token) {
+  if (!session?.access_token) {
     return { categories: [], error: null, diagnostics: null };
   }
-  const res = await fetch(`${base}/functions/v1/proxy-sp-products?action=products`, {
-    headers: supabaseFunctionHeaders(session.access_token),
+  const url = await buildFunctionsUrl('/functions/v1/proxy-sp-products?action=products');
+  const res = await fetch(url, {
+    headers: supabaseAuthHeaders(session.access_token),
   });
   return parseOfferResponse(res);
 }
 
 export async function fetchProxyTdProducts(session) {
-  const base = apiBase();
-  if (!base || !session?.access_token) {
+  if (!session?.access_token) {
     return { categories: [], error: null, diagnostics: null };
   }
-  const res = await fetch(`${base}/functions/v1/proxy-td-products?action=products`, {
-    headers: supabaseFunctionHeaders(session.access_token),
+  const url = await buildFunctionsUrl('/functions/v1/proxy-td-products?action=products');
+  const res = await fetch(url, {
+    headers: supabaseAuthHeaders(session.access_token),
   });
   const parsed = await parseOfferResponse(res);
   if (parsed.categories?.length) {
@@ -106,12 +95,12 @@ export async function fetchProxyTdProducts(session) {
 }
 
 export async function fetchProxyClProducts(session) {
-  const base = apiBase();
-  if (!base || !session?.access_token) {
+  if (!session?.access_token) {
     return { categories: [], error: null, diagnostics: null };
   }
-  const res = await fetch(`${base}/functions/v1/proxy-comperialead?action=products`, {
-    headers: supabaseFunctionHeaders(session.access_token),
+  const url = await buildFunctionsUrl('/functions/v1/proxy-comperialead?action=products');
+  const res = await fetch(url, {
+    headers: supabaseAuthHeaders(session.access_token),
   });
   return parseOfferResponse(res);
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,17 +34,12 @@ export default function AdvertiserBilling({ user }) {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) throw new Error('Nie jesteś zalogowany');
 
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-advertiser-topup`, {
+      const { callEdgeFunction } = await import('@/lib/functionsHttp');
+      const json = await callEdgeFunction('/functions/v1/proxy-advertiser-topup', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.session.access_token}`,
-          apikey: getAnonKey(),
-        },
-        body: JSON.stringify({ amount }),
+        token: session.session.access_token,
+        body: { amount },
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
 
       // Low balance warning after top-up if still below threshold
       if ((json.new_balance || 0) < 5000) {

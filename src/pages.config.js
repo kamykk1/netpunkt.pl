@@ -1,83 +1,42 @@
 /**
  * pages.config.js - Page routing configuration
- * 
- * This file is AUTO-GENERATED. Do not add imports or modify PAGES manually.
- * Pages are auto-registered when you create files in the ./pages/ folder.
- * 
+ *
  * THE ONLY EDITABLE VALUE: mainPage
- * This controls which page is the landing page (shown when users visit the app).
- * 
- * Example file structure:
- * 
- *   import HomePage from './pages/HomePage';
- *   import Dashboard from './pages/Dashboard';
- *   import Settings from './pages/Settings';
- *   
- *   export const PAGES = {
- *       "HomePage": HomePage,
- *       "Dashboard": Dashboard,
- *       "Settings": Settings,
- *   }
- *   
- *   export const pagesConfig = {
- *       mainPage: "HomePage",
- *       Pages: PAGES,
- *   };
- * 
- * Example with Layout (wraps all pages):
- *
- *   import Home from './pages/Home';
- *   import Settings from './pages/Settings';
- *   import __Layout from './Layout.jsx';
- *
- *   export const PAGES = {
- *       "Home": Home,
- *       "Settings": Settings,
- *   }
- *
- *   export const pagesConfig = {
- *       mainPage: "Home",
- *       Pages: PAGES,
- *       Layout: __Layout,
- *   };
- *
- * To change the main page from HomePage to Dashboard, use find_replace:
- *   Old: mainPage: "HomePage",
- *   New: mainPage: "Dashboard",
- *
- * The mainPage value must match a key in the PAGES object exactly.
  */
-import AdViewer from './pages/AdViewer';
-import AdminPanel from './pages/AdminPanel';
-import AdvertiserPanel from './pages/AdvertiserPanel';
-import AdvertiserRegister from './pages/AdvertiserRegister';
-import AdvertiserSubscriptions from './pages/AdvertiserSubscriptions';
-import BattlePass from './pages/BattlePass';
-import Cashback from './pages/Cashback';
-import CashbackStore from './pages/CashbackStore';
-import Contact from './pages/Contact';
-import Dashboard from './pages/Dashboard';
-import EarnAds from './pages/EarnAds';
-import Games from './pages/Games';
-import Missions from './pages/Missions';
-import Payments from './pages/Payments';
-import PointsHistory from './pages/PointsHistory';
-import Profile from './pages/Profile';
-import Ranking from './pages/Ranking';
-import Referrals from './pages/Referrals';
-import Shop from './pages/Shop';
-import Tournaments from './pages/Tournaments';
-import Contests from './pages/Contests';
-import AdminBanners from './pages/AdminBanners';
-import AdminAchievements from './pages/AdminAchievements';
-import LandingPage from './pages/LandingPage';
-import RewardsCatalog from './pages/RewardsCatalog';
-import PaidShop from './pages/PaidShop';
-import FinancialCenter from './pages/FinancialCenter';
-import Offerwall from './pages/Offerwall';
-import ResetPassword from './pages/ResetPassword';
+import { lazy } from 'react';
 import __Layout from './Layout.jsx';
 
+/** Strona startowa ładowana od razu (LCP). */
+import LandingPage from './pages/LandingPage';
+
+const AdViewer = lazy(() => import('./pages/AdViewer'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
+const AdvertiserPanel = lazy(() => import('./pages/AdvertiserPanel'));
+const AdvertiserRegister = lazy(() => import('./pages/AdvertiserRegister'));
+const AdvertiserSubscriptions = lazy(() => import('./pages/AdvertiserSubscriptions'));
+const BattlePass = lazy(() => import('./pages/BattlePass'));
+const Cashback = lazy(() => import('./pages/Cashback'));
+const CashbackStore = lazy(() => import('./pages/CashbackStore'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const EarnAds = lazy(() => import('./pages/EarnAds'));
+const Games = lazy(() => import('./pages/Games'));
+const Missions = lazy(() => import('./pages/Missions'));
+const Payments = lazy(() => import('./pages/Payments'));
+const PointsHistory = lazy(() => import('./pages/PointsHistory'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Ranking = lazy(() => import('./pages/Ranking'));
+const Referrals = lazy(() => import('./pages/Referrals'));
+const Shop = lazy(() => import('./pages/Shop'));
+const Tournaments = lazy(() => import('./pages/Tournaments'));
+const Contests = lazy(() => import('./pages/Contests'));
+const AdminBanners = lazy(() => import('./pages/AdminBanners'));
+const AdminAchievements = lazy(() => import('./pages/AdminAchievements'));
+const RewardsCatalog = lazy(() => import('./pages/RewardsCatalog'));
+const PaidShop = lazy(() => import('./pages/PaidShop'));
+const FinancialCenter = lazy(() => import('./pages/FinancialCenter'));
+const Offerwall = lazy(() => import('./pages/Offerwall'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 
 export const PAGES = {
     "AdViewer": AdViewer,

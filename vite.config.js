@@ -8,9 +8,9 @@ function netpunktPublishClientConfig() {
   return {
     name: 'netpunkt-publish-client-config',
     closeBundle() {
-      const supabaseUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim()
+      const supabaseUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://netpunkt.pl').trim()
       const anonKey = (process.env.NETPUNKT_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim()
-      if (!supabaseUrl) return
+      if (!supabaseUrl) return;
       mkdirSync(path.resolve(__dirname, 'dist'), { recursive: true })
       // Tylko URL API — klucz anon pobierany runtime z public-client-config (CORS + Origin).
       const payload = { supabaseUrl }
@@ -23,10 +23,23 @@ function netpunktPublishClientConfig() {
   }
 }
 
-const publishApiUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim()
+const publishApiUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://netpunkt.pl').trim()
 
 export default defineConfig({
   plugins: [react(), netpunktPublishClientConfig()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) return 'vendor-react';
+          if (id.includes('node_modules/react-router')) return 'vendor-router';
+          if (id.includes('node_modules/@tanstack/react-query')) return 'vendor-query';
+          if (id.includes('node_modules/framer-motion')) return 'vendor-motion';
+          if (id.includes('node_modules/jspdf') || id.includes('node_modules/html2canvas')) return 'vendor-pdf';
+        },
+      },
+    },
+  },
   define: publishApiUrl
     ? { 'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(publishApiUrl) }
     : {},

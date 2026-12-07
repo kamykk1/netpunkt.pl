@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { base44 } from '@/api/base44Client';
 import { pagesConfig } from '@/pages.config';
+import { applyPageSeo } from '@/lib/pageSeo';
 
 export default function NavigationTracker() {
     const location = useLocation();
@@ -29,6 +30,12 @@ export default function NavigationTracker() {
             );
 
             pageName = matchedKey || null;
+        }
+
+        if (pageName) {
+            applyPageSeo(pageName);
+        } else {
+            applyPageSeo(null);
         }
 
         if (isAuthenticated && pageName) {

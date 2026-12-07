@@ -1,4 +1,5 @@
 import { getAnonKey, getFunctionsBaseUrl, initSupabase } from '@/lib/supabase';
+import { probeFunctionsJsonBase, resolveApiBaseUrl } from '@/lib/publishApiConfig';
 
 const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
 
@@ -8,21 +9,50 @@ const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
  */
 export async function ensureFunctionsApiBase() {
   await initSupabase();
-  const base = getFunctionsBaseUrl();
+  let base = getFunctionsBaseUrl();
+  if (!base) {
+    base = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
+  }
   if (!base) {
     throw new Error(
-      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL / VITE_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json.',
+      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json i nginx /functions/v1/.',
     );
   }
-  return base.replace(/\/$/, '');
+  base = base.replace(/\/$/, '');
+
+  if (typeof window !== 'undefined') {
+    try {
+      if (new URL(base).origin === window.location.origin) {
+        const ok = await probeFunctionsJsonBase(base);
+        if (!ok) {
+          const fallback = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
+          if (fallback && fallback !== base) base = fallback.replace(/\/$/, '');
+        }
+      }
+    } catch {
+      /* zostaw base */
+    }
+  }
+  return base;
 }
 
-/** Pełny lub względny URL do /functions/v1/ — na VPS często ten sam host (nginx proxy). */
+/** Pełny URL do /functions/v1/ — zawsze przez bazę API (VPS), nigdy przez SPA podglądu. */
 export async function buildFunctionsUrl(relativePath) {
   const base = await ensureFunctionsApiBase();
   const path = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
-  if (typeof window !== 'undefined' && base === window.location.origin) {
-    return path;
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    try {
+      const api = new URL(base);
+      const local =
+        api.hostname === '127.0.0.1' ||
+        api.hostname === 'localhost' ||
+        api.hostname === window.location.hostname;
+      if (local && api.origin === window.location.origin) {
+        return path;
+      }
+    } catch {
+      /* bezwzględny URL poniżej */
+    }
   }
   return `${base}${path}`;
 }
@@ -37,11 +67,11 @@ export async function readFunctionsJson(res) {
     return { data: {}, parseError: res.ok ? null : 'Pusta odpowiedź serwera' };
   }
   if (HTML_MARKERS.test(trimmed)) {
-    return {
-      data: {},
-      parseError:
-        'Serwer zwrócił stronę HTML zamiast JSON — sprawdź nginx (location /functions/v1/) lub adres API (VITE_SUPABASE_URL).',
-    };
+    const base = typeof getFunctionsBaseUrl === 'function' ? getFunctionsBaseUrl() : '';
+    const hint = base
+      ? `Wywołanie trafiło w front SPA zamiast w API (${base}). Sprawdź netpunkt-client-config.json / NETPUNKT_SUPABASE_URL.`
+      : 'Serwer zwrócił stronę HTML zamiast JSON — sprawdź nginx (location /functions/v1/) lub adres API (NETPUNKT_SUPABASE_URL / netpunkt-client-config.json).';
+    return { data: {}, parseError: hint };
   }
   try {
     return { data: JSON.parse(raw), parseError: null };
@@ -65,6 +95,23 @@ export function supabaseAuthHeaders(accessToken) {
 /**
  * Wywołanie funkcji edge z opcjonalnym fallbackiem GET przy HTTP 405.
  */
+/** POST/GET do edge z parsowaniem JSON i nagłówkami Supabase. */
+export async function callEdgeFunction(
+  relativePath,
+  { method = 'POST', token = null, body = null, allowGetOn405 = false } = {},
+) {
+  const { res, data } = await fetchFunctionsJson(relativePath, { method, token, body, allowGetOn405 });
+  if (!res.ok) {
+    throw new Error(data?.error || data?.hint || `Błąd API: ${res.status}`);
+  }
+  return data;
+}
+
+/** Publiczny URL funkcji (np. postback) po init Supabase. */
+export async function getEdgeFunctionUrl(relativePath) {
+  return buildFunctionsUrl(relativePath);
+}
+
 export async function fetchFunctionsJson(relativePath, { method = 'GET', token = null, body = null, allowGetOn405 = false } = {}) {
   const url = await buildFunctionsUrl(relativePath);
   const headers = supabaseAuthHeaders(token);

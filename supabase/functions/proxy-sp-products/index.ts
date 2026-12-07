@@ -211,7 +211,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: profile } = await serviceClient
       .from("user_profiles")
-      .select("referral_code, is_blocked")
+      .select("referral_code, is_blocked, is_moderator")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -290,8 +290,14 @@ Deno.serve(async (req: Request) => {
       }), { status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" } });
     }
 
-    // ── STATS: fetch publisher statistics ───────────────────────────────
+    // ── STATS: fetch publisher statistics (tylko moderator) ─────────────
     if (action === "stats") {
+      if (!profile?.is_moderator) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403,
+          headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
       const statsKey = getSetting("sp_api_key_stats");
       if (!statsKey) {
         return new Response(JSON.stringify({ error: "Brak klucza API statystyk" }), {

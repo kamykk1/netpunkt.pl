@@ -3,7 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
-import { translateToPolishIfNeeded } from "../_shared/translateToPolish.ts";
+import { looksPolish, translateToPolishIfNeeded } from "../_shared/translateToPolish.ts";
 import {
   deepHttpUrl,
   enrichAffiliateProductsTracking,
@@ -63,7 +63,7 @@ async function getAdmitadAccessToken(clientId: string, clientSecret: string, sco
 async function fetchAdmitadCoupons(accessToken: string, campaignId: string, pageSize = 50): Promise<any[]> {
   const all: any[] = [];
   let offset = 0;
-  for (let page = 0; page < 6; page++) {
+  for (let page = 0; page < 4; page++) {
     const params = new URLSearchParams({
       limit: String(pageSize),
       offset: String(offset),
@@ -379,6 +379,9 @@ function appendTrackingParams(baseUrl: string, network: string, subid: string): 
 }
 
 // Sync products into the database (upsert by external_id + source_network)
+const AFFILIATE_SYNC_MAX_TRANSLATE_NAMES = 48;
+const AFFILIATE_SYNC_DB_CHUNK = 25;
+
 async function syncOffersToDb(
   supabase: any,
   products: any[],
@@ -392,7 +395,9 @@ async function syncOffersToDb(
   let skipped = 0;
   let skippedNoTracking = 0;
   const insertErrors: string[] = [];
+  let translationSkipped = 0;
 
+  const prepared: any[] = [];
   for (const p of products) {
     const tracking = normalizeTrackingUrl(p.tracking_url) || normalizeTrackingUrl(p.product_url);
     if (!tracking) {
@@ -401,75 +406,115 @@ async function syncOffersToDb(
       continue;
     }
     p.tracking_url = tracking;
-    if (translatePl) {
-      p.name = (await translateToPolishIfNeeded(p.name, true)) ?? p.name;
-      if (p.description) p.description = (await translateToPolishIfNeeded(p.description, true)) ?? p.description;
-      if (p.category) p.category = (await translateToPolishIfNeeded(p.category, true)) ?? p.category;
-    }
-    // Check if offer already exists
-    const { data: existing } = await supabase
-      .from("affiliate_offers")
-      .select("id, name, points_price, status")
-      .eq("external_id", p.external_id)
-      .eq("source_network", p.source_network)
-      .maybeSingle();
+    prepared.push(p);
+  }
 
-    if (existing) {
-      // Update existing offer
-      const { error } = await supabase
-        .from("affiliate_offers")
-        .update({
-          name: p.name,
-          description: p.description,
-          image_url: p.image_url,
-          tracking_url: p.tracking_url,
-          product_url: p.product_url,
-          price_pln: p.price_pln,
-          commission_percent: p.commission_percent,
-          commission_pln: p.commission_pln,
-          marketplace: p.marketplace ?? "aliexpress",
-          last_synced_at: new Date().toISOString(),
-          updated_date: new Date().toISOString(),
-          metadata: p.metadata,
-        })
-        .eq("id", existing.id);
-      if (!error) updated++;
-    } else {
-      const status = autoActivate ? "active" : "pending";
-      const pointsPrice = suggestPointsPrice(p, defaultPointsPrice, defaultCommissionPct);
-      const { error } = await supabase
-        .from("affiliate_offers")
-        .insert({
-          name: p.name,
-          description: p.description,
-          image_url: p.image_url,
-          tracking_url: p.tracking_url || p.product_url,
-          product_url: p.product_url,
-          external_id: p.external_id,
-          source_network: p.source_network,
-          marketplace: p.marketplace ?? "aliexpress",
-          category: p.category,
-          price_pln: p.price_pln,
-          points_price: pointsPrice,
-          commission_percent: p.commission_percent,
-          commission_pln: p.commission_pln,
-          currency: p.currency,
-          status: status,
-          imported_at: new Date().toISOString(),
-          last_synced_at: new Date().toISOString(),
-          metadata: p.metadata,
-        });
-      if (!error) inserted++;
-      else {
-        skipped++;
-        const msg = `${p.external_id}: ${error.message}`;
-        console.error("affiliate_offers insert:", msg);
-        if (insertErrors.length < 5) insertErrors.push(msg);
+  const networks = [...new Set(prepared.map((p) => p.source_network).filter(Boolean))];
+  const existingByKey = new Map<string, { id: string; points_price?: number; status?: string }>();
+  if (networks.length > 0) {
+    const { data: existingRows } = await supabase
+      .from("affiliate_offers")
+      .select("id, external_id, source_network, points_price, status")
+      .in("source_network", networks);
+    for (const row of existingRows ?? []) {
+      if (row?.external_id) {
+        existingByKey.set(`${row.source_network}:${row.external_id}`, row);
       }
     }
   }
 
-  return { inserted, updated, skipped, skippedNoTracking, insertErrors };
+  let translateBudget = translatePl
+    ? Math.min(AFFILIATE_SYNC_MAX_TRANSLATE_NAMES, prepared.length)
+    : 0;
+
+  for (const p of prepared) {
+    if (translatePl) {
+      if (translateBudget > 0 && !looksPolish(p.name)) {
+        p.name = (await translateToPolishIfNeeded(p.name, true)) ?? p.name;
+        translateBudget--;
+      } else if (translatePl && !looksPolish(p.name)) {
+        translationSkipped++;
+      }
+    }
+  }
+
+  const now = new Date().toISOString();
+  const inserts: Record<string, unknown>[] = [];
+  const updates: { id: string; row: Record<string, unknown> }[] = [];
+
+  for (const p of prepared) {
+    const key = `${p.source_network}:${p.external_id}`;
+    const existing = existingByKey.get(key);
+    const baseRow = {
+      name: p.name,
+      description: p.description,
+      image_url: p.image_url,
+      tracking_url: p.tracking_url,
+      product_url: p.product_url,
+      price_pln: p.price_pln,
+      commission_percent: p.commission_percent,
+      commission_pln: p.commission_pln,
+      marketplace: p.marketplace ?? "aliexpress",
+      category: p.category,
+      last_synced_at: now,
+      updated_date: now,
+      metadata: p.metadata,
+    };
+
+    if (existing?.id) {
+      updates.push({ id: existing.id, row: baseRow });
+    } else {
+      const status = autoActivate ? "active" : "pending";
+      const pointsPrice = suggestPointsPrice(p, defaultPointsPrice, defaultCommissionPct);
+      inserts.push({
+        ...baseRow,
+        tracking_url: p.tracking_url || p.product_url,
+        external_id: p.external_id,
+        source_network: p.source_network,
+        points_price: pointsPrice,
+        currency: p.currency,
+        status,
+        imported_at: now,
+      });
+    }
+  }
+
+  for (let i = 0; i < updates.length; i += AFFILIATE_SYNC_DB_CHUNK) {
+    const chunk = updates.slice(i, i + AFFILIATE_SYNC_DB_CHUNK);
+    await Promise.all(chunk.map(async ({ id, row }) => {
+      const { error } = await supabase.from("affiliate_offers").update(row).eq("id", id);
+      if (!error) updated++;
+      else if (insertErrors.length < 5) insertErrors.push(`${id}: ${error.message}`);
+    }));
+  }
+
+  for (let i = 0; i < inserts.length; i += AFFILIATE_SYNC_DB_CHUNK) {
+    const chunk = inserts.slice(i, i + AFFILIATE_SYNC_DB_CHUNK);
+    const { error } = await supabase.from("affiliate_offers").insert(chunk);
+    if (!error) {
+      inserted += chunk.length;
+    } else {
+      for (const row of chunk) {
+        const { error: oneErr } = await supabase.from("affiliate_offers").insert(row);
+        if (!oneErr) inserted++;
+        else {
+          skipped++;
+          const msg = `${row.external_id}: ${oneErr.message}`;
+          console.error("affiliate_offers insert:", msg);
+          if (insertErrors.length < 5) insertErrors.push(msg);
+        }
+      }
+    }
+  }
+
+  return {
+    inserted,
+    updated,
+    skipped,
+    skippedNoTracking,
+    insertErrors,
+    translation_skipped: translationSkipped,
+  };
 }
 
 // ── Main handler ─────────────────────────────────────────────
@@ -676,10 +721,11 @@ Deno.serve(async (req: Request) => {
       await enrichAffiliateProductsTracking(allProducts, {
         admitadToken: admitadTokenForEnrich,
         admitadWebsiteId,
+        maxDeeplinks: Math.min(50, Math.max(15, 120 - allProducts.length)),
       });
 
       // Sync to database
-      const { inserted, updated, skipped, skippedNoTracking, insertErrors } = await syncOffersToDb(
+      const { inserted, updated, skipped, skippedNoTracking, insertErrors, translation_skipped } = await syncOffersToDb(
         serviceClient,
         allProducts,
         defaultPoints,
@@ -708,6 +754,7 @@ Deno.serve(async (req: Request) => {
         insert_errors: insertErrors,
         pending_review: !autoActivate,
         translation_enabled: translatePl,
+        translation_skipped,
         networks: syncSummary,
         hint: skippedNoTracking > 0
           ? "Część ofert nie ma linku śledzącego — w Admitad dołącz kampanie do konta, ustaw admitad_website_id i scope z deeplink_generator, potem importuj ponownie."

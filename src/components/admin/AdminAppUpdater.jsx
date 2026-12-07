@@ -22,6 +22,7 @@ async function fetchLatestSha(branch) {
 export default function AdminAppUpdater() {
   const queryClient = useQueryClient();
   const [pollDeploy, setPollDeploy] = useState(false);
+  const [pollStartedAt, setPollStartedAt] = useState(null);
 
   const { data: metaRows = [] } = useQuery({
     queryKey: ['appDeployMeta'],
@@ -58,13 +59,24 @@ export default function AdminAppUpdater() {
       if (error) throw error;
       return data ?? [];
     },
-    refetchInterval: pollDeploy ? 4000 : 15_000,
+    refetchInterval: pollDeploy ? 4000 : false,
+    staleTime: 120_000,
   });
 
   const activeRun = runs.find((r) => r.status === 'pending' || r.status === 'running');
 
   useEffect(() => {
-    setPollDeploy(!!activeRun);
+    if (activeRun) {
+      setPollDeploy(true);
+      setPollStartedAt((prev) => prev ?? Date.now());
+      return;
+    }
+    if (pollStartedAt && Date.now() - pollStartedAt < 12_000) {
+      setPollDeploy(true);
+      return;
+    }
+    setPollDeploy(false);
+    setPollStartedAt(null);
   }, [activeRun?.id, activeRun?.status]);
 
   const requestUpdate = useMutation({
@@ -75,6 +87,7 @@ export default function AdminAppUpdater() {
     },
     onSuccess: () => {
       toast.success('Aktualizacja dodana do kolejki. Watcher na VPS rozpocznie instalację.');
+      setPollStartedAt(Date.now());
       setPollDeploy(true);
       queryClient.invalidateQueries({ queryKey: ['deploymentRequests'] });
     },
@@ -93,8 +106,11 @@ export default function AdminAppUpdater() {
           Aktualizacja aplikacji (VPS)
         </CardTitle>
         <CardDescription className="text-slate-600">
-          Porównuje wersję na serwerze z GitHub i uruchamia <strong>update-vps.sh</strong> bez kasowania bazy (wolumen Docker).
-          Katalog strony: <code className="text-xs">/var/www/netpunkt.pl</code>
+          Przycisk poniżej dodaje <strong>jedno</strong> żądanie do kolejki — watcher na VPS (co ~20 s) uruchamia{' '}
+          <strong>update-vps.sh</strong> bez kasowania bazy. To nie włącza trybu „wiecznego” odświeżania: lista
+          historii ładuje się ponownie tylko przez kilkanaście sekund po kliknięciu lub gdy wdrożenie jest w toku.
+          Osobno na serwerze może działać timer <code className="text-xs">netpunkt-update.timer</code> (domyślnie ok. 03:30)
+          — codzienne pobranie z GitHub niezależnie od panelu. Katalog: <code className="text-xs">/var/www/netpunkt.pl</code>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
