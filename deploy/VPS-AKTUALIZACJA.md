@@ -61,6 +61,31 @@ sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 
 Diagnostyka: `ls -la /opt/netpunkt-src` i `test -d /opt/netpunkt-src/deploy && echo OK || echo brak deploy`.
 
+## Błąd `fatal: ambiguous argument 'origin/main': unknown revision`
+
+Przy **płytkim klonie** (`--depth 1`) ref `origin/main` istnieje dopiero po `git fetch origin main`, nie po samym `git fetch origin`.
+
+**Nie używaj:**
+
+```bash
+cd /opt/netpunkt-src && git fetch origin && git reset --hard origin/main   # może się wywalić
+```
+
+**Zamiast tego (root):**
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh main
+sudo bash /opt/netpunkt-src/deploy/vps-git-sync.sh main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Albo jednorazowo odśwież całe repo:
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/main/deploy/bootstrap-vps-src.sh" | bash -s main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
 ## Standardowa aktualizacja (jako root)
 
 **Zalecane (gałąź + update w jednym kroku):**
