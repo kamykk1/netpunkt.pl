@@ -90,10 +90,7 @@ export default function AdminFinancialPointRules() {
   const { data: leaderboard = [] } = useQuery({
     queryKey: ['loanLeaderboard'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('loan_leaderboard')
-        .select('*')
-        .limit(20);
+      const { data, error } = await supabase.rpc('admin_loan_leaderboard', { p_limit: 20 });
       if (error) throw error;
       return data ?? [];
     },
