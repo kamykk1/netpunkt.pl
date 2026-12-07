@@ -42,16 +42,19 @@ function parseCommissionValue(raw: unknown): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
-/** Udział użytkownika w prowizji sieci — widoczny % zwrotu (np. 45% z oferty 10% → 4,5). */
-const USER_CASHBACK_SHARE = 0.45;
-
-function userRateFromOffer(offer: number | null): number {
-  if (offer == null || !Number.isFinite(offer) || offer <= 0) return 0;
-  return Math.round(offer * USER_CASHBACK_SHARE * 100) / 100;
+function parseShareRatio(percentRaw: string): number {
+  const n = parseFloat(percentRaw);
+  if (!Number.isFinite(n) || n <= 0) return 0.45;
+  return Math.min(1, Math.max(0.01, n / 100));
 }
 
-function userRateFromRaw(raw: unknown): number {
-  return userRateFromOffer(parseCommissionValue(raw));
+function userRateFromOffer(offer: number | null, shareRatio: number): number {
+  if (offer == null || !Number.isFinite(offer) || offer <= 0) return 0;
+  return Math.round(offer * shareRatio * 100) / 100;
+}
+
+function userRateFromRaw(raw: unknown, shareRatio: number): number {
+  return userRateFromOffer(parseCommissionValue(raw), shareRatio);
 }
 
 // ── Admitad ──────────────────────────────────────────────────────────────
@@ -323,7 +326,12 @@ interface CouponUpsert {
   networkCommission?: string | null;
 }
 
-async function upsertStore(admin: any, u: StoreUpsert, autoCreate: boolean): Promise<string | null> {
+async function upsertStore(
+  admin: any,
+  u: StoreUpsert,
+  autoCreate: boolean,
+  shareRatio: number,
+): Promise<string | null> {
   const now = new Date().toISOString();
   // Admin-owned fields (rate_value) are NOT overwritten for existing stores.
   const syncPayload = {
@@ -351,7 +359,7 @@ async function upsertStore(admin: any, u: StoreUpsert, autoCreate: boolean): Pro
 
   // Nie istnieje → INSERT (nowe programy czekają na zatwierdzenie przez admina).
   if (!autoCreate) return null;
-  const startRate = userRateFromRaw(u.networkCommission ?? u.rateValue);
+  const startRate = userRateFromRaw(u.networkCommission ?? u.rateValue, shareRatio);
   const { data: created, error } = await admin
     .from("cashback_stores")
     .insert({
@@ -394,6 +402,7 @@ async function syncNetworkStoresCoupons(
   stores: StoreUpsert[],
   coupons: CouponUpsert[],
   autoCreate: boolean,
+  shareRatio: number,
   outOfTime: () => boolean = () => false,
 ) {
   const now = new Date().toISOString();
@@ -436,7 +445,7 @@ async function syncNetworkStoresCoupons(
         network_program_id: s.networkProgramId ?? s.externalId,
         network_commission: s.networkCommission ?? null,
         rate_type: s.rateType ?? "percent",
-        rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue),
+        rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue, shareRatio),
         last_synced_at: now,
         updated_at: now,
       }).eq("id", id);
@@ -461,7 +470,7 @@ async function syncNetworkStoresCoupons(
       network_program_id: s.networkProgramId ?? s.externalId,
       network_commission: s.networkCommission ?? null,
       rate_type: s.rateType ?? "percent",
-      rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue),
+      rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue, shareRatio),
       // auto_import: publikacja od razu (admin może później wyłączyć program).
       is_active: autoCreate,
       is_approved: autoCreate,
@@ -576,6 +585,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const autoCreate = get("cashback_auto_import_stores", "false") === "true";
+    const shareRatio = parseShareRatio(get("cashback_user_share_percent", "45"));
     const summary: Record<string, unknown>[] = [];
     // Bramka zrywa połączenie po 150 s bezczynności — pilnujemy własnego
     // deadline'u (135 s), by zdążyć zapisać postęp i zwrócić odpowiedź.
@@ -624,7 +634,7 @@ Deno.serve(async (req: Request) => {
               });
             }
           }
-          const r = await syncNetworkStoresCoupons(admin, "mylead", stores, cpons, autoCreate, outOfTime);
+          const r = await syncNetworkStoresCoupons(admin, "mylead", stores, cpons, autoCreate, shareRatio, outOfTime);
           summary.push({ network: "mylead", status: "ok", ...r });
         } catch (err) {
           console.error("mylead sync:", err);
@@ -694,7 +704,7 @@ Deno.serve(async (req: Request) => {
               });
             }
           }
-          const r = await syncNetworkStoresCoupons(admin, "awin", stores, cpons, autoCreate, outOfTime);
+          const r = await syncNetworkStoresCoupons(admin, "awin", stores, cpons, autoCreate, shareRatio, outOfTime);
           summary.push({ network: "awin", status: "ok", programmes: allIds.length, ...r });
         } catch (err) {
           console.error("awin sync:", err);
@@ -769,7 +779,7 @@ Deno.serve(async (req: Request) => {
               });
             }
           }
-          const r = await syncNetworkStoresCoupons(admin, "tradedoubler", stores, cpons, autoCreate, outOfTime);
+          const r = await syncNetworkStoresCoupons(admin, "tradedoubler", stores, cpons, autoCreate, shareRatio, outOfTime);
           summary.push({
             network: "tradedoubler",
             status: "ok",
@@ -885,7 +895,7 @@ Deno.serve(async (req: Request) => {
                 expiresAt: c.date_end ?? null,
               });
             }
-            const r = await syncNetworkStoresCoupons(admin, "admitad", stores, cpons, autoCreate, outOfTime);
+            const r = await syncNetworkStoresCoupons(admin, "admitad", stores, cpons, autoCreate, shareRatio, outOfTime);
             summary.push({
               network: "admitad",
               status: "ok",

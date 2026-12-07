@@ -9,17 +9,18 @@ import { Button } from '@/components/ui/button';
 
 export const fmtPct = (v) => `${String(v).replace('.', ',')}%`;
 
-export function rateLabel(store) {
+export function rateLabel(store, userSharePercent) {
   if (store.rate_type === 'percent') {
-    const shown = userDisplayedCashbackPercent(store);
-    return `Zwrot do ${fmtPct(shown)} z prowizji sklepu (45% oferty sieci)`;
+    const shown = userDisplayedCashbackPercent(store, userSharePercent);
+    const pct = userSharePercent != null ? Number(userSharePercent) : 45;
+    return `Zwrot do ${fmtPct(shown)} (${pct}% prowizji partnerskiej dla Ciebie)`;
   }
   return `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
 }
 
-export function shortRateBadge(store) {
+export function shortRateBadge(store, userSharePercent) {
   if (store.rate_type === 'percent') {
-    return fmtPct(userDisplayedCashbackPercent(store));
+    return fmtPct(userDisplayedCashbackPercent(store, userSharePercent));
   }
   return `${fmtPct(Number(store.rate_value))} zł`;
 }

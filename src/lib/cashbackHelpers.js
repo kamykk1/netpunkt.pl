@@ -1,5 +1,15 @@
-/** Udział użytkownika w prowizji sieci partnerskiej (np. 45% z oferty 10% → 4,5% na NetPunkt). */
-export const CASHBACK_USER_SHARE = 0.45;
+/** Domyślny udział użytkownika w prowizji sieci (%), gdy brak ustawienia w bazie. */
+export const CASHBACK_USER_SHARE_DEFAULT_PERCENT = 45;
+
+export function parseUserSharePercent(settingValue) {
+  const n = Number(settingValue);
+  if (!Number.isFinite(n) || n <= 0) return CASHBACK_USER_SHARE_DEFAULT_PERCENT;
+  return Math.min(100, Math.max(1, n));
+}
+
+export function userShareRatio(sharePercent) {
+  return parseUserSharePercent(sharePercent) / 100;
+}
 
 export function parseCommissionPercent(raw) {
   if (raw == null || raw === '') return null;
@@ -10,19 +20,20 @@ export function parseCommissionPercent(raw) {
 }
 
 /** Stawka widoczna dla użytkownika (procent zwrotu z zakupu). */
-export function userDisplayedCashbackPercent(store) {
+export function userDisplayedCashbackPercent(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
   if (!store) return 0;
   if (store.rate_type !== 'percent') return Number(store.rate_value) || 0;
+  const ratio = userShareRatio(sharePercent);
   const offer = parseCommissionPercent(store.network_commission);
-  if (offer != null) return Math.round(offer * CASHBACK_USER_SHARE * 100) / 100;
+  if (offer != null) return Math.round(offer * ratio * 100) / 100;
   const base = Number(store.rate_value);
   return Number.isFinite(base) ? base : 0;
 }
 
 /** Efektywna stawka do sortowania i wyróżnień (procent lub kwota stała). */
-export function effectiveCashbackRate(store) {
+export function effectiveCashbackRate(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
   if (!store) return 0;
-  if (store.rate_type === 'percent') return userDisplayedCashbackPercent(store);
+  if (store.rate_type === 'percent') return userDisplayedCashbackPercent(store, sharePercent);
   return Number(store.rate_value) || 0;
 }
 
@@ -33,7 +44,7 @@ export const CASHBACK_FAQ = [
   },
   {
     q: 'Skąd biorą się procenty cashbacku?',
-    a: 'Sieć partnerska podaje stawkę (np. 10% prowizji). Na NetPunkt widzisz 45% tej wartości jako zwrot z zakupu (w przykładzie ok. 4,5%). Stawki aktualizują się automatycznie przy synchronizacji programów.',
+    a: 'Sieć partnerska podaje stawkę (np. 10% prowizji). Na NetPunkt widzisz ustawiony udział tej prowizji jako zwrot (domyślnie 45% oferty, czyli ok. 4,5% w przykładzie). Stawki aktualizują się przy synchronizacji programów.',
   },
   {
     q: 'Dlaczego transakcja jest „oczekująca”?',
