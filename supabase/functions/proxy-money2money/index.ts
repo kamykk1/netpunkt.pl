@@ -268,7 +268,7 @@ Deno.serve(async (req: Request) => {
       );
 
       if (action === "sync") {
-      const days = Math.min(90, Math.max(1, Number(getSetting("m2m_sync_days", String(DEFAULT_DAYS))) || DEFAULT_DAYS));
+        const days = Math.min(90, Math.max(1, Number(getSetting("m2m_sync_days", String(DEFAULT_DAYS))) || DEFAULT_DAYS));
         return response(req, { ok: true, ...(await syncProvisions(supabase, apiUrl, token, days)) });
       }
 
