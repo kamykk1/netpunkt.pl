@@ -205,15 +205,17 @@ export default function RewardsCatalog() {
   const { data: settings = [] } = useQuery({ queryKey: ['siteSettings'], queryFn: () => base44.entities.SiteSettings.list() });
 
   // Affiliate offers from Admitad/MyLead
-  const { data: affiliateData, isLoading: affiliateLoading } = useQuery({
+  const { data: affiliateData, isLoading: affiliateLoading, error: affiliateLoadError } = useQuery({
     queryKey: ['affiliateOffers'],
+    retry: 1,
     queryFn: async () => {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) return { offers: [] };
       const url = await buildFunctionsUrl('/functions/v1/proxy-affiliate-products?action=products');
       const res = await fetch(url, { headers: supabaseAuthHeaders(session.session.access_token) });
       const { data, parseError } = await readFunctionsJson(res);
-      if (parseError || !res.ok) return { offers: [] };
+      if (parseError) throw new Error(parseError);
+      if (!res.ok) return { offers: [], error: data?.error };
       return data;
     },
   });
@@ -448,7 +450,13 @@ export default function RewardsCatalog() {
           </div>
         </div>
 
-        {affiliateLoading && (affiliateAli.length + affiliateAllegro.length) === 0 && (
+        {affiliateLoadError && (
+          <div className="mt-10 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-medium">Sklep partnerski — błąd połączenia z API</p>
+            <p className="mt-1 text-amber-900">{affiliateLoadError.message}</p>
+          </div>
+        )}
+        {affiliateLoading && (affiliateAli.length + affiliateAllegro.length) === 0 && !affiliateLoadError && (
           <div className="flex justify-center py-10 mt-10"><Loader2 className="w-6 h-6 animate-spin text-orange-500" /></div>
         )}
         {affiliateAli.length > 0 && (

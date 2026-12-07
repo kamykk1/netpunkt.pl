@@ -8,9 +8,9 @@ function netpunktPublishClientConfig() {
   return {
     name: 'netpunkt-publish-client-config',
     closeBundle() {
-      const supabaseUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim()
+      const supabaseUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://netpunkt.pl').trim()
       const anonKey = (process.env.NETPUNKT_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim()
-      if (!supabaseUrl) return
+      if (!supabaseUrl) return;
       mkdirSync(path.resolve(__dirname, 'dist'), { recursive: true })
       // Tylko URL API — klucz anon pobierany runtime z public-client-config (CORS + Origin).
       const payload = { supabaseUrl }
@@ -23,7 +23,7 @@ function netpunktPublishClientConfig() {
   }
 }
 
-const publishApiUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim()
+const publishApiUrl = (process.env.NETPUNKT_SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://netpunkt.pl').trim()
 
 export default defineConfig({
   plugins: [react(), netpunktPublishClientConfig()],

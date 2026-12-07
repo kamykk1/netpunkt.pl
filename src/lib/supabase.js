@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { createSupabaseStub } from '@/lib/supabaseStub';
+import { loadSameOriginClientConfig, resolveApiBaseUrl } from '@/lib/publishApiConfig';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 // VPS: klucz wstrzyknięty przy buildzie (update-vps). Publish: netpunkt-client-config.json lub endpoint API.
@@ -33,35 +34,7 @@ function resolveSupabaseUrl(baseUrl) {
 }
 
 async function fetchSameOriginClientConfig() {
-  if (typeof window === 'undefined') return null;
-  const url = `${window.location.origin}/netpunkt-client-config.json`;
-  try {
-    const res = await fetch(url, {
-      method: 'GET',
-      credentials: 'omit',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) return null;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (ct && !ct.includes('application/json') && !ct.includes('text/json')) {
-      return null;
-    }
-    const raw = await res.text();
-    if (/^\s*<!doctype|^\s*<html[\s>]/i.test(raw.trim())) return null;
-    let data = {};
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return null;
-    }
-    const anonKey = String(data.anonKey ?? '').trim();
-    const apiUrl = String(data.supabaseUrl ?? configuredUrl).trim();
-    if (apiUrl) return { url: apiUrl, anonKey };
-  } catch {
-    /* fallback na API VPS */
-  }
-  return null;
+  return loadSameOriginClientConfig();
 }
 
 async function fetchRuntimeAnonKey(apiBase) {
@@ -100,10 +73,10 @@ async function fetchRuntimeAnonKey(apiBase) {
 
 async function resolveCredentials() {
   if (buildTimeAnonKey && configuredUrl) {
-    return { url: configuredUrl, anonKey: buildTimeAnonKey };
+    return { url: await resolveApiBaseUrl(configuredUrl), anonKey: buildTimeAnonKey };
   }
   const sameOrigin = await fetchSameOriginClientConfig();
-  const apiBase = (sameOrigin?.url || configuredUrl).trim();
+  const apiBase = await resolveApiBaseUrl((sameOrigin?.url || configuredUrl).trim());
   if (!apiBase) {
     return { url: '', anonKey: '' };
   }

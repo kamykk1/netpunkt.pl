@@ -1,4 +1,5 @@
 import { getAnonKey, getFunctionsBaseUrl, initSupabase } from '@/lib/supabase';
+import { probeFunctionsJsonBase, resolveApiBaseUrl } from '@/lib/publishApiConfig';
 
 const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
 
@@ -8,13 +9,31 @@ const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
  */
 export async function ensureFunctionsApiBase() {
   await initSupabase();
-  const base = getFunctionsBaseUrl();
+  let base = getFunctionsBaseUrl();
+  if (!base) {
+    base = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
+  }
   if (!base) {
     throw new Error(
-      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL / VITE_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json.',
+      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json i nginx /functions/v1/.',
     );
   }
-  return base.replace(/\/$/, '');
+  base = base.replace(/\/$/, '');
+
+  if (typeof window !== 'undefined') {
+    try {
+      if (new URL(base).origin === window.location.origin) {
+        const ok = await probeFunctionsJsonBase(base);
+        if (!ok) {
+          const fallback = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
+          if (fallback && fallback !== base) base = fallback.replace(/\/$/, '');
+        }
+      }
+    } catch {
+      /* zostaw base */
+    }
+  }
+  return base;
 }
 
 /** Pełny URL do /functions/v1/ — zawsze przez bazę API (VPS), nigdy przez SPA podglądu. */
@@ -51,7 +70,7 @@ export async function readFunctionsJson(res) {
     const base = typeof getFunctionsBaseUrl === 'function' ? getFunctionsBaseUrl() : '';
     const hint = base
       ? `Wywołanie trafiło w front SPA zamiast w API (${base}). Sprawdź netpunkt-client-config.json / NETPUNKT_SUPABASE_URL.`
-      : 'Serwer zwrócił HTML zamiast JSON — ustaw adres API (NETPUNKT_SUPABASE_URL) i nginx location /functions/v1/.';
+      : 'Serwer zwrócił stronę HTML zamiast JSON — sprawdź nginx (location /functions/v1/) lub adres API (NETPUNKT_SUPABASE_URL / netpunkt-client-config.json).';
     return { data: {}, parseError: hint };
   }
   try {
