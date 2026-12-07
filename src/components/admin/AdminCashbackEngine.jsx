@@ -315,7 +315,7 @@ function AutoSyncPanel() {
           </p>
         </div>
         <Toggle label="Auto-synchronizacja włączona" settingKey="cashback_sync_enabled" hint="Gdy włączona, przycisk poniżej pobiera kupony i programy z sieci." />
-        <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe programy z sync są od razu widoczne w Cashback (is_active). Stawki możesz poprawić w panelu." />
+        <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe programy trafiają do bazy jako nieaktywne — zatwierdź i włącz je w panelu cashback przed publikacją." />
         <Toggle label="Tłumacz opisy na polski (sync)" settingKey="cashback_translate_to_pl" hint="Nazwy sklepów, opisy i tytuły kuponów (bez zmiany kodów kuponów). Używa darmowego API tłumaczenia przy importcie." />
         <div className="pt-2 border-t border-slate-100">
           <p className="text-sm font-medium text-slate-900 mb-1">Sieci do synchronizacji</p>

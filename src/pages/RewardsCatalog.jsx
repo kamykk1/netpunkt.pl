@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase, getAnonKey, getFunctionsBaseUrl } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -209,7 +209,7 @@ export default function RewardsCatalog() {
     queryFn: async () => {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) return { offers: [] };
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-affiliate-products?action=products`, {
+      const res = await fetch(`${getFunctionsBaseUrl()}/functions/v1/proxy-affiliate-products?action=products`, {
         headers: { Authorization: `Bearer ${session.session.access_token}` },
       });
       if (!res.ok) return { offers: [] };
@@ -223,7 +223,7 @@ export default function RewardsCatalog() {
     queryFn: async () => {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) return { orders: [] };
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-affiliate-products?action=my-orders`, {
+      const res = await fetch(`${getFunctionsBaseUrl()}/functions/v1/proxy-affiliate-products?action=my-orders`, {
         headers: { Authorization: `Bearer ${session.session.access_token}` },
       });
       if (!res.ok) return { orders: [] };
@@ -282,7 +282,7 @@ export default function RewardsCatalog() {
     mutationFn: async ({ offer_id, shipping_address, user_notes }) => {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session) throw new Error('Nie jesteś zalogowany');
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proxy-affiliate-products?action=place-order`, {
+      const res = await fetch(`${getFunctionsBaseUrl()}/functions/v1/proxy-affiliate-products?action=place-order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.session.access_token}` },
         body: JSON.stringify({ offer_id, shipping_address, user_notes }),

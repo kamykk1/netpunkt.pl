@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, getFunctionsBaseUrl } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
@@ -86,7 +86,7 @@ async function fetchCashbackRedirectUrl(storeId) {
   const token = sessionData?.session?.access_token;
   if (!token) throw new Error('Sesja wygasła — zaloguj się ponownie.');
 
-  const apiBase = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+      const apiBase = getFunctionsBaseUrl();
   if (!apiBase) throw new Error('Brak adresu API (VITE_SUPABASE_URL).');
 
   const functionUrl = `${apiBase}/functions/v1/cashback-redirect?store_id=${encodeURIComponent(storeId)}`;

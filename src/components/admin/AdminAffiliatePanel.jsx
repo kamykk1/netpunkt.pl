@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase, getAnonKey, getFunctionsBaseUrl } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -22,7 +22,11 @@ import {
 
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 
-const API_URL = import.meta.env.VITE_SUPABASE_URL;
+function apiBase() {
+  const base = getFunctionsBaseUrl();
+  if (!base) throw new Error('Brak adresu API — sprawdź netpunkt-client-config.json lub VITE_SUPABASE_URL.');
+  return base;
+}
 
 async function callAffiliateApi(action, method = 'GET', body = null) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -36,7 +40,7 @@ async function callAffiliateApi(action, method = 'GET', body = null) {
     },
   };
   if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
+  const res = await fetch(`${apiBase()}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error || `Błąd API: ${res.status}`);
   return json;
@@ -50,11 +54,15 @@ async function triggerSync() {
     Authorization: `Bearer ${session.access_token}`,
     apikey: getAnonKey(),
   };
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
+  const syncUrl = `${apiBase()}/functions/v1/proxy-affiliate-products?action=sync`;
+  let res = await fetch(syncUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify({ action: 'sync' }),
   });
+  if (res.status === 405) {
+    res = await fetch(syncUrl, { method: 'GET', headers });
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 403) {

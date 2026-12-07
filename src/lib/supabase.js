@@ -137,6 +137,11 @@ export function getSupabaseUrl() {
   return resolvedApiUrl || configuredUrl;
 }
 
+/** Baza URL API (VPS) — zawsze używaj zamiast import.meta.env przy wywołaniach /functions/v1/. */
+export function getFunctionsBaseUrl() {
+  return (getSupabaseUrl() || configuredUrl || '').replace(/\/$/, '');
+}
+
 export const supabase = new Proxy(
   {},
   {
