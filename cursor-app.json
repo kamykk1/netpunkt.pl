@@ -1,6 +1,12 @@
 {
   "publishExclude": [
     "deploy",
-    "supabase"
+    "supabase",
+    ".github",
+    "docker-compose.yml",
+    "Dockerfile",
+    "**/*.sql",
+    "**/migrations/**",
+    "supabase/functions"
   ]
 }

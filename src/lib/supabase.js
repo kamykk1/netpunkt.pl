@@ -44,9 +44,8 @@ async function fetchSameOriginClientConfig() {
     });
     if (!res.ok) return null;
     const data = await res.json().catch(() => ({}));
-    const key = String(data.anonKey ?? '').trim();
     const apiUrl = String(data.supabaseUrl ?? configuredUrl).trim();
-    if (apiUrl) return { url: apiUrl, anonKey: key || '' };
+    if (apiUrl) return { url: apiUrl, anonKey: '' };
   } catch {
     /* fallback na API VPS */
   }

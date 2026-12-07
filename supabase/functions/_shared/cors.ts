@@ -13,7 +13,7 @@ function parseAllowedOrigins(): string[] {
     Deno.env.get("SITE_URL") ?? "",
     Deno.env.get("PUBLIC_ORIGIN") ?? "",
     Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("PUBLISH_APP_ORIGINS") ?? "https://netpunkt-podglad.apps.grok.bot",
+    Deno.env.get("PUBLISH_APP_ORIGINS") ?? "",
   ];
   const seen = new Set<string>();
   const out: string[] = [];
@@ -54,7 +54,16 @@ function originMatches(origin: string, allowed: string[], dev: boolean): boolean
     }
     try {
       const host = new URL(origin).hostname.toLowerCase();
-      if (suffixList.some((suf) => host === suf.replace(/^\./, "") || host.endsWith(suf.startsWith(".") ? suf : `.${suf}`))) {
+      if (
+        suffixList.some((raw) => {
+          const suf = raw.trim().toLowerCase();
+          if (!suf.startsWith(".") || suf.length < 4 || suf.includes("*")) {
+            return false;
+          }
+          const bare = suf.slice(1);
+          return host === bare || host.endsWith(suf);
+        })
+      ) {
         ok = true;
       }
     } catch {

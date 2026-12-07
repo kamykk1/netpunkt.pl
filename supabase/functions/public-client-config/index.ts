@@ -5,7 +5,7 @@ import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 /**
  * Fallback dla frontu hostowanego na tej samej domenie co API (VPS).
- * Aplikacja Publish (netpunkt-podglad) używa /netpunkt-client-config.json z builda.
+ * Publish: /netpunkt-client-config.json ma tylko supabaseUrl; klucz anon — z tego endpointu (Origin).
  */
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {

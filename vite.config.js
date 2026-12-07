@@ -12,7 +12,9 @@ function netpunktPublishClientConfig() {
       const anonKey = (process.env.NETPUNKT_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim()
       if (!supabaseUrl) return
       mkdirSync(path.resolve(__dirname, 'dist'), { recursive: true })
-      const payload = anonKey ? { supabaseUrl, anonKey } : { supabaseUrl }
+      // Tylko URL API — klucz anon pobierany runtime z public-client-config (CORS + Origin).
+      const payload = { supabaseUrl }
+      void anonKey
       writeFileSync(
         path.resolve(__dirname, 'dist/netpunkt-client-config.json'),
         JSON.stringify(payload),
