@@ -22,13 +22,16 @@ function RankBadge({ rank }) {
 function LeaderboardForGame({ gameType, currentUserId }) {
   const { data: rooms = [], isLoading } = useQuery({
     queryKey: ['leaderboardRooms', gameType],
-    queryFn: () => base44.entities.GameRoom.filter({ game_type: gameType, status: 'finished' }, '-created_date', 200),
+    queryFn: () => base44.entities.GameRoom.filter({ game_type: gameType, status: 'finished' }, '-created_date', 80),
   });
 
   // Aggregate stats per player
   const statsMap = {};
   rooms.forEach(r => {
-    [{ id: r.player1_id, name: r.player1_name || r.player1_email }, { id: r.player2_id, name: r.player2_name || r.player2_email }].forEach(p => {
+    [
+      { id: r.player1_id, name: r.player1_name || r.player1_login || 'Gracz' },
+      { id: r.player2_id, name: r.player2_name || r.player2_login || 'Gracz' },
+    ].forEach((p) => {
       if (!p.id) return;
       if (!statsMap[p.id]) statsMap[p.id] = { id: p.id, name: p.name, played: 0, won: 0, draw: 0 };
       statsMap[p.id].played++;
