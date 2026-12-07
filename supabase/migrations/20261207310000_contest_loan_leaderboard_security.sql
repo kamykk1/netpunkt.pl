@@ -77,6 +77,9 @@ BEGIN
 END;
 $$;
 
+-- Zmiana kolumn OUT (email → login) wymaga DROP w PostgreSQL.
+DROP FUNCTION IF EXISTS public.determine_highest_loan_winner(uuid);
+
 CREATE OR REPLACE FUNCTION public.determine_highest_loan_winner(p_contest_id uuid)
 RETURNS TABLE (
   user_id uuid,
