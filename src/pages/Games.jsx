@@ -92,10 +92,10 @@ const SOLO_SUBCATEGORIES = [
 
 // ── Top-level navigation tabs ─────────────────────────────────────────────
 const MAIN_TABS = [
-  { key: 'solo',   label: 'Gry Solo',        icon: '🕹️', accent: 'purple' },
   { key: 'multi',  label: 'Zagraj z innymi', icon: '👥', accent: 'cyan'   },
   { key: 'losowe', label: 'Losowe',          icon: '🎰', accent: 'amber'  },
   { key: 'ranking',label: 'Ranking',         icon: '🏆', accent: 'emerald'},
+  { key: 'solo',   label: 'Gry solo',        icon: '🕹️', accent: 'purple' },
 ];
 
 const ACCENT = {
@@ -221,7 +221,7 @@ function SectionHeader({ icon, label, count }) {
 
 export default function Games() {
   const queryClient = useQueryClient();
-  const [mainTab, setMainTab] = useState('solo');
+  const [mainTab, setMainTab] = useState('multi');
   const [soloSub, setSoloSub]     = useState('all');
   const [multiSub, setMultiSub]   = useState('all');
   const [lososSub, setLososSub]   = useState('wheel');  // 'wheel' | 'scratch'
@@ -676,9 +676,9 @@ export default function Games() {
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <span>🎮</span> Arena Gier
+              <span>🎮</span> Strefa gier
             </h1>
-            <p className="text-slate-500 mt-1">Zagraj solo lub ze znajomymi i wygraj punkty!</p>
+            <p className="text-slate-500 mt-1">Multiplayer, losówki i na końcu gry solo — zbieraj netpunkty!</p>
           </div>
           <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-yellow-100 border border-yellow-500/30 rounded-full">
             <Coins className="w-4 h-4 text-yellow-600" />
@@ -714,50 +714,6 @@ export default function Games() {
         </div>
 
         <AnimatePresence mode="wait">
-
-          {/* ── SOLO GAMES ───────────────────────────────────────────────── */}
-          {mainTab === 'solo' && (
-            <motion.div key="solo" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-              <SubTabs items={SOLO_SUBCATEGORIES} active={soloSub} onChange={setSoloSub} />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {visibleSoloGames.map((game, i) => (
-                  <SoloGameCard
-                    key={game.key}
-                    game={game}
-                    enabled={getSetting(game.setting)}
-                    onPlay={(k) => setPendingGame(k)}
-                    delay={i * 0.07}
-                  />
-                ))}
-              </div>
-
-              {visibleSoloGames.length === 0 && (
-                <div className="text-center py-16 text-slate-500">
-                  <span className="text-5xl block mb-3">🎮</span>
-                  Brak gier w tej kategorii
-                </div>
-              )}
-
-              {/* Player stats */}
-              <div className="grid grid-cols-3 gap-4 mt-8">
-                {[
-                  { label: 'Rozegrane', value: user?.games_played || 0, icon: '🎮' },
-                  { label: 'Wygrane',   value: user?.games_won    || 0, icon: '🏆' },
-                  { label: 'Win Rate',  value: user?.games_played ? `${Math.round((user.games_won||0)/user.games_played*100)}%` : '—', icon: '📊' },
-                ].map((s, i) => (
-                  <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
-                    <CardContent className="p-3">
-                      <p className="text-2xl mb-1">{s.icon}</p>
-                      <p className="text-slate-900 font-bold text-lg">{s.value}</p>
-                      <p className="text-slate-500 text-xs">{s.label}</p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-              <div className="mt-6"><GameAchievements user={user} /></div>
-            </motion.div>
-          )}
 
           {/* ── MULTIPLAYER ──────────────────────────────────────────────── */}
           {mainTab === 'multi' && (
@@ -1005,6 +961,49 @@ export default function Games() {
             <motion.div key="ranking" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
               <GameRankings />
               <MultiplayerLeaderboard currentUserId={user?.id} />
+            </motion.div>
+          )}
+
+          {/* ── GRY SOLO (na końcu listy zakładek) ───────────────────────── */}
+          {mainTab === 'solo' && (
+            <motion.div key="solo" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+              <SubTabs items={SOLO_SUBCATEGORIES} active={soloSub} onChange={setSoloSub} />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleSoloGames.map((game, i) => (
+                  <SoloGameCard
+                    key={game.key}
+                    game={game}
+                    enabled={getSetting(game.setting)}
+                    onPlay={(k) => setPendingGame(k)}
+                    delay={i * 0.07}
+                  />
+                ))}
+              </div>
+
+              {visibleSoloGames.length === 0 && (
+                <div className="text-center py-16 text-slate-500">
+                  <span className="text-5xl block mb-3">🎮</span>
+                  Brak gier w tej kategorii
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-4 mt-8">
+                {[
+                  { label: 'Rozegrane', value: user?.games_played || 0, icon: '🎮' },
+                  { label: 'Wygrane',   value: user?.games_won    || 0, icon: '🏆' },
+                  { label: 'Win Rate',  value: user?.games_played ? `${Math.round((user.games_won||0)/user.games_played*100)}%` : '—', icon: '📊' },
+                ].map((s, i) => (
+                  <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
+                    <CardContent className="p-3">
+                      <p className="text-2xl mb-1">{s.icon}</p>
+                      <p className="text-slate-900 font-bold text-lg">{s.value}</p>
+                      <p className="text-slate-500 text-xs">{s.label}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="mt-6"><GameAchievements user={user} /></div>
             </motion.div>
           )}
 

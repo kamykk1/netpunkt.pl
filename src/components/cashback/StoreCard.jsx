@@ -5,7 +5,7 @@ import { TicketPercent, TrendingUp } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { createPageUrl } from '@/utils';
 import { StoreLogo, fmtPct, shortRateBadge } from '@/components/cashback/storeUi';
-import { effectiveCashbackRate } from '@/lib/cashbackHelpers';
+import { effectiveCashbackRate, userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 
 export default function StoreCard({ store, couponCount = 0, index = 0, featured = false }) {
   const rate = effectiveCashbackRate(store);
@@ -37,7 +37,7 @@ export default function StoreCard({ store, couponCount = 0, index = 0, featured 
               )}
               <p className="text-slate-600 text-xs mt-1.5 line-clamp-2">
                 {store.rate_type === 'percent'
-                  ? `Zwrot od ${fmtPct(Number(store.rate_value))}${store.max_rate ? ` do ${fmtPct(Number(store.max_rate))}` : ''}`
+                  ? `Zwrot do ${fmtPct(userDisplayedCashbackPercent(store))} (45% prowizji partnerskiej)`
                   : `${fmtPct(Number(store.rate_value))} zł za zamówienie`}
               </p>
             </div>

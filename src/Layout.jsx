@@ -90,7 +90,7 @@ export default function Layout({ children, currentPageName }) {
         ...(sectionEnabled('paidshop') ? [{ name: 'Sklep', icon: CreditCard, page: 'PaidShop' }] : []),
         ...(sectionEnabled('ranking') ? [{ name: 'Ranking', icon: Trophy, page: 'Ranking' }] : []),
         ...(sectionEnabled('battlepass') ? [{ name: 'Battle Pass', icon: Zap, page: 'BattlePass' }] : []),
-        ...(sectionEnabled('games') ? [{ name: 'Gry', icon: Gamepad2, page: 'Games' }] : []),
+        ...(sectionEnabled('games') ? [{ name: 'Strefa gier', icon: Gamepad2, page: 'Games' }] : []),
         ...(sectionEnabled('tournaments') ? [{ name: 'Turnieje', icon: Trophy, page: 'Tournaments' }] : []),
         ...(sectionEnabled('contests') ? [{ name: 'Konkursy', icon: Ticket, page: 'Contests' }] : []),
       ],
