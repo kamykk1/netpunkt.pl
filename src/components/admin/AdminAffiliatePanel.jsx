@@ -54,7 +54,6 @@ async function triggerSync() {
     method: 'POST',
     token: session.access_token,
     body: { action: 'sync' },
-    allowGetOn405: true,
   });
   if (!res.ok) {
     if (res.status === 403) {

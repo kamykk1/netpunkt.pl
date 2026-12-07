@@ -54,8 +54,10 @@ export async function loadSameOriginClientConfig() {
 export async function probeFunctionsJsonBase(baseUrl) {
   const base = String(baseUrl || '').replace(/\/$/, '');
   if (!base) return false;
+  // public-client-config bywa plikiem statycznym na bramce — nie dowodzi, że edge działa.
+  const probePath = `${base}/functions/v1/public-financial-offers`;
   try {
-    const res = await fetch(`${base}/functions/v1/public-client-config`, {
+    const res = await fetch(probePath, {
       method: 'GET',
       credentials: 'omit',
       cache: 'no-store',
@@ -63,8 +65,13 @@ export async function probeFunctionsJsonBase(baseUrl) {
     });
     const raw = (await res.text()).trim();
     if (HTML_MARKERS.test(raw)) return false;
-    JSON.parse(raw);
-    return res.ok;
+    try {
+      JSON.parse(raw);
+      return true;
+    } catch {
+      // 401/403 z JSON-em edge = trasa API działa (brak apikey w probe).
+      return res.status === 401 || res.status === 403 || res.status === 405;
+    }
   } catch {
     return false;
   }
