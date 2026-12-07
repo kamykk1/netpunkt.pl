@@ -16,8 +16,9 @@ import {
   AlertCircle, Info, Star, Zap, Loader2, Building2, Banknote,
   Wallet, ArrowRight, Filter, X, Award, TrendingDown, FileText,
   Percent, DollarSign, Calendar, ShieldCheck, Briefcase, ArrowDownUp,
-  Ticket, UserPlus,
+  Ticket, UserPlus, RefreshCw,
 } from 'lucide-react';
+import { callEdgeFunction } from '@/lib/functionsHttp';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -367,8 +368,11 @@ export default function FinancialCenter() {
   const [sortBy, setSortBy] = useState('recommended');
   const [detailProduct, setDetailProduct] = useState(null);
   const [detailCategory, setDetailCategory] = useState(null);
+  const [spSyncing, setSpSyncing] = useState(false);
+  const [spSyncResult, setSpSyncResult] = useState(null);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  const isModerator = user?.role === 'admin' || user?.is_moderator === true;
   const { data: settings = [] } = useQuery({ queryKey: ['siteSettings'], queryFn: () => base44.entities.SiteSettings.list() });
 
   const getSetting = (key, def = '') => settings.find(s => s.setting_key === key)?.setting_value ?? def;
@@ -403,6 +407,37 @@ export default function FinancialCenter() {
   const { data: programs = [] } = useQuery({ queryKey: ['partnerPrograms', 'enabled'], queryFn: () => base44.entities.PartnerProgram.filter({ is_enabled: true }) });
   const programBySlug = (slug) => programs.find(p => p.slug === slug);
   const spProgram = programBySlug('systempartnerski');
+  const spLastSync = getSetting('sp_last_sync_at', '');
+
+  const runSpSync = async () => {
+    setSpSyncing(true);
+    setSpSyncResult(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const data = await callEdgeFunction('/functions/v1/sync-sp-products', {
+        method: 'GET',
+        token: session?.access_token,
+      });
+      setSpSyncResult(data);
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['financialOffersBundle'] });
+      toast.success(`Synchronizacja SP: ${data?.total_products ?? 0} produktów w API`);
+    } catch (e) {
+      toast.error(e?.message || 'Błąd synchronizacji SystemPartnerski');
+    } finally {
+      setSpSyncing(false);
+    }
+  };
+
+  const SP_CATEGORY_LABELS = {
+    kredyt_gotowkowy: 'Kredyt gotówkowy',
+    kredyt_konsolidacyjny: 'Kredyt konsolidacyjny',
+    konto_osobiste: 'Konto osobiste',
+    konto_firmowe: 'Konto firmowe',
+    konto_oszczednosciowe: 'Konto oszczędnościowe',
+    lokata: 'Lokata',
+    kredyt_hipoteczny: 'Kredyt hipoteczny',
+  };
   const { data: transactions = [] } = useQuery({
     queryKey: ['partnerTransactions', user?.id, 'all'],
     queryFn: async () => {
@@ -697,6 +732,54 @@ export default function FinancialCenter() {
                 <Loader2 className="w-10 h-10 animate-spin text-cyan-500 mb-4" />
                 <p className="text-slate-500 text-sm">Pobieranie ofert...</p>
               </div>
+            )}
+
+            {isModerator && spEnabled && (
+              <Card className="mb-6 border-cyan-200 bg-cyan-50/50">
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-slate-900 font-semibold text-sm flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-cyan-700" />
+                        SystemPartnerski — synchronizacja ofert
+                      </p>
+                      <p className="text-xs text-slate-600 mt-1">
+                        Sprawdza połączenie z API i liczbę produktów per kategoria (wymaga kluczy w panelu admina).
+                        {spLastSync && (
+                          <span className="block mt-0.5">Ostatnia synchronizacja: {new Date(spLastSync).toLocaleString('pl-PL')}</span>
+                        )}
+                      </p>
+                    </div>
+                    <Button type="button" onClick={runSpSync} disabled={spSyncing} className="bg-cyan-700 hover:bg-cyan-600 text-white shrink-0">
+                      {spSyncing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+                      Synchronizuj SP
+                    </Button>
+                  </div>
+                  {spSyncResult && (
+                    <div className="rounded-lg border border-cyan-200 bg-white p-3 text-xs text-slate-700 space-y-2">
+                      <p className="font-medium text-slate-900">
+                        Wynik: {spSyncResult.total_products ?? 0} produktów · kategorie OK: {spSyncResult.categories_ok ?? 0}/{spSyncResult.categories_total ?? 7}
+                        {spSyncResult.synced_at && (
+                          <span className="text-slate-500 font-normal"> · {new Date(spSyncResult.synced_at).toLocaleString('pl-PL')}</span>
+                        )}
+                      </p>
+                      {spSyncResult.message && <p className="text-amber-700">{spSyncResult.message}</p>}
+                      {Array.isArray(spSyncResult.categories) && (
+                        <ul className="grid sm:grid-cols-2 gap-1">
+                          {spSyncResult.categories.map((c) => (
+                            <li key={c.category} className="flex justify-between gap-2 border-b border-slate-100 py-0.5">
+                              <span>{SP_CATEGORY_LABELS[c.category] || c.category}</span>
+                              <span className={c.status === 'ok' ? 'text-emerald-700' : 'text-red-600'}>
+                                {c.status} · {c.count ?? 0}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             )}
 
             {!offersLoading && allCategories.length > 0 && (

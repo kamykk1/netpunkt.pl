@@ -3,10 +3,11 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { GAME_RULES } from '@/lib/gameRulesContent';
+import { resolveGameRules } from '@/lib/gameRulesContent';
+import { MULTIPLAYER_GAME_CATALOG } from '@/lib/gameCatalog';
 
-export default function GameRulesDialog({ open, onClose, gameKey, onPlay }) {
-  const rules = GAME_RULES[gameKey] || GAME_RULES.party_card;
+export default function GameRulesDialog({ open, onClose, gameKey, onPlay, catalogDesc = '' }) {
+  const rules = resolveGameRules(gameKey, catalogDesc || MULTIPLAYER_GAME_CATALOG[gameKey]?.desc);
   if (!rules) return null;
 
   return (
@@ -18,6 +19,11 @@ export default function GameRulesDialog({ open, onClose, gameKey, onPlay }) {
             Skrót zasad obowiązujących na serwerze NetPunkt — szczegóły weryfikuje silnik gry.
           </DialogDescription>
         </DialogHeader>
+        {rules.summary && (
+          <p className="text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed">
+            {rules.summary}
+          </p>
+        )}
         <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
           {rules.sections.map((s) => (
             <div key={s.heading}>
