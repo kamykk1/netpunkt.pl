@@ -169,6 +169,7 @@ const DEFAULT_SETTINGS = {
 
 export default function AdminSettingsForm({ settings }) {
   const [formData, setFormData] = useState({});
+  const [spTestResult, setSpTestResult] = useState(null);
   const queryClient = useQueryClient();
 
   const protectedKeySet = React.useMemo(
@@ -300,26 +301,52 @@ export default function AdminSettingsForm({ settings }) {
 
   const testSpConnection = useMutation({
     mutationFn: async () => {
+      setSpTestResult({ status: 'loading', message: 'Łączenie z API…' });
       const base = (getSupabaseUrl() || '').replace(/\/$/, '');
-      if (!base) throw new Error('Brak adresu API.');
-      const res = await fetch(`${base}/functions/v1/public-financial-offers`, {
-        headers: supabaseFunctionHeaders(),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || `Błąd HTTP ${res.status}`);
-      const count = data?.categories?.reduce((s, c) => s + (c.products?.length || 0), 0) ?? 0;
-      return { count, categories: data?.categories?.length ?? 0 };
-    },
-    onSuccess: ({ count, categories }) => {
-      if (count > 0) {
-        toast.success(`SP OK: ${count} ofert w ${categories} kategoriach.`);
-      } else {
-        toast.warning(
-          `Brak ofert w odpowiedzi (${categories} kategorii). Uzupełnij klucze SP i domenę wydawcy, potem Zapisz.`,
+      if (!base) throw new Error('Brak VITE_SUPABASE_URL w konfiguracji frontu.');
+      if (!getAnonKey()) throw new Error('Brak VITE_SUPABASE_ANON_KEY w konfiguracji frontu.');
+      let res;
+      try {
+        res = await fetch(`${base}/functions/v1/public-financial-offers`, {
+          headers: supabaseFunctionHeaders(),
+        });
+      } catch {
+        throw new Error(
+          'Błąd sieci — sprawdź nginx/proxy dla /functions/v1/ oraz wdrożenie funkcji public-financial-offers.',
         );
       }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const extra = res.status === 403 ? ' (origin/CORS lub apikey)' : '';
+        throw new Error((data?.error || `Błąd HTTP ${res.status}`) + extra);
+      }
+      const count = data?.categories?.reduce((s, c) => s + (c.products?.length || 0), 0) ?? 0;
+      return { count, categories: data?.categories?.length ?? 0, meta: data?.meta || {} };
     },
-    onError: (err) => toast.error(err?.message || 'Test SP nie powiódł się.'),
+    onSuccess: ({ count, categories, meta }) => {
+      const keysInfo = meta.sp_keys_configured != null
+        ? ` Klucze SP w bazie: ${meta.sp_keys_configured}/7${meta.sp_master_token_set ? ', jest wspólny token' : ''}.`
+        : '';
+      const domainInfo = meta.publisher_domain ? ` Domena wydawcy: ${meta.publisher_domain}.` : '';
+      if (count > 0 && (meta.sp_products > 0 || !meta.used_catalog_fallback)) {
+        const msg = `SP OK: ${meta.sp_products ?? count} ofert SP, łącznie ${count} w ${categories} kategoriach.${keysInfo}`;
+        setSpTestResult({ status: 'ok', message: msg });
+        toast.success(msg);
+      } else if (count > 0 && meta.used_catalog_fallback) {
+        const msg = `API działa, ale SP nie zwrócił ofert — zapas z bazy (${count} poz.).${keysInfo}${domainInfo} Zapisz klucze i domenę.`;
+        setSpTestResult({ status: 'warn', message: msg });
+        toast.warning(msg);
+      } else {
+        const msg = `Brak ofert.${keysInfo}${domainInfo} Wklej klucze (lub jeden wspólny token), „Zapisz tylko SystemPartnerski”, test ponownie.`;
+        setSpTestResult({ status: 'warn', message: msg });
+        toast.warning(msg);
+      }
+    },
+    onError: (err) => {
+      const msg = err?.message || 'Test SP nie powiódł się.';
+      setSpTestResult({ status: 'error', message: msg });
+      toast.error(msg);
+    },
   });
 
   const handleSubmit = (e) => {
@@ -1094,6 +1121,22 @@ export default function AdminSettingsForm({ settings }) {
                   Sprawdź połączenie SP
                 </Button>
               </div>
+              {spTestResult && (
+                <p
+                  role="status"
+                  className={`text-sm rounded-lg p-3 border ${
+                    spTestResult.status === 'ok'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : spTestResult.status === 'error'
+                        ? 'bg-red-50 border-red-200 text-red-900'
+                        : spTestResult.status === 'loading'
+                          ? 'bg-slate-50 border-slate-200 text-slate-700'
+                          : 'bg-amber-50 border-amber-200 text-amber-950'
+                  }`}
+                >
+                  {spTestResult.message}
+                </p>
+              )}
 
               <div className="pt-3 border-t border-emerald-500/10">
                 <p className="text-sm text-slate-600 mb-3 font-medium">Punkty za potwierdzoną konwersję (wg kategorii)</p>
