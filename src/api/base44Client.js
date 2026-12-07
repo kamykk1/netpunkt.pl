@@ -57,34 +57,166 @@ function parseSort(sortStr) {
   return { column, ascending: !desc };
 }
 
-// Tables holding credentials the browser must never receive. Reads are limited
-// to the columns the interface actually needs, so the secret columns are never
-// requested (the database also refuses them).
+const DEFAULT_LIST_LIMIT = 100;
+
+const USER_PROFILE_PUBLIC_COLUMNS =
+  'id, display_name, login, email, avatar_emoji, avatar_url, active_frame, games_won, games_played, elo_rating, current_league, season_peak_elo, referral_code, first_name, last_name, is_advertiser, created_date';
+
+const USER_PROFILE_ADMIN_COLUMNS = [
+  USER_PROFILE_PUBLIC_COLUMNS,
+  'points_balance, total_points_earned, total_withdrawn, membership_level, is_moderator, is_blocked, chat_blocked, fraud_score, phone_number, date_of_birth, street_address, postal_code, city, country, company_name, company_nip, company_address, advertiser_plan, advertiser_balance, advertiser_entity_type, billing_email, referred_by, referred_by_level2, referred_by_level3, referral_count, bank_account_number, paypal_email, crypto_address, preferred_payout_method, invoices_enabled, ads_viewed, promo_codes, updated_date',
+].join(', ');
+
+// Jawne kolumny zamiast select('*') — szczególnie tabele z danymi użytkowników.
 const TABLE_COLUMNS = {
   partner_programs:
     'id, name, description, commission_rate, commission_type, status, network, tracking_url, created_by, created_date, updated_date, slug, api_url, is_enabled, points_multiplier, default_points_per_action',
   site_settings: 'id, setting_key, setting_value, setting_type, category, description',
   game_rooms:
     'id, game_type, status, game_mode, bet_points, is_private, max_players, player1_id, player2_id, player1_name, player2_name, player1_login, player2_login, player1_elo, player2_elo, winner_id, created_by, created_date, updated_date, current_turn, chat_enabled, time_per_move, point_limit',
+  game_banners:
+    'id, title, description, image_url, target_url, is_active, sort_order, display_duration, created_date, updated_date',
+  user_profiles: USER_PROFILE_PUBLIC_COLUMNS,
+  user_achievements:
+    'id, user_id, achievement_id, unlocked_date, reward_claimed, progress, created_date, updated_date',
+  fraud_scores: 'id, user_id, score, reason, created_date, updated_date',
+  points_history:
+    'id, user_id, amount, type, description, created_date, reference_id, updated_date',
+  cashback_transactions:
+    'id, user_id, status, amount, merchant_name, created_date, updated_date, transaction_id',
 };
+
+let moderatorCache = { value: null, at: 0 };
+
+async function currentUserId() {
+  const { data } = await supabase.auth.getUser();
+  return data?.user?.id ?? null;
+}
+
+async function isModerator() {
+  if (Date.now() - moderatorCache.at < 30_000 && moderatorCache.value !== null) {
+    return moderatorCache.value;
+  }
+  const uid = await currentUserId();
+  if (!uid) {
+    moderatorCache = { value: false, at: Date.now() };
+    return false;
+  }
+  const { data } = await supabase
+    .from('user_profiles')
+    .select('is_moderator')
+    .eq('id', uid)
+    .maybeSingle();
+  const value = !!data?.is_moderator;
+  moderatorCache = { value, at: Date.now() };
+  return value;
+}
+
+async function selectColumnsForTable(table) {
+  if (table === 'user_profiles') {
+    return (await isModerator()) ? USER_PROFILE_ADMIN_COLUMNS : USER_PROFILE_PUBLIC_COLUMNS;
+  }
+  return TABLE_COLUMNS[table] ?? '*';
+}
+
+function capLimit(limit, max = DEFAULT_LIST_LIMIT) {
+  if (limit == null || limit === '') return max;
+  const n = Number(limit);
+  if (!Number.isFinite(n) || n < 1) return max;
+  return Math.min(Math.floor(n), max);
+}
+
+async function assertEntityRead(table, mode, filters = {}, limit) {
+  const mod = await isModerator();
+  const uid = await currentUserId();
+
+  if (table === 'user_profiles') {
+    if (!mod && mode === 'filter' && filters.id && filters.id !== uid) {
+      // Publiczny podgląd pojedynczego profilu (ranking, gra) — limit 1.
+      return capLimit(limit ?? 1, 5);
+    }
+    return capLimit(limit, mod ? 500 : 100);
+  }
+
+  if (table === 'user_achievements') {
+    if (!mod) {
+      if (mode === 'list') throw new Error('Osiągnięcia wymagają filtra user_id.');
+      if (filters.user_id !== uid) {
+        throw new Error('Brak dostępu do osiągnięć innego użytkownika.');
+      }
+    }
+    return capLimit(limit, 200);
+  }
+
+  if (table === 'fraud_scores' && !mod) {
+    throw new Error('Brak dostępu do wyników antyfraudowych.');
+  }
+
+  if (table === 'points_history' && !mod) {
+    if (mode === 'list') throw new Error('Historia punktów wymaga filtra user_id.');
+    if (filters.user_id !== uid) {
+      throw new Error('Brak dostępu do historii innego użytkownika.');
+    }
+  }
+
+  return capLimit(limit, mod ? 500 : DEFAULT_LIST_LIMIT);
+}
+
+async function assertEntityWrite(table, operation, { id, payload } = {}) {
+  const mod = await isModerator();
+  const uid = await currentUserId();
+
+  if (table === 'user_profiles') {
+    if (operation === 'create' || operation === 'delete') {
+      throw new Error('Profil użytkownika nie może być tworzony ani usuwany z poziomu aplikacji.');
+    }
+    if (operation === 'update' && !mod) {
+      throw new Error('Aktualizuj profil przez auth.updateMe().');
+    }
+    return;
+  }
+
+  if (table === 'user_achievements') {
+    if (operation === 'delete' && !mod) {
+      throw new Error('Nie można usuwać osiągnięć z poziomu aplikacji.');
+    }
+    if (operation === 'update' && !mod) {
+      const keys = Object.keys(payload ?? {}).filter((k) => k !== 'updated_date');
+      if (keys.length !== 1 || keys[0] !== 'reward_claimed') {
+        throw new Error('Dozwolona jest wyłącznie zmiana reward_claimed.');
+      }
+      const { data: row, error } = await supabase
+        .from('user_achievements')
+        .select('user_id')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) throw error;
+      if (row?.user_id !== uid) {
+        throw new Error('Brak dostępu do tego osiągnięcia.');
+      }
+    }
+  }
+}
 
 function buildEntityClient(entityName) {
   const table = TABLE_MAP[entityName];
   if (!table) throw new Error(`Nieznana kolekcja danych: ${entityName}`);
-  const cols = TABLE_COLUMNS[table] || '*';
 
   return {
-    async list(sort) {
+    async list(sort, limit) {
+      const effectiveLimit = await assertEntityRead(table, 'list', {}, limit);
+      const cols = await selectColumnsForTable(table);
       const { column, ascending } = parseSort(sort);
-      const { data, error } = await supabase
-        .from(table)
-        .select(cols)
-        .order(column, { ascending });
+      let query = supabase.from(table).select(cols).order(column, { ascending });
+      query = query.limit(effectiveLimit);
+      const { data, error } = await query;
       if (error) throw error;
       return data ?? [];
     },
 
     async filter(filters = {}, sort, limit) {
+      const effectiveLimit = await assertEntityRead(table, 'filter', filters, limit);
+      const cols = await selectColumnsForTable(table);
       const { column, ascending } = parseSort(sort);
       let query = supabase.from(table).select(cols);
       for (const [key, value] of Object.entries(filters)) {
@@ -92,14 +224,17 @@ function buildEntityClient(entityName) {
           query = query.eq(key, value);
         }
       }
-      query = query.order(column, { ascending });
-      if (limit) query = query.limit(limit);
+      query = query.order(column, { ascending }).limit(effectiveLimit);
       const { data, error } = await query;
       if (error) throw error;
       return data ?? [];
     },
 
     async get(id) {
+      const cols = await selectColumnsForTable(table);
+      if (table === 'user_profiles') {
+        await assertEntityRead(table, 'filter', { id }, 1);
+      }
       const { data, error } = await supabase
         .from(table)
         .select(cols)
@@ -110,6 +245,8 @@ function buildEntityClient(entityName) {
     },
 
     async create(payload) {
+      await assertEntityWrite(table, 'create', { payload });
+      const cols = await selectColumnsForTable(table);
       const { data: authData } = await supabase.auth.getUser();
       const userId = authData?.user?.id;
       const now = new Date().toISOString();
@@ -129,6 +266,8 @@ function buildEntityClient(entityName) {
     },
 
     async update(id, payload) {
+      await assertEntityWrite(table, 'update', { id, payload });
+      const cols = await selectColumnsForTable(table);
       const { data, error } = await supabase
         .from(table)
         .update({ ...payload, updated_date: new Date().toISOString() })
@@ -140,6 +279,7 @@ function buildEntityClient(entityName) {
     },
 
     async delete(id) {
+      await assertEntityWrite(table, 'delete', { id });
       const { error } = await supabase.from(table).delete().eq('id', id);
       if (error) throw error;
       return { id };

@@ -26,3 +26,6 @@ export function openExternalUrl(raw) {
   }
   return safe;
 }
+
+/** Adres obrazka — tylko http(s), bez data:/javascript:. */
+export const sanitizeMediaUrl = sanitizeExternalUrl;
