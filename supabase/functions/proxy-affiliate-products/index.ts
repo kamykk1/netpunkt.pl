@@ -392,6 +392,8 @@ Deno.serve(async (req: Request) => {
       const getNetSetting = (key: string, def = "") =>
         netSettings?.find(s => s.setting_key === key)?.setting_value || def;
 
+      const translatePl = getNetSetting("cashback_translate_to_pl", "true") === "true";
+
       const allProducts: any[] = [];
       const syncSummary: any[] = [];
 
