@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { timingSafeEqual } from "../_shared/postbackSecret.ts";
+import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
 import { postbackJson } from "../_shared/postbackResponse.ts";
 
 // Per-network param normalizers for the new cashback engine postback.
@@ -89,18 +89,13 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
-    let expected = Deno.env.get("CASHBACK_POSTBACK_SECRET") ?? "";
-    if (!expected) {
-      const { data: setting } = await admin
-        .from("site_settings")
-        .select("setting_value")
-        .eq("setting_key", "cashback_postback_secret")
-        .maybeSingle();
-      expected = setting?.setting_value ?? "";
-    }
+    const expected = (Deno.env.get("CASHBACK_POSTBACK_SECRET") ?? "").trim();
 
-    if (!expected || !timingSafeEqual(expected, secret)) {
-      return postbackJson( { error: "Unauthorized" }, 401);
+    if (!isPostbackSecretStrong(expected) || !timingSafeEqual(expected, secret)) {
+      if (!isPostbackSecretStrong(expected)) {
+        console.error("cashback-postback: ustaw CASHBACK_POSTBACK_SECRET (min. 16 znaków) w env edge");
+      }
+      return postbackJson({ error: "Unauthorized" }, 401);
     }
 
     const payload = normalize(network, url, body);

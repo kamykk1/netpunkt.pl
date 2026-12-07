@@ -25,9 +25,11 @@ export function extractPostbackSecret(
     ?? "";
 }
 
-/** Sekret postbacku afiliacyjnego: env per sieć → env global → site_settings. */
+const MIN_POSTBACK_SECRET_LEN = 16;
+
+/** Sekret postbacku afiliacyjnego wyłącznie z env (bez site_settings — fail closed). */
 export async function resolveAffiliatePostbackSecret(
-  admin: SupabaseClient,
+  _admin: SupabaseClient,
   network: string,
 ): Promise<string> {
   const net = network.toLowerCase();
@@ -37,17 +39,11 @@ export async function resolveAffiliatePostbackSecret(
   const envGlobal = Deno.env.get("AFFILIATE_POSTBACK_SECRET");
   if (envGlobal?.trim()) return envGlobal.trim();
 
-  const keys = [`affiliate_postback_secret_${net}`, "affiliate_postback_secret"];
-  for (const key of keys) {
-    const { data } = await admin
-      .from("site_settings")
-      .select("setting_value")
-      .eq("setting_key", key)
-      .maybeSingle();
-    const v = data?.setting_value?.trim();
-    if (v) return v;
-  }
   return "";
+}
+
+export function isPostbackSecretStrong(secret: string): boolean {
+  return typeof secret === "string" && secret.trim().length >= MIN_POSTBACK_SECRET_LEN;
 }
 
 export async function assertAffiliatePostbackAuthorized(
@@ -58,8 +54,10 @@ export async function assertAffiliatePostbackAuthorized(
   url: URL,
 ): Promise<Response | null> {
   const expected = await resolveAffiliatePostbackSecret(admin, network);
-  if (!expected) {
-    console.error(`affiliate-postback: brak skonfigurowanego sekretu dla '${network}'`);
+  if (!isPostbackSecretStrong(expected)) {
+    console.error(
+      `affiliate-postback: brak lub zbyt krótki AFFILIATE_POSTBACK_SECRET dla '${network}' (min ${MIN_POSTBACK_SECRET_LEN} znaków)`,
+    );
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },

@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { Loader2, Clock, CheckCircle, Coins, ExternalLink, AlertTriangle, Zap } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { openExternalUrl } from '@/lib/safeUrl';
+import { openExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
 
 export default function AdViewer() {
   const [timeLeft, setTimeLeft] = useState(null);
@@ -22,18 +22,20 @@ export default function AdViewer() {
   const urlParams = new URLSearchParams(window.location.search);
   const adId = urlParams.get('id');
 
-  const { data: user, isLoading: userLoading } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me()
-  });
-
   const { data: ad, isLoading: adLoading } = useQuery({
     queryKey: ['ad', adId],
     queryFn: async () => {
       const ads = await base44.entities.Advertisement.filter({ id: adId });
       return ads[0] || null;
     },
-    enabled: !!adId
+    enabled: !!adId,
+  });
+
+  const safeAdImage = ad?.image_url ? sanitizeMediaUrl(ad.image_url) : null;
+
+  const { data: user, isLoading: userLoading } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me()
   });
 
   const { data: existingView, isLoading: viewLoading } = useQuery({
@@ -248,9 +250,9 @@ export default function AdViewer() {
 
         {/* Content */}
         <div className="p-6">
-          {ad.image_url && (
-            <img 
-              src={ad.image_url} 
+          {safeAdImage && (
+            <img
+              src={safeAdImage}
               alt={ad.title}
               className="w-full h-48 object-cover rounded-xl mb-4"
             />
