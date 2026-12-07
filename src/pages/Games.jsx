@@ -250,8 +250,8 @@ export default function Games() {
     queryKey: ['gamePresenceRooms'],
     queryFn: async () => {
       const [waiting, active] = await Promise.all([
-        base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 250),
-        base44.entities.GameRoom.filter({ status: 'active' }, '-created_date', 250),
+        base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 40),
+        base44.entities.GameRoom.filter({ status: 'active' }, '-created_date', 40),
       ]);
       const seen = new Set();
       return [...waiting, ...active].filter((r) => !seen.has(r.id) && seen.add(r.id));

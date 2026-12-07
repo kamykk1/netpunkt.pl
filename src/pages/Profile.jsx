@@ -43,8 +43,16 @@ export default function Profile() {
 
   const { data: gameRooms = [] } = useQuery({
     queryKey: ['profileGameRooms', user?.id],
-    queryFn: () => base44.entities.GameRoom.filter({ status: 'finished' }, '-created_date', 30),
-    enabled: !!user?.id
+    queryFn: async () => {
+      const uid = user.id;
+      const [asP1, asP2] = await Promise.all([
+        base44.entities.GameRoom.filter({ status: 'finished', player1_id: uid }, '-created_date', 30),
+        base44.entities.GameRoom.filter({ status: 'finished', player2_id: uid }, '-created_date', 30),
+      ]);
+      const seen = new Set();
+      return [...asP1, ...asP2].filter((r) => !seen.has(r.id) && seen.add(r.id));
+    },
+    enabled: !!user?.id,
   });
 
   useEffect(() => {

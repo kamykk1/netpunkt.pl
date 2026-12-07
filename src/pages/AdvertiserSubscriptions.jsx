@@ -37,7 +37,8 @@ export default function AdvertiserSubscriptions() {
 
   const changePlanMutation = useMutation({
     mutationFn: async (newPlan) => {
-      await base44.auth.updateMe({ advertiser_plan: newPlan });
+      const { setAdvertiserPlan } = await import('@/lib/advertiserApi');
+      await setAdvertiserPlan(newPlan);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
@@ -47,7 +48,8 @@ export default function AdvertiserSubscriptions() {
 
   const cancelMutation = useMutation({
     mutationFn: async () => {
-      await base44.auth.updateMe({ advertiser_plan: null, is_advertiser: false });
+      const { cancelAdvertiserSubscription } = await import('@/lib/advertiserApi');
+      await cancelAdvertiserSubscription();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });

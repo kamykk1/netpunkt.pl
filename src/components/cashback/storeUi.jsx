@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
+import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 import { Button } from '@/components/ui/button';
 
 export const fmtPct = (v) => `${String(v).replace('.', ',')}%`;
@@ -83,11 +84,13 @@ export function CashbackButton({ store, user }) {
       });
       const data = await res.json();
       if (!res.ok || !data.redirect_url) throw new Error(data.error || 'redirect failed');
+      const safeRedirect = sanitizeExternalUrl(data.redirect_url);
+      if (!safeRedirect) throw new Error('Nieprawidłowy adres sklepu.');
 
       if (win && !win.closed) {
-        win.location.href = data.redirect_url;
+        win.location.href = safeRedirect;
       } else {
-        window.open(data.redirect_url, '_blank', 'noopener,noreferrer');
+        openExternalUrl(safeRedirect);
       }
       toast.success('Cashback aktywowany! Zakup zarejestruje się automatycznie.');
     } catch (err) {
