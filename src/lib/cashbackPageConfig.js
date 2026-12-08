@@ -58,6 +58,12 @@ export function parseCashbackPageConfig(raw) {
     for (const id of DEFAULT_CASHBACK_SECTION_ORDER) {
       if (!order.includes(id)) order.push(id);
     }
+    const hi = order.indexOf('how_it_works');
+    const fe = order.indexOf('featured');
+    if (hi >= 0 && fe >= 0 && hi > fe) {
+      order.splice(hi, 1);
+      order.splice(fe, 0, 'how_it_works');
+    }
     const content = { ...DEFAULT_CASHBACK_PAGE_CONTENT, ...(parsed.content || {}) };
     if (content.wallet_approved_points_hint === 'Operacje zatwierdzone automatycznie są na Twoim koncie') {
       content.wallet_approved_points_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_points_hint;
