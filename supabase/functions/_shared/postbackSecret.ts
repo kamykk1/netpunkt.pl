@@ -7,10 +7,18 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Sekret postbacku — nagłówki i POST body; query tylko gdy ALLOW_POSTBACK_SECRET_IN_QUERY=true (legacy GET). */
 export function extractPostbackSecret(
   params: Record<string, string>,
+  req: Request,
   url: URL,
 ): string {
+  const fromHeader =
+    req.headers.get("X-Postback-Secret")
+    ?? req.headers.get("X-Webhook-Secret")
+    ?? "";
+  if (fromHeader.trim()) return fromHeader.trim();
+
   const fromParams =
     params.secret
     ?? params.token
@@ -18,11 +26,17 @@ export function extractPostbackSecret(
     ?? params.password
     ?? params.checksum
     ?? "";
-  if (fromParams) return String(fromParams);
-  return url.searchParams.get("secret")
-    ?? url.searchParams.get("token")
-    ?? url.searchParams.get("password")
-    ?? "";
+  if (fromParams && req.method === "POST") return String(fromParams);
+
+  const allowQuery =
+    (Deno.env.get("ALLOW_POSTBACK_SECRET_IN_QUERY") ?? "false").trim().toLowerCase() === "true";
+  if (allowQuery && req.method === "GET") {
+    return url.searchParams.get("secret")
+      ?? url.searchParams.get("token")
+      ?? url.searchParams.get("password")
+      ?? "";
+  }
+  return "";
 }
 
 const MIN_POSTBACK_SECRET_LEN = 16;
@@ -63,7 +77,7 @@ export async function assertAffiliatePostbackAuthorized(
       headers: { "Content-Type": "application/json" },
     });
   }
-  const provided = extractPostbackSecret(params, url);
+  const provided = extractPostbackSecret(params, req, url);
   if (!timingSafeEqual(expected, String(provided ?? ""))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,

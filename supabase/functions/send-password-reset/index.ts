@@ -19,21 +19,19 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Method not allowed" }, 405, "POST, OPTIONS");
   }
 
-  const originFail = requireAllowedOrigin(req, "POST, OPTIONS");
-  if (originFail) {
-    return new Response(originFail.body, {
-      status: originFail.status,
-      headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
-    });
-  }
-
   const edgeSecret = (Deno.env.get("PASSWORD_RESET_EDGE_SECRET") ?? "").trim();
-  if (!isPostbackSecretStrong(edgeSecret)) {
-    return jsonCors(req, { error: "Password reset unavailable" }, 503, "POST, OPTIONS");
-  }
   const callerSecret = req.headers.get("X-Password-Reset-Edge-Secret") ?? "";
-  if (!timingSafeEqual(edgeSecret, callerSecret)) {
-    return jsonCors(req, { error: "Forbidden" }, 403, "POST, OPTIONS");
+  const edgeAuth =
+    isPostbackSecretStrong(edgeSecret) && timingSafeEqual(edgeSecret, callerSecret);
+
+  if (!edgeAuth) {
+    const originFail = requireAllowedOrigin(req, "POST, OPTIONS");
+    if (originFail) {
+      return new Response(originFail.body, {
+        status: originFail.status,
+        headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
+      });
+    }
   }
 
   const ip = clientIp(req);
@@ -46,7 +44,8 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { email } = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
+    const { email } = body;
     if (!email || typeof email !== "string") {
       return jsonCors(req, { error: "email required" }, 400, "POST, OPTIONS");
     }
@@ -77,8 +76,11 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
     );
-    const siteUrl = Deno.env.get("SITE_URL") || new URL(req.url).origin;
-    const redirectTo = `${siteUrl.replace(/\/$/, "")}/reset-password`;
+    const siteUrl = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
+    const originHeader = (req.headers.get("Origin") ?? "").trim().replace(/\/$/, "");
+    const bodyOrigin = typeof body.redirect_origin === "string" ? body.redirect_origin.trim().replace(/\/$/, "") : "";
+    const redirectBase = originHeader || bodyOrigin || siteUrl || new URL(req.url).origin;
+    const redirectTo = `${redirectBase}/reset-password`;
 
     const { error } = await supabase.auth.resetPasswordForEmail(normalized, { redirectTo });
     if (error) console.error("password reset error", error.message);

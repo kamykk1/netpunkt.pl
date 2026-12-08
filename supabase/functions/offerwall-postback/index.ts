@@ -7,7 +7,7 @@ import { postbackJson } from "../_shared/postbackResponse.ts";
 
 // Each CPA network sends a slightly different postback. This normalizer maps
 // the incoming params to a common shape.
-function normalizePayload(url: URL, body: any) {
+function normalizePayload(req: Request, url: URL, body: any) {
   const p = url.searchParams;
   const b = body ?? {};
 
@@ -15,10 +15,18 @@ function normalizePayload(url: URL, body: any) {
   const networkSlug =
     (p.get("network") ?? b.network ?? url.pathname.split("/").filter(Boolean).pop() ?? "").toLowerCase();
 
-  // shared secret — different networks use different param names
-  const secret =
-    p.get("secret") ?? p.get("api_secret") ?? p.get("security_token") ?? p.get("hash") ??
-    p.get("ip_secret") ?? p.get("aff_secret") ?? b.secret ?? b.api_secret ?? "";
+  const fromHeader = req.headers.get("X-Postback-Secret") ?? req.headers.get("X-Webhook-Secret") ?? "";
+  let secret = fromHeader.trim();
+  if (!secret && req.method === "POST") {
+    secret = String(b.secret ?? b.api_secret ?? b.security_token ?? "").trim();
+  }
+  const allowQuery =
+    (Deno.env.get("ALLOW_POSTBACK_SECRET_IN_QUERY") ?? "false").trim().toLowerCase() === "true";
+  if (!secret && allowQuery && req.method === "GET") {
+    secret =
+      p.get("secret") ?? p.get("api_secret") ?? p.get("security_token") ?? p.get("hash") ??
+      p.get("ip_secret") ?? p.get("aff_secret") ?? "";
+  }
 
   // user identifier — our user's id or referral_code
   const userId =
@@ -54,7 +62,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const { networkSlug, secret, userId, offerId, offerName, transactionId, payoutUsd, pointsStr, status } =
-    normalizePayload(url, body);
+    normalizePayload(req, url, body);
 
   if (!userId || !transactionId) {
     return postbackJson({ error: "Missing user_id or transaction_id" }, 400);

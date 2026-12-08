@@ -1,0 +1,79 @@
+/** Domyślna kolejność i treści sekcji strony Cashback (admin może nadpisać w site_settings). */
+
+export const CASHBACK_PAGE_CONFIG_KEY = 'cashback_page_config';
+
+export const DEFAULT_CASHBACK_SECTION_ORDER = [
+  'wallet',
+  'featured',
+  'how_it_works',
+  'stores',
+  'faq',
+  'transactions',
+  'payouts',
+];
+
+export const CASHBACK_SECTION_LABELS = {
+  wallet: 'Portfel (4 kafelki)',
+  featured: 'Najwyższy cashback',
+  how_it_works: 'Jak to działa (3 kroki)',
+  stores: 'Katalog sklepów',
+  faq: 'FAQ',
+  transactions: 'Historia transakcji',
+  payouts: 'Wnioski o wypłatę',
+};
+
+export const DEFAULT_CASHBACK_PAGE_CONTENT = {
+  hero_title: 'Cashback i kody rabatowe',
+  hero_subtitle:
+    'Kupujesz w sklepie jak zawsze — my śledzimy prowizję i oddajemy Ci część jako zwrot w punktach lub wypłacie.',
+  referral_title: 'Poleć i zarabiaj',
+  referral_body:
+    'Za każdego poleconego znajomego dostajesz 10% wartości jego zatwierdzonego cashbacku — na bieżąco, automatycznie.',
+  wallet_approved_label: 'Zatwierdzony cashback',
+  wallet_pending_label: 'Oczekujący cashback',
+  wallet_pending_points_label: 'Oczekujące punkty',
+  wallet_pending_points_hint: 'Z transakcji oczekujących na zatwierdzenie',
+  wallet_approved_points_label: 'Punkty zatwierdzone',
+  wallet_approved_points_hint: 'Operacje zatwierdzone automatycznie są na Twoim koncie',
+  payout_button: 'Wypłać punkty',
+  steps: [
+    { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
+    { step: '2', title: 'Kupuj', body: 'Złóż zamówienie w tej samej karcie przeglądarki. Nie usuwaj ciasteczek sklepu przed płatnością.' },
+    { step: '3', title: 'Odbierz', body: 'Transakcja pojawi się jako oczekująca. Po zatwierdzeniu przez sklep punkty trafiają do portfela.' },
+  ],
+};
+
+export function parseCashbackPageConfig(raw) {
+  if (!raw || typeof raw !== 'string') {
+    return {
+      sectionOrder: [...DEFAULT_CASHBACK_SECTION_ORDER],
+      content: { ...DEFAULT_CASHBACK_PAGE_CONTENT, steps: [...DEFAULT_CASHBACK_PAGE_CONTENT.steps] },
+    };
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    const order = Array.isArray(parsed.sectionOrder)
+      ? parsed.sectionOrder.filter((id) => DEFAULT_CASHBACK_SECTION_ORDER.includes(id))
+      : [...DEFAULT_CASHBACK_SECTION_ORDER];
+    for (const id of DEFAULT_CASHBACK_SECTION_ORDER) {
+      if (!order.includes(id)) order.push(id);
+    }
+    const content = { ...DEFAULT_CASHBACK_PAGE_CONTENT, ...(parsed.content || {}) };
+    if (Array.isArray(parsed.content?.steps) && parsed.content.steps.length === 3) {
+      content.steps = parsed.content.steps;
+    }
+    return { sectionOrder: order, content };
+  } catch {
+    return {
+      sectionOrder: [...DEFAULT_CASHBACK_SECTION_ORDER],
+      content: { ...DEFAULT_CASHBACK_PAGE_CONTENT, steps: [...DEFAULT_CASHBACK_PAGE_CONTENT.steps] },
+    };
+  }
+}
+
+export function serializeCashbackPageConfig(config) {
+  return JSON.stringify({
+    sectionOrder: config.sectionOrder,
+    content: config.content,
+  });
+}

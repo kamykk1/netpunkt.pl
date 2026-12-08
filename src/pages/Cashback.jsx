@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Gift, Coins, Clock, CheckCircle, XCircle, ShoppingBag, Loader2,
-  Wallet, ArrowUpRight, Users, Search, ShieldCheck, Sparkles, Percent,
+  Wallet, ArrowUpRight, Users, Search, Sparkles, Percent,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import {
   effectiveCashbackRate,
   parseUserSharePercent,
 } from '@/lib/cashbackHelpers';
+import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbackPageConfig';
 import { usePageSeo } from '@/hooks/usePageSeo';
 
 const statusConfig = {
@@ -125,8 +126,11 @@ export default function Cashback() {
 
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [category, setCategory] = useState('all');
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('featured');
+
+  const applySearch = () => setSearch(searchInput.trim());
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -190,12 +194,21 @@ export default function Cashback() {
   const { data: settingsRows = [] } = useQuery({
     queryKey: ['cashbackPublicSettings'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .rpc('get_public_site_settings', { p_keys: ['cashback_point_rate', 'cashback_user_share_percent'] });
+      const { data, error } = await supabase.rpc('get_public_site_settings', {
+        p_keys: ['cashback_point_rate', 'cashback_user_share_percent', CASHBACK_PAGE_CONFIG_KEY],
+      });
       if (error) throw error;
       return data ?? [];
     },
   });
+
+  const pageConfig = useMemo(() => {
+    const raw = settingsRows.find((s) => s.setting_key === CASHBACK_PAGE_CONFIG_KEY)?.setting_value;
+    return parseCashbackPageConfig(raw);
+  }, [settingsRows]);
+
+  const copy = pageConfig.content;
+
   const pointRateSetting = settingsRows.find((s) => s.setting_key === 'cashback_point_rate')?.setting_value ?? '100';
   const userSharePercent = parseUserSharePercent(
     settingsRows.find((s) => s.setting_key === 'cashback_user_share_percent')?.setting_value,
@@ -263,28 +276,267 @@ export default function Cashback() {
   const pendingPoints = Math.floor(pendingPln * pointRate);
   const approvedPoints = Math.floor(approvedPln * pointRate);
 
+  const sectionBlocks = {
+    wallet: (
+      <div key="wallet" className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-8">
+        <Card className="bg-emerald-50 border-emerald-200">
+          <CardContent className="p-3 sm:p-4">
+            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_label}</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPln.toFixed(2)} zł</p>
+            <CheckCircle className="w-5 h-5 text-emerald-600 mt-1" />
+          </CardContent>
+        </Card>
+        <Card className="bg-amber-50 border-amber-200">
+          <CardContent className="p-3 sm:p-4">
+            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_label}</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPln.toFixed(2)} zł</p>
+            <Clock className="w-5 h-5 text-amber-600 mt-1" />
+          </CardContent>
+        </Card>
+        <Card className="bg-white border-amber-200">
+          <CardContent className="p-3 sm:p-4">
+            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_points_label}</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPoints.toLocaleString()} pkt</p>
+            <p className="text-slate-400 text-[10px] leading-snug line-clamp-2 mt-0.5">{copy.wallet_pending_points_hint}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-white border-emerald-200">
+          <CardContent className="p-3 sm:p-4 flex flex-col h-full">
+            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_points_label}</p>
+            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPoints.toLocaleString()} pkt</p>
+            <p className="text-slate-400 text-[10px] leading-snug line-clamp-3 mt-0.5 flex-1">{copy.wallet_approved_points_hint}</p>
+            <Button onClick={() => setPayoutOpen(true)} size="sm" className="w-full mt-2 h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Wallet className="w-3.5 h-3.5 mr-1" />{copy.payout_button}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    ),
+    featured: !storesLoading && featuredStores.length > 0 && !search && category === 'all' ? (
+      <div key="featured" className="mb-8">
+        <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-amber-500" /> Najwyższy cashback teraz
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {featuredStores.map((store, i) => (
+            <StoreCard
+              key={store.id}
+              store={store}
+              couponCount={couponCounts[store.id] || 0}
+              index={i}
+              featured
+              userSharePercent={userSharePercent}
+            />
+          ))}
+        </div>
+      </div>
+    ) : null,
+    how_it_works: (
+      <div key="how_it_works" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        {(copy.steps || []).map((item) => (
+          <Card key={item.step} className="bg-white border-slate-200">
+            <CardContent className="p-5">
+              <span className="inline-flex w-8 h-8 items-center justify-center rounded-full bg-emerald-600 text-white text-sm font-bold">{item.step}</span>
+              <h3 className="text-base font-semibold text-slate-900 mt-3">{item.title}</h3>
+              <p className="text-slate-600 text-sm mt-1.5 leading-relaxed">{item.body}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    ),
+    stores: (
+      <Card key="stores" className="bg-white border-slate-200 mb-8">
+        <CardHeader>
+          <CardTitle className="text-slate-900 flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-emerald-600" />Katalog sklepów</CardTitle>
+          <div className="flex flex-col gap-3 mt-4">
+            <div className="flex gap-2 flex-wrap">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${category === cat ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                >
+                  {cat === 'all' ? 'Wszystkie' : cat}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {SORT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSortBy(opt.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    sortBy === opt.id
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                      : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {storesLoading ? (
+            <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-emerald-600" /></div>
+          ) : filteredStores.length === 0 ? (
+            <p className="text-center text-slate-500 py-8">Brak sklepów spełniających kryteria.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredStores.map((store, i) => (
+                <StoreCard
+                  key={store.id}
+                  store={store}
+                  couponCount={couponCounts[store.id] || 0}
+                  index={i}
+                  featured={featuredIds.has(store.id) && !search && category === 'all'}
+                  userSharePercent={userSharePercent}
+                />
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    ),
+    faq: (
+      <Card key="faq" className="bg-white border-slate-200 mb-8">
+        <CardHeader>
+          <CardTitle className="text-slate-900 text-lg">Najczęściej zadawane pytania</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Accordion type="single" collapsible className="w-full">
+            {CASHBACK_FAQ.map((item, idx) => (
+              <AccordionItem key={item.q} value={`faq-${idx}`}>
+                <AccordionTrigger className="text-slate-900">{item.q}</AccordionTrigger>
+                <AccordionContent className="text-slate-600 text-sm leading-relaxed">{item.a}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </CardContent>
+      </Card>
+    ),
+    transactions: (
+      <Card key="transactions" className="bg-white border-slate-200 mb-8">
+        <CardHeader><CardTitle className="text-slate-900 flex items-center gap-2"><Coins className="w-5 h-5 text-yellow-600" />Historia transakcji cashback</CardTitle></CardHeader>
+        <CardContent>
+          {transactions.length === 0 ? (
+            <p className="text-center text-slate-500 py-8"><Gift className="w-10 h-10 mx-auto mb-3 opacity-50" />Brak transakcji. Zacznij od kliknięcia w jeden ze sklepów powyżej.</p>
+          ) : (
+            <div className="space-y-3">
+              {transactions.map((tx) => {
+                const cfg = statusConfig[tx.status] || statusConfig.pending;
+                const Icon = cfg.icon;
+                return (
+                  <div key={tx.id} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Icon className={`w-5 h-5 ${cfg.color.split(' ')[1]} shrink-0`} />
+                      <div className="min-w-0">
+                        <p className="text-slate-900 font-medium">{storeName(tx.store_id)}</p>
+                        <p className="text-slate-500 text-xs">
+                          Zamówienie: {Number(tx.order_amount).toFixed(2)} zł
+                          {tx.created_at ? ` • ${new Date(tx.created_at).toLocaleDateString('pl-PL')}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-emerald-700 font-bold">+{Number(tx.cashback_amount).toFixed(2)} zł</p>
+                      <Badge className={cfg.color}>{cfg.label}</Badge>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    ),
+    payouts: (
+      <Card key="payouts" className="bg-white border-slate-200">
+        <CardHeader><CardTitle className="text-slate-900 flex items-center gap-2"><ArrowUpRight className="w-5 h-5 text-emerald-600" />Wnioski o wypłatę</CardTitle></CardHeader>
+        <CardContent>
+          {payouts.length === 0 ? (
+            <p className="text-center text-slate-500 py-8">Brak wniosków o wypłatę.</p>
+          ) : (
+            <div className="space-y-3">
+              {payouts.map((p) => {
+                const cfg = {
+                  requested: { color: 'bg-amber-100 text-amber-700', label: 'Oczekuje na decyzję' },
+                  paid: { color: 'bg-emerald-100 text-emerald-700', label: 'Wypłacono' },
+                  rejected: { color: 'bg-red-100 text-red-600', label: 'Odrzucono (punkty zwrócone)' },
+                }[p.status] || { color: 'bg-slate-100 text-slate-600', label: p.status };
+                return (
+                  <div key={p.id} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div>
+                      <p className="text-slate-900 font-bold">{p.amount.toLocaleString()} pkt</p>
+                      <p className="text-slate-500 text-xs">{p.created_at ? new Date(p.created_at).toLocaleDateString('pl-PL') : ''}</p>
+                    </div>
+                    <Badge className={cfg.color}>{cfg.label}</Badge>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    ),
+  };
+
+  const referralLink = profile?.referral_code
+    ? `${typeof window !== 'undefined' ? window.location.origin : ''}/#/Referrals?ref=${profile.referral_code}`
+    : '';
+
   return (
     <div className="min-h-screen bg-slate-50">
       <section className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="flex flex-wrap items-center gap-2 text-emerald-100 text-sm mb-3">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Bezpieczne linki partnerskie · bez dopłat</span>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{copy.hero_title}</h1>
+            <p className="text-emerald-50/90 mt-2 max-w-2xl text-base sm:text-lg">{copy.hero_subtitle}</p>
+
+            <div className="mt-6 flex flex-col lg:flex-row gap-3 lg:items-stretch">
+              <div className="flex flex-1 gap-2 min-w-0">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-700/70" />
+                  <Input
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+                    placeholder="Szukaj sklepu (np. moda, elektronika)…"
+                    className="pl-11 h-11 bg-white text-slate-900 border-0 shadow-lg shadow-emerald-900/20 rounded-xl"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  onClick={applySearch}
+                  className="h-11 px-4 bg-white text-emerald-800 hover:bg-emerald-50 shadow-lg shadow-emerald-900/20 rounded-xl shrink-0"
+                >
+                  <Search className="w-4 h-4 mr-1.5" /> Szukaj
+                </Button>
+              </div>
+              {profile?.referral_code && (
+                <div className="rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-3 sm:p-4 shadow-lg shadow-emerald-900/25 flex-1 lg:max-w-md">
+                  <h3 className="text-sm font-semibold flex items-center gap-1.5 text-white">
+                    <Users className="w-4 h-4" />{copy.referral_title}
+                  </h3>
+                  <p className="text-emerald-50 text-xs mt-1 leading-snug line-clamp-2">{copy.referral_body}</p>
+                  <div className="mt-2 flex gap-2">
+                    <Input readOnly value={referralLink} className="h-8 text-[10px] bg-white/95 border-0 text-slate-800" />
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 shrink-0 bg-white text-emerald-800 hover:bg-emerald-50"
+                      onClick={() => { navigator.clipboard.writeText(referralLink); toast.success('Link skopiowany'); }}
+                    >
+                      Kopiuj
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Cashback i kody rabatowe</h1>
-            <p className="text-emerald-50/90 mt-2 max-w-2xl text-base sm:text-lg">
-              Kupujesz w sklepie jak zawsze — my śledzimy prowizję i oddajemy Ci część jako zwrot w punktach lub wypłacie.
-            </p>
-            <div className="mt-6 relative max-w-xl">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-700/70" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Szukaj sklepu (np. moda, elektronika, podróże)…"
-                className="pl-11 h-12 bg-white text-slate-900 border-0 shadow-lg shadow-emerald-900/20 rounded-xl"
-              />
-            </div>
+
             <div className="flex flex-wrap gap-4 mt-6 text-sm text-emerald-50">
               <span className="inline-flex items-center gap-1.5"><ShoppingBag className="w-4 h-4" />{stores.length} aktywnych sklepów</span>
               <span className="inline-flex items-center gap-1.5"><Percent className="w-4 h-4" />Stawki aktualizowane automatycznie</span>
@@ -295,247 +547,7 @@ export default function Cashback() {
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-        {/* Wallet summary */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          <Card className="bg-emerald-50 border-emerald-200">
-            <CardContent className="p-6 flex items-center justify-between">
-              <div>
-                <p className="text-slate-500 text-sm">Zatwierdzony cashback</p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">{approvedPln.toFixed(2)} zł</p>
-              </div>
-              <CheckCircle className="w-8 h-8 text-emerald-600" />
-            </CardContent>
-          </Card>
-          <Card className="bg-amber-50 border-amber-200">
-            <CardContent className="p-6 flex items-center justify-between">
-              <div>
-                <p className="text-slate-500 text-sm">Oczekujący cashback</p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">{pendingPln.toFixed(2)} zł</p>
-              </div>
-              <Clock className="w-8 h-8 text-amber-600" />
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-amber-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-slate-500 text-sm">Oczekujące punkty</p>
-                  <p className="text-3xl font-bold text-slate-900 mt-1">{pendingPoints.toLocaleString()} pkt</p>
-                  <p className="text-slate-400 text-xs mt-1">Z transakcji oczekujących na zatwierdzenie</p>
-                </div>
-                <Clock className="w-8 h-8 text-amber-600" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-emerald-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-slate-500 text-sm">Punkty z zatwierdzonych</p>
-                  <p className="text-3xl font-bold text-slate-900 mt-1">{approvedPoints.toLocaleString()} pkt</p>
-                  <p className="text-slate-400 text-xs mt-1">Automatycznie dodane do Twojego konta</p>
-                </div>
-                <Coins className="w-8 h-8 text-emerald-600" />
-              </div>
-              <Button onClick={() => setPayoutOpen(true)} className="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white">
-                <Wallet className="w-4 h-4 mr-2" />Wypłać punkty
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-
-        {!storesLoading && featuredStores.length > 0 && !search && category === 'all' && (
-          <div className="mb-8">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" /> Najwyższy cashback teraz
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {featuredStores.map((store, i) => (
-                <StoreCard
-                  key={store.id}
-                  store={store}
-                  couponCount={couponCounts[store.id] || 0}
-                  index={i}
-                  featured
-                  userSharePercent={userSharePercent}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* How it works + referral */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {[
-            { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
-            { step: '2', title: 'Kupuj', body: 'Złóż zamówienie w tej samej karcie przeglądarki. Nie usuwaj ciasteczek sklepu przed płatnością.' },
-            { step: '3', title: 'Odbierz', body: 'Transakcja pojawi się jako oczekująca. Po zatwierdzeniu przez sklep punkty trafiają do portfela.' },
-          ].map((item) => (
-            <Card key={item.step} className="bg-white border-slate-200">
-              <CardContent className="p-5">
-                <span className="inline-flex w-8 h-8 items-center justify-center rounded-full bg-emerald-600 text-white text-sm font-bold">{item.step}</span>
-                <h3 className="text-base font-semibold text-slate-900 mt-3">{item.title}</h3>
-                <p className="text-slate-600 text-sm mt-1.5 leading-relaxed">{item.body}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          {profile?.referral_code && (
-            <Card className="bg-purple-50 border-purple-200">
-              <CardContent className="p-6">
-                <h3 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2"><Users className="w-5 h-5 text-purple-600" />Poleć i zarabiaj</h3>
-                <p className="text-slate-600 text-sm">Za każdego poleconego znajomego dostajesz <strong>10%</strong> wartości jego zatwierdzonego cashbacku — na bieżąco, automatycznie.</p>
-                <div className="mt-3 flex gap-2">
-                  <Input readOnly value={`${window.location.origin}/#/Referrals?ref=${profile.referral_code}`} className="bg-white border-slate-300 text-xs" />
-                  <Button
-                    variant="outline" size="sm" className="border-purple-300 text-purple-700 shrink-0"
-                    onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/#/Referrals?ref=${profile.referral_code}`); toast.success('Link skopiowany'); }}
-                  >Kopiuj</Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-        {/* Stores */}
-        <Card className="bg-white border-slate-200 mb-8">
-          <CardHeader>
-            <CardTitle className="text-slate-900 flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-emerald-600" />Katalog sklepów</CardTitle>
-            <div className="flex flex-col gap-3 mt-4">
-              <div className="flex gap-2 flex-wrap">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategory(cat)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${category === cat ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                  >
-                    {cat === 'all' ? 'Wszystkie' : cat}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {SORT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSortBy(opt.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                      sortBy === opt.id
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                        : 'border-slate-200 text-slate-600 hover:border-slate-300'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {storesLoading ? (
-              <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-emerald-600" /></div>
-            ) : filteredStores.length === 0 ? (
-              <p className="text-center text-slate-500 py-8">Brak sklepów spełniających kryteria.</p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredStores.map((store, i) => (
-                  <StoreCard
-                    key={store.id}
-                    store={store}
-                    couponCount={couponCounts[store.id] || 0}
-                    index={i}
-                    featured={featuredIds.has(store.id) && !search && category === 'all'}
-                    userSharePercent={userSharePercent}
-                  />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white border-slate-200 mb-8">
-          <CardHeader>
-            <CardTitle className="text-slate-900 text-lg">Najczęściej zadawane pytania</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Accordion type="single" collapsible className="w-full">
-              {CASHBACK_FAQ.map((item, idx) => (
-                <AccordionItem key={item.q} value={`faq-${idx}`}>
-                  <AccordionTrigger className="text-slate-900">{item.q}</AccordionTrigger>
-                  <AccordionContent className="text-slate-600 text-sm leading-relaxed">{item.a}</AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </CardContent>
-        </Card>
-
-        {/* Transactions */}
-        <Card className="bg-white border-slate-200 mb-8">
-          <CardHeader><CardTitle className="text-slate-900 flex items-center gap-2"><Coins className="w-5 h-5 text-yellow-600" />Historia transakcji cashback</CardTitle></CardHeader>
-          <CardContent>
-            {transactions.length === 0 ? (
-              <p className="text-center text-slate-500 py-8"><Gift className="w-10 h-10 mx-auto mb-3 opacity-50" />Brak transakcji. Zacznij od kliknięcia w jeden ze sklepów powyżej.</p>
-            ) : (
-              <div className="space-y-3">
-                {transactions.map((tx) => {
-                  const cfg = statusConfig[tx.status] || statusConfig.pending;
-                  const Icon = cfg.icon;
-                  return (
-                    <div key={tx.id} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Icon className={`w-5 h-5 ${cfg.color.split(' ')[1]} shrink-0`} />
-                        <div className="min-w-0">
-                          <p className="text-slate-900 font-medium">{storeName(tx.store_id)}</p>
-                          <p className="text-slate-500 text-xs">
-                            Zamówienie: {Number(tx.order_amount).toFixed(2)} zł
-                            {tx.created_at ? ` • ${new Date(tx.created_at).toLocaleDateString('pl-PL')}` : ''}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-emerald-700 font-bold">+{Number(tx.cashback_amount).toFixed(2)} zł</p>
-                        <Badge className={cfg.color}>{cfg.label}</Badge>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Payouts */}
-        <Card className="bg-white border-slate-200">
-          <CardHeader><CardTitle className="text-slate-900 flex items-center gap-2"><ArrowUpRight className="w-5 h-5 text-emerald-600" />Wnioski o wypłatę</CardTitle></CardHeader>
-          <CardContent>
-            {payouts.length === 0 ? (
-              <p className="text-center text-slate-500 py-8">Brak wniosków o wypłatę.</p>
-            ) : (
-              <div className="space-y-3">
-                {payouts.map((p) => {
-                  const cfg = {
-                    requested: { color: 'bg-amber-100 text-amber-700', label: 'Oczekuje na decyzję' },
-                    paid: { color: 'bg-emerald-100 text-emerald-700', label: 'Wypłacono' },
-                    rejected: { color: 'bg-red-100 text-red-600', label: 'Odrzucono (punkty zwrócone)' },
-                  }[p.status] || { color: 'bg-slate-100 text-slate-600', label: p.status };
-                  return (
-                    <div key={p.id} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                      <div>
-                        <p className="text-slate-900 font-bold">{p.amount.toLocaleString()} pkt</p>
-                        <p className="text-slate-500 text-xs">{p.created_at ? new Date(p.created_at).toLocaleDateString('pl-PL') : ''}</p>
-                      </div>
-                      <Badge className={cfg.color}>{cfg.label}</Badge>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {pageConfig.sectionOrder.map((id) => sectionBlocks[id]).filter(Boolean)}
       </div>
 
       <PayoutDialog open={payoutOpen} onClose={() => setPayoutOpen(false)} balance={profile?.points_balance ?? 0} />

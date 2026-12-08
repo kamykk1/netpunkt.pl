@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import AdminCashbackPageEditor from '@/components/admin/AdminCashbackPageEditor.jsx';
 
 const emptyStore = {
   name: '', slug: '', logo_url: '', description: '', category: 'inne',
@@ -583,6 +584,7 @@ export default function AdminCashbackEngine() {
 
   return (
     <div className="space-y-6">
+      <AdminCashbackPageEditor />
       <AutoSyncPanel />
 
       {/* Payout approvals */}

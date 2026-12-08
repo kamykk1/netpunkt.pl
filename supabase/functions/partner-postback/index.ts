@@ -200,7 +200,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!userId) {
-    return postbackJson({ error: "User not found", subid }, 404);
+    return postbackJson({ error: "User not found" }, 404);
   }
 
   // ── Determine points for this action type ────────────────────────────

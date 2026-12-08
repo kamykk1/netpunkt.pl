@@ -87,7 +87,14 @@ Deno.serve(async (req: Request) => {
     }
 
     const network = (url.searchParams.get("network") ?? body.network ?? "generic").toString().toLowerCase();
-    const secret = url.searchParams.get("secret") ?? String(body.secret ?? "");
+    const secret =
+      req.headers.get("X-Postback-Secret")
+      ?? req.headers.get("X-Webhook-Secret")
+      ?? (req.method === "POST" ? String(body.secret ?? "") : "");
+    const allowQuery =
+      (Deno.env.get("ALLOW_POSTBACK_SECRET_IN_QUERY") ?? "false").trim().toLowerCase() === "true";
+    const secretFinal = secret
+      || (allowQuery && req.method === "GET" ? (url.searchParams.get("secret") ?? "") : "");
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -96,7 +103,7 @@ Deno.serve(async (req: Request) => {
 
     const expected = (Deno.env.get("CASHBACK_POSTBACK_SECRET") ?? "").trim();
 
-    if (!isPostbackSecretStrong(expected) || !timingSafeEqual(expected, secret)) {
+    if (!isPostbackSecretStrong(expected) || !timingSafeEqual(expected, secretFinal)) {
       if (!isPostbackSecretStrong(expected)) {
         console.error("cashback-postback: ustaw CASHBACK_POSTBACK_SECRET (min. 16 znaków) w env edge");
       }
