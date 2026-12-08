@@ -277,7 +277,7 @@ export default function Cashback() {
   const approvedPoints = Math.floor(approvedPln * pointRate);
 
   const walletGrid = (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mt-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-6">
       <Card className="bg-emerald-50 border-emerald-200 shadow-md">
         <CardContent className="p-3 sm:p-4">
           <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_label}</p>
@@ -313,7 +313,7 @@ export default function Cashback() {
   );
 
   const statsLine = (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs sm:text-sm text-emerald-50">
+    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] sm:text-xs text-emerald-50/95">
       <span className="inline-flex items-center gap-1.5"><ShoppingBag className="w-3.5 h-3.5 shrink-0" />{stores.length} aktywnych sklepów</span>
       <span className="inline-flex items-center gap-1.5"><Percent className="w-3.5 h-3.5 shrink-0" />Stawki aktualizowane automatycznie</span>
       <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 shrink-0" />Kupony + cashback w jednym miejscu</span>
@@ -500,24 +500,25 @@ export default function Cashback() {
   return (
     <div className="min-h-screen bg-slate-50">
       <section className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_min(20rem,34%)] gap-x-6 gap-y-3 items-start">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight lg:col-start-1 lg:row-start-1">
-                {copy.hero_title}
-              </h1>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight">{copy.hero_title}</h1>
+                <p className="text-emerald-50/90 text-xs sm:text-sm leading-snug mt-1">{copy.hero_subtitle}</p>
+              </div>
               {profile?.referral_code && (
-                <div className="lg:col-start-2 lg:row-start-1 rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-3 shadow-lg shadow-emerald-900/25 w-full">
-                  <h3 className="text-sm font-semibold flex items-center gap-1.5 text-white">
-                    <Users className="w-4 h-4" />{copy.referral_title}
+                <div className="rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-2.5 shadow-md shadow-emerald-900/20 w-full sm:max-w-[19rem] sm:shrink-0">
+                  <h3 className="text-xs sm:text-sm font-semibold flex items-center gap-1 text-white leading-tight">
+                    <Users className="w-3.5 h-3.5 shrink-0" />{copy.referral_title}
                   </h3>
-                  <p className="text-emerald-50 text-xs mt-1 leading-snug line-clamp-3">{copy.referral_body}</p>
-                  <div className="mt-2 flex gap-2">
-                    <Input readOnly value={referralLink} className="h-8 text-[10px] bg-white/95 border-0 text-slate-800" />
+                  <p className="text-emerald-50 text-[11px] sm:text-xs mt-0.5 leading-snug line-clamp-2">{copy.referral_body}</p>
+                  <div className="mt-1.5 flex gap-1.5">
+                    <Input readOnly value={referralLink} className="h-7 text-[10px] bg-white/95 border-0 text-slate-800 px-2" />
                     <Button
                       type="button"
                       size="sm"
-                      className="h-8 shrink-0 bg-white text-emerald-800 hover:bg-emerald-50"
+                      className="h-7 px-2 text-xs shrink-0 bg-white text-emerald-800 hover:bg-emerald-50"
                       onClick={() => { navigator.clipboard.writeText(referralLink); toast.success('Link skopiowany'); }}
                     >
                       Kopiuj
@@ -525,39 +526,36 @@ export default function Cashback() {
                   </div>
                 </div>
               )}
-              <p className="text-emerald-50/90 max-w-2xl text-sm sm:text-base leading-snug lg:col-start-1 lg:row-start-2">
-                {copy.hero_subtitle}
-              </p>
-
-              <div className="lg:col-start-1 lg:row-start-3 flex gap-2 min-w-0 w-full">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-700/70" />
-                  <Input
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
-                    placeholder="Szukaj sklepu (np. moda, elektronika)…"
-                    className="pl-11 h-10 sm:h-11 bg-white text-slate-900 border-0 shadow-lg shadow-emerald-900/20 rounded-xl"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  onClick={applySearch}
-                  className="h-10 sm:h-11 px-3 sm:px-4 bg-white text-emerald-800 hover:bg-emerald-50 shadow-lg shadow-emerald-900/20 rounded-xl shrink-0"
-                >
-                  <Search className="w-4 h-4 sm:mr-1.5" />
-                  <span className="hidden sm:inline">Szukaj</span>
-                </Button>
-              </div>
-
-              <div className="lg:col-start-1 lg:row-start-4 w-full">{statsLine}</div>
-              <div className="lg:col-span-full w-full">{walletGrid}</div>
             </div>
+
+            <div className="flex gap-2 min-w-0">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-700/70" />
+                <Input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+                  placeholder="Szukaj sklepu (np. moda, elektronika)…"
+                  className="pl-10 h-10 bg-white text-slate-900 border-0 shadow-md shadow-emerald-900/15 rounded-lg text-sm"
+                />
+              </div>
+              <Button
+                type="button"
+                onClick={applySearch}
+                className="h-10 px-3 bg-white text-emerald-800 hover:bg-emerald-50 shadow-md shadow-emerald-900/15 rounded-lg shrink-0 text-sm"
+              >
+                <Search className="w-4 h-4 sm:mr-1" />
+                <span className="hidden sm:inline">Szukaj</span>
+              </Button>
+            </div>
+
+            {statsLine}
           </motion.div>
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
+        {walletGrid}
         {pageConfig.sectionOrder.filter((id) => id !== 'wallet').map((id) => sectionBlocks[id]).filter(Boolean)}
       </div>
 

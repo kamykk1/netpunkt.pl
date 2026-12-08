@@ -4,8 +4,8 @@ export const CASHBACK_PAGE_CONFIG_KEY = 'cashback_page_config';
 
 export const DEFAULT_CASHBACK_SECTION_ORDER = [
   'wallet',
-  'featured',
   'how_it_works',
+  'featured',
   'stores',
   'faq',
   'transactions',
