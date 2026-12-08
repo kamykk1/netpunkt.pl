@@ -234,10 +234,12 @@ export default function Cashback() {
 
   const storeName = (storeId) => stores.find((s) => s.id === storeId)?.name || 'Sklep';
 
-  const categories = useMemo(
-    () => ['all', ...Array.from(new Set(stores.map((s) => s.category).filter(Boolean)))],
-    [stores],
-  );
+  const categoryList = useMemo(() => {
+    const labels = stores.map((s) => (s.category && String(s.category).trim()) || 'Inne');
+    return Array.from(new Set(labels)).sort((a, b) => a.localeCompare(b, 'pl'));
+  }, [stores]);
+
+  const categories = useMemo(() => ['all', ...categoryList], [categoryList]);
 
   const filteredStores = useMemo(() => {
     let list = stores.filter((s) => {
@@ -260,6 +262,8 @@ export default function Cashback() {
     return sorted;
   }, [stores, category, search, sortBy, couponCounts, userSharePercent]);
 
+  const showStoresByCategory = category === 'all' && !search.trim() && categoryList.length > 1;
+
   const featuredStores = useMemo(() => {
     const byRate = [...stores].sort(
       (a, b) => effectiveCashbackRate(b, userSharePercent) - effectiveCashbackRate(a, userSharePercent),
@@ -268,6 +272,28 @@ export default function Cashback() {
   }, [stores, userSharePercent]);
 
   const featuredIds = useMemo(() => new Set(featuredStores.map((s) => s.id)), [featuredStores]);
+
+  const storesByCategory = useMemo(() => {
+    if (!showStoresByCategory) return null;
+    const map = new Map(categoryList.map((cat) => [cat, []]));
+    for (const store of filteredStores) {
+      const cat = (store.category && String(store.category).trim()) || 'Inne';
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat).push(store);
+    }
+    return [...map.entries()].filter(([, list]) => list.length > 0);
+  }, [showStoresByCategory, categoryList, filteredStores]);
+
+  const renderStoreCard = (store, i) => (
+    <StoreCard
+      key={store.id}
+      store={store}
+      couponCount={couponCounts[store.id] || 0}
+      index={i}
+      featured={featuredIds.has(store.id) && !search && category === 'all'}
+      userSharePercent={userSharePercent}
+    />
+  );
 
   const pendingPln = transactions.filter((t) => t.status === 'pending').reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
   const approvedPln = transactions.filter((t) => t.status === 'approved').reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
@@ -393,18 +419,27 @@ export default function Cashback() {
             <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-emerald-600" /></div>
           ) : filteredStores.length === 0 ? (
             <p className="text-center text-slate-500 py-8">Brak sklepów spełniających kryteria.</p>
+          ) : showStoresByCategory && storesByCategory ? (
+            <div className="space-y-10">
+              {storesByCategory.map(([cat, list]) => (
+                <section key={cat} aria-labelledby={`cashback-cat-${cat.replace(/\s+/g, '-')}`}>
+                  <h3
+                    id={`cashback-cat-${cat.replace(/\s+/g, '-')}`}
+                    className="text-base font-semibold text-slate-800 mb-3 flex flex-wrap items-center gap-2"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{cat}</span>
+                    <span className="text-slate-400 font-normal text-sm">({list.length})</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {list.map((store, i) => renderStoreCard(store, i))}
+                  </div>
+                </section>
+              ))}
+            </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredStores.map((store, i) => (
-                <StoreCard
-                  key={store.id}
-                  store={store}
-                  couponCount={couponCounts[store.id] || 0}
-                  index={i}
-                  featured={featuredIds.has(store.id) && !search && category === 'all'}
-                  userSharePercent={userSharePercent}
-                />
-              ))}
+              {filteredStores.map((store, i) => renderStoreCard(store, i))}
             </div>
           )}
         </CardContent>

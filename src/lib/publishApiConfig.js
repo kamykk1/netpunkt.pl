@@ -1,8 +1,28 @@
 /**
  * Adres API (VPS) dla frontu Publish i SPA — funkcje edge nigdy na hoście podglądu.
+ * Domyślna produkcja tylko gdy strona jest serwowana z netpunkt.pl (nie z podglądu Publish).
  */
 
 export const DEFAULT_VPS_API_BASE = 'https://netpunkt.pl';
+
+function isDefaultProductionSiteHost(hostname = '') {
+  const h = String(hostname || '').toLowerCase();
+  return h === 'netpunkt.pl' || h === 'www.netpunkt.pl';
+}
+
+/** Jawny fallback na produkcję — nigdy na hostach podglądu (privacy). */
+export function productionApiFallback(hostname = '') {
+  if (typeof window !== 'undefined' && isLikelyPublishSpaHost(window.location.hostname)) {
+    return '';
+  }
+  if (hostname && isLikelyPublishSpaHost(hostname)) {
+    return '';
+  }
+  if (hostname && !isDefaultProductionSiteHost(hostname)) {
+    return '';
+  }
+  return DEFAULT_VPS_API_BASE;
+}
 
 const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
 
@@ -83,26 +103,34 @@ export async function probeFunctionsJsonBase(baseUrl) {
 export async function resolveApiBaseUrl(viteUrl = '') {
   const fromOrigin = await loadSameOriginClientConfig();
   const fromVite = String(viteUrl || '').trim();
+  const pageHost = typeof window !== 'undefined' ? window.location.hostname : '';
+  const onPreviewHost = isLikelyPublishSpaHost(pageHost);
+
   let base = (fromOrigin?.url || fromVite || '').trim();
-  if (!base && import.meta.env.PROD) {
-    base = DEFAULT_VPS_API_BASE;
+  if (!base && import.meta.env.PROD && !onPreviewHost) {
+    base = productionApiFallback(pageHost);
   }
-  if (!base || typeof window === 'undefined') return base;
+  if (!base || typeof window === 'undefined') return base.replace(/\/$/, '');
 
   try {
-    const pageHost = window.location.hostname;
     const apiHost = new URL(base).hostname;
     const sameOrigin = new URL(base).origin === window.location.origin;
-    if (sameOrigin || (isLikelyPublishSpaHost(pageHost) && apiHost === pageHost)) {
+    if (sameOrigin || (onPreviewHost && apiHost === pageHost)) {
       const ok = await probeFunctionsJsonBase(base);
       if (!ok) {
-        const fallback = (fromVite && new URL(fromVite).origin !== window.location.origin
-          ? fromVite
-          : DEFAULT_VPS_API_BASE).replace(/\/$/, '');
-        if (fallback && fallback !== base) {
-          const fallbackOk = await probeFunctionsJsonBase(fallback);
-          if (fallbackOk) return fallback;
+        const fallbackCandidates = [];
+        if (fromVite && new URL(fromVite).origin !== window.location.origin) {
+          fallbackCandidates.push(fromVite);
         }
+        const prodFallback = productionApiFallback(pageHost);
+        if (prodFallback) fallbackCandidates.push(prodFallback);
+        for (const candidate of fallbackCandidates) {
+          const fallback = String(candidate || '').replace(/\/$/, '');
+          if (fallback && fallback !== base && (await probeFunctionsJsonBase(fallback))) {
+            return fallback;
+          }
+        }
+        if (onPreviewHost) return '';
       }
     }
   } catch {

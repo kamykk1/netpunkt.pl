@@ -1,4 +1,4 @@
 {
-  "apiBaseUrl": "https://netpunkt.pl",
-  "hint": "Wywołania /functions/v1/ muszą iść na apiBaseUrl (VPS), nie na host podglądu Publish."
+  "apiBaseUrl": "",
+  "hint": "Wywołania /functions/v1/ muszą iść na jawny apiBaseUrl (VPS lub NETPUNKT_SUPABASE_URL przy buildzie), nie na domyślną produkcję."
 }

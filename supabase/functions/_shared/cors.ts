@@ -1,6 +1,6 @@
 /**
- * CORS tylko z jawnej listy ALLOWED_ORIGINS / SITE_URL (+ localhost w dev).
- * Gdy lista jest pusta w produkcji, nie odbijamy Origin (requireAllowedOrigin → 403).
+ * CORS wyłącznie z jawnej listy ALLOWED_ORIGINS / SITE_URL / PUBLISH_APP_ORIGINS (+ localhost w dev).
+ * Bez dopasowania po sufiksach domen — każdy origin podglądu musi być wpisany explicite.
  */
 function normalizeOrigin(value: string): string {
   return value.trim().replace(/\/$/, "");
@@ -41,49 +41,6 @@ function originMatches(origin: string, allowed: string[], dev: boolean): boolean
 
   if (!ok && dev) {
     ok = origin.startsWith("http://127.0.0.1:") || origin.startsWith("http://localhost:");
-  }
-
-  if (!ok) {
-    const suffixEnabled =
-      (Deno.env.get("ALLOWED_ORIGIN_SUFFIX_ENABLED") ?? "false").trim().toLowerCase() === "true";
-    if (!suffixEnabled) {
-      return false;
-    }
-    const suffixRaw = Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? "";
-    const suffixList = suffixRaw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (suffixList.length === 0) {
-      return false;
-    }
-    try {
-      const host = new URL(origin).hostname.toLowerCase();
-      if (
-        suffixList.some((raw) => {
-          const suf = raw.trim().toLowerCase();
-          if (!suf.startsWith(".") || suf.includes("*") || suf.length < 6) {
-            return false;
-          }
-          const labels = suf.slice(1).split(".").filter(Boolean);
-          // Wymagamy co najmniej dwóch etykiet domeny, np. .apps.grok.bot (nie samo .bot / .com).
-          if (labels.length < 2 || labels.some((l) => l.length < 2)) {
-            return false;
-          }
-          const blocked = new Set(["com", "net", "org", "pl", "io", "app", "bot", "dev"]);
-          if (labels.every((l) => blocked.has(l))) {
-            return false;
-          }
-          const bare = suf.slice(1);
-          if (host === bare) return true;
-          return host.endsWith(suf) && host.length > suf.length;
-        })
-      ) {
-        ok = true;
-      }
-    } catch {
-      /* ignore */
-    }
   }
 
   if (!ok && !dev && allowed.length === 0) {

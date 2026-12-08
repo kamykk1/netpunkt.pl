@@ -121,8 +121,7 @@ services:
       PUBLISH_APP_ORIGINS: ${PUBLISH_APP_ORIGINS:-}
       SITE_URL: ${SITE_URL}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
-      ALLOWED_ORIGIN_SUFFIXES: ${ALLOWED_ORIGIN_SUFFIXES:-}
-      ALLOWED_ORIGIN_SUFFIX_ENABLED: ${ALLOWED_ORIGIN_SUFFIX_ENABLED:-false}
+      # Sufiksy CORS usunięte z edge — tylko jawna lista ALLOWED_ORIGINS / PUBLISH_APP_ORIGINS.
       DENO_ENV: production
     volumes:
       # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki
