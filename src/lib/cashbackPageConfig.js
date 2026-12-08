@@ -34,7 +34,7 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
   wallet_pending_points_label: 'Oczekujące punkty',
   wallet_pending_points_hint: 'Z transakcji oczekujących na zatwierdzenie',
   wallet_approved_points_label: 'Punkty zatwierdzone',
-  wallet_approved_points_hint: 'Operacje zatwierdzone automatycznie są na Twoim koncie',
+  wallet_approved_points_hint: 'Punkty zatwierdzane są automatycznie na Twoim koncie',
   payout_button: 'Wypłać punkty',
   steps: [
     { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
@@ -59,6 +59,9 @@ export function parseCashbackPageConfig(raw) {
       if (!order.includes(id)) order.push(id);
     }
     const content = { ...DEFAULT_CASHBACK_PAGE_CONTENT, ...(parsed.content || {}) };
+    if (content.wallet_approved_points_hint === 'Operacje zatwierdzone automatycznie są na Twoim koncie') {
+      content.wallet_approved_points_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_points_hint;
+    }
     if (Array.isArray(parsed.content?.steps) && parsed.content.steps.length === 3) {
       content.steps = parsed.content.steps;
     }

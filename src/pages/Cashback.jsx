@@ -276,42 +276,51 @@ export default function Cashback() {
   const pendingPoints = Math.floor(pendingPln * pointRate);
   const approvedPoints = Math.floor(approvedPln * pointRate);
 
+  const walletGrid = (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mt-4">
+      <Card className="bg-emerald-50 border-emerald-200 shadow-md">
+        <CardContent className="p-3 sm:p-4">
+          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_label}</p>
+          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPln.toFixed(2)} zł</p>
+          <CheckCircle className="w-5 h-5 text-emerald-600 mt-1" />
+        </CardContent>
+      </Card>
+      <Card className="bg-amber-50 border-amber-200 shadow-md">
+        <CardContent className="p-3 sm:p-4">
+          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_label}</p>
+          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPln.toFixed(2)} zł</p>
+          <Clock className="w-5 h-5 text-amber-600 mt-1" />
+        </CardContent>
+      </Card>
+      <Card className="bg-white border-amber-200 shadow-md">
+        <CardContent className="p-3 sm:p-4">
+          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_points_label}</p>
+          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPoints.toLocaleString()} pkt</p>
+          <p className="text-slate-400 text-[10px] leading-snug line-clamp-2 mt-0.5">{copy.wallet_pending_points_hint}</p>
+        </CardContent>
+      </Card>
+      <Card className="bg-white border-emerald-200 shadow-md">
+        <CardContent className="p-3 sm:p-4 flex flex-col h-full">
+          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_points_label}</p>
+          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPoints.toLocaleString()} pkt</p>
+          <p className="text-slate-400 text-[10px] leading-snug line-clamp-3 mt-0.5 flex-1">{copy.wallet_approved_points_hint}</p>
+          <Button onClick={() => setPayoutOpen(true)} size="sm" className="w-full mt-2 h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Wallet className="w-3.5 h-3.5 mr-1" />{copy.payout_button}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const statsLine = (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs sm:text-sm text-emerald-50">
+      <span className="inline-flex items-center gap-1.5"><ShoppingBag className="w-3.5 h-3.5 shrink-0" />{stores.length} aktywnych sklepów</span>
+      <span className="inline-flex items-center gap-1.5"><Percent className="w-3.5 h-3.5 shrink-0" />Stawki aktualizowane automatycznie</span>
+      <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 shrink-0" />Kupony + cashback w jednym miejscu</span>
+    </div>
+  );
+
   const sectionBlocks = {
-    wallet: (
-      <div key="wallet" className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-8">
-        <Card className="bg-emerald-50 border-emerald-200">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_label}</p>
-            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPln.toFixed(2)} zł</p>
-            <CheckCircle className="w-5 h-5 text-emerald-600 mt-1" />
-          </CardContent>
-        </Card>
-        <Card className="bg-amber-50 border-amber-200">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_label}</p>
-            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPln.toFixed(2)} zł</p>
-            <Clock className="w-5 h-5 text-amber-600 mt-1" />
-          </CardContent>
-        </Card>
-        <Card className="bg-white border-amber-200">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_points_label}</p>
-            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPoints.toLocaleString()} pkt</p>
-            <p className="text-slate-400 text-[10px] leading-snug line-clamp-2 mt-0.5">{copy.wallet_pending_points_hint}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-white border-emerald-200">
-          <CardContent className="p-3 sm:p-4 flex flex-col h-full">
-            <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_points_label}</p>
-            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPoints.toLocaleString()} pkt</p>
-            <p className="text-slate-400 text-[10px] leading-snug line-clamp-3 mt-0.5 flex-1">{copy.wallet_approved_points_hint}</p>
-            <Button onClick={() => setPayoutOpen(true)} size="sm" className="w-full mt-2 h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
-              <Wallet className="w-3.5 h-3.5 mr-1" />{copy.payout_button}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    ),
     featured: !storesLoading && featuredStores.length > 0 && !search && category === 'all' ? (
       <div key="featured" className="mb-8">
         <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
@@ -491,37 +500,18 @@ export default function Cashback() {
   return (
     <div className="min-h-screen bg-slate-50">
       <section className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{copy.hero_title}</h1>
-            <p className="text-emerald-50/90 mt-2 max-w-2xl text-base sm:text-lg">{copy.hero_subtitle}</p>
-
-            <div className="mt-6 flex flex-col lg:flex-row gap-3 lg:items-stretch">
-              <div className="flex flex-1 gap-2 min-w-0">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-700/70" />
-                  <Input
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
-                    placeholder="Szukaj sklepu (np. moda, elektronika)…"
-                    className="pl-11 h-11 bg-white text-slate-900 border-0 shadow-lg shadow-emerald-900/20 rounded-xl"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  onClick={applySearch}
-                  className="h-11 px-4 bg-white text-emerald-800 hover:bg-emerald-50 shadow-lg shadow-emerald-900/20 rounded-xl shrink-0"
-                >
-                  <Search className="w-4 h-4 mr-1.5" /> Szukaj
-                </Button>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_min(20rem,34%)] gap-x-6 gap-y-3 items-start">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight lg:col-start-1 lg:row-start-1">
+                {copy.hero_title}
+              </h1>
               {profile?.referral_code && (
-                <div className="rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-3 sm:p-4 shadow-lg shadow-emerald-900/25 flex-1 lg:max-w-md">
+                <div className="lg:col-start-2 lg:row-start-1 rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-3 shadow-lg shadow-emerald-900/25 w-full">
                   <h3 className="text-sm font-semibold flex items-center gap-1.5 text-white">
                     <Users className="w-4 h-4" />{copy.referral_title}
                   </h3>
-                  <p className="text-emerald-50 text-xs mt-1 leading-snug line-clamp-2">{copy.referral_body}</p>
+                  <p className="text-emerald-50 text-xs mt-1 leading-snug line-clamp-3">{copy.referral_body}</p>
                   <div className="mt-2 flex gap-2">
                     <Input readOnly value={referralLink} className="h-8 text-[10px] bg-white/95 border-0 text-slate-800" />
                     <Button
@@ -535,19 +525,40 @@ export default function Cashback() {
                   </div>
                 </div>
               )}
-            </div>
+              <p className="text-emerald-50/90 max-w-2xl text-sm sm:text-base leading-snug lg:col-start-1 lg:row-start-2">
+                {copy.hero_subtitle}
+              </p>
 
-            <div className="flex flex-wrap gap-4 mt-6 text-sm text-emerald-50">
-              <span className="inline-flex items-center gap-1.5"><ShoppingBag className="w-4 h-4" />{stores.length} aktywnych sklepów</span>
-              <span className="inline-flex items-center gap-1.5"><Percent className="w-4 h-4" />Stawki aktualizowane automatycznie</span>
-              <span className="inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4" />Kupony + cashback w jednym miejscu</span>
+              <div className="lg:col-start-1 lg:row-start-3 flex gap-2 min-w-0 w-full">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-700/70" />
+                  <Input
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+                    placeholder="Szukaj sklepu (np. moda, elektronika)…"
+                    className="pl-11 h-10 sm:h-11 bg-white text-slate-900 border-0 shadow-lg shadow-emerald-900/20 rounded-xl"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  onClick={applySearch}
+                  className="h-10 sm:h-11 px-3 sm:px-4 bg-white text-emerald-800 hover:bg-emerald-50 shadow-lg shadow-emerald-900/20 rounded-xl shrink-0"
+                >
+                  <Search className="w-4 h-4 sm:mr-1.5" />
+                  <span className="hidden sm:inline">Szukaj</span>
+                </Button>
+              </div>
+
+              <div className="lg:col-start-1 lg:row-start-4 w-full">{statsLine}</div>
+              <div className="lg:col-span-full w-full">{walletGrid}</div>
             </div>
           </motion.div>
         </div>
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {pageConfig.sectionOrder.map((id) => sectionBlocks[id]).filter(Boolean)}
+        {pageConfig.sectionOrder.filter((id) => id !== 'wallet').map((id) => sectionBlocks[id]).filter(Boolean)}
       </div>
 
       <PayoutDialog open={payoutOpen} onClose={() => setPayoutOpen(false)} balance={profile?.points_balance ?? 0} />
