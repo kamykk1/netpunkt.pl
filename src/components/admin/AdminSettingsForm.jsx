@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Save, Coins, Users, Percent, Zap, CreditCard, Shield, Gamepad2, ExternalLink, Landmark, Globe, ShoppingBag } from 'lucide-react';
 import { Textarea } from "@/components/ui/textarea";
+import AdminLandingBannerEditor from '@/components/admin/AdminLandingBannerEditor';
 
 const DEFAULT_SETTINGS = {
   point_rate: '0.10',
@@ -855,26 +856,11 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-slate-500 text-sm">
-            Edytuj teksty widoczne na publicznej stronie głównej (dla niezalogowanych). Puste pole = domyślny tekst.
-            Statystyki i kroje zapisz w formacie „tytuł|opis", np. „98%|Zadowolonych użytkowników".
+          <AdminLandingBannerEditor />
+          <p className="text-slate-500 text-sm border-t border-purple-100 pt-4">
+            Poniżej: statystyki pod banerem oraz sekcja CTA na dole strony. Baner (3 slajdy) edytujesz powyżej — zapis osobnym przyciskiem.
+            Statystyki zapisz w formacie „tytuł|opis", np. „98%|Zadowolonych użytkowników".
           </p>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Nagłówek górny (mały)</Label>
-            <Input value={formData.landing_hero_top || ''} onChange={(e) => handleChange('landing_hero_top', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Poznawaj nowych ludzi :)" />
-          </div>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Nagłówek główny (kolorowany)</Label>
-            <Textarea rows={3} value={formData.landing_hero_main || ''} onChange={(e) => handleChange('landing_hero_main', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Graj w gry, oglądaj reklamy..." />
-          </div>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Nagłówek dolny (mały)</Label>
-            <Textarea rows={2} value={formData.landing_hero_bottom || ''} onChange={(e) => handleChange('landing_hero_bottom', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="i zbieraj netpunkty..." />
-          </div>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Odznaka nad nagłówkiem</Label>
-            <Input value={formData.landing_hero_badge || ''} onChange={(e) => handleChange('landing_hero_badge', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Ciągle się rozwijamy..." />
-          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-slate-600">Sekcja CTA — tytuł</Label>
@@ -895,20 +881,6 @@ export default function AdminSettingsForm({ settings }) {
                   onChange={(e) => handleChange(`landing_stat_${n}`, e.target.value)}
                   className="bg-slate-100 border-cyan-200 text-slate-900"
                   placeholder="50 000+|Aktywnych użytkowników"
-                />
-              </div>
-            ))}
-          </div>
-          <div className="space-y-2 p-4 rounded-xl bg-emerald-500/5 border border-emerald-200">
-            <Label className="text-slate-600 text-sm font-semibold">Kroje „Jak to działa?" (3 sztuki, format „tytuł|opis")</Label>
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="flex items-center gap-2">
-                <span className="text-slate-400 text-xs w-8">#{n}</span>
-                <Input
-                  value={formData[`landing_step_${n}`] || ''}
-                  onChange={(e) => handleChange(`landing_step_${n}`, e.target.value)}
-                  className="bg-slate-100 border-emerald-200 text-slate-900"
-                  placeholder="Zarejestruj się|Załóż bezpłatne konto w 30 sekund."
                 />
               </div>
             ))}
