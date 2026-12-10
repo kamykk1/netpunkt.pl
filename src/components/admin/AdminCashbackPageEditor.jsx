@@ -24,8 +24,8 @@ export default function AdminCashbackPageEditor() {
   useEffect(() => {
     (async () => {
       try {
-        const rows = await loadAdminSiteSettings([CASHBACK_PAGE_CONFIG_KEY]);
-        const raw = rows.find((r) => r.setting_key === CASHBACK_PAGE_CONFIG_KEY)?.setting_value;
+        const map = await loadAdminSiteSettings([CASHBACK_PAGE_CONFIG_KEY]);
+        const raw = map[CASHBACK_PAGE_CONFIG_KEY];
         const parsed = parseCashbackPageConfig(raw);
         setSectionOrder(parsed.sectionOrder);
         setContent(parsed.content);
