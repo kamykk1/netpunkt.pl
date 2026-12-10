@@ -858,8 +858,7 @@ export default function AdminSettingsForm({ settings }) {
         <CardContent className="space-y-4">
           <AdminLandingBannerEditor />
           <p className="text-slate-500 text-sm border-t border-purple-100 pt-4">
-            Poniżej: statystyki pod banerem oraz sekcja CTA na dole strony. Baner (3 slajdy) edytujesz powyżej — zapis osobnym przyciskiem.
-            Statystyki zapisz w formacie „tytuł|opis", np. „98%|Zadowolonych użytkowników".
+            Poniżej: sekcja CTA na dole strony. Baner i karuzela metod zarobku — zapis osobnym przyciskiem w sekcji powyżej.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -870,20 +869,6 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-600">Sekcja CTA — opis</Label>
               <Textarea rows={3} value={formData.landing_cta_text || ''} onChange={(e) => handleChange('landing_cta_text', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" />
             </div>
-          </div>
-          <div className="space-y-2 p-4 rounded-xl bg-cyan-500/5 border border-cyan-200">
-            <Label className="text-slate-600 text-sm font-semibold">Statystyki (4 sztuki, format „liczba|opis")</Label>
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="flex items-center gap-2">
-                <span className="text-slate-400 text-xs w-8">#{n}</span>
-                <Input
-                  value={formData[`landing_stat_${n}`] || ''}
-                  onChange={(e) => handleChange(`landing_stat_${n}`, e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="50 000+|Aktywnych użytkowników"
-                />
-              </div>
-            ))}
           </div>
         </CardContent>
       </Card>

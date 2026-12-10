@@ -4,12 +4,12 @@
 
 export const LANDING_PAGE_CONFIG_KEY = 'landing_page_config';
 
-export const LANDING_SLIDE_IDS = ['hero', 'how_it_works', 'earn_methods'];
+/** Slajdy w głównej karuzeli banera (bez sekcji pod spodem). */
+export const LANDING_BANNER_SLIDE_IDS = ['hero', 'how_it_works'];
 
 export const LANDING_SLIDE_LABELS = {
-  hero: 'Slajd: powitanie i CTA',
-  how_it_works: 'Slajd: Jak to działa?',
-  earn_methods: 'Slajd: sposoby na zarobek (karuzela wewnętrzna)',
+  hero: 'Baner — powitanie i CTA',
+  how_it_works: 'Baner — Jak to działa?',
 };
 
 export const LANDING_EARN_ICON_OPTIONS = [
@@ -98,7 +98,7 @@ const splitStep = (raw, fallbackTitle, fallbackDesc) => {
 
 export function buildDefaultLandingPageConfig(legacy = {}) {
   return {
-    slideOrder: [...LANDING_SLIDE_IDS],
+    slideOrder: [...LANDING_BANNER_SLIDE_IDS],
     slides: {
       hero: {
         badge: legacy.landing_hero_badge || 'Ciągle się rozwijamy. Jesteśmy nr 1. Lepszych nie znajdziesz :)',
@@ -133,9 +133,9 @@ export function buildDefaultLandingPageConfig(legacy = {}) {
 
 function normalizeSlideOrder(order) {
   const base = Array.isArray(order)
-    ? order.filter((id) => LANDING_SLIDE_IDS.includes(id))
+    ? order.filter((id) => LANDING_BANNER_SLIDE_IDS.includes(id))
     : [];
-  for (const id of LANDING_SLIDE_IDS) {
+  for (const id of LANDING_BANNER_SLIDE_IDS) {
     if (!base.includes(id)) base.push(id);
   }
   return base;

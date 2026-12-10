@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { loadAdminSiteSettings, upsertSiteSetting } from '@/lib/siteSettingsSave';
 import {
   LANDING_PAGE_CONFIG_KEY,
+  LANDING_BANNER_SLIDE_IDS,
   LANDING_SLIDE_LABELS,
   LANDING_EARN_ICON_OPTIONS,
   buildDefaultLandingPageConfig,
@@ -185,14 +186,14 @@ export default function AdminLandingBannerEditor() {
       <CardHeader>
         <CardTitle className="text-slate-900">Baner ze slajdami (strona główna)</CardTitle>
         <p className="text-sm text-slate-600">
-          Kolejność głównych slajdów (strzałki góra/dół). Slajd „sposoby na zarobek” ma własną karuzelę metod.
+          Karuzela u góry strony (2 slajdy: powitanie i „Jak to działa?”). Sekcja metod zarobku jest zawsze pod banerem.
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
         <div>
           <Label className="text-slate-700 font-medium">Kolejność slajdów banera</Label>
           <ul className="mt-2 space-y-2">
-            {config.slideOrder.map((id, i) => (
+            {config.slideOrder.filter((id) => LANDING_BANNER_SLIDE_IDS.includes(id)).map((id, i, arr) => (
               <li
                 key={id}
                 className="flex items-center justify-between gap-2 rounded-lg border border-purple-200 px-3 py-2 bg-white/80"
@@ -201,7 +202,7 @@ export default function AdminLandingBannerEditor() {
                   {i + 1}. {LANDING_SLIDE_LABELS[id] || id}
                 </span>
                 <div className="flex gap-1">
-                  <Button type="button" size="icon" variant="outline" className="h-8 w-8" disabled={i === 0} onClick={() => moveSlide(i, -1)}>
+                  <Button type="button" size="icon" variant="outline" className="h-8 w-8" disabled={i === 0} onClick={() => moveSlide(config.slideOrder.indexOf(id), -1)}>
                     <ChevronUp className="w-4 h-4" />
                   </Button>
                   <Button
@@ -209,8 +210,8 @@ export default function AdminLandingBannerEditor() {
                     size="icon"
                     variant="outline"
                     className="h-8 w-8"
-                    disabled={i === config.slideOrder.length - 1}
-                    onClick={() => moveSlide(i, 1)}
+                    disabled={i === arr.length - 1}
+                    onClick={() => moveSlide(config.slideOrder.indexOf(id), 1)}
                   >
                     <ChevronDown className="w-4 h-4" />
                   </Button>
@@ -254,7 +255,7 @@ export default function AdminLandingBannerEditor() {
         </div>
 
         <div className="space-y-3 p-4 rounded-xl bg-white border border-cyan-100">
-          <p className="font-semibold text-slate-800 text-sm">Slajd 3 — metody zarobku (karuzela)</p>
+          <p className="font-semibold text-slate-800 text-sm">Sekcja pod banerem — sposoby na zarobek (karuzela)</p>
           <Input value={earn.introTitle} onChange={(e) => patchEarn('introTitle', e.target.value)} placeholder="Tytuł slajdu wprowadzającego" />
           <Textarea rows={2} value={earn.introDesc} onChange={(e) => patchEarn('introDesc', e.target.value)} placeholder="Opis wprowadzenia" />
           <Label className="text-xs text-slate-500">Metody — kolejność strzałkami</Label>

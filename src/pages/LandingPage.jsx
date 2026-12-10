@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from '@/lib/supabase';
-import LandingBannerCarousel from '@/components/landing/LandingBannerCarousel';
+import LandingBannerCarousel, { LandingEarnMethodsCarousel } from '@/components/landing/LandingBannerCarousel';
 import {
   LANDING_PAGE_CONFIG_KEY,
   buildDefaultLandingPageConfig,
@@ -23,20 +23,9 @@ const LANDING_DEFAULTS = {
   landing_hero_badge: 'Ciągle się rozwijamy. Jesteśmy nr 1. Lepszych nie znajdziesz :)',
   landing_cta_title: 'Gotowy na świetną zabawę i oszczędności ?',
   landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netpunkty na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
-  landing_stat_1: '50 000+|Aktywnych użytkowników',
-  landing_stat_2: '1 200 000+|Wypłaconych punktów',
-  landing_stat_3: '98%|Zadowolonych użytkowników',
-  landing_stat_4: '24/7|Dostępność platformy',
   landing_step_1: 'Zarejestruj się|Załóż bezpłatne konto w 30 sekund.',
   landing_step_2: 'Zbieraj netpunkty|Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.',
   landing_step_3: 'Wymieniaj je na gifty|Zrób za nie zakupy, zagraj w gry, wymień na nagrodę lub przelew bankowy.',
-};
-
-const splitPair = (raw, fallback) => {
-  const [a, ...rest] = String(raw || '').split('|');
-  const b = rest.join('|').trim();
-  if (!a.trim() || !b) return fallback;
-  return { title: a.trim(), desc: b };
 };
 
 const MEMBERSHIP_LEVELS = [
@@ -47,18 +36,12 @@ const MEMBERSHIP_LEVELS = [
   { level: 5, name: 'Diamond', color: 'from-purple-500 to-pink-500', glow: 'shadow-purple-500/30', multiplier: '3×', ads: 'Bez limitu', popular: true, perks: ['Wszystko z Platinum', 'Potrójny mnożnik', 'Ekskluzywne nagrody', 'Dedykowany support'] },
 ];
 
-const STATS_KEYS = ['landing_stat_1', 'landing_stat_2', 'landing_stat_3', 'landing_stat_4'];
-
 export default function LandingPage() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [content, setContent] = useState(LANDING_DEFAULTS);
   const [bannerConfig, setBannerConfig] = useState(() => buildDefaultLandingPageConfig());
-
-  const STATS = STATS_KEYS
-    .map((key) => splitPair(content[key], null))
-    .filter(Boolean);
 
   useEffect(() => {
     let cancelled = false;
@@ -148,7 +131,7 @@ export default function LandingPage() {
       </header>
 
       {/* HERO */}
-      <section className="relative pt-32 pb-24 px-4 hero-glow">
+      <section className="relative pt-20 pb-4 px-4 hero-glow">
         {/* Background grid */}
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0wIDBoNjB2NjBIMHoiLz48cGF0aCBkPSJNNjAgMEgwdjYwIiBzdHJva2U9IiM4YjVjZjYiIHN0cm9rZS1vcGFjaXR5PSIuMDMiIHN0cm9rZS13aWR0aD0iLjUiLz48L2c+PC9zdmc+')] opacity-40 pointer-events-none" />
 
@@ -162,24 +145,10 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* STATS */}
-      <section className="py-16 border-y border-slate-200 bg-white">
-        <div className="max-w-5xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8">
-          {STATS.map((stat, i) => (
-            <motion.div
-              key={stat.desc}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="text-center"
-            >
-              <p className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
-                {stat.title}
-              </p>
-              <p className="text-slate-500 text-sm mt-1">{stat.desc}</p>
-            </motion.div>
-          ))}
+      {/* Metody zarobku — pod głównym banerem (zamiast dawnych statystyk) */}
+      <section className="py-6 sm:py-8 border-y border-slate-200 bg-white px-4">
+        <div className="max-w-4xl mx-auto">
+          <LandingEarnMethodsCarousel earnConfig={bannerConfig.slides?.earn_methods} />
         </div>
       </section>
 

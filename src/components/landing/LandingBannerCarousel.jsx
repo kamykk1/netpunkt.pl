@@ -50,7 +50,7 @@ const EARN_ICON_MAP = {
 
 const STEP_ICONS = [Users, Coins, TrendingUp];
 
-function EarnMethodsInnerCarousel({ earnConfig }) {
+export function LandingEarnMethodsCarousel({ earnConfig }) {
   const [api, setApi] = useState(null);
   const [active, setActive] = useState(0);
 
@@ -97,7 +97,7 @@ function EarnMethodsInnerCarousel({ earnConfig }) {
             const Icon = EARN_ICON_MAP[slide.iconKey] || Sparkles;
             return (
               <CarouselItem key={slide.id} className="pl-2 basis-full">
-                <div className="min-h-[260px] sm:min-h-[280px] rounded-2xl border border-purple-200 bg-white/95 backdrop-blur-sm shadow-lg shadow-purple-500/10 p-5 sm:p-7 flex flex-col items-center text-center justify-center">
+                <div className="min-h-[200px] sm:min-h-[220px] rounded-2xl border border-purple-200 bg-white/95 backdrop-blur-sm shadow-md shadow-purple-500/5 p-4 sm:p-6 flex flex-col items-center text-center justify-center">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-100 to-cyan-100 border border-purple-200/80 flex items-center justify-center mb-4">
                     <Icon className="w-7 h-7 text-purple-600" />
                   </div>
@@ -118,7 +118,7 @@ function EarnMethodsInnerCarousel({ earnConfig }) {
         />
       </Carousel>
       <h4 className="sr-only">Slajdy metod zarobku</h4>
-      <div className="flex justify-center gap-1 mt-3 flex-wrap max-w-md mx-auto">
+      <div className="flex justify-center gap-1 mt-2 flex-wrap max-w-md mx-auto">
         {slides.map((slide, i) => (
           <button
             key={slide.id}
@@ -135,8 +135,8 @@ function EarnMethodsInnerCarousel({ earnConfig }) {
 
 function HeroSlide({ hero }) {
   return (
-    <div className="rounded-2xl border border-purple-200 bg-white/90 backdrop-blur-sm shadow-lg shadow-purple-500/10 p-6 sm:p-8 text-center">
-      <Badge className="mb-4 bg-purple-100 text-purple-700 border border-purple-200 px-4 py-1.5 text-sm">
+    <div className="rounded-2xl border border-purple-200 bg-white/90 backdrop-blur-sm shadow-md shadow-purple-500/5 p-4 sm:p-6 text-center">
+      <Badge className="mb-3 bg-purple-100 text-purple-700 border border-purple-200 px-3 py-1 text-sm">
         <Sparkles className="w-3.5 h-3.5 mr-1.5 inline" />
         {hero.badge}
       </Badge>
@@ -176,8 +176,8 @@ function HeroSlide({ hero }) {
 function HowItWorksSlide({ block }) {
   const steps = block.steps || [];
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-sm shadow-lg p-5 sm:p-7">
-      <h2 className="text-2xl sm:text-3xl font-black text-slate-900 text-center mb-6">{block.title}</h2>
+    <div className="rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-sm shadow-md p-4 sm:p-5">
+      <h2 className="text-xl sm:text-2xl font-black text-slate-900 text-center mb-4">{block.title}</h2>
       <div className="grid sm:grid-cols-3 gap-4 text-left">
         {steps.map((step, i) => {
           const Icon = STEP_ICONS[i] || Users;
@@ -232,17 +232,20 @@ export default function LandingBannerCarousel({ bannerConfig }) {
   const renderSlide = (id) => {
     if (id === 'hero') return <HeroSlide hero={slides.hero} />;
     if (id === 'how_it_works') return <HowItWorksSlide block={slides.how_it_works} />;
-    if (id === 'earn_methods') return <EarnMethodsInnerCarousel earnConfig={slides.earn_methods} />;
     return null;
   };
 
-  if (!slideOrder.length) return null;
+  const bannerOrder = (slideOrder || []).filter(
+    (id) => id === 'hero' || id === 'how_it_works',
+  );
+
+  if (!bannerOrder.length) return null;
 
   return (
     <div className="w-full max-w-4xl mx-auto" aria-label="Baner strony głównej">
-      <Carousel setApi={setApi} opts={{ loop: true }} className="relative px-10 sm:px-12">
+      <Carousel setApi={setApi} opts={{ loop: true }} className="relative px-8 sm:px-10">
         <CarouselContent className="-ml-2">
-          {slideOrder.map((id) => (
+          {bannerOrder.map((id) => (
             <CarouselItem key={id} className="pl-2 basis-full">
               {renderSlide(id)}
             </CarouselItem>
@@ -257,8 +260,8 @@ export default function LandingBannerCarousel({ bannerConfig }) {
           className="right-0 border-purple-200 bg-white/95 text-slate-800 hover:bg-purple-50"
         />
       </Carousel>
-      <div className="flex justify-center gap-2 mt-5" role="tablist">
-        {slideOrder.map((id, i) => (
+      <div className="flex justify-center gap-2 mt-2" role="tablist">
+        {bannerOrder.map((id, i) => (
           <button
             key={id}
             type="button"
