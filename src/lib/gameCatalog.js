@@ -52,7 +52,18 @@ export const MULTIPLAYER_GAME_CATALOG = {
   mankala: { key: 'mankala', name: 'Mankala', icon: CircleDot, color: 'from-lime-700 to-green-900', desc: 'Kalah — rozsiewaj kamienie, zbieraj w magazynie, więcej kamieni wygrywa.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
   szogi: { key: 'szogi', name: 'Szogi (mini)', icon: Crown, color: 'from-red-800 to-rose-950', desc: 'Uproszczone szogi 5×5 — król i piony w palisadzie.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
   xiangqi: { key: 'xiangqi', name: 'Xiangqi (mini)', icon: Castle, color: 'from-red-600 to-amber-900', desc: 'Chińskie szachy w wersji mini — złap generała przeciwnika.', subcategory: 'planszowe', maxPlayers: 2, engine: ENGINE.FULL },
-  wyscigi: { key: 'wyscigi', name: 'Wyścigi', icon: Flag, color: 'from-cyan-600 to-blue-800', desc: 'Tor wyścigowy 2–4 graczy — rzut kością, turbo +2, pierwszy na mecie.', subcategory: 'zrecznosciowe', maxPlayers: 4, engine: ENGINE.FULL },
+  wyscigi: { key: 'wyscigi', name: 'Wyścigi', icon: Flag, color: 'from-cyan-600 to-blue-800', desc: 'Arcade na planszy: kość 1–6, opcjonalny turbo +2, wyścig do mety na 40 polach — 2–4 graczy na przemian.', subcategory: 'zrecznosciowe', maxPlayers: 4, engine: ENGINE.FULL },
+  pasjans_wyscigowy: {
+    key: 'pasjans_wyscigowy',
+    name: 'Pasjans wyścigowy',
+    icon: Spade,
+    color: 'from-indigo-600 to-violet-900',
+    desc: 'Równoległy Klondike 2–4 os.: własna talia u każdego — kto pierwszy położy 52 karty na stosach, wygrywa pojedynek.',
+    subcategory: 'karciane',
+    maxPlayers: 4,
+    engine: ENGINE.FULL,
+    popularity: 120,
+  },
 };
 
 export const MULTIPLAYER_TYPES = MULTIPLAYER_GAME_CATALOG;

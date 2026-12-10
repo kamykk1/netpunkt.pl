@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { rankLabel } from '@/lib/klondikeSolitaire';
+import { SUIT_SYM, suitClass } from '@/components/games/cardUi';
 
 function parse(room) {
   try { return JSON.parse(room.game_state || '{}'); } catch { return {}; }
@@ -19,6 +21,7 @@ export default function ClassicPackGames({ room, currentUser, opponent, onGameEn
   if (type === 'sznap66') return <Sznap66 room={room} currentUser={currentUser} onGameEnd={onGameEnd} />;
   if (type === 'bino') return <Bino room={room} currentUser={currentUser} onGameEnd={onGameEnd} />;
   if (type === 'wyscigi') return <Wyscigi room={room} currentUser={currentUser} onGameEnd={onGameEnd} />;
+  if (type === 'pasjans_wyscigowy') return <PasjansWyscigowy room={room} currentUser={currentUser} onGameEnd={onGameEnd} />;
   if (type === 'mlynek') return <Mlynek room={room} currentUser={currentUser} onGameEnd={onGameEnd} />;
   if (type === 'go') return <GridGo room={room} currentUser={currentUser} opponent={opponent} onGameEnd={onGameEnd} />;
   if (type === 'hex') return <GridHex room={room} currentUser={currentUser} opponent={opponent} onGameEnd={onGameEnd} />;
@@ -191,6 +194,103 @@ function Wyscigi({ room, currentUser, onGameEnd }) {
         </motionRow>
       )}
       {meta.lastRoll != null && <p className="text-center text-xs">Ostatni rzut: {meta.lastRoll}</p>}
+    </div>
+  );
+}
+
+function PasjansWyscigowy({ room, currentUser, onGameEnd }) {
+  const [live, setLive] = useLiveRoom(room);
+  const [meta, setMeta] = useState({ board: null, progress: [] });
+  const [busy, setBusy] = useState(false);
+  const [selCol, setSelCol] = useState(null);
+  useEndGame(live, currentUser, onGameEnd);
+
+  const refresh = () => gameAction(room.id, 'my_hand').then((r) => r && setMeta(r)).catch(() => {});
+  useEffect(() => { refresh(); }, [room.id, live.game_state]);
+
+  const act = async (pasjansAction, extra = {}) => {
+    setBusy(true);
+    try {
+      const res = await gameAction(room.id, 'pasjans_wyscigowy', { pasjansAction, ...extra });
+      if (res?.room) setLive(res.room);
+      await refresh();
+      if (res?.won) toast.success('Wygrana w wyścigu pasjansa!');
+    } catch (e) { toast.error(e.message); }
+    finally { setBusy(false); setSelCol(null); }
+  };
+
+  const board = meta.board;
+  const waste = board?.waste?.length ? board.waste[board.waste.length - 1] : null;
+
+  return (
+    <div className="space-y-4 max-w-xl mx-auto">
+      <p className="text-center text-xs text-slate-500">
+        Pasjans wyścigowy — każdy ma własną talię. Pierwszy z 52 kartami na stosach wygrywa. Grasz równolegle (bez kolejek).
+      </p>
+      <div className="space-y-2">
+        {meta.progress?.map((p) => (
+          <div key={p.id} className="flex items-center gap-2 text-xs">
+            <span className={`w-24 truncate ${p.id === currentUser?.id ? 'font-bold text-purple-700' : 'text-slate-600'}`}>
+              {p.name}{p.done ? ' 🏆' : ''}
+            </span>
+            <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-emerald-500 to-cyan-500" style={{ width: `${Math.min(100, (p.cards / 52) * 100)}%` }} />
+            </div>
+            <span className="text-slate-500 w-12 text-right">{p.cards}/52</span>
+          </div>
+        ))}
+      </div>
+      {board && (
+        <>
+          <div className="flex flex-wrap gap-2 justify-center items-center">
+            <Button size="sm" disabled={busy} onClick={() => act('stock')}>Dobierz</Button>
+            <Button size="sm" variant="outline" disabled={busy || !waste} onClick={() => act('waste_foundation')}>
+              Odpad → stos
+            </Button>
+            {waste && (
+              <span className={`px-2 py-1 rounded border bg-white font-bold ${suitClass(waste.suit)}`}>
+                {rankLabel(waste.rank)}{SUIT_SYM[waste.suit]}
+              </span>
+            )}
+          </div>
+          <div className="flex gap-1 justify-center overflow-x-auto">
+            {board.tableau?.map((col, ci) => {
+              const top = col[col.length - 1];
+              return (
+                <button
+                  key={ci}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (selCol === null) {
+                      if (top?.faceUp) setSelCol(ci);
+                    } else if (selCol === ci) {
+                      setSelCol(null);
+                    } else {
+                      act('tableau_tableau', { fromCol: selCol, toCol: ci });
+                    }
+                  }}
+                  className="min-w-[40px] min-h-[56px] rounded border border-slate-300 bg-slate-50 flex items-end justify-center p-1"
+                >
+                  {top?.faceUp ? (
+                    <span className={`text-sm font-bold ${suitClass(top.suit)}`}>{rankLabel(top.rank)}{SUIT_SYM[top.suit]}</span>
+                  ) : top ? (
+                    <span className="w-full h-12 rounded bg-indigo-800" />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex justify-center gap-2">
+            <Button size="sm" variant="secondary" disabled={busy || selCol === null} onClick={() => act('tableau_foundation', { fromCol: selCol })}>
+              Kolumna → stos
+            </Button>
+            <Button size="sm" variant="secondary" disabled={busy || !waste} onClick={() => act('waste_tableau', { toCol: selCol ?? 0 })}>
+              Odpad → kolumna
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

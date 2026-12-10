@@ -64,6 +64,7 @@ import MahjongGame from '@/components/games/MahjongGame.jsx';
 import MonopolyGame from '@/components/games/MonopolyGame.jsx';
 import PilkaGame from '@/components/games/PilkaGame.jsx';
 import ClassicPackGames from '@/components/games/ClassicPackGames.jsx';
+import PasjansGame from '@/components/games/PasjansGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
@@ -83,11 +84,13 @@ const SOLO_GAMES = [
   { key: 'memory',      name: 'Memory',      icon: '🃏', color: 'from-cyan-600 to-blue-700',     desc: '8 par kart • 25 pkt za ukończenie', setting: 'memory_enabled',     subcategory: 'umyslowe' },
   { key: 'minesweeper', name: 'Saper',       icon: '💣', color: 'from-red-600 to-orange-700',    desc: '9×9 • 10 min • 40 pkt za win',   setting: 'minesweeper_enabled',  subcategory: 'umyslowe' },
   { key: 'snake',       name: 'Snake',       icon: '🐍', color: 'from-emerald-600 to-green-700', desc: 'Klasyczny snake • wynik÷5 pkt',   setting: 'snake_enabled',        subcategory: 'zrecznosciowe' },
+  { key: 'pasjans',     name: 'Pasjans',     icon: '🂡', color: 'from-indigo-600 to-blue-800',     desc: 'Klondike solo — 52 karty na stosy, nagroda za wygraną', setting: 'pasjans_enabled', subcategory: 'umyslowe' },
 ];
 
 const SOLO_SUBCATEGORIES = [
   { key: 'all',            label: 'Wszystkie',     icon: Gamepad2 },
   { key: 'umyslowe',       label: 'Umysłowe',      icon: Brain },
+  { key: 'karciane',       label: 'Karciane',      icon: Spade },
   { key: 'zrecznosciowe',  label: 'Zręcznościowe', icon: Zap },
 ];
 
@@ -129,7 +132,7 @@ function SubTabs({ items, active, onChange }) {
 }
 
 // ── Solo game card ─────────────────────────────────────────────────────────
-function SoloGameCard({ game, enabled, onPlay, delay = 0 }) {
+function SoloGameCard({ game, enabled, onPlay, onRules, delay = 0 }) {
   return (
     <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
       <Card
@@ -146,8 +149,14 @@ function SoloGameCard({ game, enabled, onPlay, delay = 0 }) {
           <p className="text-slate-500 text-sm leading-snug">{game.desc}</p>
           {!enabled && <Badge className="bg-slate-200 text-slate-500 text-xs mt-2">Wyłączone</Badge>}
           {enabled && (
-            <div className="flex items-center gap-1 text-purple-600 text-xs font-semibold mt-3 group-hover:gap-2 transition-all">
-              <span>Zagraj</span><ChevronRight className="w-3.5 h-3.5" />
+            <div className="flex items-center justify-between gap-2 mt-3">
+              <div className="flex items-center gap-1 text-purple-600 text-xs font-semibold group-hover:gap-2 transition-all">
+                <span>Zagraj</span><ChevronRight className="w-3.5 h-3.5" />
+              </div>
+              <Button type="button" variant="ghost" size="sm" className="text-purple-600 h-7 px-2 text-xs"
+                onClick={(e) => { e.stopPropagation(); onRules?.(); }}>
+                <BookOpen className="w-3.5 h-3.5 mr-1" /> Zasady
+              </Button>
             </div>
           )}
         </CardContent>
@@ -527,6 +536,7 @@ export default function Games() {
       memory:      <MemoryGame      user={user} onClose={() => setSoloGame(null)} />,
       minesweeper: <MinesweeperGame user={user} onClose={() => setSoloGame(null)} />,
       snake:       <SnakeGame       user={user} onClose={() => setSoloGame(null)} />,
+      pasjans:     <PasjansGame     user={user} onClose={() => setSoloGame(null)} />,
       scratch:     <ScratchCard     user={user} onClose={() => setSoloGame(null)} />,
       wheel:       null,
     }[soloGame];
@@ -627,7 +637,7 @@ export default function Games() {
                     {activeRoom.game_type === 'mahjong' && <MahjongGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'monopoly' && <MonopolyGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'pilka' && <PilkaGame room={activeRoom} currentUser={user} onGameEnd={handleGameEnd} />}
-                    {['slownoku', 'mlynek', 'go', 'sznap66', 'bino', 'hex', 'mankala', 'szogi', 'xiangqi', 'wyscigi'].includes(activeRoom.game_type) && (
+                    {['slownoku', 'mlynek', 'go', 'sznap66', 'bino', 'hex', 'mankala', 'szogi', 'xiangqi', 'wyscigi', 'pasjans_wyscigowy'].includes(activeRoom.game_type) && (
                       <ClassicPackGames room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />
                     )}
                   </CardContent>
@@ -983,6 +993,7 @@ export default function Games() {
                     game={game}
                     enabled={getSetting(game.setting)}
                     onPlay={(k) => setPendingGame(k)}
+                    onRules={() => setRulesGameKey(game.key)}
                     delay={i * 0.07}
                   />
                 ))}
@@ -1020,8 +1031,9 @@ export default function Games() {
       <GameRulesDialog
         open={!!rulesGameKey}
         gameKey={rulesGameKey}
+        catalogDesc={SOLO_GAMES.find((g) => g.key === rulesGameKey)?.desc}
         onClose={() => setRulesGameKey(null)}
-        onPlay={rulesGameKey ? () => {
+        onPlay={rulesGameKey && MULTIPLAYER_TYPES[rulesGameKey] ? () => {
           setSelectedGameType(rulesGameKey);
           getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(rulesGameKey) : setShowCreate(true);
         } : undefined}
