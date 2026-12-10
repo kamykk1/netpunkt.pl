@@ -31,6 +31,7 @@ export default function MemoryGame({ user, onClose }) {
   const lockRef = useRef(false);
   const completedRef = useRef(false);
   const movesRef = useRef(0);
+  const sessionRef = useRef(null);
 
   useEffect(() => {
     if (phase !== 'playing') return;
@@ -45,9 +46,18 @@ export default function MemoryGame({ user, onClose }) {
     }
   }, [matched, phase]);
 
-  const startGame = () => {
+  const startGame = async () => {
     completedRef.current = false;
     movesRef.current = 0;
+    sessionRef.current = null;
+    try {
+      const { data, error } = await supabase.rpc('start_memory_session');
+      if (error) throw error;
+      sessionRef.current = data?.session_id ?? null;
+    } catch {
+      toast.error('Nie udało się rozpocząć gry (sesja).');
+      return;
+    }
     const emojis = shuffle(EMOJIS).slice(0, PAIRS_COUNT);
     const deck = shuffle([...emojis, ...emojis].map((e, i) => ({ id: i, emoji: e })));
     setCards(deck);
@@ -79,9 +89,10 @@ export default function MemoryGame({ user, onClose }) {
     setPhase('result');
     setSaving(true);
     try {
-      const { data, error } = await supabase.rpc('claim_solo_game_reward', {
-        p_game_type: 'memory',
-        p_score: movesRef.current,
+      if (!sessionRef.current) throw new Error('no session');
+      const { data, error } = await supabase.rpc('complete_memory_session', {
+        p_session_id: sessionRef.current,
+        p_moves: movesRef.current,
       });
       if (error) throw error;
       const pts = data?.points || 0;

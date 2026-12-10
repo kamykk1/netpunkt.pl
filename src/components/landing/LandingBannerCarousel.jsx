@@ -50,22 +50,24 @@ const EARN_ICON_MAP = {
 
 const STEP_ICONS = [Users, Coins, TrendingUp];
 
+function chunkItems(items, size) {
+  const chunks = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
 export function LandingEarnMethodsCarousel({ earnConfig }) {
   const [api, setApi] = useState(null);
   const [active, setActive] = useState(0);
 
-  const slides = useMemo(() => {
-    const intro = {
-      id: 'intro',
-      iconKey: 'sparkles',
-      title: earnConfig.introTitle,
-      desc: earnConfig.introDesc,
-    };
-    const items = (earnConfig.items || []).map((item, i) => ({
+  const slideChunks = useMemo(() => {
+    const items = (earnConfig?.items || []).map((item, i) => ({
       id: `earn-${i}`,
       ...item,
     }));
-    return [intro, ...items];
+    return chunkItems(items, 3);
   }, [earnConfig]);
 
   const onSelect = useCallback(() => {
@@ -89,24 +91,39 @@ export function LandingEarnMethodsCarousel({ earnConfig }) {
     return () => clearInterval(timer);
   }, [api]);
 
+  if (!slideChunks.length) return null;
+
   return (
     <div className="w-full">
-      <Carousel setApi={setApi} opts={{ loop: true }} className="relative px-8 sm:px-10">
+      <div className="text-center mb-4 px-2">
+        <h2 className="text-xl sm:text-2xl font-black text-slate-900">{earnConfig?.introTitle}</h2>
+        <p className="text-slate-600 text-sm sm:text-base mt-1 max-w-2xl mx-auto leading-relaxed">
+          {earnConfig?.introDesc}
+        </p>
+      </div>
+      <Carousel setApi={setApi} opts={{ loop: true }} className="relative px-6 sm:px-8">
         <CarouselContent className="-ml-2">
-          {slides.map((slide) => {
-            const Icon = EARN_ICON_MAP[slide.iconKey] || Sparkles;
-            return (
-              <CarouselItem key={slide.id} className="pl-2 basis-full">
-                <div className="min-h-[200px] sm:min-h-[220px] rounded-2xl border border-purple-200 bg-white/95 backdrop-blur-sm shadow-md shadow-purple-500/5 p-4 sm:p-6 flex flex-col items-center text-center justify-center">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-100 to-cyan-100 border border-purple-200/80 flex items-center justify-center mb-4">
-                    <Icon className="w-7 h-7 text-purple-600" />
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">{slide.title}</h3>
-                  <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-lg">{slide.desc}</p>
-                </div>
-              </CarouselItem>
-            );
-          })}
+          {slideChunks.map((chunk, slideIdx) => (
+            <CarouselItem key={`chunk-${slideIdx}`} className="pl-2 basis-full">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {chunk.map((tile) => {
+                  const Icon = EARN_ICON_MAP[tile.iconKey] || Sparkles;
+                  return (
+                    <div
+                      key={tile.id}
+                      className="min-h-[150px] rounded-xl border border-purple-200 bg-white/95 backdrop-blur-sm shadow-sm p-4 flex flex-col items-center text-center justify-start"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-100 to-cyan-100 border border-purple-200/80 flex items-center justify-center mb-3">
+                        <Icon className="w-5 h-5 text-purple-600" />
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 mb-1 leading-snug">{tile.title}</h3>
+                      <p className="text-slate-600 text-xs leading-relaxed">{tile.desc}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </CarouselItem>
+          ))}
         </CarouselContent>
         <CarouselPrevious
           type="button"
@@ -118,12 +135,12 @@ export function LandingEarnMethodsCarousel({ earnConfig }) {
         />
       </Carousel>
       <h4 className="sr-only">Slajdy metod zarobku</h4>
-      <div className="flex justify-center gap-1 mt-2 flex-wrap max-w-md mx-auto">
-        {slides.map((slide, i) => (
+      <div className="flex justify-center gap-1 mt-2">
+        {slideChunks.map((_, i) => (
           <button
-            key={slide.id}
+            key={`dot-${i}`}
             type="button"
-            aria-label={slide.title}
+            aria-label={`Slajd ${i + 1}`}
             className={`h-1.5 rounded-full transition-all ${active === i ? 'w-5 bg-purple-600' : 'w-1.5 bg-purple-300'}`}
             onClick={() => api?.scrollTo(i)}
           />

@@ -146,7 +146,7 @@ export default function LandingPage() {
       </section>
 
       {/* Metody zarobku — pod głównym banerem (zamiast dawnych statystyk) */}
-      <section className="py-6 sm:py-8 border-y border-slate-200 bg-white px-4">
+      <section className="py-4 sm:py-5 border-y border-slate-200 bg-white px-4">
         <div className="max-w-4xl mx-auto">
           <LandingEarnMethodsCarousel earnConfig={bannerConfig.slides?.earn_methods} />
         </div>

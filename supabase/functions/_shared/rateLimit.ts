@@ -1,6 +1,6 @@
 /**
- * Limiter w pamięci procesu edge — ogranicza pojedynczy worker; dodatkowo cap mapy
- * i okresowe czyszczenie, żeby uniknąć wyczerpania pamięci przy ataku wieloma kluczami.
+ * Limiter w pamięci procesu edge (fallback). W endpointach publicznych używaj
+ * distributedRateLimit z Postgres (edge_rate_limit_check).
  */
 const MAX_BUCKETS = 8_000;
 const buckets = new Map<string, { count: number; resetAt: number }>();

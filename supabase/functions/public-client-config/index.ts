@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
-import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
+import { clientIp } from "../_shared/rateLimit.ts";
+import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 
 /**
@@ -19,7 +20,7 @@ Deno.serve(async (req: Request) => {
   if (originFail) return originFail;
 
   const ip = clientIp(req);
-  const rl = rateLimit(`public-client-config:${ip}`, 20, 60_000);
+  const rl = await distributedRateLimit(`public-client-config:${ip}`, 20, 60_000);
   if (!rl.allowed) {
     return jsonCors(req, { error: "Too many requests" }, 429, "GET, OPTIONS");
   }

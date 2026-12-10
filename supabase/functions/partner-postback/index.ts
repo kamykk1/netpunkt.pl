@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 204 });
   }
 
-  const rateFail = enforcePostbackRateLimit(req, "partner");
+  const rateFail = await enforcePostbackRateLimit(req, "partner");
   if (rateFail) return rateFail;
 
   const url = new URL(req.url);

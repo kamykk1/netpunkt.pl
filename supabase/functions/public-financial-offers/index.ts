@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
-import { apiKeyFingerprint, clientIp, rateLimit } from "../_shared/rateLimit.ts";
+import { apiKeyFingerprint, clientIp } from "../_shared/rateLimit.ts";
+import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { fetchComperiaLeadCategories } from "../_shared/comperialeadOffers.ts";
@@ -151,11 +152,11 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const rlIp = rateLimit(`public-financial:ip:${clientIp(req)}`, 6, 60_000);
+  const rlIp = await distributedRateLimit(`public-financial:ip:${clientIp(req)}`, 6, 60_000);
   if (!rlIp.allowed) {
     return jsonCors(req, { error: "Too many requests", retry_after: rlIp.retryAfterSec }, 429);
   }
-  const rlKey = rateLimit(
+  const rlKey = await distributedRateLimit(
     `public-financial:key:${apiKeyFingerprint(req)}`,
     15,
     60_000,

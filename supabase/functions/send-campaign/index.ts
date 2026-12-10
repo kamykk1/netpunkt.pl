@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { sendCampaignEmail } from "../_shared/sendCampaignEmail.ts";
 
 const methods = "POST, OPTIONS";
 
@@ -21,7 +22,6 @@ Deno.serve(async (req: Request) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  // Admin-only
   const userAuth = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -45,7 +45,6 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "campaign_id required" }, 400, methods);
   }
 
-  // Load campaign + its template
   const { data: campaign } = await supabase
     .from("email_campaigns")
     .select("*")
@@ -55,11 +54,11 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Campaign not found" }, 404, methods);
   }
 
-  let template: any = null;
+  let template: { html_content?: string; subject?: string } | null = null;
   if (campaign.template_id) {
     const { data } = await supabase
       .from("email_templates")
-      .select("*")
+      .select("html_content, subject")
       .eq("id", campaign.template_id)
       .maybeSingle();
     template = data;
@@ -68,13 +67,11 @@ Deno.serve(async (req: Request) => {
   const htmlBase = template?.html_content || campaign.subject || "Wiadomość z netpunkt.pl";
   const subject = campaign.subject || template?.subject || "Kampania netpunkt";
 
-  // Mark as sending
   await supabase
     .from("email_campaigns")
     .update({ status: "sending" })
     .eq("id", campaign_id);
 
-  // Resolve recipients via RPC
   const { data: recipients, error: rpcError } = await supabase.rpc("get_campaign_recipients", {
     p_campaign_id: campaign_id,
   });
@@ -83,42 +80,57 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: rpcError.message }, 500, methods);
   }
 
-  const list: any[] = recipients ?? [];
+  const list: { user_id?: string; email?: string; display_name?: string }[] = recipients ?? [];
   if (list.length === 0) {
     await supabase.from("email_campaigns").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", campaign_id);
     return jsonCors(req, { ok: true, sent: 0, message: "No recipients" }, 200, methods);
   }
 
   let sent = 0;
+  let queued = 0;
+
   for (const r of list) {
-    // Escape user-controlled values before interpolating into HTML email body
     const escName = (r.display_name || "Użytkowniku").replace(/[&<>"']/g, (c: string) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c] || c);
     const escFirstName = escName.split(" ")[0];
     const escEmail = (r.email || "").replace(/[&<>"']/g, (c: string) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c] || c);
+
+    if (!r.email) continue;
 
     const personalized = String(htmlBase)
       .replace(/\{\{first_name\}\}/g, escFirstName)
       .replace(/\{\{name\}\}/g, escName)
       .replace(/\{\{email\}\}/g, escEmail);
 
-    // Use Supabase's built-in email send via the auth admin API (resend).
-    // For high-volume, swap this for an SMTP/SendGrid/etc. integration later.
-    const { error: mailError } = await supabase.auth.admin.inviteUserByEmail(
-      r.email,
-      {
-        data: {
-          campaign_id,
-          subject,
-          html: personalized,
-          type: "marketing_campaign",
-        },
-        redirectTo: `${Deno.env.get("SUPABASE_URL")?.replace(".supabase.co", "")}/campaign-open?id=${encodeURIComponent(campaign_id)}`,
-      },
-    ).catch(() => ({ error: { message: "send skipped" } }));
+    const { data: outboxRow, error: outboxErr } = await supabase
+      .from("email_campaign_outbox")
+      .insert({
+        campaign_id,
+        user_id: r.user_id ?? null,
+        recipient: r.email,
+        subject,
+        html_body: personalized,
+        status: "pending",
+      })
+      .select("id")
+      .single();
 
-    if (!mailError) sent++;
+    if (outboxErr || !outboxRow?.id) continue;
 
-    // Log email_reads row for open tracking
+    const mail = await sendCampaignEmail(r.email, subject, personalized);
+    if (mail.ok) {
+      sent++;
+      await supabase.from("email_campaign_outbox").update({
+        status: "sent",
+        sent_at: new Date().toISOString(),
+      }).eq("id", outboxRow.id);
+    } else {
+      queued++;
+      await supabase.from("email_campaign_outbox").update({
+        status: "pending",
+        error_message: (mail.error || "queued").slice(0, 500),
+      }).eq("id", outboxRow.id);
+    }
+
     await supabase.from("email_reads").insert({
       campaign_id,
       user_id: r.user_id,
@@ -126,10 +138,21 @@ Deno.serve(async (req: Request) => {
     }).then(() => {}).catch(() => {});
   }
 
+  const finalStatus = sent > 0 ? "sent" : (queued > 0 ? "queued" : "failed");
   await supabase
     .from("email_campaigns")
-    .update({ status: "sent", sent_count: sent, sent_at: new Date().toISOString() })
+    .update({
+      status: finalStatus,
+      sent_count: sent,
+      sent_at: sent > 0 ? new Date().toISOString() : null,
+    })
     .eq("id", campaign_id);
 
-  return jsonCors(req, { ok: true, sent, total: list.length }, 200, methods);
+  return jsonCors(req, {
+    ok: true,
+    sent,
+    queued,
+    total: list.length,
+    hint: queued > 0 ? "Część wiadomości w kolejce — ustaw RESEND_API_KEY na VPS lub wyślij z outbox." : undefined,
+  }, 200, methods);
 });
