@@ -50,6 +50,26 @@ function originMatches(origin: string, allowed: string[], dev: boolean): boolean
   return ok;
 }
 
+function requestHostname(req: Request): string {
+  const raw = (req.headers.get("X-Forwarded-Host") ?? req.headers.get("Host") ?? "").split(",")[0].trim();
+  return raw.split(":")[0].toLowerCase();
+}
+
+function originForHostname(hostname: string, allowed: string[], dev: boolean): string {
+  if (!hostname) return "";
+  for (const candidate of allowed) {
+    try {
+      const o = normalizeOrigin(candidate);
+      if (new URL(o).hostname.toLowerCase() === hostname && originMatches(o, allowed, dev)) {
+        return o;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return "";
+}
+
 export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): Record<string, string> {
   const origin = req.headers.get("Origin");
   const allowed = parseAllowedOrigins();
@@ -59,12 +79,26 @@ export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): 
 
   if (origin && originMatches(origin, allowed, dev)) {
     allowOrigin = origin;
-  } else if (!origin && dev) {
-    // Tylko development: curl / niektóre klienty bez Origin (produkcja wymaga nagłówka Origin).
-    const secFetchSite = req.headers.get("Sec-Fetch-Site");
-    if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
-      const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
-      if (site && originMatches(site, allowed, dev)) allowOrigin = site;
+  } else if (!origin) {
+    const referer = req.headers.get("Referer");
+    if (referer) {
+      try {
+        const refOrigin = new URL(referer).origin;
+        if (originMatches(refOrigin, allowed, dev)) allowOrigin = refOrigin;
+      } catch {
+        /* ignore */
+      }
+    }
+    if (!allowOrigin) {
+      const secFetchSite = req.headers.get("Sec-Fetch-Site");
+      if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
+        const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
+        if (site && originMatches(site, allowed, dev)) allowOrigin = site;
+      }
+    }
+    if (!allowOrigin) {
+      const fromHost = originForHostname(requestHostname(req), allowed, dev);
+      if (fromHost) allowOrigin = fromHost;
     }
   }
 

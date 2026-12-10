@@ -27,7 +27,10 @@ import LudoGame from '@/components/games/LudoGame.jsx';
 import LiterakiGame from '@/components/games/LiterakiGame.jsx';
 import DominoGame from '@/components/games/DominoGame.jsx';
 import TysiacGame from '@/components/games/TysiacGame.jsx';
+import GomokuGame from '@/components/games/GomokuGame.jsx';
+import ReversiGame from '@/components/games/ReversiGame.jsx';
 import GameRulesDialog from '@/components/games/GameRulesDialog.jsx';
+import { usePageSeo } from '@/hooks/usePageSeo';
 import { gameAction } from '@/api/gameActions';
 import GameRankings from '@/components/games/GameRankings.jsx';
 import PostGameSummary from '@/components/games/PostGameSummary.jsx';
@@ -40,8 +43,6 @@ import SnakeGame from '@/components/games/SnakeGame.jsx';
 import ScratchCard from '@/components/games/ScratchCard.jsx';
 import FortuneWheel from '@/components/games/FortuneWheel.jsx';
 import PreGameBanner from '@/components/games/PreGameBanner.jsx';
-import GomokuGame from '@/components/games/GomokuGame.jsx';
-import ReversiGame from '@/components/games/ReversiGame.jsx';
 import DurenGame from '@/components/games/DurenGame.jsx';
 import MakaoGame from '@/components/games/MakaoGame.jsx';
 import KierkiGame from '@/components/games/KierkiGame.jsx';
@@ -220,6 +221,12 @@ function SectionHeader({ icon, label, count }) {
 }
 
 export default function Games() {
+  usePageSeo({
+    title: 'Gry online — szachy, literaki, domino | netpunkt.pl',
+    description:
+      'Graj z innymi w szachy, warcaby, literaki, tysiąc, gomoku, reversi i więcej. Ranking, stawki punktowe i gry solo.',
+    path: '/Games',
+  });
   const queryClient = useQueryClient();
   const [mainTab, setMainTab] = useState('multi');
   const [soloSub, setSoloSub]     = useState('all');

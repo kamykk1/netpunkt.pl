@@ -4,6 +4,7 @@ import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
+import { buildPasswordResetRedirect } from "../_shared/redirectOrigin.ts";
 
 async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
@@ -19,19 +20,21 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Method not allowed" }, 405, "POST, OPTIONS");
   }
 
-  const edgeSecret = (Deno.env.get("PASSWORD_RESET_EDGE_SECRET") ?? "").trim();
-  const callerSecret = req.headers.get("X-Password-Reset-Edge-Secret") ?? "";
-  const edgeAuth =
-    isPostbackSecretStrong(edgeSecret) && timingSafeEqual(edgeSecret, callerSecret);
+  const originFail = requireAllowedOrigin(req, "POST, OPTIONS");
+  if (originFail) {
+    return new Response(originFail.body, {
+      status: originFail.status,
+      headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
+    });
+  }
 
-  if (!edgeAuth) {
-    const originFail = requireAllowedOrigin(req, "POST, OPTIONS");
-    if (originFail) {
-      return new Response(originFail.body, {
-        status: originFail.status,
-        headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
-      });
-    }
+  const edgeSecret = (Deno.env.get("PASSWORD_RESET_EDGE_SECRET") ?? "").trim();
+  if (!isPostbackSecretStrong(edgeSecret)) {
+    return jsonCors(req, { error: "Password reset unavailable" }, 503, "POST, OPTIONS");
+  }
+  const callerSecret = req.headers.get("X-Password-Reset-Edge-Secret") ?? "";
+  if (!timingSafeEqual(edgeSecret, callerSecret)) {
+    return jsonCors(req, { error: "Forbidden" }, 403, "POST, OPTIONS");
   }
 
   const ip = clientIp(req);
@@ -44,8 +47,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
-    const { email } = body;
+    const { email } = await req.json().catch(() => ({}));
     if (!email || typeof email !== "string") {
       return jsonCors(req, { error: "email required" }, 400, "POST, OPTIONS");
     }
@@ -76,11 +78,14 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
     );
-    const siteUrl = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
-    const originHeader = (req.headers.get("Origin") ?? "").trim().replace(/\/$/, "");
-    const bodyOrigin = typeof body.redirect_origin === "string" ? body.redirect_origin.trim().replace(/\/$/, "") : "";
-    const redirectBase = originHeader || bodyOrigin || siteUrl || new URL(req.url).origin;
-    const redirectTo = `${redirectBase}/reset-password`;
+    const redirectTo = buildPasswordResetRedirect();
+    if (!redirectTo) {
+      console.error("send-password-reset: brak SITE_URL / PUBLIC_ORIGIN (https)");
+      return jsonCors(req, {
+        ok: true,
+        message: "Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.",
+      }, 200, "POST, OPTIONS");
+    }
 
     const { error } = await supabase.auth.resetPasswordForEmail(normalized, { redirectTo });
     if (error) console.error("password reset error", error.message);

@@ -3,7 +3,6 @@ Allow: /
 Disallow: /AdminPanel
 Disallow: /AdminBanners
 Disallow: /AdminAchievements
-Disallow: /AdViewer
-Disallow: /login
+Disallow: /Dashboard
 
 Sitemap: https://netpunkt.pl/sitemap.xml

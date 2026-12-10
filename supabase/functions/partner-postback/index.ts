@@ -16,11 +16,6 @@ function normalizePayload(url: URL, body: any) {
   const partnerSlug =
     (p.get("partner") ?? b.partner ?? url.pathname.split("/").pop() ?? "systempartnerski").toLowerCase();
 
-  // token / api_secret — different networks use different param names
-  const token =
-    p.get("token") ?? p.get("api_secret") ?? p.get("checksum") ??
-    p.get("secure") ?? b.token ?? b.api_secret ?? "";
-
   // subid = our user's referral_code or user id
   // Tradedoubler uses "epi" as the subid parameter
   const subid =
@@ -58,7 +53,30 @@ function normalizePayload(url: URL, body: any) {
   // Network-specific click id (for TradeDoubler / AWIN / MyLead)
   const clickId = p.get("click_id") ?? p.get("epi") ?? p.get("aff_sub2") ?? b.click_id ?? "";
 
-  return { partnerSlug, token, subid, actionType, valuePln, orderId, status, clickId };
+  return { partnerSlug, subid, actionType, valuePln, orderId, status, clickId };
+}
+
+/** Sekret postbacku — nagłówki / body POST; query tylko gdy ALLOW_POSTBACK_SECRET_IN_QUERY=true (legacy GET). */
+function extractPartnerPostbackToken(req: Request, url: URL, body: Record<string, unknown> | null): string {
+  const fromHeader =
+    req.headers.get("X-Postback-Secret")
+    ?? req.headers.get("X-Api-Secret")
+    ?? "";
+  if (fromHeader.trim()) return fromHeader.trim();
+
+  if (req.method === "POST" && body) {
+    const fromBody = body.token ?? body.api_secret ?? body.checksum ?? body.secure;
+    if (fromBody != null && String(fromBody).length > 0) return String(fromBody);
+  }
+
+  const allowQuery =
+    (Deno.env.get("ALLOW_POSTBACK_SECRET_IN_QUERY") ?? "false").trim().toLowerCase() === "true";
+  if (!allowQuery) return "";
+
+  const p = url.searchParams;
+  return (
+    p.get("token") ?? p.get("api_secret") ?? p.get("checksum") ?? p.get("secure") ?? ""
+  );
 }
 
 // Constant-time string comparison so the shared secret cannot be recovered by
@@ -84,8 +102,9 @@ Deno.serve(async (req: Request) => {
     try { body = await req.json(); } catch { body = {}; }
   }
 
-  const { partnerSlug, token, subid, actionType, valuePln, orderId, status, clickId } =
-    normalizePayload(url, body);
+  const payload = normalizePayload(url, body);
+  const { partnerSlug, subid, actionType, valuePln, orderId, status, clickId } = payload;
+  const token = extractPartnerPostbackToken(req, url, body);
 
   if (!subid || !actionType) {
     return postbackJson({ error: "Missing subid or action" }, 400);

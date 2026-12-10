@@ -111,8 +111,21 @@ export NETPUNKT_GIT_BRANCH='cursor/game-catalog-expansion-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 
-sudo -E bash /opt/netpunkt-src/deploy/update-vps.sh
+**Uwaga:** na wielu VPS `sudo -E` **nie** przenosi `NETPUNKT_GIT_BRANCH` — skrypt ściąga wtedy `main` i wywali edge (`no such service: edge`).
+
+Ustaw gałąź trwale (jednorazowo):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh cursor/literaki-financial-login-50a1
 ```
+
+albo ręcznie `/etc/netpunkt/update.env`, potem:
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Alternatywa bez pliku: `sudo NETPUNKT_GIT_BRANCH=cursor/literaki-financial-login-50a1 bash /opt/netpunkt-src/deploy/update-vps.sh`
 
 Jeśli repozytorium nie jest jeszcze sklonowane:
 
@@ -178,6 +191,10 @@ W `.env` pole `API_EXTERNAL_URL` powinno być **`https://netpunkt.pl`** (nie `ht
    ```
 
    Powinien pojawić się JSON z `"categories"`, nie `<html>`.
+
+3. Przy **403 Forbidden** mimo `Origin: https://netpunkt.pl` — w `.env` często zostaje stary  
+   `http://` w `ALLOWED_ORIGINS`. Skrypt `fix-vps-edge-functions.sh` scala listę z `SITE_URL`;  
+   ręcznie: `grep -E '^(ALLOWED_ORIGINS|SITE_URL|API_EXTERNAL_URL)=' deploy/stack/.env`
 
 ## Po aktualizacji — sprawdzenie
 
