@@ -43,8 +43,16 @@ export default function Profile() {
 
   const { data: gameRooms = [] } = useQuery({
     queryKey: ['profileGameRooms', user?.id],
-    queryFn: () => base44.entities.GameRoom.filter({ status: 'finished' }, '-created_date', 30),
-    enabled: !!user?.id
+    queryFn: async () => {
+      const uid = user.id;
+      const [asP1, asP2] = await Promise.all([
+        base44.entities.GameRoom.filter({ status: 'finished', player1_id: uid }, '-created_date', 30),
+        base44.entities.GameRoom.filter({ status: 'finished', player2_id: uid }, '-created_date', 30),
+      ]);
+      const seen = new Set();
+      return [...asP1, ...asP2].filter((r) => !seen.has(r.id) && seen.add(r.id));
+    },
+    enabled: !!user?.id,
   });
 
   useEffect(() => {
@@ -302,7 +310,7 @@ export default function Profile() {
                               <span className="text-xl">{room.game_type === 'battleship' ? '⚓' : room.game_type === 'tictactoe' ? '⭕' : '🔴'}</span>
                               <div>
                                 <p className="text-slate-900 text-sm font-medium capitalize">{room.game_type === 'battleship' ? 'Okręty' : room.game_type === 'tictactoe' ? 'Kółko i Krzyżyk' : 'Cztery w rzędzie'}</p>
-                                <p className="text-slate-500 text-xs">vs {isP1 ? room.player2_email : room.player1_email}</p>
+                                <p className="text-slate-500 text-xs">vs {isP1 ? (room.player2_login || room.player2_name || 'Rywal') : (room.player1_login || room.player1_name || 'Rywal')}</p>
                               </div>
                             </div>
                             <div className="text-right">

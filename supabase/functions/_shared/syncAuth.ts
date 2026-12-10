@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { isPostbackSecretStrong, timingSafeEqual } from "./postbackSecret.ts";
 
 export type SyncAuthResult =
   | { authorized: true }
@@ -6,9 +7,13 @@ export type SyncAuthResult =
 
 /** Sync serwisowy: cron (X-Sync-Cron-Secret) lub moderator z JWT. */
 export async function authorizePrivilegedSync(req: Request): Promise<SyncAuthResult> {
-  const cronSecret = Deno.env.get("SYNC_CRON_SECRET");
-  const headerSecret = req.headers.get("X-Sync-Cron-Secret");
-  if (cronSecret && headerSecret && headerSecret === cronSecret) {
+  const cronSecret = (Deno.env.get("SYNC_CRON_SECRET") ?? "").trim();
+  const headerSecret =
+    req.headers.get("X-Sync-Cron-Secret")
+    ?? req.headers.get("x-sync-cron-secret")
+    ?? req.headers.get("x-sync-secret")
+    ?? "";
+  if (isPostbackSecretStrong(cronSecret) && timingSafeEqual(cronSecret, headerSecret)) {
     return { authorized: true };
   }
 

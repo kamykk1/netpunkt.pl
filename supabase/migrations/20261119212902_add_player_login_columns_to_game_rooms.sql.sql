@@ -27,7 +27,7 @@ ALTER TABLE game_rooms ADD COLUMN IF NOT EXISTS player1_login text;
 ALTER TABLE game_rooms ADD COLUMN IF NOT EXISTS player2_login text;
 
 GRANT INSERT (player1_login, player2_login) ON game_rooms TO authenticated;
-GRANT UPDATE (player1_login, player2_login) ON game_rooms TO authenticated;
+-- Kolumny loginów ustawia wyłącznie serwer (brak GRANT UPDATE dla authenticated).
 
 CREATE OR REPLACE FUNCTION guard_user_profile_fields()
 RETURNS trigger

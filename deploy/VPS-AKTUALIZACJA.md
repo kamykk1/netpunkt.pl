@@ -61,6 +61,31 @@ sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 
 Diagnostyka: `ls -la /opt/netpunkt-src` i `test -d /opt/netpunkt-src/deploy && echo OK || echo brak deploy`.
 
+## Błąd `fatal: ambiguous argument 'origin/main': unknown revision`
+
+Przy **płytkim klonie** (`--depth 1`) ref `origin/main` istnieje dopiero po `git fetch origin main`, nie po samym `git fetch origin`.
+
+**Nie używaj:**
+
+```bash
+cd /opt/netpunkt-src && git fetch origin && git reset --hard origin/main   # może się wywalić
+```
+
+**Zamiast tego (root):**
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh main
+sudo bash /opt/netpunkt-src/deploy/vps-git-sync.sh main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Albo jednorazowo odśwież całe repo:
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/main/deploy/bootstrap-vps-src.sh" | bash -s main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
 ## Standardowa aktualizacja (jako root)
 
 **Zalecane (gałąź + update w jednym kroku):**
@@ -118,7 +143,7 @@ sudo bash "$NETPUNKT_SRC_DIR/deploy/install-vps.sh" netpunkt.pl
 
 ```bash
 cd /opt/netpunkt-src
-sudo ADMIN_EMAIL='p.kamecki@o2.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
+sudo ADMIN_EMAIL='admin@twoja-domena.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
 ```
 
 ## Aktualizacja zatrzymała się na „301 Moved Permanently” przy adminie
@@ -128,6 +153,8 @@ Migracje mogły przejść, ale **build frontendu się nie wykonał**. Na VPS uru
 ```bash
 cd /opt/netpunkt-src
 source deploy/stack/.env
+# Klucz anon jest publiczny (id projektu w przeglądarce) — wczytaj go z deploy/stack/.env przy buildzie,
+# nie commituj do repozytorium i nie traktuj jak hasła do API partnerskiego.
 export VITE_SUPABASE_URL="${API_EXTERNAL_URL}"
 export VITE_SUPABASE_ANON_KEY="${ANON_KEY}"
 npm ci && npm run build

@@ -1,5 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { isPostbackSecretStrong } from "../_shared/postbackSecret.ts";
+import { enforcePostbackRateLimit } from "../_shared/postbackRateLimit.ts";
 import { postbackJson } from "../_shared/postbackResponse.ts";
 
 const MAX_POINTS_PER_POSTBACK = 20000;
@@ -73,6 +75,9 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 204 });
   }
 
+  const rateFail = enforcePostbackRateLimit(req, "partner");
+  if (rateFail) return rateFail;
+
   const url = new URL(req.url);
   let body: any = null;
   if (req.method === "POST") {
@@ -104,11 +109,12 @@ Deno.serve(async (req: Request) => {
 
   // Fail closed: a program without a configured shared secret cannot be
   // authenticated, so its postbacks are rejected rather than trusted.
-  if (!program.api_secret || String(program.api_secret).trim() === "") {
-    console.error(`partner-postback: no api_secret configured for '${partnerSlug}'`);
+  const apiSecret = String(program.api_secret ?? "").trim();
+  if (!isPostbackSecretStrong(apiSecret)) {
+    console.error(`partner-postback: brak silnego api_secret dla '${partnerSlug}'`);
     return postbackJson({ error: "Unauthorized" }, 401);
   }
-  if (!timingSafeEqual(String(program.api_secret), String(token ?? ""))) {
+  if (!timingSafeEqual(apiSecret, String(token ?? ""))) {
     return postbackJson({ error: "Unauthorized" }, 401);
   }
 

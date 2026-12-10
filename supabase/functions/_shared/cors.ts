@@ -13,6 +13,7 @@ function parseAllowedOrigins(): string[] {
     Deno.env.get("SITE_URL") ?? "",
     Deno.env.get("PUBLIC_ORIGIN") ?? "",
     Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("PUBLISH_APP_ORIGINS") ?? "",
   ];
   const seen = new Set<string>();
   const out: string[] = [];
@@ -43,13 +44,41 @@ function originMatches(origin: string, allowed: string[], dev: boolean): boolean
   }
 
   if (!ok) {
-    const suffixList = (Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? ".apps.grok.bot,.cursor.app,.cursor.sh")
+    const suffixEnabled =
+      (Deno.env.get("ALLOWED_ORIGIN_SUFFIX_ENABLED") ?? "false").trim().toLowerCase() === "true";
+    if (!suffixEnabled) {
+      return false;
+    }
+    const suffixRaw = Deno.env.get("ALLOWED_ORIGIN_SUFFIXES") ?? "";
+    const suffixList = suffixRaw
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+    if (suffixList.length === 0) {
+      return false;
+    }
     try {
       const host = new URL(origin).hostname.toLowerCase();
-      if (suffixList.some((suf) => host === suf.replace(/^\./, "") || host.endsWith(suf.startsWith(".") ? suf : `.${suf}`))) {
+      if (
+        suffixList.some((raw) => {
+          const suf = raw.trim().toLowerCase();
+          if (!suf.startsWith(".") || suf.includes("*") || suf.length < 6) {
+            return false;
+          }
+          const labels = suf.slice(1).split(".").filter(Boolean);
+          // Wymagamy co najmniej dwóch etykiet domeny, np. .apps.grok.bot (nie samo .bot / .com).
+          if (labels.length < 2 || labels.some((l) => l.length < 2)) {
+            return false;
+          }
+          const blocked = new Set(["com", "net", "org", "pl", "io", "app", "bot", "dev"]);
+          if (labels.every((l) => blocked.has(l))) {
+            return false;
+          }
+          const bare = suf.slice(1);
+          if (host === bare) return true;
+          return host.endsWith(suf) && host.length > suf.length;
+        })
+      ) {
         ok = true;
       }
     } catch {
@@ -73,23 +102,12 @@ export function buildCorsHeaders(req: Request, methods = "GET, POST, OPTIONS"): 
 
   if (origin && originMatches(origin, allowed, dev)) {
     allowOrigin = origin;
-  } else if (!origin) {
-    // curl z serwera i część żądań same-origin nie wysyła Origin — wtedy Referer / Sec-Fetch-Site.
-    const referer = req.headers.get("Referer");
-    if (referer) {
-      try {
-        const refOrigin = new URL(referer).origin;
-        if (originMatches(refOrigin, allowed, dev)) allowOrigin = refOrigin;
-      } catch {
-        /* ignore */
-      }
-    }
-    if (!allowOrigin) {
-      const secFetchSite = req.headers.get("Sec-Fetch-Site");
-      if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
-        const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
-        if (site && originMatches(site, allowed, dev)) allowOrigin = site;
-      }
+  } else if (!origin && dev) {
+    // Tylko development: curl / niektóre klienty bez Origin (produkcja wymaga nagłówka Origin).
+    const secFetchSite = req.headers.get("Sec-Fetch-Site");
+    if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
+      const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
+      if (site && originMatches(site, allowed, dev)) allowOrigin = site;
     }
   }
 

@@ -610,11 +610,12 @@ ALTER TABLE tournaments ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "tournaments_select" ON tournaments;
 CREATE POLICY "tournaments_select" ON tournaments FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "tournaments_insert" ON tournaments;
-CREATE POLICY "tournaments_insert" ON tournaments FOR INSERT TO authenticated WITH CHECK (true);
+-- Mutacje turniejów: tylko admin (pełna definicja w security_rls_hardening).
+CREATE POLICY "tournaments_insert" ON tournaments FOR INSERT TO authenticated WITH CHECK (false);
 DROP POLICY IF EXISTS "tournaments_update" ON tournaments;
-CREATE POLICY "tournaments_update" ON tournaments FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "tournaments_update" ON tournaments FOR UPDATE TO authenticated USING (false) WITH CHECK (false);
 DROP POLICY IF EXISTS "tournaments_delete" ON tournaments;
-CREATE POLICY "tournaments_delete" ON tournaments FOR DELETE TO authenticated USING (true);
+CREATE POLICY "tournaments_delete" ON tournaments FOR DELETE TO authenticated USING (false);
 
 -- ========== TOURNAMENT PARTICIPANTS ==========
 CREATE TABLE IF NOT EXISTS tournament_participants (
@@ -637,9 +638,11 @@ CREATE POLICY "tp_select" ON tournament_participants FOR SELECT TO authenticated
 DROP POLICY IF EXISTS "tp_insert" ON tournament_participants;
 CREATE POLICY "tp_insert" ON tournament_participants FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
 DROP POLICY IF EXISTS "tp_update" ON tournament_participants;
-CREATE POLICY "tp_update" ON tournament_participants FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "tp_update" ON tournament_participants FOR UPDATE TO authenticated
+  USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 DROP POLICY IF EXISTS "tp_delete" ON tournament_participants;
-CREATE POLICY "tp_delete" ON tournament_participants FOR DELETE TO authenticated USING (true);
+CREATE POLICY "tp_delete" ON tournament_participants FOR DELETE TO authenticated
+  USING (auth.uid() = user_id);
 
 -- ========== GAME ROOMS ==========
 CREATE TABLE IF NOT EXISTS game_rooms (
@@ -670,13 +673,13 @@ CREATE TABLE IF NOT EXISTS game_rooms (
 
 ALTER TABLE game_rooms ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "rooms_select" ON game_rooms;
-CREATE POLICY "rooms_select" ON game_rooms FOR SELECT TO authenticated USING (true);
+-- SELECT: tylko uczestnicy / lobby waiting — patrz rooms_select_participants w migracjach publish_security.
 DROP POLICY IF EXISTS "rooms_insert" ON game_rooms;
-CREATE POLICY "rooms_insert" ON game_rooms FOR INSERT TO authenticated WITH CHECK (true);
+CREATE POLICY "rooms_insert" ON game_rooms FOR INSERT TO authenticated WITH CHECK (auth.uid() = created_by);
 DROP POLICY IF EXISTS "rooms_update" ON game_rooms;
-CREATE POLICY "rooms_update" ON game_rooms FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+-- UPDATE game_rooms: tylko service_role (edge game-action); patrz migracje publish_blocker / publish_security.
 DROP POLICY IF EXISTS "rooms_delete" ON game_rooms;
-CREATE POLICY "rooms_delete" ON game_rooms FOR DELETE TO authenticated USING (true);
+REVOKE DELETE ON game_rooms FROM authenticated;
 
 -- ========== GAME SCORES ==========
 CREATE TABLE IF NOT EXISTS game_scores (
@@ -962,7 +965,7 @@ ALTER TABLE partner_transactions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "pt_select" ON partner_transactions;
 CREATE POLICY "pt_select" ON partner_transactions FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "pt_insert" ON partner_transactions;
-CREATE POLICY "pt_insert" ON partner_transactions FOR INSERT TO authenticated WITH CHECK (true);
+CREATE POLICY "pt_insert" ON partner_transactions FOR INSERT TO authenticated WITH CHECK (false);
 DROP POLICY IF EXISTS "pt_update" ON partner_transactions;
 CREATE POLICY "pt_update" ON partner_transactions FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
 DROP POLICY IF EXISTS "pt_delete" ON partner_transactions;

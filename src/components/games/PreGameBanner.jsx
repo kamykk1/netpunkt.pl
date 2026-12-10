@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from 'framer-motion';
 import { ExternalLink, Clock, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
+import { openExternalUrl, sanitizeExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
 
 export default function PreGameBanner({ gameName, gameIcon, onStart, onSkip }) {
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -111,9 +112,22 @@ export default function PreGameBanner({ gameName, gameIcon, onStart, onSkip }) {
   if (!adEnabled) return null;
 
   // Build Tradedoubler URL
-  const tdUrl = customAdUrl || (tdProgramId
+  const tdUrlRaw = customAdUrl || (tdProgramId
     ? `https://clk.tradedoubler.com/click?p=${tdProgramId}&a=${tdSiteId}`
     : null);
+  const tdUrl = sanitizeExternalUrl(tdUrlRaw);
+  const bannerTargetUrl = sanitizeExternalUrl(current?.target_url);
+  const bannerImageUrl = sanitizeMediaUrl(current?.image_url);
+  const customImageSafe = sanitizeMediaUrl(customAdImage);
+
+  const openPartnerLink = (url, event) => {
+    event?.preventDefault();
+    const safe = sanitizeExternalUrl(url);
+    if (safe) {
+      setClicked(true);
+      openExternalUrl(safe);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -166,10 +180,10 @@ export default function PreGameBanner({ gameName, gameIcon, onStart, onSkip }) {
           {/* Tradedoubler source */}
           {adSource === 'tradedoubler' && tdUrl && (
             <a href={tdUrl} target="_blank" rel="noopener noreferrer sponsored"
-              onClick={() => setClicked(true)}
+              onClick={(e) => openPartnerLink(tdUrl, e)}
               className="block rounded-xl overflow-hidden border border-emerald-500/20 hover:border-emerald-500/50 bg-gradient-to-br from-emerald-600/20 to-teal-600/20 transition-all text-center group p-6">
-              {customAdImage ? (
-                <img src={customAdImage} alt={customAdTitle} className="w-full h-32 object-cover rounded-lg mb-3" />
+              {customImageSafe ? (
+                <img src={customImageSafe} alt={customAdTitle} className="w-full h-32 object-cover rounded-lg mb-3" />
               ) : (
                 <div className="text-4xl mb-3">🛒</div>
               )}
@@ -185,24 +199,32 @@ export default function PreGameBanner({ gameName, gameIcon, onStart, onSkip }) {
           {adSource === 'banners' && (
             <AnimatePresence mode="wait">
               <motion.div key={currentIdx} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                {current?.image_url ? (
-                  <a href={current.target_url || '#'} target="_blank" rel="noopener noreferrer sponsored"
-                    onClick={() => setClicked(true)}
-                    className="block rounded-xl overflow-hidden border border-purple-200 hover:border-purple-300 transition-all">
-                    <img src={current.image_url} alt={current.title} className="w-full h-36 object-cover" />
+                {bannerImageUrl ? (
+                  <a
+                    href={bannerTargetUrl || undefined}
+                    target={bannerTargetUrl ? '_blank' : undefined}
+                    rel={bannerTargetUrl ? 'noopener noreferrer sponsored' : undefined}
+                    onClick={(e) => bannerTargetUrl && openPartnerLink(bannerTargetUrl, e)}
+                    className="block rounded-xl overflow-hidden border border-purple-200 hover:border-purple-300 transition-all"
+                  >
+                    <img src={bannerImageUrl} alt={current.title} className="w-full h-36 object-cover" />
                     <div className="p-2 bg-slate-100/80">
                       <p className="text-slate-900 text-sm font-medium">{current.title}</p>
                       {current.description && <p className="text-slate-500 text-xs">{current.description}</p>}
                     </div>
                   </a>
                 ) : (
-                  <a href={current?.target_url || '#'} target="_blank" rel="noopener noreferrer sponsored"
-                    onClick={() => setClicked(true)}
-                    className="block p-6 rounded-xl border border-purple-200 hover:border-purple-300 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 transition-all text-center group">
+                  <a
+                    href={bannerTargetUrl || undefined}
+                    target={bannerTargetUrl ? '_blank' : undefined}
+                    rel={bannerTargetUrl ? 'noopener noreferrer sponsored' : undefined}
+                    onClick={(e) => bannerTargetUrl && openPartnerLink(bannerTargetUrl, e)}
+                    className="block p-6 rounded-xl border border-purple-200 hover:border-purple-300 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 transition-all text-center group"
+                  >
                     <div className="text-4xl mb-3">📢</div>
                     <p className="text-slate-900 font-semibold text-sm">{current?.title || customAdTitle}</p>
                     {current?.description && <p className="text-slate-500 text-xs mt-1">{current.description}</p>}
-                    {current?.target_url && (
+                    {bannerTargetUrl && (
                       <div className="mt-3 inline-flex items-center gap-1.5 text-xs text-purple-600 group-hover:text-purple-600">
                         <ExternalLink className="w-3 h-3" /> Odwiedź
                       </div>

@@ -16,6 +16,7 @@ import {
   rateLabel,
   shortRateBadge,
 } from '@/components/cashback/storeUi';
+import { parseUserSharePercent } from '@/lib/cashbackHelpers';
 
 export default function CashbackStore() {
   const params = new URLSearchParams(window.location.search);
@@ -23,6 +24,20 @@ export default function CashbackStore() {
   const storeSlug = params.get('slug');
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+
+  const { data: shareSettings = [] } = useQuery({
+    queryKey: ['cashbackPublicSettings'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_public_site_settings', {
+        p_keys: ['cashback_user_share_percent'],
+      });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const userSharePercent = parseUserSharePercent(
+    shareSettings.find((s) => s.setting_key === 'cashback_user_share_percent')?.setting_value,
+  );
 
   const { data: store, isLoading, error } = useQuery({
     queryKey: ['cashbackStore', storeId, storeSlug],
@@ -97,12 +112,12 @@ export default function CashbackStore() {
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h1 className="text-2xl font-bold text-slate-900">{store.name}</h1>
-                <Badge className="bg-emerald-600 text-white text-sm px-3 py-1">{shortRateBadge(store)}</Badge>
+                <Badge className="bg-emerald-600 text-white text-sm px-3 py-1">{shortRateBadge(store, userSharePercent)}</Badge>
               </div>
               {store.category && (
                 <p className="text-slate-500 text-sm">Kategoria: {store.category}</p>
               )}
-              <p className="text-slate-800 text-base font-semibold mt-3">{rateLabel(store)}</p>
+              <p className="text-slate-800 text-base font-semibold mt-3">{rateLabel(store, userSharePercent)}</p>
               {store.description && (
                 <p className="text-slate-600 text-sm mt-3 leading-relaxed whitespace-pre-line">{store.description}</p>
               )}
@@ -114,7 +129,7 @@ export default function CashbackStore() {
             <div className="rounded-xl border border-emerald-100 bg-emerald-50/80 p-4 space-y-3 text-sm text-slate-700">
               <p className="font-semibold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                Zasady tej oferty na NetPunkt
+                Zasady tej oferty
               </p>
               <ul className="space-y-2 list-disc list-inside marker:text-emerald-600">
                 <li>Aktywuj cashback przyciskiem poniżej — otworzy się nowa karta ze śledzonym linkiem.</li>
@@ -127,7 +142,7 @@ export default function CashbackStore() {
             </div>
 
             <CashbackButton store={store} user={user} />
-            <CouponList storeId={store.id} />
+            <CouponList storeId={store.id} store={store} user={user} />
           </CardContent>
         </Card>
 

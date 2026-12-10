@@ -8,6 +8,11 @@ import {
   saveSiteSettingsMap,
   loadAdminSiteSettings,
   SP_SETTING_KEYS,
+  AFFILIATE_SETTING_KEYS,
+  AFFILIATE_SECRET_KEYS,
+  SP_SECRET_KEYS,
+  SETTINGS_FORM_PROTECTED_KEYS,
+  pickSiteSettingsSlice,
   applySpTokenFallbackToSlice,
   upsertSiteSetting,
 } from '@/lib/siteSettingsSave';
@@ -136,10 +141,13 @@ const DEFAULT_SETTINGS = {
   affiliate_default_commission_percent: '5',
   admitad_client_id: '',
   admitad_client_secret: '',
-  admitad_scope: 'coupons public_data advcampaigns',
+  admitad_scope: 'coupons advcampaigns websites',
   admitad_aliexpress_campaign_id: '',
+  admitad_allegro_campaign_id: '',
+  affiliate_sync_tradedoubler: 'true',
   mylead_api_key: '',
   mylead_campaign_id: '',
+  mylead_allegro_campaign_id: '',
   affiliate_postback_secret: '',
   affiliate_postback_secret_admitad: '',
   affiliate_postback_secret_mylead: '',
@@ -161,20 +169,35 @@ const DEFAULT_SETTINGS = {
 
 export default function AdminSettingsForm({ settings }) {
   const [formData, setFormData] = useState({});
+  const [spTestResult, setSpTestResult] = useState(null);
   const queryClient = useQueryClient();
 
-  const spSecretKeys = SP_SETTING_KEYS.filter((k) => /api_key|stats|sp_api_token/.test(k));
+  const protectedKeySet = React.useMemo(
+    () => new Set(SETTINGS_FORM_PROTECTED_KEYS),
+    [],
+  );
 
   const { data: spSecrets } = useQuery({
     queryKey: ['adminSpSecrets'],
-    queryFn: () => loadAdminSiteSettings(spSecretKeys),
+    queryFn: () => loadAdminSiteSettings(SP_SECRET_KEYS),
     staleTime: 60_000,
+    retry: 2,
+    onError: (err) => toast.error(err?.message || 'Nie udało się wczytać kluczy SystemPartnerski.'),
   });
 
   const { data: clSecrets } = useQuery({
     queryKey: ['adminClSecrets'],
     queryFn: () => loadAdminSiteSettings(['cl_xml_feed_url']),
     staleTime: 60_000,
+    retry: 2,
+  });
+
+  const { data: affiliateSecrets } = useQuery({
+    queryKey: ['adminAffiliateSecrets'],
+    queryFn: () => loadAdminSiteSettings(AFFILIATE_SECRET_KEYS),
+    staleTime: 60_000,
+    retry: 2,
+    onError: (err) => toast.error(err?.message || 'Nie udało się wczytać kluczy Admitad/MyLead.'),
   });
 
   useEffect(() => {
@@ -186,21 +209,40 @@ export default function AdminSettingsForm({ settings }) {
   }, [clSecrets]);
 
   useEffect(() => {
+    if (affiliateSecrets) setFormData((prev) => ({ ...prev, ...affiliateSecrets }));
+  }, [affiliateSecrets]);
+
+  useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
+    for (const key of SETTINGS_FORM_PROTECTED_KEYS) {
+      delete data[key];
+    }
     settings.forEach((s) => {
+      if (protectedKeySet.has(s.setting_key)) return;
       if (!/api_key|api_token|client_secret|_password/i.test(s.setting_key)) {
         data[s.setting_key] = s.setting_value;
       }
     });
-    setFormData((prev) => ({ ...data, ...prev }));
-  }, [settings]);
+    setFormData((prev) => {
+      const next = { ...prev, ...data };
+      for (const key of SETTINGS_FORM_PROTECTED_KEYS) {
+        const kept = prev[key];
+        if (kept !== undefined && kept !== '') next[key] = kept;
+      }
+      return next;
+    });
+  }, [settings, protectedKeySet]);
 
   const saveMutation = useMutation({
     mutationFn: async (data) => saveSiteSettingsMap(data, getCategoryForKey),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminAffiliateSecrets'] });
+      queryClient.invalidateQueries({ queryKey: ['adminSpSecrets'] });
+      queryClient.invalidateQueries({ queryKey: ['adminClSecrets'] });
       toast.success('Ustawienia zostały zapisane!');
-    }
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zapisać ustawień.'),
   });
 
   const getCategoryForKey = (key) => {
@@ -227,6 +269,19 @@ export default function AdminSettingsForm({ settings }) {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
 
+  const saveAffiliateOnly = useMutation({
+    mutationFn: async () => {
+      const slice = pickSiteSettingsSlice(formData, AFFILIATE_SETTING_KEYS);
+      await saveSiteSettingsMap(slice, getCategoryForKey);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminAffiliateSecrets'] });
+      toast.success('Zapisano ustawienia sieci afiliacyjnej (AliExpress).');
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zapisać afiliacji.'),
+  });
+
   const saveSpOnly = useMutation({
     mutationFn: async () => {
       let slice = {};
@@ -246,27 +301,52 @@ export default function AdminSettingsForm({ settings }) {
 
   const testSpConnection = useMutation({
     mutationFn: async () => {
+      setSpTestResult({ status: 'loading', message: 'Łączenie z API…' });
       const base = (getSupabaseUrl() || '').replace(/\/$/, '');
-      if (!base) throw new Error('Brak adresu API.');
-      const res = await fetch(`${base}/functions/v1/public-financial-offers`, {
-        headers: supabaseFunctionHeaders(),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || `Błąd HTTP ${res.status}`);
-      const diag = data?.diagnostics;
-      const count = data?.categories?.reduce((s, c) => s + (c.products?.length || 0), 0) ?? 0;
-      return { count, diag, categories: data?.categories?.length ?? 0 };
-    },
-    onSuccess: ({ count, diag, categories }) => {
-      if (count > 0) {
-        toast.success(`SP OK: ${count} ofert w ${categories} kategoriach.`);
-      } else {
-        toast.warning(
-          `Brak ofert (klucze SP: ${diag?.spCategoriesWithKeys ?? '?'}/${diag?.spCategoriesTotal ?? 7}). Uzupełnij klucze i domenę wydawcy, potem Zapisz SP.`,
+      if (!base) throw new Error('Brak VITE_SUPABASE_URL w konfiguracji frontu.');
+      if (!getAnonKey()) throw new Error('Brak VITE_SUPABASE_ANON_KEY w konfiguracji frontu.');
+      let res;
+      try {
+        res = await fetch(`${base}/functions/v1/public-financial-offers`, {
+          headers: supabaseFunctionHeaders(),
+        });
+      } catch {
+        throw new Error(
+          'Błąd sieci — sprawdź nginx/proxy dla /functions/v1/ oraz wdrożenie funkcji public-financial-offers.',
         );
       }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const extra = res.status === 403 ? ' (origin/CORS lub apikey)' : '';
+        throw new Error((data?.error || `Błąd HTTP ${res.status}`) + extra);
+      }
+      const count = data?.categories?.reduce((s, c) => s + (c.products?.length || 0), 0) ?? 0;
+      return { count, categories: data?.categories?.length ?? 0, meta: data?.meta || {} };
     },
-    onError: (err) => toast.error(err?.message || 'Test SP nie powiódł się.'),
+    onSuccess: ({ count, categories, meta }) => {
+      const keysInfo = meta.sp_keys_configured != null
+        ? ` Klucze SP w bazie: ${meta.sp_keys_configured}/7${meta.sp_master_token_set ? ', jest wspólny token' : ''}.`
+        : '';
+      const domainInfo = meta.publisher_domain ? ` Domena wydawcy: ${meta.publisher_domain}.` : '';
+      if (count > 0 && (meta.sp_products > 0 || !meta.used_catalog_fallback)) {
+        const msg = `SP OK: ${meta.sp_products ?? count} ofert SP, łącznie ${count} w ${categories} kategoriach.${keysInfo}`;
+        setSpTestResult({ status: 'ok', message: msg });
+        toast.success(msg);
+      } else if (count > 0 && meta.used_catalog_fallback) {
+        const msg = `API działa, ale SP nie zwrócił ofert — zapas z bazy (${count} poz.).${keysInfo}${domainInfo} Zapisz klucze i domenę.`;
+        setSpTestResult({ status: 'warn', message: msg });
+        toast.warning(msg);
+      } else {
+        const msg = `Brak ofert.${keysInfo}${domainInfo} Wklej klucze (lub jeden wspólny token), „Zapisz tylko SystemPartnerski”, test ponownie.`;
+        setSpTestResult({ status: 'warn', message: msg });
+        toast.warning(msg);
+      }
+    },
+    onError: (err) => {
+      const msg = err?.message || 'Test SP nie powiódł się.';
+      setSpTestResult({ status: 'error', message: msg });
+      toast.error(msg);
+    },
   });
 
   const handleSubmit = (e) => {
@@ -972,6 +1052,8 @@ export default function AdminSettingsForm({ settings }) {
                   Każda z 7 kategorii produktowych ma swój własny klucz API (nagłówek <code className="text-emerald-300">X-Auth-Token</code>).
                   Oferty są pobierane z endpointu <code className="text-emerald-300">api.systempartnerski.pl/publishers/financial-products-api/getdata</code>.
                   Klucze są bezpiecznie przechowywane i niewidoczne dla użytkowników.
+                  Puste pola hasła przy zapisie <strong>nie kasują</strong> istniejących kluczy w bazie — wpisz wartość tylko przy zmianie.
+                  Po wejściu w ustawienia klucze ładują się osobno (1–2 s); jeśli pola są puste, użyj „Zapisz tylko SystemPartnerski” po wklejeniu kluczy.
                 </p>
               </div>
 
@@ -1039,6 +1121,22 @@ export default function AdminSettingsForm({ settings }) {
                   Sprawdź połączenie SP
                 </Button>
               </div>
+              {spTestResult && (
+                <p
+                  role="status"
+                  className={`text-sm rounded-lg p-3 border ${
+                    spTestResult.status === 'ok'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : spTestResult.status === 'error'
+                        ? 'bg-red-50 border-red-200 text-red-900'
+                        : spTestResult.status === 'loading'
+                          ? 'bg-slate-50 border-slate-200 text-slate-700'
+                          : 'bg-amber-50 border-amber-200 text-amber-950'
+                  }`}
+                >
+                  {spTestResult.message}
+                </p>
+              )}
 
               <div className="pt-3 border-t border-emerald-500/10">
                 <p className="text-sm text-slate-600 mb-3 font-medium">Punkty za potwierdzoną konwersję (wg kategorii)</p>
@@ -1281,14 +1379,14 @@ export default function AdminSettingsForm({ settings }) {
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-orange-600" />
-            Sieć afiliacyjna — AliExpress (Admitad / MyLead)
+            Sklep partnerski — AliExpress, Allegro (Admitad / MyLead / TradeDoubler)
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              Import promocji i linków z Admitad/MyLead. Domyślnie nowe pozycje trafiają do kolejki w panelu
-              „Nagrody AliExpress”, a dopiero po akceptacji są widoczne w katalogu punktowym. Zamówienia użytkowników
+              Import promocji i linków z Admitad, MyLead i TradeDoubler (AliExpress + Allegro). Nowe pozycje trafiają do kolejki
+              w panelu „Sklep partnerski”, a po akceptacji do katalogu punktowego. Zamówienia użytkowników
               zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia).
             </p>
           </div>
@@ -1338,6 +1436,16 @@ export default function AdminSettingsForm({ settings }) {
                 onCheckedChange={(v) => handleChange('affiliate_auto_import_enabled', String(v))}
               />
             </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20 md:col-span-2">
+              <div>
+                <Label className="text-slate-600 text-sm">Import TradeDoubler do sklepu</Label>
+                <p className="text-xs text-slate-500">Kupony TD dla programów Allegro / AliExpress (token VOUCHERS + site ID jak w Cashback)</p>
+              </div>
+              <Switch
+                checked={formData.affiliate_sync_tradedoubler !== 'false'}
+                onCheckedChange={(v) => handleChange('affiliate_sync_tradedoubler', String(v))}
+              />
+            </div>
           </div>
 
           {/* Admitad credentials */}
@@ -1366,7 +1474,7 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-slate-500 text-xs">ID kampanii AliExpress</Label>
+                <Label className="text-slate-500 text-xs">ID kampanii AliExpress (Admitad)</Label>
                 <Input
                   value={formData.admitad_aliexpress_campaign_id || ''}
                   onChange={(e) => handleChange('admitad_aliexpress_campaign_id', e.target.value)}
@@ -1375,12 +1483,21 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">ID kampanii Allegro (Admitad)</Label>
+                <Input
+                  value={formData.admitad_allegro_campaign_id || ''}
+                  onChange={(e) => handleChange('admitad_allegro_campaign_id', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="ID programu Allegro"
+                />
+              </div>
+              <div className="space-y-1">
                 <Label className="text-slate-500 text-xs">OAuth2 scope</Label>
                 <Input
                   value={formData.admitad_scope || ''}
                   onChange={(e) => handleChange('admitad_scope', e.target.value)}
                   className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
-                  placeholder="coupons public_data advcampaigns"
+                  placeholder="coupons advcampaigns websites"
                 />
               </div>
             </div>
@@ -1403,12 +1520,21 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-slate-500 text-xs">Campaign ID</Label>
+                <Label className="text-slate-500 text-xs">Kampania AliExpress (MyLead)</Label>
                 <Input
                   value={formData.mylead_campaign_id || ''}
                   onChange={(e) => handleChange('mylead_campaign_id', e.target.value)}
                   className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
-                  placeholder="MyLead campaign ID"
+                  placeholder="opcjonalnie"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-500 text-xs">Kampania Allegro (MyLead)</Label>
+                <Input
+                  value={formData.mylead_allegro_campaign_id || ''}
+                  onChange={(e) => handleChange('mylead_allegro_campaign_id', e.target.value)}
+                  className="bg-slate-100 border-orange-500/30 text-slate-900 font-mono text-xs h-9"
+                  placeholder="opcjonalnie"
                 />
               </div>
             </div>
@@ -1448,10 +1574,27 @@ export default function AdminSettingsForm({ settings }) {
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
               URL postback musi zawierać ten sam sekret co w ustawieniach (np. <code className="text-orange-300">&amp;secret=TWÓJ_SEKRET</code>).<br />
+              Admitad nie wymaga osobnego pola „base64_header” — aplikacja sama wysyła nagłówek{' '}
+              <code className="text-orange-300">Authorization: Basic …</code> z Client ID i Client Secret.<br />
               Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad&amp;secret=…</code><br />
               MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead&amp;secret=…</code>
             </p>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saveAffiliateOnly.isPending}
+            onClick={() => saveAffiliateOnly.mutate()}
+            className="w-full border-orange-500/40 text-orange-800 hover:bg-orange-500/10"
+          >
+            {saveAffiliateOnly.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+            ) : (
+              <Save className="w-4 h-4 mr-2" />
+            )}
+            Zapisz tylko sekcję AliExpress / Admitad / MyLead
+          </Button>
         </CardContent>
       </Card>
 

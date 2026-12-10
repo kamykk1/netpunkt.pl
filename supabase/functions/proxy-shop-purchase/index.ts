@@ -97,7 +97,8 @@ Deno.serve(async (req: Request) => {
     }
 
     // Deduct points atomically via spend_points
-    const { data: newBalance, error: spendError } = await serviceClient.rpc("spend_points", {
+    // spend_points używa auth.uid() — wywołanie musi iść z tokenem użytkownika, nie service_role.
+    const { data: newBalance, error: spendError } = await userClient.rpc("spend_points", {
       p_amount: price,
       p_type: "shop_purchase",
       p_description: `Purchase: ${product.name}`,

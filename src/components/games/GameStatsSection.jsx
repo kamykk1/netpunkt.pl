@@ -21,7 +21,14 @@ const GAME_LABELS = {
 export default function GameStatsSection({ userId }) {
   const { data: finishedRooms = [] } = useQuery({
     queryKey: ['statsGameRooms', userId],
-    queryFn: () => base44.entities.GameRoom.filter({ status: 'finished' }, '-created_date', 100),
+    queryFn: async () => {
+      const [asP1, asP2] = await Promise.all([
+        base44.entities.GameRoom.filter({ status: 'finished', player1_id: userId }, '-created_date', 50),
+        base44.entities.GameRoom.filter({ status: 'finished', player2_id: userId }, '-created_date', 50),
+      ]);
+      const seen = new Set();
+      return [...asP1, ...asP2].filter((r) => !seen.has(r.id) && seen.add(r.id));
+    },
     enabled: !!userId,
   });
 

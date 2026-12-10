@@ -19,7 +19,11 @@ import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
 import StoreCard from '@/components/cashback/StoreCard.jsx';
-import { CASHBACK_FAQ, effectiveCashbackRate } from '@/lib/cashbackHelpers';
+import {
+  CASHBACK_FAQ,
+  effectiveCashbackRate,
+  parseUserSharePercent,
+} from '@/lib/cashbackHelpers';
 import { usePageSeo } from '@/hooks/usePageSeo';
 
 const statusConfig = {
@@ -187,12 +191,15 @@ export default function Cashback() {
     queryKey: ['cashbackPublicSettings'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .rpc('get_public_site_settings', { p_keys: ['cashback_point_rate'] });
+        .rpc('get_public_site_settings', { p_keys: ['cashback_point_rate', 'cashback_user_share_percent'] });
       if (error) throw error;
       return data ?? [];
     },
   });
   const pointRateSetting = settingsRows.find((s) => s.setting_key === 'cashback_point_rate')?.setting_value ?? '100';
+  const userSharePercent = parseUserSharePercent(
+    settingsRows.find((s) => s.setting_key === 'cashback_user_share_percent')?.setting_value,
+  );
 
   const { data: couponRows = [] } = useQuery({
     queryKey: ['cashbackCouponCounts'],
@@ -231,19 +238,21 @@ export default function Cashback() {
 
     const sorted = [...list];
     if (sortBy === 'rate') {
-      sorted.sort((a, b) => effectiveCashbackRate(b) - effectiveCashbackRate(a));
+      sorted.sort((a, b) => effectiveCashbackRate(b, userSharePercent) - effectiveCashbackRate(a, userSharePercent));
     } else if (sortBy === 'name') {
       sorted.sort((a, b) => a.name.localeCompare(b.name, 'pl'));
     } else if (sortBy === 'coupons') {
       sorted.sort((a, b) => (couponCounts[b.id] || 0) - (couponCounts[a.id] || 0));
     }
     return sorted;
-  }, [stores, category, search, sortBy, couponCounts]);
+  }, [stores, category, search, sortBy, couponCounts, userSharePercent]);
 
   const featuredStores = useMemo(() => {
-    const byRate = [...stores].sort((a, b) => effectiveCashbackRate(b) - effectiveCashbackRate(a));
+    const byRate = [...stores].sort(
+      (a, b) => effectiveCashbackRate(b, userSharePercent) - effectiveCashbackRate(a, userSharePercent),
+    );
     return byRate.slice(0, 6);
-  }, [stores]);
+  }, [stores, userSharePercent]);
 
   const featuredIds = useMemo(() => new Set(featuredStores.map((s) => s.id)), [featuredStores]);
 
@@ -349,6 +358,7 @@ export default function Cashback() {
                   couponCount={couponCounts[store.id] || 0}
                   index={i}
                   featured
+                  userSharePercent={userSharePercent}
                 />
               ))}
             </div>
@@ -439,6 +449,7 @@ export default function Cashback() {
                     couponCount={couponCounts[store.id] || 0}
                     index={i}
                     featured={featuredIds.has(store.id) && !search && category === 'all'}
+                    userSharePercent={userSharePercent}
                   />
                 ))}
               </div>

@@ -18,7 +18,7 @@ if ! grep -q '^EDGE_FUNCTIONS_PORT=' "$ENV_FILE"; then
   echo "EDGE_FUNCTIONS_PORT=9000" >> "$ENV_FILE"
 fi
 if ! grep -q '^FUNCTIONS_VERIFY_JWT=' "$ENV_FILE"; then
-  echo "FUNCTIONS_VERIFY_JWT=false" >> "$ENV_FILE"
+  echo "FUNCTIONS_VERIFY_JWT=true" >> "$ENV_FILE"
 fi
 
 # Po certbocie często SITE_URL=https, a ALLOWED_ORIGINS zostaje na http:// — edge wtedy zwraca 403.

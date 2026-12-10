@@ -3,21 +3,23 @@ import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Loader2, Store, TicketPercent } from 'lucide-react';
 import { toast } from 'sonner';
+import { sanitizeExternalUrl } from '@/lib/safeUrl';
+import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 import { Button } from '@/components/ui/button';
 
 export const fmtPct = (v) => `${String(v).replace('.', ',')}%`;
 
-export function rateLabel(store) {
-  return store.rate_type === 'percent'
-    ? `Zwrot od ${fmtPct(Number(store.rate_value))}${store.max_rate ? ` do ${fmtPct(Number(store.max_rate))}` : ''} cashbacku`
-    : `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
+export function rateLabel(store, userSharePercent) {
+  if (store.rate_type === 'percent') {
+    return `Zwrot do ${fmtPct(userDisplayedCashbackPercent(store, userSharePercent))}`;
+  }
+  return `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
 }
 
-export function shortRateBadge(store) {
+export function shortRateBadge(store, userSharePercent) {
   if (store.rate_type === 'percent') {
-    return store.max_rate
-      ? `do ${fmtPct(Number(store.max_rate))}`
-      : fmtPct(Number(store.rate_value));
+    return fmtPct(userDisplayedCashbackPercent(store, userSharePercent));
   }
   return `${fmtPct(Number(store.rate_value))} zł`;
 }
@@ -61,8 +63,58 @@ export function StoreLogo({ store, variant = 'card' }) {
   );
 }
 
+/** Otwiera link partnerski; przy blokadzie popupów — ta sama karta. Zwraca: 'popup' | 'same_tab' | false */
+function openPartnerUrl(url, preOpened = null) {
+  const safe = sanitizeExternalUrl(url);
+  if (!safe) return false;
+  if (preOpened && !preOpened.closed) {
+    try {
+      preOpened.location.replace(safe);
+      return 'popup';
+    } catch {
+      preOpened.close();
+    }
+  }
+  const popup = window.open(safe, '_blank', 'noopener,noreferrer');
+  if (popup) return 'popup';
+  window.location.assign(safe);
+  return 'same_tab';
+}
+
+async function fetchCashbackRedirectUrl(storeId) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error('Sesja wygasła — zaloguj się ponownie.');
+
+  const apiBase = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  if (!apiBase) throw new Error('Brak adresu API (VITE_SUPABASE_URL).');
+
+  const functionUrl = `${apiBase}/functions/v1/cashback-redirect?store_id=${encodeURIComponent(storeId)}`;
+  let res;
+  try {
+    res = await fetch(functionUrl, {
+      method: 'POST',
+      headers: supabaseFunctionHeaders(token),
+    });
+  } catch {
+    throw new Error('Błąd sieci — sprawdź połączenie i proxy /functions/v1/ na serwerze.');
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.redirect_url) {
+    const msg = data?.error || (res.status === 403 ? 'Dostęp zabroniony (CORS / origin)' : `Błąd serwera (${res.status})`);
+    throw new Error(msg);
+  }
+  const safeRedirect = sanitizeExternalUrl(data.redirect_url);
+  if (!safeRedirect) {
+    throw new Error('Nieprawidłowy adres sklepu w bazie — popraw link afiliacyjny w panelu cashback.');
+  }
+  return safeRedirect;
+}
+
 export function CashbackButton({ store, user }) {
   const [opening, setOpening] = useState(false);
+  const [openHint, setOpenHint] = useState(null);
 
   const openStore = async () => {
     if (!user) {
@@ -70,46 +122,51 @@ export function CashbackButton({ store, user }) {
       return;
     }
     setOpening(true);
-    const win = window.open('about:blank', '_blank');
+    setOpenHint(null);
+    const popup = typeof window !== 'undefined'
+      ? window.open('about:blank', '_blank', 'noopener,noreferrer')
+      : null;
+
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (!token) throw new Error('no session');
-
-      const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cashback-redirect?store_id=${store.id}`;
-      const res = await fetch(functionUrl, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok || !data.redirect_url) throw new Error(data.error || 'redirect failed');
-
-      if (win && !win.closed) {
-        win.location.href = data.redirect_url;
-      } else {
-        window.open(data.redirect_url, '_blank', 'noopener,noreferrer');
+      const safeRedirect = await fetchCashbackRedirectUrl(store.id);
+      const how = openPartnerUrl(safeRedirect, popup);
+      if (!how) throw new Error('Nie udało się otworzyć sklepu.');
+      if (how === 'same_tab') {
+        setOpenHint('Przeglądarka zablokowała nową kartę — sklep otworzył się w tej karcie. Użyj „wstecz”, aby wrócić do NetPunkt.');
+        toast.message('Otwarto sklep w tej karcie (odblokuj wyskakujące okna, aby otwierać w nowej).', { duration: 6000 });
       }
-      toast.success('Cashback aktywowany! Zakup zarejestruje się automatycznie.');
+
+      toast.success('Cashback aktywowany — dokończ zakup w otwartym sklepie.');
     } catch (err) {
-      win?.close();
-      toast.error(err?.message || 'Nie udało się aktywować cashbacku.');
+      popup?.close();
+      const msg = err?.message || 'Nie udało się aktywować cashbacku.';
+      setOpenHint(msg);
+      toast.error(msg);
     } finally {
       setOpening(false);
     }
   };
 
   return (
-    <Button onClick={openStore} disabled={opening} className="w-full bg-cyan-600 hover:bg-cyan-500 text-white">
-      {opening
-        ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-        : <ExternalLink className="w-4 h-4 mr-2" />}
-      Przejdź do sklepu i aktywuj cashback
-    </Button>
+    <div className="space-y-2">
+      <Button type="button" onClick={openStore} disabled={opening} className="w-full bg-cyan-600 hover:bg-cyan-500 text-white">
+        {opening
+          ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          : <ExternalLink className="w-4 h-4 mr-2" />}
+        Przejdź do sklepu i aktywuj cashback
+      </Button>
+      {openHint && (
+        <p role="status" className="text-xs rounded-lg border border-amber-200 bg-amber-50 text-amber-950 px-3 py-2">
+          {openHint}
+        </p>
+      )}
+    </div>
   );
 }
 
-export function CouponList({ storeId }) {
+export function CouponList({ storeId, store, user }) {
   const [copiedId, setCopiedId] = useState(null);
+  const [openingCouponId, setOpeningCouponId] = useState(null);
   const { data: coupons = [] } = useQuery({
     queryKey: ['cashbackCoupons', storeId],
     queryFn: async () => {
@@ -125,6 +182,36 @@ export function CouponList({ storeId }) {
   });
 
   if (coupons.length === 0) return null;
+
+  const openCouponOffer = async (coupon) => {
+    setOpeningCouponId(coupon.id);
+    const popup = window.open('about:blank', '_blank', 'noopener,noreferrer');
+    try {
+      if (store && user) {
+        const safeRedirect = await fetchCashbackRedirectUrl(store.id);
+        const how = openPartnerUrl(safeRedirect, popup);
+        if (!how) throw new Error('Nie udało się otworzyć sklepu.');
+        if (how === 'same_tab') {
+          toast.message('Otwarto sklep w tej karcie.', { duration: 5000 });
+        } else {
+          toast.success('Cashback aktywowany — wklej skopiowany kod w sklepie.');
+        }
+        return;
+      }
+      popup?.close();
+      const safe = sanitizeExternalUrl(coupon.target_url);
+      if (safe) {
+        openPartnerUrl(safe);
+        return;
+      }
+      toast.error('Zaloguj się, aby aktywować śledzony cashback.');
+    } catch (err) {
+      popup?.close();
+      toast.error(err?.message || 'Nie udało się otworzyć oferty.');
+    } finally {
+      setOpeningCouponId(null);
+    }
+  };
 
   const copy = async (coupon) => {
     if (!coupon.code) return;
@@ -153,11 +240,26 @@ export function CouponList({ storeId }) {
               {c.description && <p className="text-slate-500 text-xs mt-0.5">{c.description}</p>}
               {expired && <p className="text-red-500 text-xs mt-0.5">Kod wygasł</p>}
             </div>
-            {c.code && !expired && (
-              <Button size="sm" variant="outline" onClick={() => copy(c)} className="border-cyan-300 text-cyan-700 shrink-0">
-                {copiedId === c.id ? 'Skopiowano' : 'Kopiuj kod'}
-              </Button>
-            )}
+            <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+              {(c.target_url || store) && !expired && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={openingCouponId === c.id}
+                  onClick={() => openCouponOffer(c)}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                >
+                  {openingCouponId === c.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3 mr-1" />}
+                  Otwórz ofertę
+                </Button>
+              )}
+              {c.code && !expired && (
+                <Button type="button" size="sm" variant="outline" onClick={() => copy(c)} className="border-cyan-300 text-cyan-700">
+                  {copiedId === c.id ? 'Skopiowano' : 'Kopiuj kod'}
+                </Button>
+              )}
+            </div>
           </div>
         );
       })}

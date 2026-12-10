@@ -7,9 +7,8 @@ BEGIN
   END IF;
 END $$;
 
--- Konto z migracji produkcyjnej (profil Piotra Kameckiego) musi istnieć w auth.users,
--- inaczej klucz obcy user_profiles.id przerywa wgrywanie schematu.
--- To nie jest konto do logowania w środowisku testowym.
+-- Placeholder auth.users (legacy FK w starych migracjach). Nie jest kontem logowania.
+-- Administratora tworzysz: ADMIN_EMAIL=… ADMIN_PASSWORD=… bash deploy/upsert-admin.sh
 INSERT INTO auth.users (
   instance_id,
   id,
@@ -32,11 +31,11 @@ VALUES (
   '7588d989-55ac-42aa-bd83-e63265561a84',
   'authenticated',
   'authenticated',
-  'p.kamecki@o2.pl',
+  'bootstrap-placeholder@local.invalid',
   '',
   now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
-  '{"full_name":"Piotr Kamecki"}'::jsonb,
+  '{"full_name":"Bootstrap Placeholder"}'::jsonb,
   now(),
   now(),
   '',

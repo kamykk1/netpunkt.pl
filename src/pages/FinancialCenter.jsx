@@ -25,6 +25,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
+import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
+
+function productOutboundUrl(product) {
+  return sanitizeExternalUrl(product?.lead_url || product?.tracking_url);
+}
 
 const CATEGORY_ICONS = {
   kredyt_gotowkowy: Landmark,
@@ -202,7 +207,7 @@ function ProductCard({ product, category, onClick, isClicking, onDetails, isBest
           </Button>
           <Button
             onClick={() => onClick(product, category)}
-            disabled={isClicking || !product.lead_url}
+            disabled={isClicking || !productOutboundUrl(product)}
             className="flex-1 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold text-xs"
             size="sm"
           >
@@ -336,7 +341,7 @@ function ProductDetailModal({ product, category, user, onClose, onApply, isClick
         <div className="pt-2">
           <Button
             onClick={onApply}
-            disabled={isClicking || !product.lead_url}
+            disabled={isClicking || !productOutboundUrl(product)}
             className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold"
           >
             {isClicking ? (
@@ -408,7 +413,8 @@ export default function FinancialCenter() {
   });
 
   const handleSpProductClick = async (product, category) => {
-    if (!product.lead_url || !user) return;
+    const safeLead = productOutboundUrl(product);
+    if (!safeLead || !user) return;
     setClicking(`sp:${product.product_id}`);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -418,19 +424,23 @@ export default function FinancialCenter() {
         headers: supabaseFunctionHeaders(session?.access_token),
         body: JSON.stringify({
           product_id: product.product_id, product_name: product.product_name,
-          bank_name: product.bank_name, action_type: category.key, lead_url: product.lead_url,
+          bank_name: product.bank_name, action_type: category.key, lead_url: safeLead,
           amount_pln: product.amount_max || product.amount || null,
         }),
       });
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
     } catch {}
-    window.open(product.lead_url, '_blank', 'noopener,noreferrer');
+    if (!openExternalUrl(safeLead)) {
+      toast.error('Nieprawidłowy adres oferty.');
+    } else {
+      toast.info('Otwarto wniosek u partnera. Punkty zostaną naliczone po potwierdzeniu.', { duration: 5000 });
+    }
     setClicking(null);
-    toast.info('Otwarto wniosek u partnera. Punkty zostaną naliczone po potwierdzeniu.', { duration: 5000 });
   };
 
   const handleTdProductClick = async (product, category) => {
-    if (!product.tracking_url || !user) return;
+    const safeTrack = productOutboundUrl(product);
+    if (!safeTrack || !user) return;
     setClicking(`td:${category.key}`);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -438,17 +448,20 @@ export default function FinancialCenter() {
       await fetch(`${base}/functions/v1/proxy-td-products?action=click`, {
         method: 'POST',
         headers: supabaseFunctionHeaders(session?.access_token),
-        body: JSON.stringify({ program_id: category.program_id, action_type: category.key, tracking_url: product.tracking_url, product_name: product.product_name }),
+        body: JSON.stringify({ program_id: category.program_id, action_type: category.key, tracking_url: safeTrack, product_name: product.product_name }),
       });
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
     } catch {}
-    window.open(product.tracking_url, '_blank', 'noopener,noreferrer');
+    if (!openExternalUrl(safeTrack)) {
+      toast.error('Nieprawidłowy adres oferty.');
+    } else {
+      toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu konwersji.', { duration: 5000 });
+    }
     setClicking(null);
-    toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu konwersji.', { duration: 5000 });
   };
 
   const handleClProductClick = async (product, category) => {
-    const url = product.lead_url || product.tracking_url;
+    const url = productOutboundUrl(product);
     if (!url || !user) return;
     setClicking(`cl:${product.product_id}`);
     try {
@@ -466,10 +479,13 @@ export default function FinancialCenter() {
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload?.error || 'Błąd linku ComperiaLead');
-      const openUrl = payload?.tracking_url || url;
+      const openUrl = sanitizeExternalUrl(payload?.tracking_url) || url;
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
-      window.open(openUrl, '_blank', 'noopener,noreferrer');
-      toast.info('Otwarto ofertę ComperiaLead. Punkty po potwierdzeniu wniosku.', { duration: 5000 });
+      if (!openExternalUrl(openUrl)) {
+        toast.error('Nieprawidłowy adres oferty.');
+      } else {
+        toast.info('Otwarto ofertę ComperiaLead. Punkty po potwierdzeniu wniosku.', { duration: 5000 });
+      }
     } catch {
       toast.error('Nie udało się otworzyć oferty ComperiaLead.');
     } finally {
@@ -487,13 +503,18 @@ export default function FinancialCenter() {
       const subid = user.referral_code || user.id;
       const defaultBase = rule.partner_slug === 'tradedoubler' ? 'https://api.tradedoubler.com' : rule.partner_slug === 'awin' ? 'https://api.awin.com' : 'https://systempartnerski.pl';
       const baseUrl = program.api_url || defaultBase;
-      trackingUrl = `${baseUrl}?subid=${encodeURIComponent(subid)}&action=${encodeURIComponent(rule.action_type)}&utm_source=netpunkt`;
+      const candidate = `${baseUrl}?subid=${encodeURIComponent(subid)}&action=${encodeURIComponent(rule.action_type)}&utm_source=netpunkt`;
+      trackingUrl = sanitizeExternalUrl(candidate) || sanitizeExternalUrl(rule.offer_url) || '';
+      if (!trackingUrl) throw new Error('invalid url');
       await base44.entities.PartnerTransaction.create({ user_id: user.id, partner_slug: rule.partner_slug, action_type: rule.action_type, action_description: `Kliknięcie: ${rule.action_label}`, points_earned: rule.points_awarded, status: 'pending' });
       queryClient.invalidateQueries({ queryKey: ['partnerTransactions', user.id] });
     } catch { toast.error('Nie udało się przygotować oferty partnera.'); setClicking(null); return; }
-    window.open(trackingUrl, '_blank', 'noopener,noreferrer');
+    if (!openExternalUrl(trackingUrl)) {
+      toast.error('Nieprawidłowy adres oferty.');
+    } else {
+      toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu transakcji.', { duration: 5000 });
+    }
     setClicking(null);
-    toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu transakcji.', { duration: 5000 });
   };
 
   const resolveProductClick = (product, category, isLoggedIn) => {
@@ -510,10 +531,10 @@ export default function FinancialCenter() {
   const closeDetails = () => { setDetailProduct(null); setDetailCategory(null); };
 
   const handleGuestClick = (product) => {
-    const url = product.lead_url || product.tracking_url;
+    const url = productOutboundUrl(product);
     if (!url) return;
     setGuestClicking(product.product_id);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    openExternalUrl(url);
     setGuestClicking(null);
   };
 
@@ -522,7 +543,6 @@ export default function FinancialCenter() {
     products: (c.products || []).map((p) => ({ ...p, lead_url: p.lead_url || p.tracking_url })),
   }));
   const offersError = offersPayload?.error || null;
-  const offersDiagnostics = offersPayload?.diagnostics || null;
 
   const { data: contestsBannerSetting = [] } = useQuery({
     queryKey: ['financialContestsBannerSetting'],
@@ -642,18 +662,22 @@ export default function FinancialCenter() {
               </div>
             )}
 
+            {!offersLoading && allCategories.length > 0 && offersPayload?.usedClientCatalog && (
+              <div className="flex items-start gap-3 bg-cyan-50 border border-cyan-200 rounded-xl p-4 mb-6 text-sm text-slate-700">
+                <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-cyan-700" />
+                <div>
+                  Wyświetlamy katalog programów partnerskich z bazy — pełne oferty bankowe pojawią się po skonfigurowaniu
+                  kluczy SystemPartnerski / ComperiaLead w panelu administracyjnym.
+                </div>
+              </div>
+            )}
+
             {offersError && !offersLoading && allCategories.length === 0 && (
               <div className="flex items-start gap-3 bg-amber-100 border border-amber-500/30 rounded-xl p-4 mb-6 text-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-700" />
                 <div className="text-slate-800">
                   <span className="font-medium">Nie udało się załadować ofert: </span>
                   {offersError}
-                  {offersDiagnostics && (
-                    <p className="text-xs text-slate-600 mt-2">
-                      SP: {offersDiagnostics.spCategoriesWithKeys ?? '?'}/{offersDiagnostics.spCategoriesTotal ?? 7} kluczy kategorii
-                      {offersDiagnostics.tdSiteIdConfigured === false ? ' · brak td_site_id' : ''}
-                    </p>
-                  )}
                 </div>
               </div>
             )}

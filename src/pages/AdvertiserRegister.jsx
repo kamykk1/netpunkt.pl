@@ -100,9 +100,6 @@ export default function AdvertiserRegister() {
   const registerMutation = useMutation({
     mutationFn: async () => {
       const data = {
-        is_advertiser: true,
-        advertiser_plan: selectedPlan,
-        advertiser_balance: 0,
         advertiser_entity_type: entityType,
         billing_email: formData.billing_email || user.email,
         phone: formData.phone,
@@ -133,7 +130,8 @@ export default function AdvertiserRegister() {
         });
       }
 
-      await base44.auth.updateMe(data);
+      const { registerAdvertiser } = await import('@/lib/advertiserApi');
+      await registerAdvertiser(selectedPlan, data);
 
       await base44.entities.Notification.create({
         user_id: user.id,

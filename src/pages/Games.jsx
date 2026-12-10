@@ -67,7 +67,6 @@ import ClassicPackGames from '@/components/games/ClassicPackGames.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
-import { aggregateOnlineByGameType } from '@/lib/gamePresence';
 
 const MULTI_SECTION_META = {
   planszowe: { icon: '♟️', label: 'Gry planszowe' },
@@ -94,10 +93,10 @@ const SOLO_SUBCATEGORIES = [
 
 // ── Top-level navigation tabs ─────────────────────────────────────────────
 const MAIN_TABS = [
-  { key: 'solo',   label: 'Gry Solo',        icon: '🕹️', accent: 'purple' },
   { key: 'multi',  label: 'Zagraj z innymi', icon: '👥', accent: 'cyan'   },
   { key: 'losowe', label: 'Losowe',          icon: '🎰', accent: 'amber'  },
   { key: 'ranking',label: 'Ranking',         icon: '🏆', accent: 'emerald'},
+  { key: 'solo',   label: 'Gry solo',        icon: '🕹️', accent: 'purple' },
 ];
 
 const ACCENT = {
@@ -229,7 +228,7 @@ export default function Games() {
     path: '/Games',
   });
   const queryClient = useQueryClient();
-  const [mainTab, setMainTab] = useState('solo');
+  const [mainTab, setMainTab] = useState('multi');
   const [soloSub, setSoloSub]     = useState('all');
   const [multiSub, setMultiSub]   = useState('all');
   const [lososSub, setLososSub]   = useState('wheel');  // 'wheel' | 'scratch'
@@ -249,27 +248,29 @@ export default function Games() {
 
   const { data: rooms = [], isLoading } = useQuery({
     queryKey: ['gameRooms'],
-    queryFn: () => base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 20),
-    refetchInterval: 5000
+    queryFn: async () => {
+      const rows = await base44.rpc('list_public_waiting_game_rooms', { p_limit: 20 });
+      return rows ?? [];
+    },
+    refetchInterval: 5000,
   });
 
-  const { data: presenceRooms = [] } = useQuery({
-    queryKey: ['gamePresenceRooms'],
+  const { data: presenceByType = [] } = useQuery({
+    queryKey: ['gamePresenceByType'],
     queryFn: async () => {
-      const [waiting, active] = await Promise.all([
-        base44.entities.GameRoom.filter({ status: 'waiting' }, '-created_date', 250),
-        base44.entities.GameRoom.filter({ status: 'active' }, '-created_date', 250),
-      ]);
-      const seen = new Set();
-      return [...waiting, ...active].filter((r) => !seen.has(r.id) && seen.add(r.id));
+      const rows = await base44.rpc('game_presence_by_type');
+      return rows ?? [];
     },
     refetchInterval: 12000,
   });
 
-  const onlineByGame = useMemo(
-    () => aggregateOnlineByGameType(presenceRooms),
-    [presenceRooms],
-  );
+  const onlineByGame = useMemo(() => {
+    const map = {};
+    for (const row of presenceByType) {
+      if (row?.game_type) map[row.game_type] = Number(row.players_online) || 0;
+    }
+    return map;
+  }, [presenceByType]);
 
   // Active games the user is part of — lets them re-enter a room after a page
   // refresh, which was previously impossible ("cannot get into the room").
@@ -312,8 +313,18 @@ export default function Games() {
     const params = new URLSearchParams(window.location.search);
     const joinId = params.get('join_room');
     if (!joinId) return;
-    base44.entities.GameRoom.filter({ id: joinId }).then(async (res) => {
-      const room = res[0];
+    (async () => {
+      let room;
+      try {
+        const joined = await base44.rpc('get_game_room_for_join', { p_room_id: joinId });
+        room = joined?.[0];
+      } catch {
+        room = null;
+      }
+      if (!room) {
+        const res = await base44.entities.GameRoom.filter({ id: joinId });
+        room = res[0];
+      }
       if (!room) return;
       const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
       if (room.status === 'active' && isParticipant) {
@@ -328,7 +339,7 @@ export default function Games() {
       }
       if (room.status !== 'waiting' || room.player1_id === user.id) return;
       joinMutation.mutate(room);
-    });
+    })();
   }, [user]);
 
   // Subscribe to room updates
@@ -636,7 +647,7 @@ export default function Games() {
             opponent={opponent || {
               id: activeRoom.player1_id === user.id ? activeRoom.player2_id : activeRoom.player1_id,
               login: activeRoom.player1_id === user.id ? (activeRoom.player2_login || activeRoom.player2_name) : (activeRoom.player1_login || activeRoom.player1_name),
-              email: activeRoom.player1_id === user.id ? activeRoom.player2_email : activeRoom.player1_email,
+              email: undefined,
             }}
             result={postGame.result}
             eloChange={postGame.eloChange}
@@ -672,9 +683,9 @@ export default function Games() {
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <span>🎮</span> Arena Gier
+              <span>🎮</span> Strefa gier
             </h1>
-            <p className="text-slate-500 mt-1">Zagraj solo lub ze znajomymi i wygraj punkty!</p>
+            <p className="text-slate-500 mt-1">Multiplayer, losówki i na końcu gry solo — zbieraj netpunkty!</p>
           </div>
           <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-yellow-100 border border-yellow-500/30 rounded-full">
             <Coins className="w-4 h-4 text-yellow-600" />
@@ -710,50 +721,6 @@ export default function Games() {
         </div>
 
         <AnimatePresence mode="wait">
-
-          {/* ── SOLO GAMES ───────────────────────────────────────────────── */}
-          {mainTab === 'solo' && (
-            <motion.div key="solo" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-              <SubTabs items={SOLO_SUBCATEGORIES} active={soloSub} onChange={setSoloSub} />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {visibleSoloGames.map((game, i) => (
-                  <SoloGameCard
-                    key={game.key}
-                    game={game}
-                    enabled={getSetting(game.setting)}
-                    onPlay={(k) => setPendingGame(k)}
-                    delay={i * 0.07}
-                  />
-                ))}
-              </div>
-
-              {visibleSoloGames.length === 0 && (
-                <div className="text-center py-16 text-slate-500">
-                  <span className="text-5xl block mb-3">🎮</span>
-                  Brak gier w tej kategorii
-                </div>
-              )}
-
-              {/* Player stats */}
-              <div className="grid grid-cols-3 gap-4 mt-8">
-                {[
-                  { label: 'Rozegrane', value: user?.games_played || 0, icon: '🎮' },
-                  { label: 'Wygrane',   value: user?.games_won    || 0, icon: '🏆' },
-                  { label: 'Win Rate',  value: user?.games_played ? `${Math.round((user.games_won||0)/user.games_played*100)}%` : '—', icon: '📊' },
-                ].map((s, i) => (
-                  <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
-                    <CardContent className="p-3">
-                      <p className="text-2xl mb-1">{s.icon}</p>
-                      <p className="text-slate-900 font-bold text-lg">{s.value}</p>
-                      <p className="text-slate-500 text-xs">{s.label}</p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-              <div className="mt-6"><GameAchievements user={user} /></div>
-            </motion.div>
-          )}
 
           {/* ── MULTIPLAYER ──────────────────────────────────────────────── */}
           {mainTab === 'multi' && (
@@ -1001,6 +968,49 @@ export default function Games() {
             <motion.div key="ranking" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
               <GameRankings />
               <MultiplayerLeaderboard currentUserId={user?.id} />
+            </motion.div>
+          )}
+
+          {/* ── GRY SOLO (na końcu listy zakładek) ───────────────────────── */}
+          {mainTab === 'solo' && (
+            <motion.div key="solo" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+              <SubTabs items={SOLO_SUBCATEGORIES} active={soloSub} onChange={setSoloSub} />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleSoloGames.map((game, i) => (
+                  <SoloGameCard
+                    key={game.key}
+                    game={game}
+                    enabled={getSetting(game.setting)}
+                    onPlay={(k) => setPendingGame(k)}
+                    delay={i * 0.07}
+                  />
+                ))}
+              </div>
+
+              {visibleSoloGames.length === 0 && (
+                <div className="text-center py-16 text-slate-500">
+                  <span className="text-5xl block mb-3">🎮</span>
+                  Brak gier w tej kategorii
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-4 mt-8">
+                {[
+                  { label: 'Rozegrane', value: user?.games_played || 0, icon: '🎮' },
+                  { label: 'Wygrane',   value: user?.games_won    || 0, icon: '🏆' },
+                  { label: 'Win Rate',  value: user?.games_played ? `${Math.round((user.games_won||0)/user.games_played*100)}%` : '—', icon: '📊' },
+                ].map((s, i) => (
+                  <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
+                    <CardContent className="p-3">
+                      <p className="text-2xl mb-1">{s.icon}</p>
+                      <p className="text-slate-900 font-bold text-lg">{s.value}</p>
+                      <p className="text-slate-500 text-xs">{s.label}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="mt-6"><GameAchievements user={user} /></div>
             </motion.div>
           )}
 

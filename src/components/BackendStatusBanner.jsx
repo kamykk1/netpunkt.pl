@@ -27,7 +27,7 @@ export default function BackendStatusBanner() {
           <>
             Brak API bazy. Lokalnie: <strong>bash deploy/install-database.sh</strong> (Docker na localhost).
             Na publikacji ustaw wyłącznie <strong>VITE_SUPABASE_URL</strong> (publiczny adres API z VPS).
-            Na publikacji dodaj też <strong>NETPUNKT_ANON_KEY</strong> w Secrets (plik <code>netpunkt-client-config.json</code>).
+            Na publikacji ustaw <strong>NETPUNKT_ANON_KEY</strong> w Secrets oraz <strong>PUBLISH_APP_ORIGINS</strong> na VPS (endpoint <code>public-client-config</code>).
           </>
         ) : isCloudSupabase ? (
           <>

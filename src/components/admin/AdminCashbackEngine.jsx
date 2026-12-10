@@ -158,7 +158,8 @@ const SYNC_KEYS = [
   'cashback_sync_program_ids_tradedoubler', 'cashback_sync_program_ids_mylead',
   'admitad_client_id', 'admitad_client_secret', 'awin_api_token', 'tradedoubler_api_token',
   'mylead_api_key', 'mylead_campaign_id', 'awin_publisher_id', 'tradedoubler_site_id',
-  'tradedoubler_vouchers_token', 'cashback_point_rate',
+  'tradedoubler_vouchers_token', 'cashback_point_rate', 'cashback_user_share_percent',
+  'cashback_translate_to_pl',
 ];
 
 const CASHBACK_SECRET_KEYS = [
@@ -299,12 +300,23 @@ function AutoSyncPanel() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="pt-1">
+        <div className="pt-1 space-y-3">
           <TextField label="Kurs wartości punktów (1 zł cashbacku = X punktów; np. 100)" settingKey="cashback_point_rate" type="number" />
           <p className="text-xs text-slate-500 -mt-1">Zatwierdzone transakcje przeliczają się tym kursem na punkty i automatycznie trafiają na konta użytkowników.</p>
+          <TextField
+            label="Udział użytkownika w prowizji sieci (%, np. 45)"
+            settingKey="cashback_user_share_percent"
+            type="number"
+          />
+          <p className="text-xs text-slate-500 -mt-1">
+            Np. prowizja sieci 10% × udział {draft.cashback_user_share_percent || get('cashback_user_share_percent', '45')}% → użytkownik widzi ok.
+            {((10 * Number(draft.cashback_user_share_percent || get('cashback_user_share_percent', '45'))) / 100).toFixed(2).replace('.', ',')}% zwrotu.
+            Po zmianie uruchom synchronizację, aby przeliczyć stawki sklepów.
+          </p>
         </div>
         <Toggle label="Auto-synchronizacja włączona" settingKey="cashback_sync_enabled" hint="Gdy włączona, przycisk poniżej pobiera kupony i programy z sieci." />
         <Toggle label="Automatycznie dodawaj nowe programy jako sklepy" settingKey="cashback_auto_import_stores" hint="Nowe programy z sync są od razu widoczne w Cashback (is_active). Stawki możesz poprawić w panelu." />
+        <Toggle label="Tłumacz opisy na polski (sync)" settingKey="cashback_translate_to_pl" hint="Nazwy sklepów, opisy i tytuły kuponów (bez zmiany kodów kuponów). Używa darmowego API tłumaczenia przy importcie." />
         <div className="pt-2 border-t border-slate-100">
           <p className="text-sm font-medium text-slate-900 mb-1">Sieci do synchronizacji</p>
           <Toggle label="Admitad" settingKey="cashback_sync_admitad" hint="Wymaga kluczy admitad_client_id / admitad_client_secret poniżej. Wspólne z afiliacją." />

@@ -1,0 +1,14 @@
+# Nie publikuj serwera / migracji w paczce statycznej aplikacji (tylko dist + vercel.json)
+*
+!dist/
+!dist/**
+!vercel.json
+deploy/
+supabase/
+src/
+public/
+scripts/
+.git/
+node_modules/
+.cursor/
+**/*.sql

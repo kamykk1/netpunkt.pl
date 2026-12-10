@@ -15,6 +15,10 @@ log() { echo "[$(date -Iseconds)] $*"; }
 
 [[ -f "$ENV_FILE" ]] || { log "Brak $ENV_FILE"; exit 1; }
 
+is_uuid() {
+  [[ "$1" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$ ]]
+}
+
 while true; do
   row="$(compose_db -tA -c "SELECT id::text FROM public.deployment_requests WHERE status = 'pending' ORDER BY created_date ASC LIMIT 1;" 2>/dev/null)" || row=""
   if [[ -z "${row// }" ]]; then
@@ -22,29 +26,33 @@ while true; do
     continue
   fi
   req_id="${row//[$'\t\r\n ']}"
+  if ! is_uuid "$req_id"; then
+    log "Pominięto nieprawidłowe id żądania: $req_id"
+    sleep "$INTERVAL"
+    continue
+  fi
+
   log "Start aktualizacji (żądanie $req_id)"
-  compose_db -c "UPDATE public.deployment_requests SET status = 'running', started_at = now() WHERE id = '${req_id}'::uuid AND status = 'pending';"
+  compose_db -v "req_id=${req_id}" -c "UPDATE public.deployment_requests SET status = 'running', started_at = now() WHERE id = :'req_id'::uuid AND status = 'pending';"
 
   log_file="$(mktemp)"
   set +e
   bash "$SRC_DIR/deploy/update-vps.sh" >"$log_file" 2>&1
   code=$?
   set -e
-  excerpt="$(tail -n 40 "$log_file")"
+  excerpt="$(tail -n 40 "$log_file" | head -c 8000)"
   rm -f "$log_file"
 
   status_word='failed'
   [[ $code -eq 0 ]] && status_word='completed'
 
-  REQ_ID="$req_id" STATUS="$status_word" node -e "
-const { execSync } = require('child_process');
-const id = process.env.REQ_ID;
-const st = process.env.STATUS;
-const log = (process.env.LOG_EXCERPT || '').slice(0, 8000).replace(/'/g, \"''\");
-const sql = \"UPDATE public.deployment_requests SET status = '\" + st + \"', finished_at = now(), log_excerpt = '\" + log + \"' WHERE id = '\" + id + \"'::uuid;\";
-const cmd = 'docker compose -f \"' + process.env.SRC + '/deploy/stack/docker-compose.yml\" --env-file \"' + process.env.ENVF + '\" exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c ' + JSON.stringify(sql);
-execSync(cmd, { stdio: 'inherit' });
-" LOG_EXCERPT="$excerpt" SRC="$SRC_DIR" ENVF="$ENV_FILE"
+  excerpt_b64="$(printf '%s' "$excerpt" | base64 -w 0 2>/dev/null || printf '%s' "$excerpt" | base64 | tr -d '\n')"
+
+  compose_db \
+    -v "req_id=${req_id}" \
+    -v "st=${status_word}" \
+    -v "log_b64=${excerpt_b64}" \
+    -c "UPDATE public.deployment_requests SET status = :'st', finished_at = now(), log_excerpt = convert_from(decode(:'log_b64', 'base64'), 'UTF8') WHERE id = :'req_id'::uuid;"
 
   log "Aktualizacja: $status_word (kod $code)"
   sleep "$INTERVAL"

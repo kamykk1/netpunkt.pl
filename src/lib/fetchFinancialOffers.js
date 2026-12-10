@@ -1,8 +1,28 @@
-import { getSupabaseUrl, getAnonKey } from '@/lib/supabase';
+import { getSupabaseUrl, getAnonKey, initSupabase } from '@/lib/supabase';
 import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
+import { fetchFinancialCatalogFromDb } from '@/lib/financialCatalogClient';
 
 function apiBase() {
   return (getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+}
+
+async function withDbCatalogFallback(result) {
+  if (result.categories?.length) return result;
+  const fromDb = await fetchFinancialCatalogFromDb();
+  if (!fromDb.categories?.length) return result;
+  return {
+    ...result,
+    categories: fromDb.categories.map((c) => ({
+      ...c,
+      products: (c.products || []).map((p) => ({
+        ...p,
+        lead_url: p.lead_url || p.tracking_url,
+      })),
+    })),
+    error: null,
+    usedClientCatalog: true,
+    diagnostics: { ...(result.diagnostics || {}), usedClientCatalog: true },
+  };
 }
 
 async function parseOfferResponse(res) {
@@ -23,15 +43,37 @@ async function parseOfferResponse(res) {
 
 /** Publiczny feed (goście i zapas dla zalogowanych). */
 export async function fetchPublicFinancialOffers() {
+  await initSupabase();
   const base = apiBase();
   if (!base) {
-    return { categories: [], error: 'Brak adresu API (VITE_SUPABASE_URL).', diagnostics: null };
+    return withDbCatalogFallback({
+      categories: [],
+      error: 'Brak adresu API — uzupełnij NETPUNKT_SUPABASE_URL w Publish Settings.',
+      diagnostics: null,
+    });
   }
-  const res = await fetch(`${base}/functions/v1/public-financial-offers`, {
-    method: 'GET',
-    headers: supabaseFunctionHeaders(),
-  });
-  return parseOfferResponse(res);
+  if (!getAnonKey()) {
+    return withDbCatalogFallback({
+      categories: [],
+      error: 'Brak klucza API — uzupełnij NETPUNKT_ANON_KEY w Publish Settings.',
+      diagnostics: null,
+    });
+  }
+  try {
+    const res = await fetch(`${base}/functions/v1/public-financial-offers`, {
+      method: 'GET',
+      headers: supabaseFunctionHeaders(),
+    });
+    const parsed = await parseOfferResponse(res);
+    if (parsed.categories?.length) return parsed;
+    return withDbCatalogFallback(parsed);
+  } catch {
+    return withDbCatalogFallback({
+      categories: [],
+      error: 'Nie udało się połączyć z API ofert.',
+      diagnostics: null,
+    });
+  }
 }
 
 export async function fetchProxySpProducts(session) {
@@ -76,6 +118,7 @@ export async function fetchProxyClProducts(session) {
 
 /** Zalogowany: proxy SP/TD/CL, przy pustym wyniku — publiczny feed (te same oferty co dla gościa). */
 export async function fetchFinancialOffersForUser(session, { spEnabled, tdEnabled, clEnabled }) {
+  await initSupabase();
   const tasks = [];
   if (spEnabled) tasks.push(fetchProxySpProducts(session));
   else tasks.push(Promise.resolve({ categories: [], error: null }));
@@ -96,23 +139,26 @@ export async function fetchFinancialOffersForUser(session, { spEnabled, tdEnable
           ...c,
           products: (c.products || []).map((p) => ({ ...p, lead_url: p.lead_url || p.tracking_url })),
         })),
-        error: pub.diagnostics?.usedCatalogFallback ? null : errors[0] || pub.error || null,
-        diagnostics: pub.diagnostics,
+        error: errors[0] || pub.error || null,
+        diagnostics: null,
         usedPublicFallback: true,
       };
     }
     const hint =
-      pub.diagnostics?.usedCatalogFallback
-        ? null
-        : pub.diagnostics?.clFeedConfigured === false && pub.diagnostics?.spCategoriesWithKeys === 0
-          ? 'Uzupełnij klucze SystemPartnerski, feed ComperiaLead lub włącz programy partnerskie w panelu.'
-          : 'Brak ofert z API — wyświetlono katalog partnerski lub skonfiguruj integracje w ustawieniach.';
-    return {
+      'Uzupełnij klucze SystemPartnerski, feed ComperiaLead lub włącz programy partnerskie w panelu administracyjnym.';
+    const empty = {
       categories: [],
-      error: pub.error || errors[0] || hint || 'Brak ofert do wyświetlenia.',
-      diagnostics: pub.diagnostics,
+      error: pub.error || errors[0] || hint,
+      diagnostics: null,
       usedPublicFallback: true,
     };
+    const withCatalog = await withDbCatalogFallback(empty);
+    if (withCatalog.categories?.length) return withCatalog;
+    return empty;
+  }
+
+  if (errors[0] && categories.length > 0) {
+    return { categories, error: null, diagnostics: sp.diagnostics || td.diagnostics, usedPublicFallback: false };
   }
 
   return { categories, error: errors[0] || null, diagnostics: sp.diagnostics || td.diagnostics, usedPublicFallback: false };

@@ -5,10 +5,16 @@ import { TicketPercent, TrendingUp } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { createPageUrl } from '@/utils';
 import { StoreLogo, fmtPct, shortRateBadge } from '@/components/cashback/storeUi';
-import { effectiveCashbackRate } from '@/lib/cashbackHelpers';
+import { effectiveCashbackRate, userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
 
-export default function StoreCard({ store, couponCount = 0, index = 0, featured = false }) {
-  const rate = effectiveCashbackRate(store);
+export default function StoreCard({
+  store,
+  couponCount = 0,
+  index = 0,
+  featured = false,
+  userSharePercent,
+}) {
+  const rate = effectiveCashbackRate(store, userSharePercent);
 
   return (
     <motion.div
@@ -37,12 +43,12 @@ export default function StoreCard({ store, couponCount = 0, index = 0, featured 
               )}
               <p className="text-slate-600 text-xs mt-1.5 line-clamp-2">
                 {store.rate_type === 'percent'
-                  ? `Zwrot od ${fmtPct(Number(store.rate_value))}${store.max_rate ? ` do ${fmtPct(Number(store.max_rate))}` : ''}`
+                  ? `Zwrot do ${fmtPct(userDisplayedCashbackPercent(store, userSharePercent))}`
                   : `${fmtPct(Number(store.rate_value))} zł za zamówienie`}
               </p>
             </div>
             <Badge className="bg-emerald-600 text-white shrink-0 text-sm font-bold px-2.5 py-1 shadow-sm">
-              {shortRateBadge(store)}
+              {shortRateBadge(store, userSharePercent)}
             </Badge>
           </div>
           <div className="flex items-center justify-between text-xs text-slate-500 mt-4 pt-3 border-t border-slate-100">

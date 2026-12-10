@@ -98,7 +98,7 @@ JWT_SECRET=${JWT_SECRET}
 JWT_EXPIRY=${JWT_EXPIRY}
 GATEWAY_PORT=${GATEWAY_PORT}
 EDGE_FUNCTIONS_PORT=${EDGE_FUNCTIONS_PORT}
-FUNCTIONS_VERIFY_JWT=false
+FUNCTIONS_VERIFY_JWT=true
 API_EXTERNAL_URL=${API_EXTERNAL_URL}
 SITE_URL=${SITE_URL}
 PUBLIC_ORIGIN=${PUBLIC_ORIGIN}
@@ -109,6 +109,8 @@ SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
 # Produkcja: false. Tylko --local-dev lub jawne GOTRUE_MAILER_AUTOCONFIRM=true włącza auto-potwierdzenie.
 GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-false}
 ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL},https://netpunkt-podglad.apps.grok.bot
+PUBLISH_APP_ORIGINS=https://netpunkt-podglad.apps.grok.bot
+# Bramka edge: FUNCTIONS_VERIFY_JWT=true + supabase/config.toml (postbacki: verify_jwt=false)
 EOF
   umask 022
 else
@@ -117,7 +119,7 @@ else
     echo "EDGE_FUNCTIONS_PORT=9000" >> "$ENV_FILE"
   fi
   if ! grep -q '^FUNCTIONS_VERIFY_JWT=' "$ENV_FILE"; then
-    echo "FUNCTIONS_VERIFY_JWT=false" >> "$ENV_FILE"
+    echo "FUNCTIONS_VERIFY_JWT=true" >> "$ENV_FILE"
   fi
 fi
 

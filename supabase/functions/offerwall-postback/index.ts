@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
+import { enforcePostbackRateLimit } from "../_shared/postbackRateLimit.ts";
 import { postbackJson } from "../_shared/postbackResponse.ts";
 
 // Each CPA network sends a slightly different postback. This normalizer maps
@@ -34,13 +36,6 @@ function normalizePayload(url: URL, body: any) {
   return { networkSlug, secret, userId, offerId, offerName, transactionId, payoutUsd, pointsStr, status };
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204 });
@@ -48,6 +43,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "POST") {
     return postbackJson({ error: "Method not allowed" }, 405);
   }
+
+  const rateFail = enforcePostbackRateLimit(req, "offerwall");
+  if (rateFail) return rateFail;
 
   const url = new URL(req.url);
   let body: any = null;
@@ -78,11 +76,12 @@ Deno.serve(async (req: Request) => {
     return postbackJson({ error: `Network '${networkSlug}' disabled or unknown` }, 403);
   }
 
-  if (!network.postback_secret || String(network.postback_secret).trim() === "") {
-    console.error(`offerwall-postback: no postback_secret for '${networkSlug}'`);
+  const networkSecret = String(network.postback_secret ?? "").trim();
+  if (!isPostbackSecretStrong(networkSecret)) {
+    console.error(`offerwall-postback: brak silnego postback_secret dla '${networkSlug}'`);
     return postbackJson({ error: "Unauthorized" }, 401);
   }
-  if (!timingSafeEqual(String(network.postback_secret), String(secret))) {
+  if (!timingSafeEqual(networkSecret, String(secret))) {
     return postbackJson({ error: "Unauthorized" }, 401);
   }
 

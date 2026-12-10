@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { motion } from 'framer-motion';
 import { ExternalLink, X, Clock } from 'lucide-react';
+import { openExternalUrl, sanitizeExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
 
 // Tradedoubler partner program ID — admin can override via site settings
 const DEFAULT_TD_PROGRAM_ID = '304455'; // example Tradedoubler PL program
@@ -38,8 +39,18 @@ export default function PreGameAd({ gameName, gameIcon, onStart, onSkip }) {
   }, [countdown]);
 
   // Build ad URL: custom or Tradedoubler
-  const adUrl = customAdUrl || `https://clk.tradedoubler.com/click?p=${tdProgramId}&a=3369379`;
-  const adImage = customAdImage || null;
+  const adUrl = sanitizeExternalUrl(
+    customAdUrl || `https://clk.tradedoubler.com/click?p=${tdProgramId}&a=3369379`,
+  );
+  const adImage = sanitizeMediaUrl(customAdImage);
+
+  const openAd = (e) => {
+    e?.preventDefault();
+    if (adUrl) {
+      setAdClicked(true);
+      openExternalUrl(adUrl);
+    }
+  };
 
   if (!adEnabled) return null;
 
@@ -66,15 +77,15 @@ export default function PreGameAd({ gameName, gameIcon, onStart, onSkip }) {
         <div className="p-4 space-y-3">
           <p className="text-slate-500 text-xs text-center uppercase tracking-wider">Reklama partnera</p>
 
-          {adImage ? (
+          {adImage && adUrl ? (
             <a href={adUrl} target="_blank" rel="noopener noreferrer sponsored"
-              onClick={() => setAdClicked(true)}
+              onClick={openAd}
               className="block rounded-xl overflow-hidden border border-purple-200 hover:border-purple-300 transition-all">
               <img src={adImage} alt={customAdTitle} className="w-full h-40 object-cover" />
             </a>
-          ) : (
+          ) : adUrl ? (
             <a href={adUrl} target="_blank" rel="noopener noreferrer sponsored"
-              onClick={() => setAdClicked(true)}
+              onClick={openAd}
               className="block p-6 rounded-xl border border-purple-200 hover:border-purple-300 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 transition-all text-center group">
               <div className="text-4xl mb-3">🛒</div>
               <p className="text-slate-900 font-semibold text-sm">{customAdTitle}</p>
@@ -83,6 +94,10 @@ export default function PreGameAd({ gameName, gameIcon, onStart, onSkip }) {
                 <ExternalLink className="w-3 h-3" /> Odwiedź ofertę
               </div>
             </a>
+          ) : (
+            <div className="p-6 rounded-xl border border-slate-200 bg-slate-50 text-center text-slate-500 text-sm">
+              Brak bezpiecznego adresu reklamy.
+            </div>
           )}
 
           {adClicked && (
