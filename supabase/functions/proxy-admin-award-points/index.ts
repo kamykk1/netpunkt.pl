@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { requireAdminUser, serviceClientFromEnv } from "../_shared/requireAdminUser.ts";
 
 Deno.serve(async (req: Request) => {
   const methods = "POST, OPTIONS";
@@ -26,18 +27,10 @@ Deno.serve(async (req: Request) => {
       return jsonCors(req, { error: "Unauthorized" }, 401, methods);
     }
 
-    const service = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
-
-    const { data: profile } = await service
-      .from("user_profiles")
-      .select("is_moderator")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (!profile?.is_moderator) {
-      return jsonCors(req, { error: "Admin only" }, 403, methods);
+    const service = serviceClientFromEnv();
+    const admin = await requireAdminUser(service, user.id);
+    if (!admin.ok) {
+      return jsonCors(req, { error: admin.error }, admin.status, methods);
     }
 
     const { user_id, amount, reason } = await req.json().catch(() => ({}));

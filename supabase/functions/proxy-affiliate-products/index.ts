@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { requireAdminUser } from "../_shared/requireAdminUser.ts";
 import { looksPolish, translateToPolishIfNeeded } from "../_shared/translateToPolish.ts";
 import {
   deepHttpUrl,
@@ -10,6 +11,26 @@ import {
   firstHttpUrl,
   normalizeTrackingUrl,
 } from "../_shared/affiliateTracking.ts";
+
+const AFFILIATE_ID_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const BULK_UPDATE_CHUNK = 40;
+
+async function denyUnlessAdmin(
+  serviceClient: ReturnType<typeof createClient>,
+  userId: string,
+  req: Request,
+  methods: string,
+): Promise<Response | null> {
+  const admin = await requireAdminUser(serviceClient, userId);
+  if (!admin.ok) {
+    return new Response(JSON.stringify({ error: admin.error }), {
+      status: admin.status,
+      headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+    });
+  }
+  return null;
+}
 
 const methods = "GET, POST, PUT, DELETE, OPTIONS";
 
@@ -869,24 +890,39 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+  // ── ADMIN: publikuj całą kolejkę pending (bez wielkiego payloadu ids) ──
+    if (action === "admin-activate-pending" && req.method === "POST") {
+      const denied = await denyUnlessAdmin(serviceClient, user.id, req, methods);
+      if (denied) return denied;
+
+      const body = await req.json().catch(() => ({}));
+      const marketplace = body.marketplace != null ? String(body.marketplace) : null;
+      const limit = Math.min(2000, Math.max(1, Number(body.limit) || 500));
+
+      const { data, error } = await serviceClient.rpc("admin_activate_pending_affiliate_offers", {
+        p_admin_id: user.id,
+        p_marketplace: marketplace,
+        p_limit: limit,
+      });
+      if (error) throw error;
+
+      return new Response(JSON.stringify(data ?? { ok: true }), {
+        status: 200,
+        headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+      });
+    }
+
     // ── ADMIN: bulk update offers (status / featured) ──
     if (action === "admin-bulk-update" && req.method === "POST") {
-      const { data: profile } = await serviceClient
-        .from("user_profiles")
-        .select("is_moderator")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (!profile?.is_moderator) {
-        return new Response(JSON.stringify({ error: "Forbidden" }), {
-          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
-        });
-      }
+      const denied = await denyUnlessAdmin(serviceClient, user.id, req, methods);
+      if (denied) return denied;
 
       const body = await req.json();
-      const ids = Array.isArray(body.ids) ? body.ids.filter(Boolean) : [];
+      const ids = Array.isArray(body.ids)
+        ? body.ids.map((id: unknown) => String(id)).filter((id: string) => AFFILIATE_ID_UUID_RE.test(id))
+        : [];
       if (!ids.length) {
-        return new Response(JSON.stringify({ error: "Brak ids" }), {
+        return new Response(JSON.stringify({ error: "Brak poprawnych ids (uuid)" }), {
           status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
         });
       }
@@ -895,14 +931,19 @@ Deno.serve(async (req: Request) => {
       if (body.status) patch.status = String(body.status);
       if (typeof body.is_featured === "boolean") patch.is_featured = body.is_featured;
 
-      const { error } = await serviceClient
-        .from("affiliate_offers")
-        .update(patch)
-        .in("id", ids);
+      let updatedCount = 0;
+      for (let i = 0; i < ids.length; i += BULK_UPDATE_CHUNK) {
+        const chunk = ids.slice(i, i + BULK_UPDATE_CHUNK);
+        const { error } = await serviceClient.from("affiliate_offers").update(patch).in("id", chunk);
+        if (error) throw error;
+        updatedCount += chunk.length;
+      }
 
-      if (error) throw error;
-
-      return new Response(JSON.stringify({ ok: true, count: ids.length }), {
+      return new Response(JSON.stringify({
+        ok: true,
+        count: updatedCount,
+        requested: ids.length,
+      }), {
         status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
       });
     }

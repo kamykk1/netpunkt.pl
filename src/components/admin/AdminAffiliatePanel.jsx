@@ -187,12 +187,28 @@ export default function AdminAffiliatePanel() {
 
   const bulkMutation = useMutation({
     mutationFn: (payload) => callAffiliateApi('admin-bulk-update', 'POST', payload),
-    onSuccess: (_, vars) => {
-      toast.success(`Zaktualizowano ${vars.ids.length} ofert`);
+    onSuccess: (data, vars) => {
+      const n = data?.count ?? vars.ids.length;
+      toast.success(`Opublikowano / zaktualizowano ${n} ofert`);
       setSelectedIds([]);
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
     },
-    onError: () => toast.error('Błąd zmiany zbiorczej'),
+    onError: (e) => toast.error(e?.message || 'Błąd zmiany zbiorczej'),
+  });
+
+  const activateQueueMutation = useMutation({
+    mutationFn: () => callAffiliateApi(
+      'admin-activate-pending',
+      'POST',
+      { marketplace: marketplaceFilter === 'all' ? null : marketplaceFilter, limit: 2000 },
+    ),
+    onSuccess: (data) => {
+      const n = data?.activated ?? data?.count ?? 0;
+      toast.success(n > 0 ? `Publikacja kolejki: ${n} ofert w sklepie` : 'Brak ofert pending z linkiem śledzącym do publikacji');
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
+    },
+    onError: (e) => toast.error(e?.message || 'Nie udało się opublikować kolejki'),
   });
 
   const deleteOfferMutation = useMutation({
@@ -365,11 +381,24 @@ export default function AdminAffiliatePanel() {
               <span className="text-sm text-slate-700">Zaznacz wszystkie ({selectedIds.length})</span>
               <Button
                 size="sm"
+                variant="outline"
+                disabled={activateQueueMutation.isPending || bulkMutation.isPending}
+                onClick={() => activateQueueMutation.mutate()}
+              >
+                {activateQueueMutation.isPending ? (
+                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                )}
+                Publikuj całą kolejkę
+              </Button>
+              <Button
+                size="sm"
                 disabled={!selectedIds.length || bulkMutation.isPending}
                 className="bg-emerald-600 hover:bg-emerald-500 text-white ml-auto"
                 onClick={() => bulkMutation.mutate({ ids: selectedIds, status: 'active' })}
               >
-                <CheckCircle2 className="w-3 h-3 mr-1" /> Publikuj w sklepie
+                <CheckCircle2 className="w-3 h-3 mr-1" /> Publikuj zaznaczone
               </Button>
               <Button
                 size="sm"
