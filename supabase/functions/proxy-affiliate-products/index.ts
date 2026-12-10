@@ -808,12 +808,17 @@ Deno.serve(async (req: Request) => {
     // ── PRODUCTS: list active affiliate offers ──
     if (action === "products") {
       const marketplace = url.searchParams.get("marketplace");
+      const searchRaw = (url.searchParams.get("q") || url.searchParams.get("search") || "").trim();
       let q = serviceClient
         .from("affiliate_offers")
         .select("*")
         .eq("status", "active");
       if (marketplace === "aliexpress" || marketplace === "allegro") {
         q = q.eq("marketplace", marketplace);
+      }
+      if (searchRaw.length >= 2) {
+        const safe = searchRaw.replace(/[%_,()]/g, " ").slice(0, 80);
+        q = q.or(`name.ilike.%${safe}%,description.ilike.%${safe}%`);
       }
       const { data: offers, error } = await q
         .order("is_featured", { ascending: false })
@@ -1083,7 +1088,78 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // ── USER: place order for affiliate offer ──
+    // ── USER: link śledzący (zakup na AliExpress / Allegro, prowizja afiliacyjna) ──
+    if (action === "affiliate-redirect" && req.method === "POST") {
+      const body = await req.json().catch(() => ({}));
+      const offer_id = body.offer_id as string | undefined;
+      if (!offer_id) {
+        return new Response(JSON.stringify({ error: "Missing offer_id" }), {
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: offer, error: offerError } = await serviceClient
+        .from("affiliate_offers")
+        .select("*")
+        .eq("id", offer_id)
+        .maybeSingle();
+
+      if (offerError || !offer) {
+        return new Response(JSON.stringify({ error: "Offer not found" }), {
+          status: 404, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+      if (offer.status !== "active") {
+        return new Response(JSON.stringify({ error: "Offer is not available" }), {
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: profile } = await serviceClient
+        .from("user_profiles")
+        .select("is_blocked")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profile?.is_blocked) {
+        return new Response(JSON.stringify({ error: "Account is blocked" }), {
+          status: 403, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      const clickId = crypto.randomUUID();
+      const subid = clickId.replace(/-/g, "").slice(0, 24);
+      const trackingUrl = appendTrackingParams(offer.tracking_url || offer.product_url || "", offer.source_network || "", subid);
+      if (!trackingUrl || !/^https?:\/\//i.test(trackingUrl)) {
+        return new Response(JSON.stringify({ error: "Brak aktywnego linku partnerskiego dla tej oferty." }), {
+          status: 400, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+        });
+      }
+
+      await serviceClient.from("affiliate_orders").insert({
+        id: clickId,
+        user_id: user.id,
+        offer_id: offer.id,
+        product_name: offer.name,
+        product_image: offer.image_url,
+        tracking_url: trackingUrl,
+        points_paid: 0,
+        cash_price_pln: offer.price_pln,
+        commission_pln: offer.commission_pln,
+        status: "redirect",
+        source_network: offer.source_network,
+        created_by: user.id,
+      });
+
+      return new Response(JSON.stringify({
+        tracking_url: trackingUrl,
+        marketplace: offer.marketplace || "aliexpress",
+        offer_name: offer.name,
+      }), {
+        status: 200, headers: { ...buildCorsHeaders(req, methods), "Content-Type": "application/json" },
+      });
+    }
+
+    // ── USER: place order for affiliate offer (punkty — legacy) ──
     if (action === "place-order" && req.method === "POST") {
       const body = await req.json();
       const { offer_id, shipping_address, user_notes } = body;

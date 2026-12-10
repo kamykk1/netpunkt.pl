@@ -1,19 +1,21 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Coins, Lock, ShoppingCart, Star, Tag } from 'lucide-react';
+import { ExternalLink, Loader2, Star, Tag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
-/** Karta oferty ze sklepu partnerskiego (AliExpress / Allegro za punkty). */
-export default function AffiliateOfferCard({ offer, user, onOrder, index }) {
-  const affordable = (user?.points_balance || 0) >= offer.points_price;
+/** Karta oferty sklepu partnerskiego — przekierowanie na Allegro / AliExpress. */
+export default function AffiliateOfferCard({ offer, index, onGoToStore, loadingId }) {
+  const marketplace = offer.marketplace === 'allegro' ? 'Allegro' : 'AliExpress';
+  const busy = loadingId === offer.id;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.03 }}
-      className={`group ${!affordable ? 'opacity-60' : ''}`}
+      className="group"
     >
       <Card
         className={`bg-white/60 ${
@@ -44,7 +46,7 @@ export default function AffiliateOfferCard({ offer, user, onOrder, index }) {
                 offer.marketplace === 'allegro' ? 'bg-orange-600/90' : 'bg-orange-500/80'
               } text-slate-900 text-[10px] backdrop-blur-sm`}
             >
-              {offer.marketplace === 'allegro' ? 'Allegro' : 'AliExpress'}
+              {marketplace}
             </Badge>
             {offer.is_featured && (
               <Badge className="bg-yellow-500/80 text-black text-[10px] backdrop-blur-sm">
@@ -52,41 +54,29 @@ export default function AffiliateOfferCard({ offer, user, onOrder, index }) {
               </Badge>
             )}
           </div>
-          <div className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/15 backdrop-blur-sm">
-            <span className="text-slate-900 text-xs font-bold capitalize">{offer.source_network}</span>
-          </div>
         </div>
         <CardContent className="p-3 flex flex-col flex-1">
           <h4 className="font-semibold text-slate-900 text-sm mb-1 line-clamp-2">{offer.name}</h4>
           {offer.description && (
             <p className="text-slate-500 text-xs line-clamp-2 mb-2 flex-1">{offer.description}</p>
           )}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-1.5 text-yellow-600">
-              <Coins className="w-4 h-4" />
-              <span className="font-bold text-lg">{Number(offer.points_price).toLocaleString()}</span>
-              <span className="text-slate-500 text-xs">pkt</span>
-            </div>
-            {offer.price_pln && <span className="text-slate-500 text-xs">{offer.price_pln} zł</span>}
-          </div>
+          {offer.price_pln && (
+            <p className="text-slate-600 text-xs mb-2">Orientacyjna cena na platformie: {offer.price_pln} zł</p>
+          )}
+          <p className="text-slate-500 text-[11px] mb-3">
+            Płacisz na {marketplace}. netpunkt otrzymuje prowizję z programu partnerskiego.
+          </p>
           <Button
-            onClick={onOrder}
-            disabled={!affordable}
-            className={`w-full ${
-              affordable
-                ? 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500'
-                : 'bg-slate-200 cursor-not-allowed'
-            } text-slate-900`}
+            onClick={() => onGoToStore(offer)}
+            disabled={busy}
+            className="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-slate-900"
           >
-            {affordable ? (
-              <>
-                <ShoppingCart className="w-3.5 h-3.5 mr-1.5" /> Zamów za punkty
-              </>
+            {busy ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
             ) : (
-              <>
-                <Lock className="w-3.5 h-3.5 mr-1.5" /> Za mało pkt
-              </>
+              <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
             )}
+            Kup na {marketplace}
           </Button>
         </CardContent>
       </Card>

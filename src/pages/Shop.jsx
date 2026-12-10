@@ -1,28 +1,17 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase } from '@/lib/supabase';
-import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { toast } from 'sonner';
 import { 
   ShoppingBag, Coins, Star, Zap, Gift, Crown, Tag,
-  Loader2, ShoppingCart, Check, ExternalLink
+  Loader2, ShoppingCart, ExternalLink
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
+import { getShopPaymentOptions } from '@/lib/shopPricing';
 
 const PRODUCT_TYPE_CONFIG = {
   vip: { name: 'VIP', icon: Crown, color: 'from-yellow-500 to-amber-600' },
@@ -38,7 +27,6 @@ const PRODUCT_TYPE_CONFIG = {
 export default function Shop() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeType, setActiveType] = useState('all');
-  const queryClient = useQueryClient();
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -62,35 +50,19 @@ export default function Shop() {
 
   const pointRate = parseFloat(getSetting('point_rate', '0.10'));
 
-  const purchaseMutation = useMutation({
-    mutationFn: async (product) => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session) throw new Error('Nie jesteś zalogowany');
-
-      const url = await buildFunctionsUrl('/functions/v1/proxy-shop-purchase');
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: supabaseAuthHeaders(session.session.access_token),
-        body: JSON.stringify({ product_id: product.id }),
-      });
-      const { data: json, parseError } = await readFunctionsJson(res);
-      if (parseError) throw new Error(parseError);
-      if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
-      return json;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-      setSelectedProduct(null);
-      toast.success('Zakup udany! 🎉');
-    }
-  });
-
   const filteredProducts = products.filter(p => {
     if (activeType === 'all') return true;
     return p.product_type === activeType;
   });
 
-  const canAfford = (product) => (user?.points_balance || 0) >= product.points_price;
+  const canPurchase = (product) => {
+    const opts = getShopPaymentOptions(product, pointRate);
+    const balance = user?.points_balance || 0;
+    if (opts.allowsCash) return true;
+    if (opts.allowsPoints && balance >= opts.pointsPrice) return true;
+    if (opts.allowsHybrid && balance > 0) return true;
+    return false;
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 py-8">
@@ -104,7 +76,7 @@ export default function Shop() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold text-slate-900">Sklep z nagrodami</h1>
-              <p className="text-slate-500 mt-1">Wymieniaj punkty na nagrody</p>
+              <p className="text-slate-500 mt-1">Płać punktami, złotówkami lub kombinacją (hybryda)</p>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500/20 to-cyan-500/20 rounded-full border border-purple-200">
               <Coins className="w-5 h-5 text-yellow-600" />
@@ -154,7 +126,7 @@ export default function Shop() {
             {filteredProducts.map((product, index) => {
               const config = PRODUCT_TYPE_CONFIG[product.product_type] || PRODUCT_TYPE_CONFIG.voucher;
               const Icon = config.icon;
-              const affordable = canAfford(product);
+              const affordable = canPurchase(product);
               
               return (
                 <motion.div
@@ -226,10 +198,10 @@ export default function Shop() {
                         {affordable ? (
                           <>
                             <ShoppingCart className="w-4 h-4 mr-2" />
-                            Kup za punkty
+                            Kup
                           </>
                         ) : (
-                          'Brak punktów'
+                          'Niedostępne'
                         )}
                       </Button>
 
@@ -265,33 +237,13 @@ export default function Shop() {
         )}
       </div>
 
-      {/* Purchase Confirmation */}
-      <AlertDialog open={!!selectedProduct} onOpenChange={() => setSelectedProduct(null)}>
-        <AlertDialogContent className="bg-white border-purple-200">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-900">Potwierdź zakup</AlertDialogTitle>
-            <AlertDialogDescription className="text-slate-500">
-              Czy na pewno chcesz kupić <span className="text-slate-900 font-semibold">{selectedProduct?.name}</span> za{' '}
-              <span className="text-yellow-600 font-semibold">{selectedProduct?.points_price.toLocaleString()} pkt</span>?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-purple-200 text-slate-900">Anuluj</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => purchaseMutation.mutate(selectedProduct)}
-              disabled={purchaseMutation.isPending}
-              className="bg-gradient-to-r from-purple-600 to-cyan-600"
-            >
-              {purchaseMutation.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : (
-                <Check className="w-4 h-4 mr-2" />
-              )}
-              Kup teraz
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ShopPurchaseDialog
+        product={selectedProduct}
+        user={user}
+        pointRate={pointRate}
+        open={!!selectedProduct}
+        onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
+      />
     </div>
   );
 }

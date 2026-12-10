@@ -1,8 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase } from '@/lib/supabase';
-import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
@@ -12,6 +10,8 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
+import { getShopPaymentOptions } from '@/lib/shopPricing';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,10 +32,12 @@ const PRODUCT_TYPE_CONFIG = {
   profile_frame: { name: 'Ramka',         icon: Crown,      color: 'from-cyan-500 to-blue-600',     badge: 'bg-cyan-100 text-cyan-600' },
 };
 
-function ProductCard({ product, user, onBuy, viewMode }) {
+function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
   const config = PRODUCT_TYPE_CONFIG[product.product_type] || PRODUCT_TYPE_CONFIG.voucher;
   const Icon = config.icon;
-  const affordable = (user?.points_balance || 0) >= product.points_price;
+  const opts = getShopPaymentOptions(product, pointRate);
+  const balance = user?.points_balance || 0;
+  const affordable = opts.allowsCash || (opts.allowsPoints && balance >= opts.pointsPrice) || (opts.allowsHybrid && balance > 0);
   const alreadyOwned = ['avatar', 'chat_emoji', 'profile_frame'].includes(product.product_type) &&
     (() => { try { return JSON.parse(user?.[{ avatar: 'owned_avatars', chat_emoji: 'owned_emojis', profile_frame: 'owned_frames' }[product.product_type]] || '[]').includes(product.item_key || product.name); } catch { return false; } })();
 
@@ -146,7 +148,6 @@ export default function RewardsCatalog() {
   const [activeCategoryId, setActiveCategoryId] = useState('all');
   const [activeType, setActiveType] = useState('all');
   const [search, setSearch] = useState('');
-  const queryClient = useQueryClient();
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
   const { data: rawProducts = [], isLoading: productsLoading } = useQuery({
@@ -162,6 +163,7 @@ export default function RewardsCatalog() {
   const catalogEnabled = getSetting('reward_catalog_enabled', 'true') !== 'false';
   const catalogTitle = getSetting('reward_catalog_title', 'Katalog Nagród');
   const partnerShopMenuEnabled = getSetting('section_partner_shop_enabled', 'true') !== 'false';
+  const pointRate = parseFloat(getSetting('point_rate', '0.10'));
 
   const filtered = useMemo(() => {
     return rawProducts.filter(p => {
@@ -171,26 +173,6 @@ export default function RewardsCatalog() {
       return true;
     });
   }, [rawProducts, activeCategoryId, activeType, search]);
-
-  const purchaseMutation = useMutation({
-    mutationFn: async (product) => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session) throw new Error('Nie jesteś zalogowany');
-
-      const url = await buildFunctionsUrl('/functions/v1/proxy-shop-purchase');
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: supabaseAuthHeaders(session.session.access_token),
-        body: JSON.stringify({ product_id: product.id }),
-      });
-      const { data: json, parseError } = await readFunctionsJson(res);
-      if (parseError) throw new Error(parseError);
-      if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
-      return json;
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['currentUser'] }); setSelectedProduct(null); toast.success('Zakup udany!'); },
-    onError: (e) => toast.error(e.message)
-  });
 
   if (!catalogEnabled) return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -218,7 +200,7 @@ export default function RewardsCatalog() {
                   <Sparkles className="w-6 h-6 text-yellow-600" />
                   <h1 className="text-3xl font-bold text-slate-900">{catalogTitle}</h1>
                 </div>
-                <p className="text-slate-500">Wymieniaj punkty na fantastyczne nagrody</p>
+                <p className="text-slate-500">Punkty, złotówki lub hybryda — według ceny produktu w sklepie</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="px-5 py-3 bg-gradient-to-r from-yellow-500/20 to-amber-500/20 rounded-2xl border border-yellow-500/30">
@@ -323,7 +305,7 @@ export default function RewardsCatalog() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {filtered.map((p, i) => (
                   <motion.div key={p.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
-                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="grid" />
+                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="grid" pointRate={pointRate} />
                   </motion.div>
                 ))}
               </div>
@@ -331,7 +313,7 @@ export default function RewardsCatalog() {
               <div className="space-y-3">
                 {filtered.map((p, i) => (
                   <motion.div key={p.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}>
-                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="list" />
+                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="list" pointRate={pointRate} />
                   </motion.div>
                 ))}
               </div>
@@ -349,7 +331,7 @@ export default function RewardsCatalog() {
             <div className="flex-1">
               <h2 className="text-lg font-bold text-slate-900">Sklep partnerski</h2>
               <p className="text-slate-600 text-sm">
-                AliExpress i Allegro za punkty — osobna strona z ofertami z sieci afiliacyjnych.
+                AliExpress i Allegro — przekierowanie na platformę (prowizja partnerska, bez płatności punktami).
               </p>
             </div>
             <Link to={createPageUrl('PartnerShop')}>
@@ -361,42 +343,13 @@ export default function RewardsCatalog() {
         )}
       </div>
 
-      {/* Purchase dialog */}
-      <AlertDialog open={!!selectedProduct} onOpenChange={() => setSelectedProduct(null)}>
-        <AlertDialogContent className="bg-white border-purple-200">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-900">Potwierdzenie wymiany</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3">
-                <p className="text-slate-500">Czy na pewno chcesz wymienić punkty na:</p>
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100/80 border border-purple-200">
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${PRODUCT_TYPE_CONFIG[selectedProduct?.product_type]?.color || 'from-slate-500 to-slate-700'} flex items-center justify-center overflow-hidden flex-shrink-0`}>
-                    {selectedProduct?.image_url ? <img src={selectedProduct.image_url} alt="" className="w-full h-full object-cover" /> : <Gift className="w-5 h-5 text-slate-900" />}
-                  </div>
-                  <div>
-                    <p className="text-slate-900 font-semibold">{selectedProduct?.name}</p>
-                    <p className="text-yellow-600 text-sm font-bold">{Number(selectedProduct?.points_price || 0).toLocaleString()} pkt</p>
-                  </div>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Saldo po wymianie:</span>
-                  <span className={`font-bold ${(user?.points_balance || 0) - (selectedProduct?.points_price || 0) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                    {((user?.points_balance || 0) - (selectedProduct?.points_price || 0)).toLocaleString()} pkt
-                  </span>
-                </div>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-slate-300 text-slate-900 bg-transparent">Anuluj</AlertDialogCancel>
-            <AlertDialogAction onClick={() => purchaseMutation.mutate(selectedProduct)} disabled={purchaseMutation.isPending}
-              className="bg-gradient-to-r from-purple-600 to-cyan-600">
-              {purchaseMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
-              Wymień teraz
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ShopPurchaseDialog
+        product={selectedProduct}
+        user={user}
+        pointRate={pointRate}
+        open={!!selectedProduct}
+        onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
+      />
 
     </div>
   );
