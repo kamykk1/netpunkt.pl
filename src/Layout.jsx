@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Shield, Coins, LogOut,
   Target, Trophy, Zap, Mail, CreditCard, Users, TrendingUp, Ticket,
-  Gift, Crown, Gamepad2, User, Image, UserPlus, Landmark, ClipboardList, Circle
+  Gift, Crown, Gamepad2, User, Image, UserPlus, Landmark, ClipboardList, Circle, Store
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -87,7 +87,8 @@ export default function Layout({ children, currentPageName }) {
       label: 'Nagrody i gry',
       items: [
         ...(sectionEnabled('shop') ? [{ name: 'Katalog nagród', icon: Gift, page: 'Shop' }] : []),
-        ...(sectionEnabled('paidshop') ? [{ name: 'Sklep', icon: CreditCard, page: 'PaidShop' }] : []),
+        ...(sectionEnabled('partner_shop') ? [{ name: 'Sklep partnerski', icon: Store, page: 'PartnerShop' }] : []),
+        ...(sectionEnabled('paidshop') ? [{ name: 'Sklep płatny', icon: CreditCard, page: 'PaidShop' }] : []),
         ...(sectionEnabled('ranking') ? [{ name: 'Ranking', icon: Trophy, page: 'Ranking' }] : []),
         ...(sectionEnabled('battlepass') ? [{ name: 'Battle Pass', icon: Zap, page: 'BattlePass' }] : []),
         ...(sectionEnabled('games') ? [{ name: 'Strefa gier', icon: Gamepad2, page: 'Games' }] : []),
