@@ -4,10 +4,9 @@ import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/lib/AuthContext';
 import {
-  Zap, Trophy, Crown, ArrowRight, Check, Shield,
+  Zap, Trophy, ArrowRight, Shield,
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { supabase } from '@/lib/supabase';
 import LandingBannerCarousel, { LandingEarnMethodsCarousel } from '@/components/landing/LandingBannerCarousel';
 import {
@@ -27,14 +26,6 @@ const LANDING_DEFAULTS = {
   landing_step_2: 'Zbieraj netpunkty|Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.',
   landing_step_3: 'Wymieniaj je na gifty|Zrób za nie zakupy, zagraj w gry, wymień na nagrodę lub przelew bankowy.',
 };
-
-const MEMBERSHIP_LEVELS = [
-  { level: 1, name: 'Bronze', color: 'from-amber-700 to-amber-600', glow: 'shadow-amber-600/30', multiplier: '1×', ads: '10', perks: ['Podstawowy dostęp', '10 reklam dziennie', 'Misje dzienne'] },
-  { level: 2, name: 'Silver', color: 'from-slate-400 to-slate-300', glow: 'shadow-slate-400/30', multiplier: '1.25×', ads: '20', perks: ['Wszystko z Bronze', 'Wyższy mnożnik', 'Priorytet misji'] },
-  { level: 3, name: 'Gold', color: 'from-yellow-500 to-yellow-400', glow: 'shadow-yellow-500/30', multiplier: '1.5×', ads: '30', perks: ['Wszystko z Silver', 'Battle Pass gratis', 'Specjalne turnieje'] },
-  { level: 4, name: 'Platinum', color: 'from-cyan-400 to-cyan-300', glow: 'shadow-cyan-400/30', multiplier: '2×', ads: '50', perks: ['Wszystko z Gold', 'Podwójny mnożnik', 'Cashback premium'] },
-  { level: 5, name: 'Diamond', color: 'from-purple-500 to-pink-500', glow: 'shadow-purple-500/30', multiplier: '3×', ads: 'Bez limitu', popular: true, perks: ['Wszystko z Platinum', 'Potrójny mnożnik', 'Ekskluzywne nagrody', 'Dedykowany support'] },
-];
 
 export default function LandingPage() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
@@ -136,7 +127,7 @@ export default function LandingPage() {
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0wIDBoNjB2NjBIMHoiLz48cGF0aCBkPSJNNjAgMEgwdjYwIiBzdHJva2U9IiM4YjVjZjYiIHN0cm9rZS1vcGFjaXR5PSIuMDMiIHN0cm9rZS13aWR0aD0iLjUiLz48L2c+PC9zdmc+')] opacity-40 pointer-events-none" />
 
         <motion.div
-          className="relative max-w-4xl mx-auto"
+          className="relative max-w-5xl mx-auto"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
@@ -149,52 +140,6 @@ export default function LandingPage() {
       <section className="py-4 sm:py-5 border-y border-slate-200 bg-white px-4">
         <div className="max-w-4xl mx-auto">
           <LandingEarnMethodsCarousel earnConfig={bannerConfig.slides?.earn_methods} />
-        </div>
-      </section>
-
-      {/* MEMBERSHIP LEVELS */}
-      <section className="py-24 px-4 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-black mb-4 text-slate-900">Poziomy członkostwa</h2>
-            <p className="text-slate-500 text-lg">Im więcej zarabiasz, tym wyższy poziom i lepsze nagrody</p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {MEMBERSHIP_LEVELS.map((lvl, i) => (
-              <motion.div
-                key={lvl.name}
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
-                className={`relative p-5 rounded-2xl border transition-all ${lvl.popular
-                  ? 'bg-gradient-to-b from-purple-100 to-slate-50 border-purple-400 shadow-lg shadow-purple-200/50 scale-105'
-                  : 'bg-slate-50 border-slate-200 hover:border-slate-300'}`}
-              >
-                {lvl.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs px-3">
-                      Najpopularniejszy
-                    </Badge>
-                  </div>
-                )}
-                <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${lvl.color} shadow-lg ${lvl.glow} flex items-center justify-center mb-4`}>
-                  <Crown className="w-5 h-5 text-slate-900" />
-                </div>
-                <h3 className="font-bold text-slate-900 text-lg mb-1">{lvl.name}</h3>
-                <p className="text-slate-500 text-sm mb-1">Mnożnik: <span className="text-slate-900 font-semibold">{lvl.multiplier}</span></p>
-                <p className="text-slate-500 text-sm mb-4">Reklamy/dzień: <span className="text-slate-900 font-semibold">{lvl.ads}</span></p>
-                <ul className="space-y-2">
-                  {lvl.perks.map(perk => (
-                    <li key={perk} className="flex items-start gap-2 text-xs text-slate-600">
-                      <Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5" />
-                      {perk}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 

@@ -56,8 +56,18 @@ Deno.serve(async (req: Request) => {
     if (product.status !== "active") {
       return corsJson(req, { error: "Product is not available" }, 400);
     }
-    if (product.stock !== -1 && product.stock <= 0) {
-      return corsJson(req, { error: "Product out of stock" }, 400);
+    let stockReserved = false;
+    if (product.stock !== -1) {
+      if (product.stock <= 0) {
+        return corsJson(req, { error: "Product out of stock" }, 400);
+      }
+      const { data: stockAfter, error: stockErr } = await serviceClient.rpc("try_decrement_shop_stock", {
+        p_product_id: product.id,
+      });
+      if (stockErr || stockAfter === null) {
+        return corsJson(req, { error: "Product out of stock" }, 400);
+      }
+      stockReserved = stockAfter !== -1;
     }
 
     // Fetch user profile (server-side)
@@ -105,7 +115,12 @@ Deno.serve(async (req: Request) => {
       p_reference_id: product.id,
     });
 
-    if (spendError) throw spendError;
+    if (spendError) {
+      if (stockReserved) {
+        await serviceClient.rpc("restore_shop_stock", { p_product_id: product.id });
+      }
+      throw spendError;
+    }
 
     // Create order record
     const orderStatus = product.product_type === "vip" || product.product_type === "boost" ? "completed" : "pending";
@@ -121,6 +136,9 @@ Deno.serve(async (req: Request) => {
       });
 
     if (orderError) {
+      if (stockReserved) {
+        await serviceClient.rpc("restore_shop_stock", { p_product_id: product.id });
+      }
       // Refund: re-award the points
       await serviceClient.rpc("award_points_for_user", {
         p_user_id: user.id,
@@ -178,15 +196,6 @@ Deno.serve(async (req: Request) => {
       if (updateError) {
         console.error("Profile update error after purchase:", updateError.message);
       }
-    }
-
-    // Decrement stock atomically — prevents overselling under concurrent purchases.
-    if (product.stock !== -1) {
-      await serviceClient
-        .from("shop_products")
-        .update({ stock: product.stock - 1, updated_date: new Date().toISOString() })
-        .eq("id", product.id)
-        .gt("stock", 0);
     }
 
     return corsJson(req, {

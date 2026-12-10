@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { sendCampaignEmail } from "../_shared/sendCampaignEmail.ts";
+import { sanitizeCampaignEmailHtml } from "../_shared/sanitizeEmailHtml.ts";
 
 const methods = "POST, OPTIONS";
 
@@ -64,7 +65,9 @@ Deno.serve(async (req: Request) => {
     template = data;
   }
 
-  const htmlBase = template?.html_content || campaign.subject || "Wiadomość z netpunkt.pl";
+  const htmlBase = sanitizeCampaignEmailHtml(
+    template?.html_content || campaign.subject || "Wiadomość z netpunkt.pl",
+  );
   const subject = campaign.subject || template?.subject || "Kampania netpunkt";
 
   await supabase

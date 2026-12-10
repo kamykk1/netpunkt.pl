@@ -12,6 +12,7 @@ import {
   LANDING_BANNER_SLIDE_IDS,
   LANDING_SLIDE_LABELS,
   LANDING_EARN_ICON_OPTIONS,
+  MEMBERSHIP_COLOR_OPTIONS,
   buildDefaultLandingPageConfig,
   parseLandingPageConfig,
   serializeLandingPageConfig,
@@ -90,6 +91,37 @@ export default function AdminLandingBannerEditor() {
         slides: { ...c.slides, how_it_works: { ...c.slides.how_it_works, steps } },
       };
     });
+  };
+
+  const patchMembership = (field, value) => {
+    setConfig((c) => ({
+      ...c,
+      slides: { ...c.slides, membership: { ...c.slides.membership, [field]: value } },
+    }));
+  };
+
+  const patchMembershipLevel = (idx, field, value) => {
+    setConfig((c) => {
+      const levels = [...c.slides.membership.levels];
+      levels[idx] = { ...levels[idx], [field]: value };
+      return { ...c, slides: { ...c.slides, membership: { ...c.slides.membership, levels } } };
+    });
+  };
+
+  const setMembershipPopular = (idx) => {
+    setConfig((c) => ({
+      ...c,
+      slides: {
+        ...c.slides,
+        membership: {
+          ...c.slides.membership,
+          levels: c.slides.membership.levels.map((lvl, i) => ({
+            ...lvl,
+            popular: i === idx,
+          })),
+        },
+      },
+    }));
   };
 
   const patchEarn = (field, value) => {
@@ -179,6 +211,7 @@ export default function AdminLandingBannerEditor() {
 
   const hero = config.slides.hero;
   const how = config.slides.how_it_works;
+  const membership = config.slides.membership;
   const earn = config.slides.earn_methods;
 
   return (
@@ -250,6 +283,46 @@ export default function AdminLandingBannerEditor() {
               <span className="text-xs text-slate-400">Krok 0{idx + 1}</span>
               <Input value={step.title} onChange={(e) => patchHowStep(idx, 'title', e.target.value)} placeholder="Tytuł" />
               <Textarea rows={2} value={step.desc} onChange={(e) => patchHowStep(idx, 'desc', e.target.value)} placeholder="Opis" />
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-3 p-4 rounded-xl bg-white border border-amber-100">
+          <p className="font-semibold text-slate-800 text-sm">Baner — poziomy członkostwa (3 poziomy)</p>
+          <Input value={membership.title} onChange={(e) => patchMembership('title', e.target.value)} placeholder="Tytuł sekcji" />
+          <Input value={membership.subtitle} onChange={(e) => patchMembership('subtitle', e.target.value)} placeholder="Podtytuł" />
+          {membership.levels.map((lvl, idx) => (
+            <div key={idx} className="rounded-lg border border-slate-200 p-3 space-y-2 bg-slate-50">
+              <span className="text-xs font-medium text-slate-500">Poziom {idx + 1}</span>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <Input value={lvl.name} onChange={(e) => patchMembershipLevel(idx, 'name', e.target.value)} placeholder="Nazwa" />
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm"
+                  value={lvl.colorKey}
+                  onChange={(e) => patchMembershipLevel(idx, 'colorKey', e.target.value)}
+                >
+                  {MEMBERSHIP_COLOR_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+                <Input value={lvl.multiplier} onChange={(e) => patchMembershipLevel(idx, 'multiplier', e.target.value)} placeholder="Mnożnik" />
+                <Input value={lvl.ads} onChange={(e) => patchMembershipLevel(idx, 'ads', e.target.value)} placeholder="Reklamy/dzień" />
+              </div>
+              <label className="flex items-center gap-2 text-xs text-slate-600">
+                <input
+                  type="radio"
+                  name="membership_popular"
+                  checked={Boolean(lvl.popular)}
+                  onChange={() => setMembershipPopular(idx)}
+                />
+                Oznacz jako „Najpopularniejszy”
+              </label>
+              <Textarea
+                rows={3}
+                value={(lvl.perks || []).join('\n')}
+                onChange={(e) => patchMembershipLevel(idx, 'perks', e.target.value.split('\n').map((s) => s.trim()).filter(Boolean))}
+                placeholder="Korzyści — jedna linia = jeden punkt"
+              />
             </div>
           ))}
         </div>

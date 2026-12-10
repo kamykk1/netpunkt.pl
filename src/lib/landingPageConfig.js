@@ -5,11 +5,49 @@
 export const LANDING_PAGE_CONFIG_KEY = 'landing_page_config';
 
 /** Slajdy w głównej karuzeli banera (bez sekcji pod spodem). */
-export const LANDING_BANNER_SLIDE_IDS = ['hero', 'how_it_works'];
+export const LANDING_BANNER_SLIDE_IDS = ['hero', 'how_it_works', 'membership'];
 
 export const LANDING_SLIDE_LABELS = {
   hero: 'Baner — powitanie i CTA',
   how_it_works: 'Baner — Jak to działa?',
+  membership: 'Baner — poziomy członkostwa (3 poziomy)',
+};
+
+export const MEMBERSHIP_COLOR_OPTIONS = [
+  { value: 'bronze', label: 'Brąz', gradient: 'from-amber-700 to-amber-600', glow: 'shadow-amber-600/30' },
+  { value: 'silver', label: 'Srebro', gradient: 'from-slate-400 to-slate-300', glow: 'shadow-slate-400/30' },
+  { value: 'gold', label: 'Złoto', gradient: 'from-yellow-500 to-yellow-400', glow: 'shadow-yellow-500/30' },
+];
+
+export const DEFAULT_MEMBERSHIP_SLIDE = {
+  title: 'Poziomy członkostwa',
+  subtitle: 'Im więcej zarabiasz, tym wyższy poziom i lepsze nagrody',
+  levels: [
+    {
+      name: 'Bronze',
+      multiplier: '1×',
+      ads: '10',
+      popular: false,
+      colorKey: 'bronze',
+      perks: ['Podstawowy dostęp', '10 reklam dziennie', 'Misje dzienne'],
+    },
+    {
+      name: 'Silver',
+      multiplier: '1.25×',
+      ads: '20',
+      popular: false,
+      colorKey: 'silver',
+      perks: ['Wszystko z Bronze', 'Wyższy mnożnik', 'Priorytet misji'],
+    },
+    {
+      name: 'Gold',
+      multiplier: '1.5×',
+      ads: '30',
+      popular: true,
+      colorKey: 'gold',
+      perks: ['Wszystko z Silver', 'Battle Pass gratis', 'Specjalne turnieje'],
+    },
+  ],
 };
 
 export const LANDING_EARN_ICON_OPTIONS = [
@@ -127,8 +165,44 @@ export function buildDefaultLandingPageConfig(legacy = {}) {
           'Nie musisz ograniczać się do jednego źródła. Łącz wszystkie metody i maksymalizuj zyski.',
         items: DEFAULT_EARN_ITEMS.map((item) => ({ ...item })),
       },
+      membership: {
+        title: DEFAULT_MEMBERSHIP_SLIDE.title,
+        subtitle: DEFAULT_MEMBERSHIP_SLIDE.subtitle,
+        levels: DEFAULT_MEMBERSHIP_SLIDE.levels.map((lvl) => ({
+          ...lvl,
+          perks: [...lvl.perks],
+        })),
+      },
     },
   };
+}
+
+function normalizeMembershipLevels(levels) {
+  const defaults = DEFAULT_MEMBERSHIP_SLIDE.levels;
+  const src = Array.isArray(levels) ? levels.slice(0, 3) : [];
+  while (src.length < 3) {
+    src.push({ ...defaults[src.length], perks: [...defaults[src.length].perks] });
+  }
+  return src.map((row, i) => {
+    const def = defaults[i];
+    const colorKey = MEMBERSHIP_COLOR_OPTIONS.some((o) => o.value === row?.colorKey)
+      ? row.colorKey
+      : def.colorKey;
+    const perks = Array.isArray(row?.perks)
+      ? row.perks.map((p) => String(p).trim()).filter(Boolean)
+      : String(row?.perks || '')
+          .split('\n')
+          .map((p) => p.trim())
+          .filter(Boolean);
+    return {
+      name: String(row?.name ?? '').trim() || def.name,
+      multiplier: String(row?.multiplier ?? '').trim() || def.multiplier,
+      ads: String(row?.ads ?? '').trim() || def.ads,
+      popular: Boolean(row?.popular),
+      colorKey,
+      perks: perks.length ? perks : [...def.perks],
+    };
+  });
 }
 
 function normalizeSlideOrder(order) {
@@ -184,9 +258,18 @@ export function parseLandingPageConfig(raw, legacy = {}) {
     const earn = { ...defaults.slides.earn_methods, ...(slides.earn_methods || {}) };
     earn.items = normalizeEarnItems(earn.items);
 
+    const membership = { ...defaults.slides.membership, ...(slides.membership || {}) };
+    membership.levels = normalizeMembershipLevels(membership.levels);
+    if (membership.levels.filter((l) => l.popular).length !== 1) {
+      membership.levels = membership.levels.map((l, idx) => ({
+        ...l,
+        popular: idx === 2,
+      }));
+    }
+
     return {
       slideOrder,
-      slides: { hero, how_it_works: how, earn_methods: earn },
+      slides: { hero, how_it_works: how, earn_methods: earn, membership },
     };
   } catch {
     return defaults;

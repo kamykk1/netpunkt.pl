@@ -19,7 +19,9 @@ import {
   Sparkles,
   Star,
   TrendingUp,
+  Crown,
 } from 'lucide-react';
+import { LANDING_BANNER_SLIDE_IDS, MEMBERSHIP_COLOR_OPTIONS } from '@/lib/landingPageConfig';
 import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -49,6 +51,60 @@ const EARN_ICON_MAP = {
 };
 
 const STEP_ICONS = [Users, Coins, TrendingUp];
+const MEMBERSHIP_STYLES = Object.fromEntries(
+  MEMBERSHIP_COLOR_OPTIONS.map((o) => [o.value, o]),
+);
+
+function MembershipSlide({ block }) {
+  const levels = block?.levels || [];
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-sm shadow-md p-4 sm:p-5">
+      <h2 className="text-xl sm:text-2xl font-black text-slate-900 text-center">{block?.title}</h2>
+      <p className="text-slate-500 text-sm text-center mt-1 mb-4">{block?.subtitle}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {levels.map((lvl) => {
+          const style = MEMBERSHIP_STYLES[lvl.colorKey] || MEMBERSHIP_STYLES.bronze;
+          return (
+            <div
+              key={lvl.name}
+              className={`relative p-4 rounded-xl border text-left h-full ${
+                lvl.popular
+                  ? 'bg-gradient-to-b from-purple-100 to-slate-50 border-purple-400 shadow-md'
+                  : 'bg-slate-50 border-slate-200'
+              }`}
+            >
+              {lvl.popular && (
+                <Badge className="absolute -top-2 left-1/2 -translate-x-1/2 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-[10px] px-2">
+                  Najpopularniejszy
+                </Badge>
+              )}
+              <div
+                className={`w-9 h-9 rounded-full bg-gradient-to-br ${style.gradient} shadow-lg ${style.glow} flex items-center justify-center mb-3`}
+              >
+                <Crown className="w-4 h-4 text-slate-900" />
+              </div>
+              <h3 className="font-bold text-slate-900">{lvl.name}</h3>
+              <p className="text-slate-500 text-xs mt-1">
+                Mnożnik: <span className="text-slate-900 font-semibold">{lvl.multiplier}</span>
+              </p>
+              <p className="text-slate-500 text-xs mb-2">
+                Reklamy/dzień: <span className="text-slate-900 font-semibold">{lvl.ads}</span>
+              </p>
+              <ul className="space-y-1">
+                {lvl.perks.map((perk) => (
+                  <li key={perk} className="flex items-start gap-1.5 text-[11px] text-slate-600">
+                    <Check className="w-3 h-3 text-emerald-500 flex-shrink-0 mt-0.5" />
+                    {perk}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function chunkItems(items, size) {
   const chunks = [];
@@ -249,17 +305,18 @@ export default function LandingBannerCarousel({ bannerConfig }) {
   const renderSlide = (id) => {
     if (id === 'hero') return <HeroSlide hero={slides.hero} />;
     if (id === 'how_it_works') return <HowItWorksSlide block={slides.how_it_works} />;
+    if (id === 'membership') return <MembershipSlide block={slides.membership} />;
     return null;
   };
 
-  const bannerOrder = (slideOrder || []).filter(
-    (id) => id === 'hero' || id === 'how_it_works',
+  const bannerOrder = (slideOrder || []).filter((id) =>
+    LANDING_BANNER_SLIDE_IDS.includes(id),
   );
 
   if (!bannerOrder.length) return null;
 
   return (
-    <div className="w-full max-w-4xl mx-auto" aria-label="Baner strony głównej">
+    <div className="w-full max-w-5xl mx-auto" aria-label="Baner strony głównej">
       <Carousel setApi={setApi} opts={{ loop: true }} className="relative px-8 sm:px-10">
         <CarouselContent className="-ml-2">
           {bannerOrder.map((id) => (

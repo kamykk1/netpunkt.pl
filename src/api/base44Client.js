@@ -447,11 +447,21 @@ async function signedUploadUrl(filePath) {
   return data.signedUrl;
 }
 
+const ALLOWED_UPLOAD_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
+
+async function userScopedAvatarPath(file) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.id) throw new Error('Unauthorized');
+  return user.id;
+}
+
 const storage = {
   async uploadFile(file) {
-    const ext = file.name.split('.').pop();
-    const filePath = `uploads/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('netpunkt').upload(filePath, file);
+    const userId = await userScopedAvatarPath(file);
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!ALLOWED_UPLOAD_EXT.has(ext)) throw new Error('Unsupported file type');
+    const filePath = `avatars/${userId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('netpunkt').upload(filePath, file, { upsert: true });
     if (error) throw error;
     return { url: await signedUploadUrl(filePath) };
   },
@@ -478,9 +488,19 @@ const integrations = {
     async UploadFile(params) {
       const file = params?.file;
       if (!file) return { file_url: null };
-      const ext = file.name?.split('.').pop() ?? 'bin';
-      const filePath = `uploads/${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from('netpunkt').upload(filePath, file);
+      let userId;
+      try {
+        userId = await userScopedAvatarPath(file);
+      } catch {
+        return { file_url: null };
+      }
+      const ext = (file.name?.split('.').pop() ?? '').toLowerCase();
+      if (!ALLOWED_UPLOAD_EXT.has(ext)) {
+        console.warn('UploadFile: unsupported extension', ext);
+        return { file_url: null };
+      }
+      const filePath = `avatars/${userId}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('netpunkt').upload(filePath, file, { upsert: true });
       if (error) {
         console.warn('UploadFile error:', error.message);
         return { file_url: null };
