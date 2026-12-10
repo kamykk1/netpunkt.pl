@@ -49,9 +49,11 @@ GRANT EXECUTE ON FUNCTION public.restore_shop_stock(uuid) TO service_role;
 DO $storage$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.schemata WHERE schema_name = 'storage'
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'storage' AND table_name = 'buckets'
   ) THEN
-    RAISE NOTICE 'Pomijam polityki storage — brak schematu storage na tym serwerze';
+    RAISE NOTICE 'Pomijam polityki storage — brak tabeli storage.buckets na tym serwerze';
     RETURN;
   END IF;
 
