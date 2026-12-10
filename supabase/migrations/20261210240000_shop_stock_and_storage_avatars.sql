@@ -45,48 +45,60 @@ GRANT EXECUTE ON FUNCTION public.try_decrement_shop_stock(uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.restore_shop_stock(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.restore_shop_stock(uuid) TO service_role;
 
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('netpunkt', 'netpunkt', false)
-ON CONFLICT (id) DO UPDATE SET public = false;
+-- Storage (Supabase) bywa wyłączone na VPS — wtedy pomijamy bucket i polityki.
+DO $storage$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.schemata WHERE schema_name = 'storage'
+  ) THEN
+    RAISE NOTICE 'Pomijam polityki storage — brak schematu storage na tym serwerze';
+    RETURN;
+  END IF;
 
-DROP POLICY IF EXISTS netpunkt_avatar_insert ON storage.objects;
-DROP POLICY IF EXISTS netpunkt_avatar_select_own ON storage.objects;
-DROP POLICY IF EXISTS netpunkt_avatar_update_own ON storage.objects;
-DROP POLICY IF EXISTS netpunkt_avatar_delete_own ON storage.objects;
+  INSERT INTO storage.buckets (id, name, public)
+  VALUES ('netpunkt', 'netpunkt', false)
+  ON CONFLICT (id) DO UPDATE SET public = false;
 
-CREATE POLICY netpunkt_avatar_insert ON storage.objects
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    bucket_id = 'netpunkt'
-    AND (storage.foldername(name))[1] = 'avatars'
-    AND (storage.foldername(name))[2] = auth.uid()::text
-  );
+  DROP POLICY IF EXISTS netpunkt_avatar_insert ON storage.objects;
+  DROP POLICY IF EXISTS netpunkt_avatar_select_own ON storage.objects;
+  DROP POLICY IF EXISTS netpunkt_avatar_update_own ON storage.objects;
+  DROP POLICY IF EXISTS netpunkt_avatar_delete_own ON storage.objects;
 
-CREATE POLICY netpunkt_avatar_select_own ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'netpunkt'
-    AND (storage.foldername(name))[1] = 'avatars'
-    AND (storage.foldername(name))[2] = auth.uid()::text
-  );
+  CREATE POLICY netpunkt_avatar_insert ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (
+      bucket_id = 'netpunkt'
+      AND (storage.foldername(name))[1] = 'avatars'
+      AND (storage.foldername(name))[2] = auth.uid()::text
+    );
 
-CREATE POLICY netpunkt_avatar_update_own ON storage.objects
-  FOR UPDATE TO authenticated
-  USING (
-    bucket_id = 'netpunkt'
-    AND (storage.foldername(name))[1] = 'avatars'
-    AND (storage.foldername(name))[2] = auth.uid()::text
-  )
-  WITH CHECK (
-    bucket_id = 'netpunkt'
-    AND (storage.foldername(name))[1] = 'avatars'
-    AND (storage.foldername(name))[2] = auth.uid()::text
-  );
+  CREATE POLICY netpunkt_avatar_select_own ON storage.objects
+    FOR SELECT TO authenticated
+    USING (
+      bucket_id = 'netpunkt'
+      AND (storage.foldername(name))[1] = 'avatars'
+      AND (storage.foldername(name))[2] = auth.uid()::text
+    );
 
-CREATE POLICY netpunkt_avatar_delete_own ON storage.objects
-  FOR DELETE TO authenticated
-  USING (
-    bucket_id = 'netpunkt'
-    AND (storage.foldername(name))[1] = 'avatars'
-    AND (storage.foldername(name))[2] = auth.uid()::text
-  );
+  CREATE POLICY netpunkt_avatar_update_own ON storage.objects
+    FOR UPDATE TO authenticated
+    USING (
+      bucket_id = 'netpunkt'
+      AND (storage.foldername(name))[1] = 'avatars'
+      AND (storage.foldername(name))[2] = auth.uid()::text
+    )
+    WITH CHECK (
+      bucket_id = 'netpunkt'
+      AND (storage.foldername(name))[1] = 'avatars'
+      AND (storage.foldername(name))[2] = auth.uid()::text
+    );
+
+  CREATE POLICY netpunkt_avatar_delete_own ON storage.objects
+    FOR DELETE TO authenticated
+    USING (
+      bucket_id = 'netpunkt'
+      AND (storage.foldername(name))[1] = 'avatars'
+      AND (storage.foldername(name))[2] = auth.uid()::text
+    );
+END;
+$storage$;
