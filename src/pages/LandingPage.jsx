@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
@@ -10,6 +10,13 @@ import {
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
 import { supabase } from '@/lib/supabase';
 
 const LANDING_DEFAULTS = {
@@ -138,6 +145,96 @@ const STEP_ICONS = [Users, Coins, TrendingUp];
 const STATS_KEYS = ['landing_stat_1', 'landing_stat_2', 'landing_stat_3', 'landing_stat_4'];
 const STEP_KEYS = ['landing_step_1', 'landing_step_2', 'landing_step_3'];
 
+const EARN_INTRO = {
+  icon: Sparkles,
+  title: 'Wiele sposobów na zarobek',
+  desc: 'Nie musisz ograniczać się do jednego źródła. Łącz wszystkie metody i maksymalizuj zyski.',
+  border: 'border-purple-200',
+  iconColor: 'text-purple-600',
+};
+
+function EarnMethodsBanner() {
+  const [api, setApi] = useState(null);
+  const [active, setActive] = useState(0);
+
+  const slides = useMemo(
+    () => [{ id: 'intro', ...EARN_INTRO }, ...FEATURES.map((f) => ({ id: f.title, ...f }))],
+    [],
+  );
+
+  const onSelect = useCallback(() => {
+    if (!api) return;
+    setActive(api.selectedScrollSnap());
+  }, [api]);
+
+  useEffect(() => {
+    if (!api) return undefined;
+    onSelect();
+    api.on('select', onSelect);
+    return () => api.off('select', onSelect);
+  }, [api, onSelect]);
+
+  useEffect(() => {
+    if (!api) return undefined;
+    const timer = setInterval(() => {
+      if (api.canScrollNext()) api.scrollNext();
+      else api.scrollTo(0);
+    }, 6500);
+    return () => clearInterval(timer);
+  }, [api]);
+
+  return (
+    <div className="mt-8 mb-2 w-full max-w-3xl mx-auto">
+      <Carousel
+        setApi={setApi}
+        opts={{ loop: true, align: 'start' }}
+        className="relative px-10 sm:px-12"
+        aria-label="Sposoby na zarobek netpunktów"
+      >
+        <CarouselContent className="-ml-2">
+          {slides.map((slide) => {
+            const Icon = slide.icon;
+            return (
+              <CarouselItem key={slide.id} className="pl-2 basis-full">
+                <div
+                  className={`min-h-[220px] sm:min-h-[240px] rounded-2xl border ${slide.border || 'border-slate-200'} bg-white/90 backdrop-blur-sm shadow-lg shadow-purple-500/10 p-6 sm:p-8 flex flex-col items-center text-center justify-center`}
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-100 to-cyan-100 border border-purple-200/80 flex items-center justify-center mb-4">
+                    <Icon className={`w-7 h-7 ${slide.iconColor || 'text-purple-600'}`} />
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">{slide.title}</h2>
+                  <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-lg">{slide.desc}</p>
+                </div>
+              </CarouselItem>
+            );
+          })}
+        </CarouselContent>
+        <CarouselPrevious
+          type="button"
+          className="left-0 border-purple-200 bg-white/95 text-slate-800 hover:bg-purple-50 disabled:opacity-40"
+        />
+        <CarouselNext
+          type="button"
+          className="right-0 border-purple-200 bg-white/95 text-slate-800 hover:bg-purple-50 disabled:opacity-40"
+        />
+      </Carousel>
+      <div className="flex justify-center gap-1.5 mt-4" role="tablist" aria-label="Slajdy banera">
+        {slides.map((slide, i) => (
+          <button
+            key={slide.id}
+            type="button"
+            role="tab"
+            aria-selected={active === i}
+            aria-label={`Slajd ${i + 1}: ${slide.title}`}
+            className={`h-2 rounded-full transition-all ${active === i ? 'w-7 bg-purple-600' : 'w-2 bg-purple-300 hover:bg-purple-400'}`}
+            onClick={() => api?.scrollTo(i)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function LandingPage() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
@@ -251,20 +348,36 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl sm:text-6xl lg:text-7xl font-black leading-[1.05] mb-6"
+            className="text-3xl sm:text-4xl lg:text-5xl font-black leading-snug mb-2"
           >
-            <span className="text-[22px] text-slate-800">{content.landing_hero_top}<br /></span>{' '}
-            <span className="bg-gradient-to-r from-purple-600 via-cyan-600 to-pink-600 bg-clip-text text-transparent text-[21px]">
-              {content.landing_hero_main}
-            </span>{' '}
-            <span className="text-[21px] text-slate-800"><br />{content.landing_hero_bottom}</span>
+            <span className="text-slate-800">{content.landing_hero_top}</span>
           </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.15 }}
+            className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto mb-2 leading-relaxed"
+          >
+            <span className="bg-gradient-to-r from-purple-700 via-cyan-700 to-pink-600 bg-clip-text text-transparent font-semibold">
+              {content.landing_hero_main}
+            </span>
+            {' '}
+            {content.landing_hero_bottom}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+          >
+            <EarnMethodsBanner />
+          </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center"
+            transition={{ duration: 0.6, delay: 0.35 }}
+            className="flex flex-col sm:flex-row gap-4 justify-center mt-6"
           >
             <Link to={createPageUrl('Login') + '?tab=register'}>
               <Button size="lg" className="h-14 px-8 text-lg bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white shadow-lg shadow-purple-500/25">
@@ -327,7 +440,7 @@ export default function LandingPage() {
           <div className="grid md:grid-cols-3 gap-8">
             {STEPS.map((step, i) => (
               <motion.div
-                key={step.number}
+                key={step.title}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -345,34 +458,6 @@ export default function LandingPage() {
                   <h3 className="text-xl font-bold text-slate-900 mb-2">{step.title}</h3>
                   <p className="text-slate-500 leading-relaxed">{step.desc}</p>
                 </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FEATURES */}
-      <section className="py-24 px-4 bg-slate-100">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-black mb-4 text-slate-900">Wiele sposobów na zarobek</h2>
-            <p className="text-slate-500 text-lg max-w-xl mx-auto">Nie musisz ograniczać się do jednego źródła. Łącz wszystkie metody i maksymalizuj zyski.</p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {FEATURES.map((f, i) => (
-              <motion.div
-                key={f.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.06 }}
-                className={`feature-card p-6 rounded-2xl bg-white border ${f.border} shadow-sm`}
-              >
-                <div className={`w-11 h-11 rounded-xl bg-black/5 flex items-center justify-center mb-4`}>
-                  <f.icon className={`w-5 h-5 ${f.iconColor}`} />
-                </div>
-                <h3 className="font-bold text-slate-900 mb-2">{f.title}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed">{f.desc}</p>
               </motion.div>
             ))}
           </div>
