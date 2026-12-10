@@ -913,8 +913,8 @@ export default function AdminSettingsForm({ settings }) {
           ))}
           <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
             <div>
-              <span className="text-slate-600">Moderacja czatu przez AI</span>
-              <p className="text-slate-500 text-xs">Automatyczna cenzura przekleństw i obraźliwych wiadomości w czacie gier</p>
+              <span className="text-slate-600">Moderacja czatu w grach</span>
+              <p className="text-slate-500 text-xs">Serwerowa cenzura przekleństw, linków i spamu w czacie multiplayer (bez zewnętrznego AI)</p>
             </div>
             <Switch
               checked={formData.games_chat_ai_moderation !== 'false'}
