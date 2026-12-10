@@ -16,10 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 const PRODUCT_TYPE_CONFIG = {
   vip:           { name: 'VIP',           icon: Crown,      color: 'from-yellow-500 to-amber-600',  badge: 'bg-yellow-100 text-yellow-300' },
