@@ -473,8 +473,12 @@ const integrations = {
       console.warn('InvokeLLM: AI integration not configured.');
       const schema = params?.response_json_schema;
       if (schema) {
+        const props = schema?.properties || {};
+        if (Object.prototype.hasOwnProperty.call(props, 'blocked')) {
+          throw new Error('InvokeLLM: AI integration not configured.');
+        }
         const result = {};
-        for (const key of Object.keys(schema?.properties || {})) result[key] = null;
+        for (const key of Object.keys(props)) result[key] = null;
         return result;
       }
       return { text: params?.prompt ? 'AI odpowiedź niedostępna.' : '' };
