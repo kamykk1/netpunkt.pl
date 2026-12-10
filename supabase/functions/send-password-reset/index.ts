@@ -4,6 +4,7 @@ import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { clientIp, rateLimit } from "../_shared/rateLimit.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
+import { buildPasswordResetRedirect } from "../_shared/redirectOrigin.ts";
 
 async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
@@ -77,8 +78,14 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
     );
-    const siteUrl = Deno.env.get("SITE_URL") || new URL(req.url).origin;
-    const redirectTo = `${siteUrl.replace(/\/$/, "")}/reset-password`;
+    const redirectTo = buildPasswordResetRedirect();
+    if (!redirectTo) {
+      console.error("send-password-reset: brak SITE_URL / PUBLIC_ORIGIN (https)");
+      return jsonCors(req, {
+        ok: true,
+        message: "Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.",
+      }, 200, "POST, OPTIONS");
+    }
 
     const { error } = await supabase.auth.resetPasswordForEmail(normalized, { redirectTo });
     if (error) console.error("password reset error", error.message);

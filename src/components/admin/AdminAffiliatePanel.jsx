@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase, getAnonKey, getSupabaseUrl } from '@/lib/supabase';
+import { Switch } from '@/components/ui/switch';
+import { upsertSiteSetting, loadAdminSiteSettings } from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -22,23 +24,36 @@ import {
 
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 
-const API_URL = import.meta.env.VITE_SUPABASE_URL;
+function affiliateApiBase() {
+  const base = (getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  if (!base) throw new Error('Brak adresu API — odśwież stronę lub sprawdź konfigurację VPS.');
+  return base;
+}
 
 async function callAffiliateApi(action, method = 'GET', body = null) {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error('Brak sesji');
+  if (!session) throw new Error('Brak sesji — zaloguj się ponownie.');
+  const anon = getAnonKey();
+  if (!anon) throw new Error('Brak klucza API — poczekaj na załadowanie strony i spróbuj ponownie.');
   const opts = {
     method,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${session.access_token}`,
-      apikey: getAnonKey(),
+      apikey: anon,
     },
   };
   if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
+  const res = await fetch(`${affiliateApiBase()}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || `Błąd API: ${res.status}`);
+  if (!res.ok) {
+    if (res.status === 403 && json.error === 'Forbidden') {
+      throw new Error(
+        'Odmowa dostępu (Forbidden) — sprawdź ALLOWED_ORIGINS na VPS (domena panelu) oraz uprawnienia moderatora.',
+      );
+    }
+    throw new Error(json.error || json.hint || `Błąd API: ${res.status}`);
+  }
   return json;
 }
 
@@ -50,7 +65,7 @@ async function triggerSync() {
     Authorization: `Bearer ${session.access_token}`,
     apikey: getAnonKey(),
   };
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
+  const res = await fetch(`${affiliateApiBase()}/functions/v1/proxy-affiliate-products?action=sync`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ action: 'sync' }),
@@ -100,14 +115,32 @@ export default function AdminAffiliatePanel() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [lastSync, setLastSync] = useState(null);
 
-  const { data: offersData, isLoading: offersLoading } = useQuery({
+  const { data: offersData, isLoading: offersLoading, isError: offersError, error: offersErr } = useQuery({
     queryKey: ['adminAffiliateOffers'],
     queryFn: () => callAffiliateApi('admin-list'),
+    retry: 1,
   });
 
-  const { data: ordersData, isLoading: ordersLoading } = useQuery({
+  const { data: ordersData, isLoading: ordersLoading, isError: ordersError, error: ordersErr } = useQuery({
     queryKey: ['adminAffiliateOrders'],
     queryFn: () => callAffiliateApi('admin-orders'),
+    retry: 1,
+  });
+
+  const { data: translateSettings, isError: translateError, error: translateErr } = useQuery({
+    queryKey: ['affiliateTranslateSetting'],
+    queryFn: () => loadAdminSiteSettings(['cashback_translate_to_pl']),
+  });
+
+  const translateEnabled = translateSettings?.cashback_translate_to_pl !== 'false';
+
+  const translateMutation = useMutation({
+    mutationFn: (enabled) => upsertSiteSetting('cashback_translate_to_pl', enabled ? 'true' : 'false', 'cashback'),
+    onSuccess: (_, enabled) => {
+      toast.success(enabled ? 'Tłumaczenie przy imporcie włączone' : 'Tłumaczenie przy imporcie wyłączone');
+      queryClient.invalidateQueries({ queryKey: ['affiliateTranslateSetting'] });
+    },
+    onError: (e) => toast.error(e?.message || 'Nie udało się zapisać ustawienia'),
   });
 
   const syncMutation = useMutation({
@@ -244,6 +277,37 @@ export default function AdminAffiliatePanel() {
           )}
         </Button>
       </motion.div>
+
+      <Card className="border-slate-200 bg-white">
+        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-slate-900">Tłumaczenie ofert na polski przy imporcie</p>
+            <p className="text-xs text-slate-500 mt-0.5">Nazwy i opisy z Admitad / MyLead / TradeDoubler (bez kodów kuponów).</p>
+          </div>
+          <motion.div className="flex items-center gap-2 shrink-0">
+            {translateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-orange-600" /> : null}
+            <Switch
+              checked={translateEnabled}
+              disabled={translateMutation.isPending || translateError}
+              onCheckedChange={(v) => translateMutation.mutate(v)}
+            />
+            <span className="text-sm text-slate-600">{translateEnabled ? 'Włączone' : 'Wyłączone'}</span>
+          </motion.div>
+        </CardContent>
+      </Card>
+
+      {(offersError || ordersError || translateError) && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4 flex gap-2 text-sm text-red-800">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              {offersError && <p>{offersErr?.message || 'Nie udało się wczytać ofert.'}</p>}
+              {ordersError && <p>{ordersErr?.message || 'Nie udało się wczytać zamówień.'}</p>}
+              {translateError && <p>{translateErr?.message || 'Nie udało się wczytać ustawienia tłumaczenia.'}</p>}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {lastSync?.networks && (
         <Card className="border-orange-200 bg-orange-50/40">
