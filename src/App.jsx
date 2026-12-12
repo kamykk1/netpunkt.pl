@@ -23,7 +23,7 @@ const AUTH_REQUIRED_PAGES = new Set([
   'Missions', 'BattlePass', 'Referrals', 'Shop', 'Cashback', 'CashbackStore',
   'AdminPanel', 'AdminBanners', 'AdminAchievements',
   'AdvertiserPanel', 'AdvertiserSubscriptions', 'AdViewer',
-  'RewardsCatalog', 'PaidShop',
+  'RewardsCatalog', 'PartnerShop', 'PaidShop',
 ]);
 
 const MODERATOR_ONLY_PAGES = new Set([

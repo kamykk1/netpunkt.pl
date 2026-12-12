@@ -33,6 +33,7 @@ const Contests = lazy(() => import('./pages/Contests'));
 const AdminBanners = lazy(() => import('./pages/AdminBanners'));
 const AdminAchievements = lazy(() => import('./pages/AdminAchievements'));
 const RewardsCatalog = lazy(() => import('./pages/RewardsCatalog'));
+const PartnerShop = lazy(() => import('./pages/PartnerShop'));
 const PaidShop = lazy(() => import('./pages/PaidShop'));
 const FinancialCenter = lazy(() => import('./pages/FinancialCenter'));
 const Offerwall = lazy(() => import('./pages/Offerwall'));
@@ -64,6 +65,7 @@ export const PAGES = {
     "AdminAchievements": AdminAchievements,
     "LandingPage": LandingPage,
     "RewardsCatalog": RewardsCatalog,
+    "PartnerShop": PartnerShop,
     "PaidShop": PaidShop,
     "FinancialCenter": FinancialCenter,
     "Offerwall": Offerwall,

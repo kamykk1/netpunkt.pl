@@ -202,6 +202,29 @@ W `.env` pole `API_EXTERNAL_URL` powinno być **`https://netpunkt.pl`** (nie `ht
 2. `https://netpunkt.pl/login` — logowanie  
 3. `docker compose -f /opt/netpunkt-src/deploy/stack/docker-compose.yml --env-file /opt/netpunkt-src/deploy/stack/.env ps` — kontenery `Up`, w tym **`netpunkt-edge`**
 
+## Stripe — katalog nagród (gotówka / hybryda)
+
+Po migracji `20261212120000_shop_orders_stripe_checkout.sql` i wdrożeniu funkcji `proxy-shop-purchase` + `shop-stripe-webhook`:
+
+1. W **`deploy/stack/.env`** na VPS dodaj (sekrety z panelu Stripe, tryb test/live zgodnie z domeną):
+
+   ```env
+   STRIPE_SECRET_KEY=sk_live_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+
+   Kontener **edge** musi je widzieć (jak pozostałe zmienne funkcji — ten sam plik `.env` co przy `update-vps.sh`).
+
+2. W Stripe → **Developers → Webhooks** utwórz endpoint:
+
+   `https://<twoja-domena-api>/functions/v1/shop-stripe-webhook`
+
+   Zdarzenia: `checkout.session.completed`, `checkout.session.expired`.
+
+3. Upewnij się, że `SITE_URL` / `ALLOWED_ORIGINS` zawiera domenę frontu (np. `https://netpunkt.pl`), żeby powrót z Checkout trafił na `/Shop?shop_payment=success`.
+
+4. Bez `STRIPE_SECRET_KEY` zakupy za gotówkę zwracą **402**; hybryda i pełna gotówka wymagają klucza.
+
 ## Publish (podgląd Cursor)
 
 - Adres: `https://netpunkt-podglad.apps.grok.bot/login`  

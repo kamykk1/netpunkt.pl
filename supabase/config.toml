@@ -40,6 +40,9 @@ verify_jwt = true
 [functions.proxy-shop-purchase]
 verify_jwt = true
 
+[functions.shop-stripe-webhook]
+verify_jwt = false
+
 [functions.proxy-sp-products]
 verify_jwt = true
 

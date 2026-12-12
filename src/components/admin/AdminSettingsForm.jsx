@@ -82,7 +82,11 @@ const DEFAULT_SETTINGS = {
   section_missions_enabled: 'true',
   section_financial_center_enabled: 'true',
   section_shop_enabled: 'true',
+  section_partner_shop_enabled: 'true',
   section_paidshop_enabled: 'true',
+  partner_shop_title: 'Sklep partnerski',
+  partner_shop_aliexpress_enabled: 'true',
+  partner_shop_allegro_enabled: 'true',
   section_ranking_enabled: 'true',
   section_cashback_enabled: 'true',
   section_battlepass_enabled: 'true',
@@ -889,7 +893,8 @@ export default function AdminSettingsForm({ settings }) {
             { key: 'section_missions_enabled', label: 'Misje' },
             { key: 'section_financial_center_enabled', label: 'Centrum finansowe' },
             { key: 'section_shop_enabled', label: 'Katalog nagród' },
-            { key: 'section_paidshop_enabled', label: 'Sklep płatny' },
+            { key: 'section_partner_shop_enabled', label: 'Sklep partnerski (AliExpress / Allegro)' },
+            { key: 'section_paidshop_enabled', label: 'Sklep płatny (PLN / Stripe)' },
             { key: 'section_ranking_enabled', label: 'Ranking' },
             { key: 'section_cashback_enabled', label: 'Cashback' },
             { key: 'section_battlepass_enabled', label: 'Battle Pass' },
@@ -1461,8 +1466,40 @@ export default function AdminSettingsForm({ settings }) {
             <p className="text-xs text-slate-500">
               Import promocji i linków z Admitad, MyLead i TradeDoubler (AliExpress + Allegro). Nowe pozycje trafiają do kolejki
               w panelu „Sklep partnerski”, a po akceptacji do katalogu punktowego. Zamówienia użytkowników
-              zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia).
+              zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia). Użytkownik płaci
+              <strong> wyłącznie punktami</strong> (strona /PartnerShop). Sklep płatny (/PaidShop) to osobna ścieżka — tylko PLN.
             </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1 md:col-span-2">
+              <Label className="text-slate-500 text-xs">Tytuł strony sklepu partnerskiego</Label>
+              <Input
+                value={formData.partner_shop_title || 'Sklep partnerski'}
+                onChange={(e) => handleChange('partner_shop_title', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900"
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
+              <div>
+                <Label className="text-slate-600 text-sm">Widoczny AliExpress</Label>
+                <p className="text-xs text-slate-500">Sekcja na stronie /PartnerShop</p>
+              </div>
+              <Switch
+                checked={formData.partner_shop_aliexpress_enabled !== 'false'}
+                onCheckedChange={(v) => handleChange('partner_shop_aliexpress_enabled', String(v))}
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
+              <div>
+                <Label className="text-slate-600 text-sm">Widoczny Allegro</Label>
+                <p className="text-xs text-slate-500">Sekcja na stronie /PartnerShop</p>
+              </div>
+              <Switch
+                checked={formData.partner_shop_allegro_enabled !== 'false'}
+                onCheckedChange={(v) => handleChange('partner_shop_allegro_enabled', String(v))}
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
