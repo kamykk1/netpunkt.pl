@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -27,6 +28,22 @@ const PRODUCT_TYPE_CONFIG = {
 export default function Shop() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeType, setActiveType] = useState('all');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get('shop_payment');
+    if (!payment) return;
+    if (payment === 'success') {
+      toast.success('Dziękujemy! Płatność Stripe zakończona — nagroda pojawi się po potwierdzeniu webhooka.');
+    } else if (payment === 'cancel') {
+      toast.message('Płatność anulowana. Możesz spróbować ponownie.');
+    }
+    params.delete('shop_payment');
+    params.delete('order_id');
+    const qs = params.toString();
+    const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    window.history.replaceState({}, '', next);
+  }, []);
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],

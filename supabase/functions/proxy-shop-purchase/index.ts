@@ -2,6 +2,11 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import { createStripeCheckoutSession, resolveShopReturnBase } from "../_shared/stripeCheckout.ts";
+import {
+  applyShopProductBenefits,
+  orderStatusForProductType,
+} from "../_shared/shopPurchaseFulfill.ts";
 
 const methods = "POST, OPTIONS";
 const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
@@ -146,37 +151,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    if (payment_mode !== "points" && cashDueGrosze > 0) {
-      const stripeReady = Boolean(Deno.env.get("STRIPE_SECRET_KEY")?.trim());
-      if (!stripeReady) {
-        // Zamówienie oczekuje na płatność — punkty (jeśli hybryda) pobierzemy po potwierdzeniu płatności; na razie tylko rezerwacja
-      }
-    }
-
-    if (payment_mode === "cash" && cashDueGrosze > 0 && !Deno.env.get("STRIPE_SECRET_KEY")?.trim()) {
-      const { error: pendingOrderErr } = await serviceClient.from("shop_orders").insert({
-        user_id: user.id,
-        product_id: product.id,
-        product_name: product.name,
-        points_paid: 0,
-        cash_paid: cashDueGrosze / 100,
-        status: "awaiting_payment",
-        notes: "Oczekuje na aktywację płatności online (Stripe).",
-        created_by: user.id,
-      });
-      if (pendingOrderErr) {
-        await releaseStock();
-        throw pendingOrderErr;
-      }
-      return corsJson(req, {
-        success: false,
-        payment_pending: true,
-        cash_due_grosze: cashDueGrosze,
-        cash_due_pln: (cashDueGrosze / 100).toFixed(2),
-        message: "Płatność kartą nie jest jeszcze skonfigurowana na serwerze. Zamówienie zapisane jako oczekujące.",
-      }, 402);
-    }
-
     // Check for duplicate purchase of avatar/emoji/frame
     if (["avatar", "chat_emoji", "profile_frame"].includes(product.product_type)) {
       const fieldMap: Record<string, string> = {
@@ -192,9 +166,131 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Deduct points atomically via spend_points
-    // spend_points używa auth.uid() — wywołanie musi iść z tokenem użytkownika, nie service_role.
+    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY")?.trim() ?? "";
+
     let newBalance = balance;
+    if (cashDueGrosze > 0) {
+      if (!stripeKey) {
+        const { error: pendingOrderErr } = await serviceClient.from("shop_orders").insert({
+          user_id: user.id,
+          product_id: product.id,
+          product_name: product.name,
+          points_paid: 0,
+          cash_paid: cashDueGrosze / 100,
+          payment_mode,
+          status: "awaiting_payment",
+          notes: "Brak STRIPE_SECRET_KEY na serwerze.",
+          created_by: user.id,
+        });
+        if (pendingOrderErr) {
+          await releaseStock();
+          throw pendingOrderErr;
+        }
+        await releaseStock();
+        return corsJson(req, {
+          success: false,
+          payment_pending: true,
+          cash_due_pln: (cashDueGrosze / 100).toFixed(2),
+          message: "Płatność kartą nie jest skonfigurowana (STRIPE_SECRET_KEY na VPS).",
+        }, 402);
+      }
+
+      if (pointsSpend > 0) {
+        if (balance < pointsSpend) {
+          await releaseStock();
+          return corsJson(req, { error: "Insufficient points" }, 400);
+        }
+        const { data: balAfter, error: spendError } = await userClient.rpc("spend_points", {
+          p_amount: pointsSpend,
+          p_type: "shop_purchase",
+          p_description: `Część punktowa: ${product.name}`,
+          p_reference_id: product.id,
+        });
+        if (spendError) {
+          await releaseStock();
+          throw spendError;
+        }
+        newBalance = balAfter;
+      }
+
+      const { data: pendingOrder, error: orderInsertErr } = await serviceClient
+        .from("shop_orders")
+        .insert({
+          user_id: user.id,
+          product_id: product.id,
+          product_name: product.name,
+          points_paid: pointsSpend,
+          cash_paid: cashDueGrosze / 100,
+          payment_mode,
+          status: "awaiting_payment",
+          notes: pointsSpend > 0
+            ? `Hybryda: ${pointsSpend} pkt + ${(cashDueGrosze / 100).toFixed(2)} zł Stripe`
+            : "Płatność Stripe",
+          created_by: user.id,
+        })
+        .select("id")
+        .single();
+
+      if (orderInsertErr || !pendingOrder?.id) {
+        if (pointsSpend > 0) {
+          await serviceClient.rpc("award_points_for_user", {
+            p_user_id: user.id,
+            p_amount: pointsSpend,
+            p_type: "refund",
+            p_description: `Zwrot: błąd Stripe — ${product.name}`,
+            p_reference_id: product.id,
+          });
+        }
+        await releaseStock();
+        throw orderInsertErr ?? new Error("Nie udało się utworzyć zamówienia.");
+      }
+
+      try {
+        const baseUrl = resolveShopReturnBase(req);
+        const { url, sessionId } = await createStripeCheckoutSession({
+          secretKey: stripeKey,
+          productName: product.name,
+          amountGrosze: cashDueGrosze,
+          orderId: pendingOrder.id,
+          userId: user.id,
+          successBaseUrl: baseUrl,
+          cancelBaseUrl: baseUrl,
+        });
+        await serviceClient
+          .from("shop_orders")
+          .update({ stripe_session_id: sessionId, updated_date: new Date().toISOString() })
+          .eq("id", pendingOrder.id);
+
+        return corsJson(req, {
+          success: true,
+          checkout_url: url,
+          order_id: pendingOrder.id,
+          points_spent: pointsSpend,
+          cash_due_pln: (cashDueGrosze / 100).toFixed(2),
+          new_balance: newBalance,
+          product_name: product.name,
+        });
+      } catch (stripeErr) {
+        if (pointsSpend > 0) {
+          await serviceClient.rpc("award_points_for_user", {
+            p_user_id: user.id,
+            p_amount: pointsSpend,
+            p_type: "refund",
+            p_description: `Zwrot: Stripe — ${product.name}`,
+            p_reference_id: product.id,
+          });
+        }
+        await serviceClient.from("shop_orders").update({
+          status: "cancelled",
+          notes: String(stripeErr),
+          updated_date: new Date().toISOString(),
+        }).eq("id", pendingOrder.id);
+        await releaseStock();
+        throw stripeErr;
+      }
+    }
+
+    // Pełna zapłata punktami
     if (pointsSpend > 0) {
       if (balance < pointsSpend) {
         await releaseStock();
@@ -213,56 +309,17 @@ Deno.serve(async (req: Request) => {
       newBalance = balAfter;
     }
 
-    if (cashDueGrosze > 0) {
-      const { error: hybridPendingErr } = await serviceClient.from("shop_orders").insert({
-        user_id: user.id,
-        product_id: product.id,
-        product_name: product.name,
-        points_paid: pointsSpend,
-        cash_paid: cashDueGrosze / 100,
-        status: "awaiting_payment",
-        notes: `Część punktowa: ${pointsSpend} pkt. Do zapłaty: ${(cashDueGrosze / 100).toFixed(2)} zł.`,
-        created_by: user.id,
-      });
-      if (hybridPendingErr) {
-        if (pointsSpend > 0) {
-          await serviceClient.rpc("award_points_for_user", {
-            p_user_id: user.id,
-            p_amount: pointsSpend,
-            p_type: "refund",
-            p_description: `Refund: hybrid order failed for ${product.name}`,
-            p_reference_id: product.id,
-          });
-        }
-        await releaseStock();
-        throw hybridPendingErr;
-      }
-      return corsJson(req, {
-        success: true,
-        partial: true,
-        payment_pending: true,
-        points_spent: pointsSpend,
-        cash_due_grosze: cashDueGrosze,
-        cash_due_pln: (cashDueGrosze / 100).toFixed(2),
-        new_balance: newBalance,
-        product_name: product.name,
-        message: "Punkty pobrane. Dokończ płatność gotówką (Stripe — włączane na serwerze).",
-      }, 200);
-    }
-
-    // Create order record — pełna zapłata punktami
-    const orderStatus = product.product_type === "vip" || product.product_type === "boost" ? "completed" : "pending";
-    const { error: orderError } = await serviceClient
-      .from("shop_orders")
-      .insert({
-        user_id: user.id,
-        product_id: product.id,
-        product_name: product.name,
-        points_paid: pointsSpend,
-        cash_paid: 0,
-        status: orderStatus,
-        created_by: user.id,
-      });
+    const orderStatus = orderStatusForProductType(product.product_type);
+    const { error: orderError } = await serviceClient.from("shop_orders").insert({
+      user_id: user.id,
+      product_id: product.id,
+      product_name: product.name,
+      points_paid: pointsSpend,
+      cash_paid: 0,
+      payment_mode: "points",
+      status: orderStatus,
+      created_by: user.id,
+    });
 
     if (orderError) {
       await releaseStock();
@@ -278,53 +335,7 @@ Deno.serve(async (req: Request) => {
       throw new Error("Failed to create order. Points refunded.");
     }
 
-    // Apply VIP/boost/cosmetic effects server-side (tylko po pełnej zapłacie)
-    const profileUpdates: Record<string, unknown> = {};
-    if (product.product_type === "vip" && product.vip_days) {
-      const currentVip = profile.vip_until ? new Date(profile.vip_until) : new Date();
-      const base = currentVip > new Date() ? currentVip : new Date();
-      base.setDate(base.getDate() + product.vip_days);
-      profileUpdates.vip_until = base.toISOString();
-    }
-    if (product.product_type === "boost" && product.boost_multiplier) {
-      const currentBoost = profile.boost_until ? new Date(profile.boost_until) : new Date();
-      const base = currentBoost > new Date() ? currentBoost : new Date();
-      base.setHours(base.getHours() + (product.boost_hours || 24));
-      profileUpdates.active_boost_multiplier = product.boost_multiplier;
-      profileUpdates.boost_until = base.toISOString();
-    }
-    if (["avatar", "chat_emoji", "profile_frame"].includes(product.product_type)) {
-      const fieldMap: Record<string, string> = {
-        avatar: "owned_avatars",
-        chat_emoji: "owned_emojis",
-        profile_frame: "owned_frames",
-      };
-      const fieldName = fieldMap[product.product_type];
-      let ownedList: string[] = [];
-      try { ownedList = JSON.parse(profile[fieldName] || "[]"); } catch { ownedList = []; }
-      const itemKey = product.item_key || product.name;
-      if (!ownedList.includes(itemKey)) {
-        ownedList.push(itemKey);
-        profileUpdates[fieldName] = JSON.stringify(ownedList);
-      }
-      if (product.product_type === "profile_frame") {
-        profileUpdates.active_frame = itemKey;
-      }
-      if (product.product_type === "avatar" && product.item_value) {
-        profileUpdates.avatar_emoji = product.item_value;
-      }
-    }
-
-    if (Object.keys(profileUpdates).length > 0) {
-      const { error: updateError } = await serviceClient
-        .from("user_profiles")
-        .update({ ...profileUpdates, updated_date: new Date().toISOString() })
-        .eq("id", user.id);
-
-      if (updateError) {
-        console.error("Profile update error after purchase:", updateError.message);
-      }
-    }
+    await applyShopProductBenefits(serviceClient, user.id, product, profile);
 
     return corsJson(req, {
       success: true,

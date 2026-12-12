@@ -57,8 +57,13 @@ export default function ShopPurchaseDialog({ product, user, pointRate, open, onO
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       onOpenChange(false);
+      if (data.checkout_url) {
+        toast.message('Przekierowanie do bezpiecznej płatności Stripe…');
+        window.location.href = data.checkout_url;
+        return;
+      }
       if (data.payment_pending) {
-        toast.warning(data.message || `Do zapłaty: ${data.cash_due_pln} zł (płatność online w przygotowaniu).`);
+        toast.warning(data.message || `Do zapłaty: ${data.cash_due_pln} zł.`);
       } else {
         toast.success('Zakup udany!');
       }
