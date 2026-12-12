@@ -121,6 +121,8 @@ services:
       PUBLISH_APP_ORIGINS: ${PUBLISH_APP_ORIGINS:-}
       SITE_URL: ${SITE_URL}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # Sufiksy CORS usunięte z edge — tylko jawna lista ALLOWED_ORIGINS / PUBLISH_APP_ORIGINS.
       DENO_ENV: production
     volumes:

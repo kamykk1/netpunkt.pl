@@ -39,6 +39,10 @@ export const PAGE_META = {
     title: `Katalog nagród i ofert partnerskich | ${SITE}`,
     description: 'Nagrody, vouchery i oferty AliExpress oraz Allegro za punkty.',
   },
+  PartnerShop: {
+    title: `Sklep partnerski — AliExpress, Allegro | ${SITE}`,
+    description: 'Oferty partnerskie za punkty z konta netpunkt — AliExpress i Allegro.',
+  },
   Tournaments: {
     title: `Turnieje — ${SITE}`,
     description: 'Turnieje gier z pulą nagród. Dołącz do rywalizacji i wygrywaj punkty.',

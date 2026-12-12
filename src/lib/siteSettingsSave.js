@@ -64,6 +64,9 @@ export const AFFILIATE_SETTING_KEYS = [
   'affiliate_postback_secret_admitad',
   'affiliate_postback_secret_mylead',
   'affiliate_translate_to_pl',
+  'partner_shop_title',
+  'partner_shop_aliexpress_enabled',
+  'partner_shop_allegro_enabled',
 ];
 
 /** Pola ładowane wyłącznie przez admin_get_site_settings (pomijane w liście dla członków). */

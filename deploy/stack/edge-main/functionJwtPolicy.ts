@@ -14,6 +14,7 @@ export const FUNCTION_VERIFY_JWT: Record<string, boolean> = {
   "proxy-money2money": true,
   "proxy-comperialead": true,
   "proxy-shop-purchase": true,
+  "shop-stripe-webhook": false,
   "proxy-sp-products": true,
   "proxy-td-products": true,
   "send-campaign": true,

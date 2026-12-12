@@ -13,6 +13,7 @@ const SECTION_MAP = {
   FinancialCenter: 'financial_center',
   Shop: 'shop',
   RewardsCatalog: 'shop',
+  PartnerShop: 'partner_shop',
   PaidShop: 'paidshop',
   Ranking: 'ranking',
   Cashback: 'cashback',

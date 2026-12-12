@@ -53,7 +53,9 @@ export default function PaidShop() {
           className="mb-8"
         >
           <h1 className="text-3xl font-bold text-slate-900">{shopTitle}</h1>
-          <p className="text-slate-500 mt-1">Kup produkty za prawdziwe pieniądze</p>
+          <p className="text-slate-500 mt-1">
+            Płatność kartą / BLIK (PLN) — bez mieszania z punktami aplikacji
+          </p>
         </motion.div>
 
         <motion.div
@@ -67,15 +69,23 @@ export default function PaidShop() {
                 <AlertTriangle className="w-10 h-10 text-amber-600" />
               </div>
               <h2 className="text-2xl font-bold text-slate-900 mb-3">Sklep w przygotowaniu</h2>
-              <p className="text-slate-500 max-w-md mx-auto mb-6">
-                Integracja z systemem platnosci Stripe jest w trakcie konfiguracji.
-                Wkrótce bedziesz mógł kupowac produkty za prawdziwe pieniadze.
+              <p className="text-slate-500 max-w-md mx-auto mb-4">
+                Integracja z systemem płatności Stripe jest w trakcie konfiguracji.
+                Tu nie da się zapłacić punktami ani częściowo punktami — tylko pełna kwota w złotówkach.
+              </p>
+              <p className="text-slate-600 text-sm max-w-md mx-auto mb-6">
+                Nagrody i marketplace partnerski (AliExpress, Allegro) — w „Sklep partnerski” i „Katalog nagród”, za punkty.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Link to={createPageUrl('Shop')}>
                   <Button className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700">
                     <ShoppingCart className="w-4 h-4 mr-2" />
                     Katalog nagród (punkty)
+                  </Button>
+                </Link>
+                <Link to={createPageUrl('PartnerShop')}>
+                  <Button variant="outline" className="border-orange-300 text-orange-800">
+                    Sklep partnerski
                   </Button>
                 </Link>
               </div>

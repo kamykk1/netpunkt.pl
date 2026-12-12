@@ -1,25 +1,21 @@
 import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { supabase } from '@/lib/supabase';
-import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   ShoppingBag, Coins, Star, Zap, Gift, Crown, Tag, Search,
   Loader2, ShoppingCart, Check, ExternalLink, Grid3X3, List,
-  ChevronRight, Package, Lock, Sparkles, Filter, X, Truck
+  ChevronRight, Package, Lock, Sparkles, Filter, X, Store,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
+import { getShopPaymentOptions } from '@/lib/shopPricing';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 const PRODUCT_TYPE_CONFIG = {
   vip:           { name: 'VIP',           icon: Crown,      color: 'from-yellow-500 to-amber-600',  badge: 'bg-yellow-100 text-yellow-300' },
@@ -32,10 +28,12 @@ const PRODUCT_TYPE_CONFIG = {
   profile_frame: { name: 'Ramka',         icon: Crown,      color: 'from-cyan-500 to-blue-600',     badge: 'bg-cyan-100 text-cyan-600' },
 };
 
-function ProductCard({ product, user, onBuy, viewMode }) {
+function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
   const config = PRODUCT_TYPE_CONFIG[product.product_type] || PRODUCT_TYPE_CONFIG.voucher;
   const Icon = config.icon;
-  const affordable = (user?.points_balance || 0) >= product.points_price;
+  const opts = getShopPaymentOptions(product, pointRate);
+  const balance = user?.points_balance || 0;
+  const affordable = opts.allowsCash || (opts.allowsPoints && balance >= opts.pointsPrice) || (opts.allowsHybrid && balance > 0);
   const alreadyOwned = ['avatar', 'chat_emoji', 'profile_frame'].includes(product.product_type) &&
     (() => { try { return JSON.parse(user?.[{ avatar: 'owned_avatars', chat_emoji: 'owned_emojis', profile_frame: 'owned_frames' }[product.product_type]] || '[]').includes(product.item_key || product.name); } catch { return false; } })();
 
@@ -140,60 +138,12 @@ function ProductCard({ product, user, onBuy, viewMode }) {
   );
 }
 
-function AffiliateOfferCard({ offer, user, onOrder, index }) {
-  const affordable = (user?.points_balance || 0) >= offer.points_price;
-  return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}
-      className={`group ${!affordable ? 'opacity-60' : ''}`}>
-      <Card className={`bg-white/60 ${offer.is_featured ? 'border-orange-500/40 ring-1 ring-orange-500/20' : 'border-orange-500/15 hover:border-orange-500/40'} overflow-hidden transition-all h-full flex flex-col`}>
-        <div className="relative h-36 overflow-hidden flex-shrink-0 bg-gradient-to-br from-orange-500 to-red-500">
-          {offer.image_url ? (
-            <img src={offer.image_url} alt={offer.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onError={(e) => { e.target.style.display = 'none'; }} />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <Tag className="w-12 h-12 text-slate-900/70" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a2e] via-transparent to-transparent" />
-          <div className="absolute top-2 left-2 flex gap-1.5">
-            <Badge className={`${offer.marketplace === 'allegro' ? 'bg-orange-600/90' : 'bg-orange-500/80'} text-slate-900 text-[10px] backdrop-blur-sm`}>
-              {offer.marketplace === 'allegro' ? 'Allegro' : 'AliExpress'}
-            </Badge>
-            {offer.is_featured && <Badge className="bg-yellow-500/80 text-black text-[10px] backdrop-blur-sm"><Star className="w-2.5 h-2.5 mr-0.5 fill-black" /> Hit</Badge>}
-          </div>
-          <div className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/15 backdrop-blur-sm">
-            <span className="text-slate-900 text-xs font-bold capitalize">{offer.source_network}</span>
-          </div>
-        </div>
-        <CardContent className="p-3 flex flex-col flex-1">
-          <h4 className="font-semibold text-slate-900 text-sm mb-1 line-clamp-2">{offer.name}</h4>
-          {offer.description && <p className="text-slate-500 text-xs line-clamp-2 mb-2 flex-1">{offer.description}</p>}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-1.5 text-yellow-600">
-              <Coins className="w-4 h-4" />
-              <span className="font-bold text-lg">{Number(offer.points_price).toLocaleString()}</span>
-              <span className="text-slate-500 text-xs">pkt</span>
-            </div>
-            {offer.price_pln && <span className="text-slate-500 text-xs">{offer.price_pln} zł</span>}
-          </div>
-          <Button onClick={onOrder} disabled={!affordable}
-            className={`w-full ${affordable ? 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500' : 'bg-slate-200 cursor-not-allowed'} text-slate-900`}>
-            {affordable ? <><ShoppingCart className="w-3.5 h-3.5 mr-1.5" /> Zamów za punkty</> : <><Lock className="w-3.5 h-3.5 mr-1.5" /> Za mało pkt</>}
-          </Button>
-        </CardContent>
-      </Card>
-    </motion.div>
-  );
-}
-
 export default function RewardsCatalog() {
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [affiliateCheckout, setAffiliateCheckout] = useState(null);
   const [viewMode, setViewMode] = useState('grid');
   const [activeCategoryId, setActiveCategoryId] = useState('all');
   const [activeType, setActiveType] = useState('all');
   const [search, setSearch] = useState('');
-  const queryClient = useQueryClient();
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
   const { data: rawProducts = [], isLoading: productsLoading } = useQuery({
@@ -204,49 +154,12 @@ export default function RewardsCatalog() {
   });
   const { data: settings = [] } = useQuery({ queryKey: ['siteSettings'], queryFn: () => base44.entities.SiteSettings.list() });
 
-  // Affiliate offers from Admitad/MyLead
-  const { data: affiliateData, isLoading: affiliateLoading, error: affiliateLoadError } = useQuery({
-    queryKey: ['affiliateOffers'],
-    retry: 1,
-    queryFn: async () => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session) return { offers: [] };
-      const url = await buildFunctionsUrl('/functions/v1/proxy-affiliate-products?action=products');
-      const res = await fetch(url, { headers: supabaseAuthHeaders(session.session.access_token) });
-      const { data, parseError } = await readFunctionsJson(res);
-      if (parseError) throw new Error(parseError);
-      if (!res.ok) {
-        const err = data?.error || `Błąd ${res.status}`;
-        if (res.status === 403 && String(err).toLowerCase() === 'forbidden') {
-          throw new Error(
-            'API odrzuciło żądanie (403 Forbidden). Na VPS w deploy/stack/.env ustaw ALLOWED_ORIGINS '
-              + '(https://netpunkt.pl, podgląd Publish) i uruchom deploy/update-vps.sh lub deploy/fix-vps-edge-functions.sh.',
-          );
-        }
-        return { offers: [], error: err };
-      }
-      return data;
-    },
-  });
-
-  // User's affiliate orders
-  const { data: affiliateOrdersData } = useQuery({
-    queryKey: ['myAffiliateOrders'],
-    queryFn: async () => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session) return { orders: [] };
-      const url = await buildFunctionsUrl('/functions/v1/proxy-affiliate-products?action=my-orders');
-      const res = await fetch(url, { headers: supabaseAuthHeaders(session.session.access_token) });
-      const { data, parseError } = await readFunctionsJson(res);
-      if (parseError || !res.ok) return { orders: [] };
-      return data;
-    },
-  });
-
   const getSetting = (key, def) => settings.find(s => s.setting_key === key)?.setting_value ?? def;
 
   const catalogEnabled = getSetting('reward_catalog_enabled', 'true') !== 'false';
   const catalogTitle = getSetting('reward_catalog_title', 'Katalog Nagród');
+  const partnerShopMenuEnabled = getSetting('section_partner_shop_enabled', 'true') !== 'false';
+  const pointRate = parseFloat(getSetting('point_rate', '0.10'));
 
   const filtered = useMemo(() => {
     return rawProducts.filter(p => {
@@ -256,61 +169,6 @@ export default function RewardsCatalog() {
       return true;
     });
   }, [rawProducts, activeCategoryId, activeType, search]);
-
-  const purchaseMutation = useMutation({
-    mutationFn: async (product) => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session) throw new Error('Nie jesteś zalogowany');
-
-      const url = await buildFunctionsUrl('/functions/v1/proxy-shop-purchase');
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: supabaseAuthHeaders(session.session.access_token),
-        body: JSON.stringify({ product_id: product.id }),
-      });
-      const { data: json, parseError } = await readFunctionsJson(res);
-      if (parseError) throw new Error(parseError);
-      if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
-      return json;
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['currentUser'] }); setSelectedProduct(null); toast.success('Zakup udany!'); },
-    onError: (e) => toast.error(e.message)
-  });
-
-  const affiliateOffers = affiliateData?.offers || [];
-  const affiliateAli = useMemo(
-    () => affiliateOffers.filter((o) => (o.marketplace || 'aliexpress') === 'aliexpress'),
-    [affiliateOffers],
-  );
-  const affiliateAllegro = useMemo(
-    () => affiliateOffers.filter((o) => o.marketplace === 'allegro'),
-    [affiliateOffers],
-  );
-  const myAffiliateOrders = affiliateOrdersData?.orders || [];
-
-  const affiliateOrderMutation = useMutation({
-    mutationFn: async ({ offer_id, shipping_address, user_notes }) => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session) throw new Error('Nie jesteś zalogowany');
-      const url = await buildFunctionsUrl('/functions/v1/proxy-affiliate-products?action=place-order');
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: supabaseAuthHeaders(session.session.access_token),
-        body: JSON.stringify({ offer_id, shipping_address, user_notes }),
-      });
-      const { data: json, parseError } = await readFunctionsJson(res);
-      if (parseError) throw new Error(parseError);
-      if (!res.ok) throw new Error(json?.error || `Błąd ${res.status}`);
-      return json;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-      queryClient.invalidateQueries({ queryKey: ['myAffiliateOrders'] });
-      setAffiliateCheckout(null);
-      toast.success('Zamówienie złożone! Oczekuje na akceptację administratora.');
-    },
-    onError: (e) => toast.error(e.message),
-  });
 
   if (!catalogEnabled) return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -338,7 +196,7 @@ export default function RewardsCatalog() {
                   <Sparkles className="w-6 h-6 text-yellow-600" />
                   <h1 className="text-3xl font-bold text-slate-900">{catalogTitle}</h1>
                 </div>
-                <p className="text-slate-500">Wymieniaj punkty na fantastyczne nagrody</p>
+                <p className="text-slate-500">Punkty, złotówki lub hybryda — według ceny produktu w sklepie</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="px-5 py-3 bg-gradient-to-r from-yellow-500/20 to-amber-500/20 rounded-2xl border border-yellow-500/30">
@@ -443,7 +301,7 @@ export default function RewardsCatalog() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {filtered.map((p, i) => (
                   <motion.div key={p.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
-                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="grid" />
+                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="grid" pointRate={pointRate} />
                   </motion.div>
                 ))}
               </div>
@@ -451,7 +309,7 @@ export default function RewardsCatalog() {
               <div className="space-y-3">
                 {filtered.map((p, i) => (
                   <motion.div key={p.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}>
-                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="list" />
+                    <ProductCard product={p} user={user} onBuy={setSelectedProduct} viewMode="list" pointRate={pointRate} />
                   </motion.div>
                 ))}
               </div>
@@ -459,201 +317,36 @@ export default function RewardsCatalog() {
           </div>
         </div>
 
-        {affiliateLoadError && (
-          <div className="mt-10 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <p className="font-medium">Sklep partnerski — błąd połączenia z API</p>
-            <p className="mt-1 text-amber-900">{affiliateLoadError.message}</p>
-          </div>
-        )}
-        {affiliateLoading && (affiliateAli.length + affiliateAllegro.length) === 0 && !affiliateLoadError && (
-          <div className="flex justify-center py-10 mt-10"><Loader2 className="w-6 h-6 animate-spin text-orange-500" /></div>
-        )}
-        {affiliateAli.length > 0 && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
-                <Tag className="w-5 h-5 text-slate-900" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                  AliExpress <Badge className="bg-orange-100 text-orange-300 text-[10px]">Za punkty</Badge>
-                </h2>
-                <p className="text-slate-500 text-sm">Oferty z sieci partnerskich (Admitad / MyLead / TradeDoubler)</p>
-              </div>
+        {partnerShopMenuEnabled && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-10 p-6 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 flex flex-col sm:flex-row sm:items-center gap-4"
+          >
+            <Store className="w-10 h-10 text-orange-600 shrink-0" />
+            <div className="flex-1">
+              <h2 className="text-lg font-bold text-slate-900">Sklep partnerski</h2>
+              <p className="text-slate-600 text-sm">
+                AliExpress i Allegro — przekierowanie na platformę (prowizja partnerska, bez płatności punktami).
+              </p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {affiliateAli.slice(0, 20).map((offer, i) => (
-                <AffiliateOfferCard key={offer.id} offer={offer} user={user} index={i} onOrder={() => setAffiliateCheckout(offer)} />
-              ))}
-            </div>
-          </motion.div>
-        )}
-        {affiliateAllegro.length > 0 && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-600 to-amber-500 flex items-center justify-center">
-                <Tag className="w-5 h-5 text-slate-900" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                  Allegro <Badge className="bg-orange-100 text-orange-700 text-[10px]">Za punkty</Badge>
-                </h2>
-                <p className="text-slate-500 text-sm">Promocje Allegro z sieci afiliacyjnych</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {affiliateAllegro.slice(0, 20).map((offer, i) => (
-                <AffiliateOfferCard key={offer.id} offer={offer} user={user} index={i} onOrder={() => setAffiliateCheckout(offer)} />
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        {/* My AliExpress Orders */}
-        {myAffiliateOrders.length > 0 && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
-            <div className="flex items-center gap-3 mb-4">
-              <Truck className="w-5 h-5 text-orange-600" />
-              <h2 className="text-lg font-bold text-slate-900">Moje zamówienia AliExpress</h2>
-            </div>
-            <div className="space-y-2">
-              {myAffiliateOrders.map(order => (
-                <div key={order.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/60 border border-orange-500/15">
-                  {order.product_image ? (
-                    <img src={order.product_image} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" onError={(e) => { e.target.style.display = 'none'; }} />
-                  ) : (
-                    <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0"><Tag className="w-4 h-4 text-orange-600" /></div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-slate-900 text-sm font-medium truncate">{order.product_name}</p>
-                    <p className="text-slate-500 text-xs">{Number(order.points_paid).toLocaleString()} pkt</p>
-                  </div>
-                  <Badge className={`text-[10px] ${
-                    order.status === 'completed' ? 'bg-emerald-100 text-emerald-300' :
-                    order.status === 'rejected' ? 'bg-red-100 text-red-300' :
-                    order.status === 'approved' ? 'bg-blue-100 text-blue-300' :
-                    order.status === 'ordered' ? 'bg-cyan-100 text-cyan-600' :
-                    'bg-yellow-100 text-yellow-300'
-                  }`}>
-                    {order.status === 'pending' ? 'Oczekuje' :
-                     order.status === 'approved' ? 'Zatwierdzono' :
-                     order.status === 'ordered' ? 'Zamówiono' :
-                     order.status === 'confirmed' ? 'Potwierdzono' :
-                     order.status === 'completed' ? 'Zrealizowano' :
-                     order.status === 'rejected' ? 'Odrzucono' : order.status}
-                  </Badge>
-                </div>
-              ))}
-            </div>
+            <Link to={createPageUrl('PartnerShop')}>
+              <Button className="bg-gradient-to-r from-orange-600 to-amber-600 text-white">
+                Przejdź do sklepu partnerskiego
+              </Button>
+            </Link>
           </motion.div>
         )}
       </div>
 
-      {/* Purchase dialog */}
-      <AlertDialog open={!!selectedProduct} onOpenChange={() => setSelectedProduct(null)}>
-        <AlertDialogContent className="bg-white border-purple-200">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-900">Potwierdzenie wymiany</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3">
-                <p className="text-slate-500">Czy na pewno chcesz wymienić punkty na:</p>
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100/80 border border-purple-200">
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${PRODUCT_TYPE_CONFIG[selectedProduct?.product_type]?.color || 'from-slate-500 to-slate-700'} flex items-center justify-center overflow-hidden flex-shrink-0`}>
-                    {selectedProduct?.image_url ? <img src={selectedProduct.image_url} alt="" className="w-full h-full object-cover" /> : <Gift className="w-5 h-5 text-slate-900" />}
-                  </div>
-                  <div>
-                    <p className="text-slate-900 font-semibold">{selectedProduct?.name}</p>
-                    <p className="text-yellow-600 text-sm font-bold">{Number(selectedProduct?.points_price || 0).toLocaleString()} pkt</p>
-                  </div>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Saldo po wymianie:</span>
-                  <span className={`font-bold ${(user?.points_balance || 0) - (selectedProduct?.points_price || 0) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                    {((user?.points_balance || 0) - (selectedProduct?.points_price || 0)).toLocaleString()} pkt
-                  </span>
-                </div>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-slate-300 text-slate-900 bg-transparent">Anuluj</AlertDialogCancel>
-            <AlertDialogAction onClick={() => purchaseMutation.mutate(selectedProduct)} disabled={purchaseMutation.isPending}
-              className="bg-gradient-to-r from-purple-600 to-cyan-600">
-              {purchaseMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
-              Wymień teraz
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ShopPurchaseDialog
+        product={selectedProduct}
+        user={user}
+        pointRate={pointRate}
+        open={!!selectedProduct}
+        onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
+      />
 
-      {/* Affiliate checkout dialog */}
-      <AlertDialog open={!!affiliateCheckout} onOpenChange={() => setAffiliateCheckout(null)}>
-        <AlertDialogContent className="bg-white border-orange-500/30 max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-900 flex items-center gap-2">
-              <Tag className="w-5 h-5 text-orange-600" /> Zamówienie AliExpress
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100/80 border border-orange-500/20">
-                  {affiliateCheckout?.image_url ? (
-                    <img src={affiliateCheckout.image_url} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0" onError={(e) => { e.target.style.display = 'none'; }} />
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0">
-                      <Tag className="w-5 h-5 text-orange-600" />
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-slate-900 font-semibold text-sm">{affiliateCheckout?.name}</p>
-                    <p className="text-yellow-600 text-sm font-bold">{Number(affiliateCheckout?.points_price || 0).toLocaleString()} pkt</p>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-slate-600 text-sm">Adres wysyłki</Label>
-                  <Textarea
-                    id="shipping-address"
-                    placeholder="Imię, nazwisko, ulica, nr, kod pocztowy, miasto, kraj"
-                    className="bg-slate-100 border-orange-500/30 text-slate-900 min-h-[60px] text-sm"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-slate-600 text-sm">Uwagi (opcjonalne)</Label>
-                  <Textarea
-                    id="order-notes"
-                    placeholder="Kolor, rozmiar, wariant produktu..."
-                    className="bg-slate-100 border-orange-500/30 text-slate-900 min-h-[40px] text-sm"
-                  />
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Saldo po zamówieniu:</span>
-                  <span className={`font-bold ${(user?.points_balance || 0) - (affiliateCheckout?.points_price || 0) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                    {((user?.points_balance || 0) - (affiliateCheckout?.points_price || 0)).toLocaleString()} pkt
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">
-                  Zamówienie zostanie złożone po akceptacji administratora. Punkty zostaną pobrane natychmiast i zwrócone w przypadku odrzucenia.
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-slate-300 text-slate-900 bg-transparent">Anuluj</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const addr = document.getElementById('shipping-address')?.value || '';
-                const notes = document.getElementById('order-notes')?.value || '';
-                if (!addr.trim()) { toast.error('Podaj adres wysyłki'); return; }
-                affiliateOrderMutation.mutate({ offer_id: affiliateCheckout.id, shipping_address: addr, user_notes: notes });
-              }}
-              disabled={affiliateOrderMutation.isPending || (user?.points_balance || 0) < (affiliateCheckout?.points_price || 0)}
-              className="bg-gradient-to-r from-orange-600 to-amber-600"
-            >
-              {affiliateOrderMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShoppingCart className="w-4 h-4 mr-2" />}
-              Zamów za punkty
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
