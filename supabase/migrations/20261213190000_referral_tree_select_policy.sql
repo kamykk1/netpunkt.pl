@@ -1,16 +1,6 @@
 -- Czytelnik może zobaczyć profile osób z drzewa poleceń (lista poleconych).
 
-DROP POLICY IF EXISTS users_select_referral_tree ON public.user_profiles;
-CREATE POLICY users_select_referral_tree ON public.user_profiles
-  FOR SELECT TO authenticated
-  USING (
-    referred_by = (SELECT up.referral_code FROM public.user_profiles up WHERE up.id = auth.uid())
-    OR referred_by_level2 = (SELECT up.referral_code FROM public.user_profiles up WHERE up.id = auth.uid())
-    OR referred_by_level3 = (SELECT up.referral_code FROM public.user_profiles up WHERE up.id = auth.uid())
-  );
-
-COMMENT ON POLICY users_select_referral_tree ON public.user_profiles IS
-  'Użytkownik widzi poleconych (poziomy 1–3) po referral_code — strona Program poleceń.';
+-- Polityka referral_tree jest w 20261213200000 (funkcja auth_referral_code — bez rekursji RLS).
 
 DROP POLICY IF EXISTS users_select_moderators ON public.user_profiles;
 CREATE POLICY users_select_moderators ON public.user_profiles
