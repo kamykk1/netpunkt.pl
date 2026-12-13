@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { supabase, getAnonKey, getSupabaseUrl } from '@/lib/supabase';
-import { Switch } from '@/components/ui/switch';
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { upsertSiteSetting, loadAdminSiteSettings } from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
+import { AdminCheckbox } from '@/components/admin/AdminToggle';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -302,12 +302,14 @@ export default function AdminAffiliatePanel() {
           </div>
           <motion.div className="flex items-center gap-2 shrink-0">
             {translateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-orange-600" /> : null}
-            <Switch
+            <span className="text-sm font-bold uppercase tracking-wide text-slate-600">
+              {translateEnabled ? 'Wł.' : 'Wył.'}
+            </span>
+            <AdminSwitch
               checked={translateEnabled}
               disabled={translateMutation.isPending || translateError}
               onCheckedChange={(v) => translateMutation.mutate(v)}
             />
-            <span className="text-sm text-slate-600">{translateEnabled ? 'Włączone' : 'Wyłączone'}</span>
           </motion.div>
         </CardContent>
       </Card>
@@ -377,7 +379,7 @@ export default function AdminAffiliatePanel() {
         <TabsContent value="queue" className="space-y-4 mt-4">
           {queueOffers.length > 0 && (
             <div className="flex flex-wrap gap-2 items-center p-3 rounded-lg bg-amber-50 border border-amber-200">
-              <Checkbox checked={selectedIds.length === queueOffers.length && queueOffers.length > 0} onCheckedChange={toggleAllQueue} />
+              <AdminCheckbox checked={selectedIds.length === queueOffers.length && queueOffers.length > 0} onCheckedChange={toggleAllQueue} />
               <span className="text-sm text-slate-700">Zaznacz wszystkie ({selectedIds.length})</span>
               <Button
                 size="sm"
@@ -570,7 +572,7 @@ function OfferGrid({ offers, selectedIds = [], onToggle, onEdit, onDelete, showC
             <CardContent className="p-4 space-y-3">
               <div className="flex gap-3">
                 {showCheckbox && (
-                  <Checkbox checked={selectedIds.includes(offer.id)} onCheckedChange={() => onToggle?.(offer.id)} className="mt-1" />
+                  <AdminCheckbox checked={selectedIds.includes(offer.id)} onCheckedChange={() => onToggle?.(offer.id)} className="mt-1" />
                 )}
                 {offer.image_url ? (
                   <img src={offer.image_url} alt="" className="w-14 h-14 rounded-lg object-cover bg-slate-100" onError={(e) => { e.target.style.display = 'none'; }} />

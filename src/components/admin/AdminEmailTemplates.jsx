@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Mail, Plus, Pencil, Loader2, Eye, Wand2 } from 'lucide-react';
@@ -340,7 +340,7 @@ Użyj zmiennych w treści. Styl: nowoczesny, przyjazny, ale profesjonalny.`,
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Switch
+                <AdminSwitch
                   checked={formData.is_active}
                   onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
                 />

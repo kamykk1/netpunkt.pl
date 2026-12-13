@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -481,7 +481,7 @@ export default function AdminOfferwall() {
             </div>
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80">
               <Label className="text-slate-600">Aktywna</Label>
-              <Switch checked={netForm.is_active} onCheckedChange={v => setNetForm(p => ({ ...p, is_active: v }))} />
+              <AdminSwitch checked={netForm.is_active} onCheckedChange={v => setNetForm(p => ({ ...p, is_active: v }))} />
             </div>
           </div>
           <div className="flex gap-3 pt-2">
@@ -534,7 +534,7 @@ export default function AdminOfferwall() {
             </div>
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80">
               <Label className="text-slate-600">Aktywna</Label>
-              <Switch checked={offerForm.is_active} onCheckedChange={v => setOfferForm(p => ({ ...p, is_active: v }))} />
+              <AdminSwitch checked={offerForm.is_active} onCheckedChange={v => setOfferForm(p => ({ ...p, is_active: v }))} />
             </div>
           </div>
           <div className="flex gap-3 pt-2">
