@@ -14,7 +14,23 @@ import {
   Handshake, Settings, Loader2, ExternalLink, Coins, Link2,
   Copy, CheckCircle2, Plus, Pencil, Trash2, Landmark, RefreshCw
 } from 'lucide-react';
-import { supabase as supabaseClient } from '@/lib/supabase';
+/** Gdzie w panelu są klucze API / oferty (nie duplikujemy ich tutaj). */
+const INTEGRATION_HINTS = {
+  systempartnerski: 'API i oferty: Administracja → Ustawienia → SystemPartnerski (sp_*). Tutaj: postback i punkty po konwersji.',
+  comperialead: 'API i oferty: Ustawienia → ComperiaLead (cl_*). Tutaj: postback i reguły punktów.',
+  money2money: 'API: edge proxy-money2money / klucze m2m_* (brak formularza). Program wyłączony w CF.',
+  tradedoubler: 'Oferty finansów: Ustawienia → TradeDoubler (td_*). Vouchery/cashback: Cashback Engine (tradedoubler_*).',
+  awin: 'Postback + reguły; ewentualne API w polu URL programu poniżej.',
+  admitad: 'Sklep AliExpress/Allegro: Ustawienia → sekcja Afiliacja (admitad_*) + zakładka Afiliacja. Postback sklepu: affiliate-postback?network=admitad.',
+  mylead: 'Sklep: Ustawienia → Afiliacja (mylead_*). Postback: affiliate-postback?network=mylead.',
+  vivnetwork: 'Postback uniwersalny partner-postback + reguły punktów.',
+  superpartners: 'Postback partner-postback + reguły punktów.',
+  temu: 'Postback partner-postback + reguły punktów.',
+  aliexpress: 'Sklep partnerski — tor afiliacyjny (Admitad/MyLead), nie osobne API tutaj.',
+};
+
+/** Sync z generycznego api_url nie działa dla programów finansowych (tokeny w site_settings). */
+const SYNC_DISABLED_SLUGS = new Set(['systempartnerski', 'comperialead', 'money2money']);
 
 const PARTNER_PROGRAMS = [
   { slug: 'systempartnerski', name: 'SystemPartnerski.pl', description: 'Finanse — kredyty, konta, ubezpieczenia' },
@@ -210,17 +226,26 @@ export default function AdminPartnerPrograms() {
   };
 
   const copyPostbackUrl = () => {
-    navigator.clipboard.writeText(`${postbackUrl}?token=SECRET&subid={SUBID}&action={ACTION}&value={VALUE}&order_id={ORDER_ID}`);
+    const example = [
+      `${postbackUrl}?partner=systempartnerski&subid={SUBID}&action={ACTION}&value={VALUE}&order_id={ORDER_ID}`,
+      'Nagłówek: X-Postback-Secret: <api_secret programu> (zalecane przy POST)',
+      'Query ?token= — tylko gdy na VPS: ALLOW_POSTBACK_SECRET_IN_QUERY=true',
+    ].join('\n');
+    navigator.clipboard.writeText(example);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast.success('URL skopiowany!');
+    toast.success('Szablon postback skopiowany!');
   };
 
   const syncProducts = async (slug = null) => {
+    if (slug && SYNC_DISABLED_SLUGS.has(slug)) {
+      toast.message('Synchronizacja API dla tego programu jest w Ustawieniach (SP/CL), nie tutaj.');
+      return;
+    }
     setSyncing(true);
     setSyncingSlug(slug);
     try {
-      const { data: session } = await supabaseClient.auth.getSession();
+      const { data: session } = await supabase.auth.getSession();
       const { callEdgeFunction } = await import('@/lib/functionsHttp');
       const result = await callEdgeFunction('/functions/v1/sync-partner-products', {
         method: 'POST',
@@ -246,6 +271,22 @@ export default function AdminPartnerPrograms() {
   return (
     <div className="space-y-6">
 
+      <Card className="bg-gradient-to-br from-purple-50 to-cyan-50 border-purple-200">
+        <CardContent className="pt-6 space-y-3 text-sm text-slate-700">
+          <p className="font-semibold text-slate-900">Do czego służy ta sekcja?</p>
+          <p>
+            <strong>Postbacki CPL/CPA</strong> (sieci wysyłają konwersję → użytkownik dostaje punkty), wspólny endpoint{' '}
+            <code className="text-xs bg-white px-1 rounded">partner-postback</code>, sekret w polu <strong>API Secret</strong> każdego programu,
+            reguły punktów per typ akcji oraz historia w <code className="text-xs">partner_transactions</code>.
+          </p>
+          <p className="text-slate-600">
+            <strong>Nie zastępuje</strong> konfiguracji API ofert: SystemPartnerski, ComperiaLead i sklep AliExpress/Allegro nadal konfigurujesz w{' '}
+            <strong>Ustawienia</strong> i <strong>Afiliacja</strong> — poniżej przy każdym programie jest wskazówka, gdzie szukać kluczy.
+            Sekcja jest potrzebna, dopóki korzystasz z postbacków i naliczania punktów za leady finansowe lub sieci CPA.
+          </p>
+        </CardContent>
+      </Card>
+
       {/* ── Webhook URL panel ─────────────────────────────────────── */}
       <Card className="bg-slate-200/500 border-cyan-200">
         <CardHeader>
@@ -256,20 +297,24 @@ export default function AdminPartnerPrograms() {
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-slate-500 text-sm">
-            Skonfiguruj poniższy URL w panelu systempartnerski.pl jako <strong className="text-slate-900">Postback URL</strong>.
-            Zastąp <code className="bg-slate-200 px-1 rounded text-xs">{'{SUBID}'}</code> zmienną subid platformy.
+            Dla każdej sieci ustaw URL w jej panelu. Parametr <code className="bg-slate-200 px-1 rounded text-xs">partner</code> (slug) identyfikuje program.
+            Autoryzacja: nagłówek <strong>X-Postback-Secret</strong> = wartość z <strong>API Secret</strong> programu (min. 16 znaków).
           </p>
           <div className="flex items-center gap-2 p-3 bg-white rounded-xl border border-cyan-200 font-mono text-xs text-cyan-600 break-all">
-            <span className="flex-1">{postbackUrl || '…'}?token=<span className="text-yellow-600">SECRET</span>&amp;subid=<span className="text-emerald-600">{'{SUBID}'}</span>&amp;action=<span className="text-purple-600">{'{ACTION}'}</span>&amp;value=<span className="text-blue-600">{'{VALUE}'}</span>&amp;order_id=<span className="text-slate-500">{'{ORDER_ID}'}</span></span>
+            <span className="flex-1">
+              {postbackUrl || '…'}?partner=<span className="text-orange-600">systempartnerski</span>
+              &amp;subid=<span className="text-emerald-600">{'{SUBID}'}</span>&amp;action=<span className="text-purple-600">{'{ACTION}'}</span>
+              &amp;status=<span className="text-amber-600">confirmed</span>&amp;order_id=<span className="text-slate-500">{'{ORDER_ID}'}</span>
+            </span>
             <Button size="sm" variant="ghost" onClick={copyPostbackUrl} className="text-cyan-600 hover:text-slate-900 flex-shrink-0">
               {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs text-slate-500">
-            <div><code className="text-yellow-600">token</code> — api_secret programu</div>
-            <div><code className="text-emerald-600">subid</code> — referral_code użytkownika</div>
-            <div><code className="text-purple-600">action</code> — typ produktu (loan, account…)</div>
-            <div><code className="text-blue-600">value</code> — kwota w PLN (opcjonalne)</div>
+            <div><code className="text-emerald-600">subid</code> — referral_code lub UUID użytkownika</div>
+            <div><code className="text-purple-600">action</code> — loan, account, sale…</div>
+            <div><code className="text-amber-600">status</code> — confirmed dopiero nalicza punkty</div>
+            <div>Sklep Admitad/MyLead → osobny URL <code className="text-cyan-600">affiliate-postback</code></div>
           </div>
         </CardContent>
       </Card>
@@ -299,6 +344,9 @@ export default function AdminPartnerPrograms() {
                         {program.is_enabled && <Badge className="bg-emerald-100 text-emerald-600 text-xs">Aktywny</Badge>}
                       </div>
                       <p className="text-slate-500 text-xs">{program.description}</p>
+                      {INTEGRATION_HINTS[program.slug] && (
+                        <p className="text-slate-500 text-[11px] mt-1 max-w-xl leading-snug">{INTEGRATION_HINTS[program.slug]}</p>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -418,7 +466,17 @@ export default function AdminPartnerPrograms() {
           <DialogHeader>
             <DialogTitle>Ustawienia: {PARTNER_PROGRAMS.find(p => p.slug === editingProgram)?.name}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); const def = PARTNER_PROGRAMS.find(p => p.slug === formData.slug); saveMutation.mutate({ ...formData, description: def?.description, is_enabled: programs.find(p => p.slug === formData.slug)?.is_enabled || false }); }} className="space-y-4 py-2">
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            const def = PARTNER_PROGRAMS.find((p) => p.slug === formData.slug);
+            const enabled = allPrograms.find((p) => p.slug === formData.slug)?.is_enabled ?? false;
+            saveMutation.mutate({ ...formData, description: def?.description, is_enabled: enabled });
+          }} className="space-y-4 py-2">
+            {formData.slug && INTEGRATION_HINTS[formData.slug] && (
+              <p className="text-xs text-cyan-800 bg-cyan-50 border border-cyan-200 rounded-lg p-3">
+                {INTEGRATION_HINTS[formData.slug]}
+              </p>
+            )}
             <div className="space-y-2">
               <Label className="text-slate-600">URL API / strona partnera</Label>
               <Input value={formData.api_url || ''} onChange={(e) => setFormData(p => ({ ...p, api_url: e.target.value }))} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="https://systempartnerski.pl/affiliate/..." />
@@ -429,8 +487,8 @@ export default function AdminPartnerPrograms() {
                 <Input value={formData.api_key || ''} onChange={(e) => setFormData(p => ({ ...p, api_key: e.target.value }))} className="bg-slate-100 border-purple-200 text-slate-900" type="password" />
               </div>
               <div className="space-y-2">
-                <Label className="text-slate-600">API Secret (token)</Label>
-                <Input value={formData.api_secret || ''} onChange={(e) => setFormData(p => ({ ...p, api_secret: e.target.value }))} className="bg-slate-100 border-purple-200 text-slate-900" type="password" />
+                <Label className="text-slate-600">API Secret (postback)</Label>
+                <Input value={formData.api_secret || ''} onChange={(e) => setFormData(p => ({ ...p, api_secret: e.target.value }))} className="bg-slate-100 border-purple-200 text-slate-900" type="password" placeholder="min. 16 znaków — X-Postback-Secret" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">

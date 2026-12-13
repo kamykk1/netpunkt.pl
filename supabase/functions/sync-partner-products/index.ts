@@ -312,8 +312,13 @@ Deno.serve(async (req: Request) => {
     programs = data ?? [];
   }
 
+  const SKIP_GENERIC_SYNC_SLUGS = new Set(["systempartnerski", "comperialead", "money2money"]);
+  programs = programs.filter((p) => !SKIP_GENERIC_SYNC_SLUGS.has(String(p.slug ?? "").toLowerCase()));
+
   if (programs.length === 0) {
-    return jsonCors(req, { error: "No partner programs to sync" }, 404, SYNC_METHODS);
+    return jsonCors(req, {
+      error: "No partner programs to sync (finanse SP/CL — ustawienia site_settings, nie ten sync)",
+    }, 404, SYNC_METHODS);
   }
 
   const results: any[] = [];

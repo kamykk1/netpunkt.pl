@@ -93,10 +93,12 @@ export const CL_SECRET_KEYS = CL_SETTING_KEYS.filter((k) =>
   /api_key|api_token|xml_feed/i.test(k),
 );
 
-/** Inne pola wrażliwe w formularzu ustawień (Tokeny TD, feed CL, M2M). */
+/** Sekrety TradeDoubler w panelu Ustawienia (finanse). */
+export const TD_SECRET_KEYS = ['td_api_token', 'td_postback_secret'];
+
+/** Inne pola wrażliwe w formularzu ustawień (feed CL, M2M). */
 export const OTHER_FORM_SECRET_KEYS = [
-  'td_api_token',
-  'td_postback_secret',
+  ...TD_SECRET_KEYS,
   'cl_xml_feed_url',
   'm2m_api_key',
   'm2m_api_login',

@@ -128,7 +128,15 @@ Deno.serve(async (req: Request) => {
 
   // Fail closed: a program without a configured shared secret cannot be
   // authenticated, so its postbacks are rejected rather than trusted.
-  const apiSecret = String(program.api_secret ?? "").trim();
+  let apiSecret = String(program.api_secret ?? "").trim();
+  if (!isPostbackSecretStrong(apiSecret) && partnerSlug === "tradedoubler") {
+    const { data: tdRow } = await supabase
+      .from("site_settings")
+      .select("setting_value")
+      .eq("setting_key", "td_postback_secret")
+      .maybeSingle();
+    apiSecret = String(tdRow?.setting_value ?? "").trim();
+  }
   if (!isPostbackSecretStrong(apiSecret)) {
     console.error(`partner-postback: brak silnego api_secret dla '${partnerSlug}'`);
     return postbackJson({ error: "Unauthorized" }, 401);

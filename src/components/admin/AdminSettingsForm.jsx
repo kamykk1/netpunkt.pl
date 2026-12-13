@@ -14,6 +14,7 @@ import {
   AFFILIATE_SETTING_KEYS,
   AFFILIATE_SECRET_KEYS,
   SP_SECRET_KEYS,
+  TD_SECRET_KEYS,
   SETTINGS_FORM_PROTECTED_KEYS,
   pickSiteSettingsSlice,
   applySpTokenFallbackToSlice,
@@ -219,6 +220,14 @@ export default function AdminSettingsForm({ settings }) {
     onError: (err) => toast.error(err?.message || 'Nie udało się wczytać kluczy Admitad/MyLead.'),
   });
 
+  const { data: tdSecrets } = useQuery({
+    queryKey: ['adminTdSecrets'],
+    queryFn: () => loadAdminSiteSettings(TD_SECRET_KEYS),
+    staleTime: 60_000,
+    retry: 2,
+    onError: (err) => toast.error(err?.message || 'Nie udało się wczytać tokenów TradeDoubler.'),
+  });
+
   useEffect(() => {
     if (spSecrets) setFormData((prev) => ({ ...prev, ...spSecrets }));
   }, [spSecrets]);
@@ -230,6 +239,10 @@ export default function AdminSettingsForm({ settings }) {
   useEffect(() => {
     if (affiliateSecrets) setFormData((prev) => ({ ...prev, ...affiliateSecrets }));
   }, [affiliateSecrets]);
+
+  useEffect(() => {
+    if (tdSecrets) setFormData((prev) => ({ ...prev, ...tdSecrets }));
+  }, [tdSecrets]);
 
   useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
@@ -259,6 +272,7 @@ export default function AdminSettingsForm({ settings }) {
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateSecrets'] });
       queryClient.invalidateQueries({ queryKey: ['adminSpSecrets'] });
       queryClient.invalidateQueries({ queryKey: ['adminClSecrets'] });
+      queryClient.invalidateQueries({ queryKey: ['adminTdSecrets'] });
       toast.success('Ustawienia zostały zapisane!');
     },
     onError: (err) => toast.error(err?.message || 'Nie udało się zapisać ustawień.'),
@@ -1324,7 +1338,9 @@ export default function AdminSettingsForm({ settings }) {
                   placeholder="Sekret do weryfikacji postbacków"
                 />
                 <p className="text-xs text-slate-500">
-                  URL postback w Tradedoubler: <code className="text-cyan-600">https://TWOJA-DOMENA/functions/v1/partner-postback?partner=tradedoubler</code>
+                  Używany gdy w <strong>Programy partnerskie → TradeDoubler</strong> pole API Secret jest puste. Nagłówek{' '}
+                  <code className="text-cyan-600">X-Postback-Secret</code> lub POST body. URL:{' '}
+                  <code className="text-cyan-600">…/partner-postback?partner=tradedoubler</code>
                 </p>
               </div>
               <div className="pt-3 border-t border-purple-500/10">
@@ -1643,11 +1659,12 @@ export default function AdminSettingsForm({ settings }) {
 
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              URL postback musi zawierać ten sam sekret co w ustawieniach (np. <code className="text-orange-300">&amp;secret=TWÓJ_SEKRET</code>).<br />
-              Admitad nie wymaga osobnego pola „base64_header” — aplikacja sama wysyła nagłówek{' '}
-              <code className="text-orange-300">Authorization: Basic …</code> z Client ID i Client Secret.<br />
-              Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad&amp;secret=…</code><br />
-              MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead&amp;secret=…</code>
+              Sekret weryfikacji: nagłówek <code className="text-orange-600">X-Postback-Secret</code> lub pole w POST body
+              (min. 16 znaków). Wartości z tego formularza są używane przez edge, chyba że na VPS ustawiono{' '}
+              <code className="text-orange-600">AFFILIATE_POSTBACK_SECRET</code> (ma pierwszeństwo).<br />
+              Admitad: <code className="text-orange-600">…/affiliate-postback?network=admitad</code> ·
+              MyLead: <code className="text-orange-600">…/affiliate-postback?network=mylead</code><br />
+              Import produktów używa osobno Client ID/Secret Admitad i klucza MyLead (powyżej).
             </p>
           </div>
 
