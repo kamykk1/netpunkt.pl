@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
+import { AdminCheckbox } from '@/components/admin/AdminToggle';
 import { 
   CreditCard, Send, Calendar, CheckCircle, Clock, XCircle,
   Loader2, Banknote, AlertCircle, FileText
@@ -180,7 +180,7 @@ export default function AdminPayoutSchedule({ paymentRequests, users }) {
                   return (
                     <TableRow key={payout.id} className="border-purple-200">
                       <TableCell>
-                        <Checkbox
+                        <AdminCheckbox
                           checked={selectedPayouts.includes(payout.id)}
                           onCheckedChange={() => toggleSelection(payout.id)}
                         />

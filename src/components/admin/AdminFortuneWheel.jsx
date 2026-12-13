@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Save, RefreshCw, Gift } from 'lucide-react';
 import { toast } from 'sonner';
@@ -138,7 +138,7 @@ export default function AdminFortuneWheel({ settings }) {
                 <p className="text-slate-900 font-medium">Koło fortuny włączone</p>
                 <p className="text-slate-500 text-xs">Pokazuj użytkownikom sekcję koła</p>
               </div>
-              <Switch checked={wheelEnabled} onCheckedChange={setWheelEnabled} />
+              <AdminSwitch checked={wheelEnabled} onCheckedChange={setWheelEnabled} />
             </div>
             <div className="space-y-2">
               <Label className="text-slate-600">Cooldown (godziny między kręceniami)</Label>

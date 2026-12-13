@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -268,7 +268,7 @@ export default function AdminPartnerPrograms() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Switch
+                    <AdminSwitch
                       checked={program.is_enabled}
                       onCheckedChange={(c) => toggleMutation.mutate({ slug: program.slug, enabled: c })}
                     />
@@ -343,7 +343,7 @@ export default function AdminPartnerPrograms() {
               {rules.map((rule) => (
                 <div key={rule.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/60 border border-purple-500/10">
                   <div className="flex items-center gap-3">
-                    <Switch
+                    <AdminSwitch
                       checked={rule.is_active}
                       onCheckedChange={async (c) => {
                         await supabase.from('partner_product_rules').update({ is_active: c }).eq('id', rule.id);

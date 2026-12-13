@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { CalendarCheck, Save, Loader2, Zap, Power } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -67,7 +67,7 @@ export default function AdminDailyBonus({ settings }) {
             <p className="text-slate-500 text-sm">Aktywuj codzienny bonus za logowanie</p>
           </div>
         </div>
-        <Switch checked={enabled} onCheckedChange={setEnabled} />
+        <AdminSwitch checked={enabled} onCheckedChange={setEnabled} />
       </div>
 
       <div className="p-4 rounded-xl bg-slate-100/60 border border-slate-200">

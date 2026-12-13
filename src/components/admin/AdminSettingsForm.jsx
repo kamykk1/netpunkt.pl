@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { AdminSwitch, AdminToggleRow } from '@/components/admin/AdminToggle';
 import { Loader2, Save, Coins, Users, Percent, Zap, CreditCard, Shield, Gamepad2, ExternalLink, Landmark, Globe, ShoppingBag } from 'lucide-react';
 import { Textarea } from "@/components/ui/textarea";
 import AdminLandingBannerEditor from '@/components/admin/AdminLandingBannerEditor';
@@ -531,7 +531,7 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-600">Event aktywny</Label>
               <p className="text-xs text-slate-500">Włącz specjalny event z mnożnikiem punktów</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.event_active === 'true'}
               onCheckedChange={(checked) => handleChange('event_active', String(checked))}
             />
@@ -573,49 +573,23 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">🏦 Przelew bankowy</span>
-              <Switch
-                checked={formData.bank_transfer_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('bank_transfer_enabled', String(checked))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {[
+              { key: 'bank_transfer_enabled', label: '🏦 Przelew bankowy' },
+              { key: 'paypal_enabled', label: '💳 PayPal' },
+              { key: 'stripe_enabled', label: '💎 Stripe' },
+              { key: 'tpay_enabled', label: '💰 TPay' },
+              { key: 'faucetpay_enabled', label: '🪙 FaucetPay' },
+              { key: 'crypto_enabled', label: '₿ Krypto' },
+            ].map(({ key, label }) => (
+              <AdminToggleRow
+                key={key}
+                accent="purple"
+                label={label}
+                checked={formData[key] === 'true'}
+                onCheckedChange={(checked) => handleChange(key, String(checked))}
               />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">💳 PayPal</span>
-              <Switch
-                checked={formData.paypal_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('paypal_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">💎 Stripe</span>
-              <Switch
-                checked={formData.stripe_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('stripe_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">💰 TPay</span>
-              <Switch
-                checked={formData.tpay_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('tpay_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">🪙 FaucetPay</span>
-              <Switch
-                checked={formData.faucetpay_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('faucetpay_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">₿ Krypto</span>
-              <Switch
-                checked={formData.crypto_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('crypto_enabled', String(checked))}
-              />
-            </div>
+            ))}
           </div>
           <div className="p-4 rounded-lg bg-purple-100 border border-purple-200">
             <div className="flex items-center justify-between">
@@ -653,7 +627,7 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-600">Faktury włączone</Label>
               <p className="text-xs text-slate-500">Generuj faktury dla użytkowników</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.invoices_enabled === 'true'}
               onCheckedChange={(checked) => handleChange('invoices_enabled', String(checked))}
             />
@@ -722,7 +696,7 @@ export default function AdminSettingsForm({ settings }) {
           ].map(({ key, label }) => (
             <div key={key} className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
               <span className="text-slate-600">{label}</span>
-              <Switch
+              <AdminSwitch
                 checked={formData[key] === 'true'}
                 onCheckedChange={(checked) => handleChange(key, String(checked))}
               />
@@ -787,7 +761,7 @@ export default function AdminSettingsForm({ settings }) {
                     <p className="text-xs text-slate-500">ID jednostki reklamowej utworzonej w AdSense</p>
                   </div>
                   <div className="flex items-center gap-2 pt-1">
-                    <Switch checked={formData.adsense_enabled === 'true'} onCheckedChange={v => handleChange('adsense_enabled', String(v))} />
+                    <AdminSwitch checked={formData.adsense_enabled === 'true'} onCheckedChange={v => handleChange('adsense_enabled', String(v))} />
                     <Label className="text-slate-600 text-sm">Włącz AdSense na stronie</Label>
                   </div>
                 </div>
@@ -913,24 +887,21 @@ export default function AdminSettingsForm({ settings }) {
             { key: 'section_advertiser_enabled', label: 'Panel reklamodawcy' },
             { key: 'section_pointshistory_enabled', label: 'Historia punktów' },
           ].map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">{label}</span>
-              <Switch
-                checked={formData[key] === 'true'}
-                onCheckedChange={(checked) => handleChange(key, String(checked))}
-              />
-            </div>
-          ))}
-          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-            <div>
-              <span className="text-slate-600">Moderacja czatu przez AI</span>
-              <p className="text-slate-500 text-xs">Automatyczna cenzura przekleństw i obraźliwych wiadomości w czacie gier</p>
-            </div>
-            <Switch
-              checked={formData.games_chat_ai_moderation !== 'false'}
-              onCheckedChange={(checked) => handleChange('games_chat_ai_moderation', String(checked))}
+            <AdminToggleRow
+              key={key}
+              accent="purple"
+              label={label}
+              checked={formData[key] === 'true'}
+              onCheckedChange={(checked) => handleChange(key, String(checked))}
             />
-          </div>
+          ))}
+          <AdminToggleRow
+            accent="purple"
+            label="Moderacja czatu przez AI"
+            description="Automatyczna cenzura przekleństw i obraźliwych wiadomości w czacie gier"
+            checked={formData.games_chat_ai_moderation !== 'false'}
+            onCheckedChange={(checked) => handleChange('games_chat_ai_moderation', String(checked))}
+          />
         </CardContent>
       </Card>
 
@@ -943,16 +914,13 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-lg bg-sky-500/5 border border-sky-200">
-            <div>
-              <Label className="text-slate-900 font-medium">Integracja włączona</Label>
-              <p className="text-slate-500 text-sm">Oferty z API ComperiaLead w Centrum finansowym (nagłówek X-Auth-Token)</p>
-            </div>
-            <Switch
-              checked={formData.cl_enabled === 'true'}
-              onCheckedChange={(checked) => handleChange('cl_enabled', String(checked))}
-            />
-          </div>
+          <AdminToggleRow
+            accent="sky"
+            label="Integracja ComperiaLead włączona"
+            description="Oferty z API w Centrum finansowym (nagłówek X-Auth-Token)"
+            checked={formData.cl_enabled === 'true'}
+            onCheckedChange={(checked) => handleChange('cl_enabled', String(checked))}
+          />
           {formData.cl_enabled === 'true' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between p-3 rounded-lg bg-sky-500/5 border border-sky-200">
@@ -1091,7 +1059,7 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-900 font-medium">Integracja włączona</Label>
               <p className="text-slate-500 text-sm">Pobiera realne oferty finansowe z API SystemPartnerski.pl</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.sp_enabled === 'true'}
               onCheckedChange={(checked) => handleChange('sp_enabled', String(checked))}
             />
@@ -1114,7 +1082,7 @@ export default function AdminSettingsForm({ settings }) {
                   <Label className="text-slate-900 font-medium text-sm">Automatyczna synchronizacja ofert</Label>
                   <p className="text-slate-500 text-xs">Pobieraj oferty z API SystemPartnerski.pl automatycznie</p>
                 </div>
-                <Switch
+                <AdminSwitch
                   checked={formData.sp_auto_sync_enabled === 'true'}
                   onCheckedChange={(checked) => handleChange('sp_auto_sync_enabled', String(checked))}
                 />
@@ -1316,7 +1284,7 @@ export default function AdminSettingsForm({ settings }) {
               <p className="text-slate-900 font-medium">Automatyczne oferty Tradedoubler</p>
               <p className="text-slate-500 text-sm">Śledzenie konwersji i naliczanie punktów przez postback</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.td_enabled === 'true'}
               onCheckedChange={(checked) => handleChange('td_enabled', String(checked))}
             />
@@ -1485,26 +1453,20 @@ export default function AdminSettingsForm({ settings }) {
                 className="bg-slate-100 border-orange-500/30 text-slate-900"
               />
             </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
-              <div>
-                <Label className="text-slate-600 text-sm">Widoczny AliExpress</Label>
-                <p className="text-xs text-slate-500">Sekcja na stronie /PartnerShop</p>
-              </div>
-              <Switch
-                checked={formData.partner_shop_aliexpress_enabled !== 'false'}
-                onCheckedChange={(v) => handleChange('partner_shop_aliexpress_enabled', String(v))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
-              <div>
-                <Label className="text-slate-600 text-sm">Widoczny Allegro</Label>
-                <p className="text-xs text-slate-500">Sekcja na stronie /PartnerShop</p>
-              </div>
-              <Switch
-                checked={formData.partner_shop_allegro_enabled !== 'false'}
-                onCheckedChange={(v) => handleChange('partner_shop_allegro_enabled', String(v))}
-              />
-            </div>
+            <AdminToggleRow
+              accent="orange"
+              label="Widoczny AliExpress"
+              description="Sekcja na stronie /PartnerShop"
+              checked={formData.partner_shop_aliexpress_enabled !== 'false'}
+              onCheckedChange={(v) => handleChange('partner_shop_aliexpress_enabled', String(v))}
+            />
+            <AdminToggleRow
+              accent="orange"
+              label="Widoczny Allegro"
+              description="Sekcja na stronie /PartnerShop"
+              checked={formData.partner_shop_allegro_enabled !== 'false'}
+              onCheckedChange={(v) => handleChange('partner_shop_allegro_enabled', String(v))}
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1532,36 +1494,28 @@ export default function AdminSettingsForm({ settings }) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
-              <div>
-                <Label className="text-slate-600 text-sm">Automatyczna synchronizacja</Label>
-                <p className="text-xs text-slate-500">Pobieraj oferty cyklicznie</p>
-              </div>
-              <Switch
-                checked={formData.affiliate_sync_enabled === 'true'}
-                onCheckedChange={(v) => handleChange('affiliate_sync_enabled', String(v))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
-              <div>
-                <Label className="text-slate-600 text-sm">Publikuj nowe od razu</Label>
-                <p className="text-xs text-slate-500">Wyłączone = kolejka „Do akceptacji” (zalecane)</p>
-              </div>
-              <Switch
-                checked={formData.affiliate_auto_import_enabled === 'true'}
-                onCheckedChange={(v) => handleChange('affiliate_auto_import_enabled', String(v))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20 md:col-span-2">
-              <div>
-                <Label className="text-slate-600 text-sm">Import TradeDoubler do sklepu</Label>
-                <p className="text-xs text-slate-500">Kupony TD dla programów Allegro / AliExpress (token VOUCHERS + site ID jak w Cashback)</p>
-              </div>
-              <Switch
-                checked={formData.affiliate_sync_tradedoubler !== 'false'}
-                onCheckedChange={(v) => handleChange('affiliate_sync_tradedoubler', String(v))}
-              />
-            </div>
+            <AdminToggleRow
+              accent="orange"
+              label="Automatyczna synchronizacja"
+              description="Pobieraj oferty cyklicznie"
+              checked={formData.affiliate_sync_enabled === 'true'}
+              onCheckedChange={(v) => handleChange('affiliate_sync_enabled', String(v))}
+            />
+            <AdminToggleRow
+              accent="orange"
+              label="Publikuj nowe od razu"
+              description="Wyłączone = kolejka „Do akceptacji” (zalecane)"
+              checked={formData.affiliate_auto_import_enabled === 'true'}
+              onCheckedChange={(v) => handleChange('affiliate_auto_import_enabled', String(v))}
+            />
+            <AdminToggleRow
+              accent="orange"
+              className="md:col-span-2"
+              label="Import TradeDoubler do sklepu"
+              description="Kupony TD dla programów Allegro / AliExpress (token VOUCHERS + site ID jak w Cashback)"
+              checked={formData.affiliate_sync_tradedoubler !== 'false'}
+              onCheckedChange={(v) => handleChange('affiliate_sync_tradedoubler', String(v))}
+            />
           </div>
 
           {/* Admitad credentials */}
