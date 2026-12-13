@@ -9,5 +9,6 @@ export async function fetchAdminUserProfiles(limit = 500) {
   return (data ?? []).map((row) => ({
     ...row,
     role: row.is_moderator ? 'admin' : 'user',
+    full_name: row.display_name || row.login || row.email || '',
   }));
 }

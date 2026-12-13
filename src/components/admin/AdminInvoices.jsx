@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 import { 
   FileText, Search, Plus, Download, Eye, Loader2,
   Calendar, DollarSign, Building, User, CheckCircle,
@@ -36,7 +37,7 @@ export default function AdminInvoices() {
 
   const { data: users = [] } = useQuery({
     queryKey: ['allUsersForInvoice'],
-    queryFn: () => base44.entities.User.list('-created_date', 100)
+    queryFn: () => fetchAdminUserProfiles(500),
   });
 
   const createInvoiceMutation = useMutation({

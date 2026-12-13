@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 import { 
   Crown, Users, CreditCard, Search, Plus, Pencil,
   Loader2, Calendar, CheckCircle, XCircle, Clock,
@@ -33,7 +34,7 @@ export default function AdminSubscriptions() {
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['allUsers'],
-    queryFn: () => base44.entities.User.list('-created_date', 100)
+    queryFn: () => fetchAdminUserProfiles(500),
   });
 
   const updateSubscriptionMutation = useMutation({

@@ -183,13 +183,13 @@ export default function Ranking() {
         ) : (
           <>
             {/* Podium - Top 3 (only when viewing all leagues) */}
-            {activeLeague === 'all' && top3.length >= 3 && (
+            {activeLeague === 'all' && top3.length > 0 && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="flex items-end justify-center gap-4 mb-8"
               >
-                {/* 2nd Place */}
+                {top3[1] && (
                 <div className="text-center">
                   <div className="w-20 h-20 mx-auto mb-2 rounded-full bg-gradient-to-br from-slate-400 to-slate-500 flex items-center justify-center text-white font-bold text-xl border-4 border-slate-300">
                     {getInitials(top3[1])}
@@ -202,6 +202,7 @@ export default function Ranking() {
                   </Badge>
                   <div className="w-20 h-24 mt-2 bg-gradient-to-t from-slate-500/50 to-slate-400/20 rounded-t-lg" />
                 </div>
+                )}
 
                 {/* 1st Place */}
                 <div className="text-center -mt-8">
@@ -217,7 +218,7 @@ export default function Ranking() {
                   <div className="w-24 h-32 mt-2 bg-gradient-to-t from-yellow-500/50 to-yellow-400/20 rounded-t-lg" />
                 </div>
 
-                {/* 3rd Place */}
+                {top3[2] && (
                 <div className="text-center">
                   <div className="w-20 h-20 mx-auto mb-2 rounded-full bg-gradient-to-br from-amber-600 to-orange-600 flex items-center justify-center text-white font-bold text-xl border-4 border-amber-500">
                     {getInitials(top3[2])}
@@ -230,6 +231,7 @@ export default function Ranking() {
                   </Badge>
                   <div className="w-20 h-16 mt-2 bg-gradient-to-t from-amber-600/50 to-amber-500/20 rounded-t-lg" />
                 </div>
+                )}
               </motion.div>
             )}
 

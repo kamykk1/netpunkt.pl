@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { supabase } from '@/lib/supabase';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,8 +41,14 @@ export default function FriendsPanel({ user, onInviteToGame }) {
     if (!searchEmail.trim()) return;
     setSearching(true);
     setSearchResult(null);
-    const results = await base44.entities.User.filter({ email: searchEmail.trim() });
-    const found = results[0];
+    const { data: found, error } = await supabase.rpc('find_user_by_email', {
+      p_email: searchEmail.trim(),
+    });
+    if (error) {
+      toast.error(error.message || 'Błąd wyszukiwania');
+      setSearching(false);
+      return;
+    }
     if (!found) { toast.error('Nie znaleziono użytkownika'); setSearching(false); return; }
     if (found.id === user?.id) { toast.error('Nie możesz dodać siebie'); setSearching(false); return; }
     const alreadyFriend = friends.find(f => f.id === found.id);
