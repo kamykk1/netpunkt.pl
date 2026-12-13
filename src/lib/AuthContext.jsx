@@ -24,9 +24,26 @@ export const AuthProvider = ({ children }) => {
       setAuthError(null);
     } catch (error) {
       console.error('Auth load failed:', error);
-      setAuthError(error?.message || 'Błąd autoryzacji');
-      setIsAuthenticated(false);
-      setUser(null);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const sessionUser = sessionData?.session?.user;
+      if (sessionUser) {
+        setUser({
+          id: sessionUser.id,
+          email: sessionUser.email,
+          role: 'user',
+          full_name:
+            sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0],
+        });
+        setIsAuthenticated(true);
+        setAuthError(
+          error?.message
+            || 'Sesja aktywna, ale profil nie wczytał się w całości. Odśwież stronę lub uruchom migracje bazy.',
+        );
+      } else {
+        setAuthError(error?.message || 'Błąd autoryzacji');
+        setIsAuthenticated(false);
+        setUser(null);
+      }
     } finally {
       setIsLoadingAuth(false);
       initializedRef.current = true;

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ const EMPTY_NAME = {
 };
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,6 +29,16 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    let active = true;
+  (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (active && data?.session) navigate('/Dashboard', { replace: true });
+    })();
+    return () => { active = false; };
+  }, [navigate]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -41,6 +53,7 @@ export default function LoginPage() {
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        navigate('/Dashboard', { replace: true });
       } else if (mode === 'register') {
         if (!privacyConsent) {
           throw new Error('Zaakceptuj informację o przetwarzaniu danych osobowych.');

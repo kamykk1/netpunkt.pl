@@ -359,28 +359,39 @@ const auth = {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData?.user) throw new Error('Brak zalogowanego użytkownika.');
 
-    const meProfileColumns = [
-      USER_PROFILE_PUBLIC_COLUMNS,
-      'points_balance, total_points_earned, total_withdrawn, membership_level',
-      'is_moderator, is_blocked, chat_blocked',
-    ].join(', ');
+    const { data: profilePayload, error: profileError } = await supabase.rpc(
+      'get_current_member_profile',
+    );
 
-    const { data: profile, error: profileError } = await supabase
-      .from('user_profiles')
-      .select(meProfileColumns)
-      .eq('id', authData.user.id)
-      .maybeSingle();
+    let profile = profilePayload && typeof profilePayload === 'object' ? profilePayload : null;
 
-    if (profileError) {
-      console.error('user_profiles read failed:', profileError);
-      throw profileError;
+    if (profileError || !profile) {
+      const meProfileColumns = [
+        USER_PROFILE_PUBLIC_COLUMNS,
+        'points_balance, total_points_earned, total_withdrawn, membership_level',
+        'is_moderator, is_blocked, chat_blocked',
+      ].join(', ');
+
+      const { data: row, error: rowError } = await supabase
+        .from('user_profiles')
+        .select(meProfileColumns)
+        .eq('id', authData.user.id)
+        .maybeSingle();
+
+      if (rowError) {
+        console.error('user_profiles read failed:', rowError);
+        throw rowError;
+      }
+      profile = row;
     }
 
     return {
       id: authData.user.id,
-      email: authData.user.email,
-      full_name: profile?.display_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0],
-      // Role is read from the database profile, NOT from JWT user_metadata (prevents client-side escalation)
+      email: profile?.email || authData.user.email,
+      full_name:
+        profile?.display_name
+        || authData.user.user_metadata?.full_name
+        || authData.user.email?.split('@')[0],
       role: profile?.is_moderator ? 'admin' : 'user',
       ...(profile || {}),
     };
