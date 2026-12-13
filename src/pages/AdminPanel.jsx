@@ -11,7 +11,7 @@ import {
   Mail, ShoppingBag, Target, Zap, Shield, CreditCard, BarChart3,
   Crown, FileText, Flag, Gamepad2, Briefcase, Ticket, Landmark, ClipboardList, Building2, CalendarCheck, Store, BookOpen
 } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -52,12 +52,25 @@ import AdminAffiliatePanel from '@/components/admin/AdminAffiliatePanel.jsx';
 import AdminCashbackEngine from '@/components/admin/AdminCashbackEngine.jsx';
 import AdminAppUpdater from '@/components/admin/AdminAppUpdater.jsx';
 import AdminGuides from '@/components/admin/AdminGuides.jsx';
+import AdminPanelSidebar from '@/components/admin/AdminPanelSidebar.jsx';
+import AdminPanelOverview from '@/components/admin/AdminPanelOverview.jsx';
+import { findAdminNavItem } from '@/components/admin/adminPanelNavConfig';
+
+function readSavedAdminTab() {
+  try {
+    const saved = sessionStorage.getItem('admin-active-tab');
+    if (saved && findAdminNavItem(saved)) return saved;
+  } catch {
+    /* ignore */
+  }
+  return 'overview';
+}
 
 export default function AdminPanel() {
   const [showAdForm, setShowAdForm] = useState(false);
   const [editingAd, setEditingAd] = useState(null);
   const [deleteAd, setDeleteAd] = useState(null);
-  const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('admin-active-tab') || 'messages');
+  const [activeTab, setActiveTab] = useState(readSavedAdminTab);
   const queryClient = useQueryClient();
 
   const { data: user, isLoading: userLoading } = useQuery({
@@ -202,7 +215,7 @@ export default function AdminPanel() {
 
   return (
     <div className="min-h-screen bg-slate-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -280,94 +293,67 @@ export default function AdminPanel() {
           </Card>
         </div>
 
-        {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); sessionStorage.setItem('admin-active-tab', v); }} className="space-y-6">
-          <TabsList className="bg-white border border-purple-200 p-1 flex-wrap h-auto">
-            <TabsTrigger value="messages" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Mail className="w-4 h-4 mr-2" /> Wiadomości
-            </TabsTrigger>
-            <TabsTrigger value="orders" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white text-slate-500">
-              <ShoppingBag className="w-4 h-4 mr-2" /> Zamówienia nagród
-            </TabsTrigger>
-            <TabsTrigger value="ads" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Eye className="w-4 h-4 mr-2" /> Reklamy
-            </TabsTrigger>
-            <TabsTrigger value="payments" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <CreditCard className="w-4 h-4 mr-2" /> Wypłaty
-            </TabsTrigger>
-            <TabsTrigger value="users" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Users className="w-4 h-4 mr-2" /> Użytkownicy
-            </TabsTrigger>
-            <TabsTrigger value="advertisers" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <TrendingUp className="w-4 h-4 mr-2" /> Reklamodawcy
-            </TabsTrigger>
-            <TabsTrigger value="emails" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Mail className="w-4 h-4 mr-2" /> Kampanie Email
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Settings className="w-4 h-4 mr-2" /> Ustawienia
-            </TabsTrigger>
-            <TabsTrigger value="fraud" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Shield className="w-4 h-4 mr-2" /> Anti-Fraud
-            </TabsTrigger>
-            <TabsTrigger value="templates" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Mail className="w-4 h-4 mr-2" /> Szablony
-            </TabsTrigger>
-            <TabsTrigger value="partners" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Users className="w-4 h-4 mr-2" /> Partnerzy
-            </TabsTrigger>
-            <TabsTrigger value="payouts" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <CreditCard className="w-4 h-4 mr-2" /> Harmonogram
-            </TabsTrigger>
-            <TabsTrigger value="subscriptions" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Crown className="w-4 h-4 mr-2" /> Subskrypcje
-            </TabsTrigger>
-            <TabsTrigger value="invoices" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <FileText className="w-4 h-4 mr-2" /> Faktury
-            </TabsTrigger>
-            <TabsTrigger value="transactions" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <TrendingUp className="w-4 h-4 mr-2" /> Transakcje
-            </TabsTrigger>
-            <TabsTrigger value="recruitment" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Briefcase className="w-4 h-4 mr-2" /> Rekrutacja
-            </TabsTrigger>
-            <TabsTrigger value="shop" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white text-slate-500">
-              <ShoppingBag className="w-4 h-4 mr-2" /> Sklep
-            </TabsTrigger>
-            <TabsTrigger value="wheel" className="data-[state=active]:bg-amber-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Gift className="w-4 h-4 mr-2" /> Koło Fortuny
-            </TabsTrigger>
-            <TabsTrigger value="game-analytics" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900 text-slate-500">
-              <BarChart3 className="w-4 h-4 mr-2" /> Analityka Gier
-            </TabsTrigger>
-            <TabsTrigger value="financial-rules" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white text-slate-500">
-              <Landmark className="w-4 h-4 mr-2" /> Punkty finansowe
-            </TabsTrigger>
-            <TabsTrigger value="contests" className="data-[state=active]:bg-amber-500 data-[state=active]:text-slate-900 text-slate-500">
-              <Ticket className="w-4 h-4 mr-2" /> Konkursy
-            </TabsTrigger>
-            <TabsTrigger value="offerwall" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white text-slate-500">
-              <ClipboardList className="w-4 h-4 mr-2" /> Offerwall
-            </TabsTrigger>
-            <TabsTrigger value="daily-bonus" className="data-[state=active]:bg-teal-600 data-[state=active]:text-white text-slate-500">
-              <CalendarCheck className="w-4 h-4 mr-2" /> Codzienny bonus
-            </TabsTrigger>
-            <TabsTrigger value="sponsored-tournaments" className="data-[state=active]:bg-amber-600 data-[state=active]:text-white text-slate-500">
-              <Building2 className="w-4 h-4 mr-2" /> Sponsoring turniejów
-            </TabsTrigger>
-            <TabsTrigger value="affiliate" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white text-slate-500">
-              <ShoppingBag className="w-4 h-4 mr-2" /> Sklep partnerski
-            </TabsTrigger>
-            <TabsTrigger value="cashback-engine" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white text-slate-500">
-              <Store className="w-4 h-4 mr-2" /> Cashback
-            </TabsTrigger>
-            <TabsTrigger value="guides" className="data-[state=active]:bg-slate-800 data-[state=active]:text-white text-slate-500">
-              <BookOpen className="w-4 h-4 mr-2" /> Poradniki
-            </TabsTrigger>
-          </TabsList>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => {
+            setActiveTab(v);
+            try {
+              sessionStorage.setItem('admin-active-tab', v);
+            } catch {
+              /* ignore */
+            }
+          }}
+          className="space-y-4"
+        >
+          <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-start">
+            <AdminPanelSidebar
+              activeTab={activeTab}
+              onSelect={(v) => {
+                setActiveTab(v);
+                try {
+                  sessionStorage.setItem('admin-active-tab', v);
+                } catch {
+                  /* ignore */
+                }
+              }}
+              badges={{ pendingPayments: pendingPayments.length }}
+            />
+            <div className="flex-1 min-w-0 w-full">
+              {(() => {
+                const current = findAdminNavItem(activeTab);
+                if (!current || activeTab === 'overview') return null;
+                return (
+                  <motion.div
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mb-4 pb-3 border-b border-purple-100"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-wide text-purple-600">
+                      {current.groupLabel}
+                    </p>
+                    <h2 className="text-xl font-bold text-slate-900 mt-0.5">{current.label}</h2>
+                    {current.description && (
+                      <p className="text-sm text-slate-500 mt-1">{current.description}</p>
+                    )}
+                  </motion.div>
+                );
+              })()}
 
-          {/* Messages Tab (default) */}
-          <TabsContent value="messages">
+          <TabsContent value="overview" className="mt-0">
+            <AdminPanelOverview
+              onNavigate={(v) => {
+                setActiveTab(v);
+                try {
+                  sessionStorage.setItem('admin-active-tab', v);
+                } catch {
+                  /* ignore */
+                }
+              }}
+              badges={{ pendingPayments: pendingPayments.length }}
+            />
+          </TabsContent>
+
+          <TabsContent value="messages" className="mt-0">
             <div className="space-y-6">
               <AdminContactMessages />
               <Card className="bg-slate-200/500 border-purple-200">
@@ -384,7 +370,7 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Orders Tab */}
-          <TabsContent value="orders">
+          <TabsContent value="orders" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -398,7 +384,7 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Ads Tab */}
-          <TabsContent value="ads">
+          <TabsContent value="ads" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-slate-900">Wszystkie reklamy</CardTitle>
@@ -475,7 +461,7 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Payments Tab */}
-          <TabsContent value="payments">
+          <TabsContent value="payments" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900">Wnioski o wypłatę</CardTitle>
@@ -547,22 +533,22 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Users Tab - Free users only */}
-          <TabsContent value="users">
+          <TabsContent value="users" className="mt-0">
             <AdminUsersList users={users.filter(u => !u.is_advertiser)} updateUserMutation={updateUserMutation} title="Użytkownicy Free" />
           </TabsContent>
 
           {/* Advertisers Tab */}
-          <TabsContent value="advertisers">
+          <TabsContent value="advertisers" className="mt-0">
             <AdminUsersList users={users.filter(u => u.is_advertiser)} updateUserMutation={updateUserMutation} title="Reklamodawcy" showAdvertiserBadge />
           </TabsContent>
 
           {/* Email Campaigns Tab */}
-          <TabsContent value="emails">
+          <TabsContent value="emails" className="mt-0">
             <AdminEmailCampaigns />
           </TabsContent>
 
           {/* Settings Tab */}
-          <TabsContent value="settings">
+          <TabsContent value="settings" className="mt-0">
             <div className="space-y-6 mb-6">
               <AdminAppUpdater />
             </div>
@@ -570,7 +556,7 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Fraud Tab */}
-          <TabsContent value="fraud">
+          <TabsContent value="fraud" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -613,57 +599,57 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Email Templates Tab */}
-          <TabsContent value="templates">
+          <TabsContent value="templates" className="mt-0">
             <AdminEmailTemplates />
           </TabsContent>
 
           {/* Partner Programs Tab */}
-          <TabsContent value="partners">
+          <TabsContent value="partners" className="mt-0">
             <AdminPartnerPrograms />
           </TabsContent>
 
           {/* Contests Tab */}
-          <TabsContent value="contests">
+          <TabsContent value="contests" className="mt-0">
             <AdminContestManager />
           </TabsContent>
 
           {/* Financial Point Rules Tab */}
-          <TabsContent value="financial-rules">
+          <TabsContent value="financial-rules" className="mt-0">
             <AdminFinancialPointRules />
           </TabsContent>
 
           {/* Offerwall Tab */}
-          <TabsContent value="offerwall">
+          <TabsContent value="offerwall" className="mt-0">
             <AdminOfferwall />
           </TabsContent>
 
           {/* Sponsored Tournaments Tab */}
-          <TabsContent value="sponsored-tournaments">
+          <TabsContent value="sponsored-tournaments" className="mt-0">
             <AdminSponsoredTournaments />
           </TabsContent>
 
           {/* Payouts Schedule Tab */}
-          <TabsContent value="payouts">
+          <TabsContent value="payouts" className="mt-0">
             <AdminPayoutSchedule paymentRequests={paymentRequests} users={users} />
           </TabsContent>
 
           {/* Subscriptions Tab */}
-          <TabsContent value="subscriptions">
+          <TabsContent value="subscriptions" className="mt-0">
             <AdminSubscriptions />
           </TabsContent>
 
           {/* Invoices Tab */}
-          <TabsContent value="invoices">
+          <TabsContent value="invoices" className="mt-0">
             <AdminInvoices />
           </TabsContent>
 
           {/* Transactions Tab */}
-          <TabsContent value="transactions">
+          <TabsContent value="transactions" className="mt-0">
             <AdminTransactionHistory />
           </TabsContent>
 
           {/* Recruitment Tab */}
-          <TabsContent value="recruitment">
+          <TabsContent value="recruitment" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -677,7 +663,7 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Shop Tab */}
-          <TabsContent value="shop">
+          <TabsContent value="shop" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -691,12 +677,12 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Affiliate Tab */}
-          <TabsContent value="affiliate">
+          <TabsContent value="affiliate" className="mt-0">
             <AdminAffiliatePanel />
           </TabsContent>
 
           {/* Cashback Engine Tab */}
-          <TabsContent value="cashback-engine">
+          <TabsContent value="cashback-engine" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -710,12 +696,12 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Guides Tab */}
-          <TabsContent value="guides">
+          <TabsContent value="guides" className="mt-0">
             <AdminGuides />
           </TabsContent>
 
           {/* Fortune Wheel Tab */}
-          <TabsContent value="wheel">
+          <TabsContent value="wheel" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -729,7 +715,7 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Daily Bonus Tab */}
-          <TabsContent value="daily-bonus">
+          <TabsContent value="daily-bonus" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -743,7 +729,7 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Game Analytics Tab */}
-          <TabsContent value="game-analytics">
+          <TabsContent value="game-analytics" className="mt-0">
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 flex items-center gap-2">
@@ -756,6 +742,8 @@ export default function AdminPanel() {
             </Card>
           </TabsContent>
 
+            </div>
+          </div>
         </Tabs>
       </div>
 
