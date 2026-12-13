@@ -1,5 +1,7 @@
 # Aktualizacja Netpunkt na VPS
 
+**Pełna instalacja na nowym VPS:** zobacz [`deploy/INSTALACJA-VPS.md`](INSTALACJA-VPS.md) — jedna komenda `install-fresh-vps.sh`.
+
 **Katalog strony (pliki HTML/JS):** `/var/www/netpunkt.pl` — **nginx na serwerze musi mieć ten sam `root`** (u Ciebie często jest `/var/www/netpunkt` bez `.pl`; wtedy strona serwuje stary JS).  
 **Synchronizacja:** `sudo bash deploy/sync-nginx-www-root.sh` albo w nginx: `root /var/www/netpunkt.pl;`  
 **Kod źródłowy (git):** `/opt/netpunkt-src`  

@@ -252,7 +252,11 @@ mkdir -p /etc/netpunkt
 cat > /etc/netpunkt/update.env <<EOF
 NETPUNKT_REPO_URL=${NETPUNKT_REPO_URL:-https://github.com/kamykk1/netpunkt.pl.git}
 NETPUNKT_GIT_BRANCH=${NETPUNKT_GIT_BRANCH:-main}
+NETPUNKT_APP_DIR=${APP_DIR}
+NETPUNKT_SRC_DIR=${SRC_MIRROR}
+NETPUNKT_LEGACY_APP_DIR=/var/www/netpunkt
 EOF
+chmod 644 /etc/netpunkt/update.env
 
 echo ""
 info "Instalacja zakończona."
