@@ -32,7 +32,7 @@ export default function AdminEmailCampaigns() {
   const { data: programs = [] } = useQuery({
     queryKey: ['partnerProgramsForCampaigns'],
     queryFn: async () => {
-      const { data } = await supabase.from('partner_programs').select('slug, name').order('name');
+      const { data } = await supabase.from('partner_programs_catalog').select('slug, name').order('name');
       return data ?? [];
     },
   });
@@ -40,11 +40,6 @@ export default function AdminEmailCampaigns() {
   const { data: campaigns = [], isLoading } = useQuery({
     queryKey: ['emailCampaigns'],
     queryFn: () => base44.entities.EmailCampaign.list('-created_date')
-  });
-
-  const { data: users = [] } = useQuery({
-    queryKey: ['allUsers'],
-    queryFn: () => base44.entities.User.list()
   });
 
   const createMutation = useMutation({
