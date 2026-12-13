@@ -24,11 +24,29 @@ CREATE POLICY users_select_game_peers ON public.user_profiles
     EXISTS (
       SELECT 1 FROM public.game_rooms gr
       WHERE (
-        (gr.player1_id = auth.uid() AND gr.player2_id = user_profiles.id)
-        OR (gr.player2_id = auth.uid() AND gr.player1_id = user_profiles.id)
+        (auth.uid()::text = gr.player1_id AND user_profiles.id::text = gr.player2_id)
+        OR (auth.uid()::text = gr.player2_id AND user_profiles.id::text = gr.player1_id)
       )
     )
   );
+
+-- Kolumny wymagane przez FriendsPanel (starszy schemat miał tylko user_id / friend_id).
+ALTER TABLE public.friendships
+  ADD COLUMN IF NOT EXISTS requester_id uuid,
+  ADD COLUMN IF NOT EXISTS addressee_id uuid,
+  ADD COLUMN IF NOT EXISTS requester_email text,
+  ADD COLUMN IF NOT EXISTS addressee_email text,
+  ADD COLUMN IF NOT EXISTS requester_name text,
+  ADD COLUMN IF NOT EXISTS addressee_name text;
+
+UPDATE public.friendships
+SET
+  requester_id = COALESCE(requester_id, user_id),
+  addressee_id = COALESCE(
+    addressee_id,
+    CASE WHEN friend_id IS NOT NULL AND btrim(friend_id) <> '' THEN friend_id::uuid ELSE NULL END
+  )
+WHERE requester_id IS NULL OR addressee_id IS NULL;
 
 DROP POLICY IF EXISTS users_select_friend_profiles ON public.user_profiles;
 CREATE POLICY users_select_friend_profiles ON public.user_profiles
