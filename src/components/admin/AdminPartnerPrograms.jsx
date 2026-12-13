@@ -85,25 +85,55 @@ export default function AdminPartnerPrograms() {
 
   const saveMutation = useMutation({
     mutationFn: async (data) => {
-      const existing = programs.find(p => p.slug === data.slug);
-      if (existing) return base44.entities.PartnerProgram.update(existing.id, data);
-      return base44.entities.PartnerProgram.create(data);
+      const { data: programId, error } = await supabase.rpc('admin_save_partner_program', {
+        p_payload: {
+          slug: data.slug,
+          name: data.name,
+          description: data.description ?? null,
+          api_url: data.api_url ?? '',
+          api_key: data.api_key ?? '',
+          api_secret: data.api_secret ?? '',
+          points_multiplier: data.points_multiplier ?? 1,
+          default_points_per_action: data.default_points_per_action ?? 100,
+          admin_notes: data.admin_notes ?? '',
+          is_enabled: !!data.is_enabled,
+        },
+      });
+      if (error) throw error;
+      return programId;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partnerPrograms'] });
       setShowSettings(false);
       toast.success('Ustawienia zapisane!');
-    }
+    },
+    onError: (e) => {
+      toast.error(e?.message || 'Nie udało się zapisać programu partnerskiego.');
+    },
   });
 
   const toggleMutation = useMutation({
     mutationFn: async ({ slug, enabled }) => {
       const existing = programs.find(p => p.slug === slug);
-      if (existing) return base44.entities.PartnerProgram.update(existing.id, { is_enabled: enabled });
       const def = PARTNER_PROGRAMS.find(p => p.slug === slug);
-      return base44.entities.PartnerProgram.create({ ...def, is_enabled: enabled, default_points_per_action: 100, points_multiplier: 1 });
+      const { error } = await supabase.rpc('admin_save_partner_program', {
+        p_payload: {
+          slug,
+          name: existing?.name || def?.name || slug,
+          description: existing?.description || def?.description || null,
+          is_enabled: enabled,
+          api_url: existing?.api_url ?? '',
+          points_multiplier: existing?.points_multiplier ?? 1,
+          default_points_per_action: existing?.default_points_per_action ?? 100,
+        },
+      });
+      if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['partnerPrograms'] }); toast.success('Status zaktualizowany!'); }
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['partnerPrograms'] });
+      toast.success('Status zaktualizowany!');
+    },
+    onError: (e) => toast.error(e?.message || 'Nie udało się zmienić statusu programu.'),
   });
 
   const saveRuleMutation = useMutation({
@@ -143,8 +173,12 @@ export default function AdminPartnerPrograms() {
     // through an admin-only server call.
     let creds = {};
     if (program?.id) {
-      const { data } = await supabase.rpc('admin_get_partner_credentials', { p_program_id: program.id });
-      creds = Array.isArray(data) ? (data[0] || {}) : (data || {});
+      const { data, error } = await supabase.rpc('admin_get_partner_credentials', { p_program_id: program.id });
+      if (error) {
+        toast.error(error.message || 'Nie udało się wczytać kluczy API (wymagany moderator).');
+      } else {
+        creds = Array.isArray(data) ? (data[0] || {}) : (data || {});
+      }
     }
     setEditingProgram(slug);
     setFormData({

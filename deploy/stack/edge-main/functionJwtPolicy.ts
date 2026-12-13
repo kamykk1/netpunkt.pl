@@ -23,6 +23,7 @@ export const FUNCTION_VERIFY_JWT: Record<string, boolean> = {
   "sync-partner-products": true,
   "proxy-affiliate-products": true,
   "game-action": true,
+  "send-game-chat": true,
   "public-financial-offers": false,
   "cashback-redirect": false,
   "cashback-postback": false,

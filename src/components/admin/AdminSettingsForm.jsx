@@ -897,8 +897,8 @@ export default function AdminSettingsForm({ settings }) {
           ))}
           <AdminToggleRow
             accent="purple"
-            label="Moderacja czatu przez AI"
-            description="Automatyczna cenzura przekleństw i obraźliwych wiadomości w czacie gier"
+            label="Moderacja czatu w grach"
+            description="Serwerowa cenzura przekleństw, linków i spamu w czacie multiplayer (bez zewnętrznego AI)"
             checked={formData.games_chat_ai_moderation !== 'false'}
             onCheckedChange={(checked) => handleChange('games_chat_ai_moderation', String(checked))}
           />
