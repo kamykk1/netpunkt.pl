@@ -359,11 +359,22 @@ const auth = {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData?.user) throw new Error('Brak zalogowanego użytkownika.');
 
-    const { data: profile } = await supabase
+    const meProfileColumns = [
+      USER_PROFILE_PUBLIC_COLUMNS,
+      'points_balance, total_points_earned, total_withdrawn, membership_level',
+      'is_moderator, is_blocked, chat_blocked',
+    ].join(', ');
+
+    const { data: profile, error: profileError } = await supabase
       .from('user_profiles')
-      .select('*')
+      .select(meProfileColumns)
       .eq('id', authData.user.id)
       .maybeSingle();
+
+    if (profileError) {
+      console.error('user_profiles read failed:', profileError);
+      throw profileError;
+    }
 
     return {
       id: authData.user.id,
