@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { fetchSeasonRanking, playerDisplayName } from '@/lib/rankingClient';
 
 const LEAGUES = [
   { key: 'all',      name: 'Wszystkie',  icon: '🏆', color: 'from-purple-500 to-cyan-500',  minElo: 0 },
@@ -41,10 +42,11 @@ export default function Ranking() {
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['rankingUsers'],
-    queryFn: () => base44.entities.User.list('-elo_rating', 100)
+    queryFn: () => fetchSeasonRanking(100),
   });
 
-  const getInitials = (name) => {
+  const getInitials = (userOrName) => {
+    const name = typeof userOrName === 'string' ? userOrName : playerDisplayName(userOrName);
     if (!name) return '?';
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
@@ -135,10 +137,10 @@ export default function Ranking() {
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center text-white font-bold">
-                      {getInitials(user.full_name)}
+                      {getInitials(user)}
                     </div>
                     <div>
-                      <p className="text-slate-900 font-semibold">{user.full_name}</p>
+                      <p className="text-slate-900 font-semibold">{playerDisplayName(user)}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <Badge className={`${userLeagueBadge.color} text-slate-900`}>
                           {userLeagueBadge.icon} {userLeagueBadge.name}
@@ -190,10 +192,10 @@ export default function Ranking() {
                 {/* 2nd Place */}
                 <div className="text-center">
                   <div className="w-20 h-20 mx-auto mb-2 rounded-full bg-gradient-to-br from-slate-400 to-slate-500 flex items-center justify-center text-white font-bold text-xl border-4 border-slate-300">
-                    {getInitials(top3[1]?.full_name)}
+                    {getInitials(top3[1])}
                   </div>
                   <Medal className="w-8 h-8 mx-auto text-slate-600 mb-1" />
-                  <p className="text-slate-900 font-semibold text-sm truncate max-w-[100px]">{top3[1]?.full_name}</p>
+                  <p className="text-slate-900 font-semibold text-sm truncate max-w-[100px]">{playerDisplayName(top3[1])}</p>
                   <p className="text-cyan-600 text-sm font-bold">ELO {top3[1]?.elo_rating || 1000}</p>
                   <Badge className={`${getLeagueBadge(top3[1]?.elo_rating).color} text-slate-900 text-xs mt-1`}>
                     {getLeagueBadge(top3[1]?.elo_rating).icon} {getLeagueBadge(top3[1]?.elo_rating).name}
@@ -205,9 +207,9 @@ export default function Ranking() {
                 <div className="text-center -mt-8">
                   <Crown className="w-10 h-10 mx-auto text-yellow-600 mb-2" />
                   <div className="w-24 h-24 mx-auto mb-2 rounded-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center text-white font-bold text-2xl border-4 border-yellow-300">
-                    {getInitials(top3[0]?.full_name)}
+                    {getInitials(top3[0])}
                   </div>
-                  <p className="text-slate-900 font-semibold truncate max-w-[120px]">{top3[0]?.full_name}</p>
+                  <p className="text-slate-900 font-semibold truncate max-w-[120px]">{playerDisplayName(top3[0])}</p>
                   <p className="text-cyan-600 font-bold">ELO {top3[0]?.elo_rating || 1000}</p>
                   <Badge className={`${getLeagueBadge(top3[0]?.elo_rating).color} text-slate-900 text-xs mt-1`}>
                     {getLeagueBadge(top3[0]?.elo_rating).icon} {getLeagueBadge(top3[0]?.elo_rating).name}
@@ -218,10 +220,10 @@ export default function Ranking() {
                 {/* 3rd Place */}
                 <div className="text-center">
                   <div className="w-20 h-20 mx-auto mb-2 rounded-full bg-gradient-to-br from-amber-600 to-orange-600 flex items-center justify-center text-white font-bold text-xl border-4 border-amber-500">
-                    {getInitials(top3[2]?.full_name)}
+                    {getInitials(top3[2])}
                   </div>
                   <Medal className="w-8 h-8 mx-auto text-amber-600 mb-1" />
-                  <p className="text-slate-900 font-semibold text-sm truncate max-w-[100px]">{top3[2]?.full_name}</p>
+                  <p className="text-slate-900 font-semibold text-sm truncate max-w-[100px]">{playerDisplayName(top3[2])}</p>
                   <p className="text-cyan-600 text-sm font-bold">ELO {top3[2]?.elo_rating || 1000}</p>
                   <Badge className={`${getLeagueBadge(top3[2]?.elo_rating).color} text-slate-900 text-xs mt-1`}>
                     {getLeagueBadge(top3[2]?.elo_rating).icon} {getLeagueBadge(top3[2]?.elo_rating).name}
@@ -265,12 +267,12 @@ export default function Ranking() {
                           </div>
                           <Avatar className="h-10 w-10">
                             <AvatarFallback className="bg-gradient-to-br from-purple-600 to-cyan-500 text-white">
-                              {getInitials(u.full_name)}
+                              {getInitials(u)}
                             </AvatarFallback>
                           </Avatar>
                           <div>
                             <p className={`font-semibold ${isCurrentUser ? 'text-purple-600' : 'text-slate-900'}`}>
-                              {u.full_name || 'Użytkownik'}
+                              {playerDisplayName(u)}
                               {isCurrentUser && <span className="text-xs ml-2">(Ty)</span>}
                             </p>
                             <div className="flex items-center gap-2 mt-0.5">

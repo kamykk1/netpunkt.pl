@@ -55,6 +55,7 @@ import AdminGuides from '@/components/admin/AdminGuides.jsx';
 import AdminPanelSidebar from '@/components/admin/AdminPanelSidebar.jsx';
 import AdminPanelOverview from '@/components/admin/AdminPanelOverview.jsx';
 import { findAdminNavItem } from '@/components/admin/adminPanelNavConfig';
+import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 
 function readSavedAdminTab() {
   try {
@@ -83,10 +84,17 @@ export default function AdminPanel() {
     queryFn: () => base44.entities.Advertisement.list('-created_date')
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: users = [], isError: usersError, error: usersErr } = useQuery({
     queryKey: ['allUsers'],
-    queryFn: () => base44.entities.User.list()
+    queryFn: () => fetchAdminUserProfiles(500),
+    retry: 1,
   });
+
+  useEffect(() => {
+    if (usersError) {
+      toast.error(usersErr?.message || 'Nie udało się wczytać listy użytkowników (wymagany moderator).');
+    }
+  }, [usersError, usersErr]);
 
   useEffect(() => {
     const handler = () => queryClient.invalidateQueries({ queryKey: ['allUsers'] });
