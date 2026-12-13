@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { fetchSeasonRanking, playerDisplayName } from '@/lib/rankingClient';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, Crown, Medal, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,7 +82,7 @@ function GlobalRankingList({ users }) {
         }`}>
           <div className="w-6 flex justify-center"><RankBadge rank={i + 1} /></div>
           <div className="flex-1 min-w-0">
-            <p className="text-slate-900 font-medium text-sm truncate">{u.full_name || u.email?.split('@')[0]}</p>
+            <p className="text-slate-900 font-medium text-sm truncate">{playerDisplayName(u)}</p>
             <p className="text-slate-500 text-xs">Win rate: {u.games_played ? Math.round((u.games_won || 0) / u.games_played * 100) : 0}%</p>
           </div>
           <div className="text-right">
@@ -107,7 +108,7 @@ function EloRankingList({ users }) {
         }`}>
           <div className="w-6 flex justify-center"><RankBadge rank={i + 1} /></div>
           <div className="flex-1 min-w-0">
-            <p className="text-slate-900 font-medium text-sm truncate">{u.full_name || u.email?.split('@')[0]}</p>
+            <p className="text-slate-900 font-medium text-sm truncate">{playerDisplayName(u)}</p>
             <p className="text-slate-500 text-xs">{u.games_played || 0} partii rankingowych</p>
           </div>
           <div className="text-right">
@@ -123,16 +124,14 @@ function EloRankingList({ users }) {
 export default function GameRankings() {
   const [activeGame, setActiveGame] = useState('all');
 
-  const { data: users = [], isLoading: usersLoading } = useQuery({
+  const { data: rankingUsers = [], isLoading: usersLoading } = useQuery({
     queryKey: ['gameRankingUsers'],
-    queryFn: () => base44.entities.User.list('-games_won', 20)
+    queryFn: () => fetchSeasonRanking(50),
   });
 
-  const { data: eloUsers = [], isLoading: eloLoading } = useQuery({
-    queryKey: ['gameEloRanking'],
-    queryFn: () => base44.entities.User.list('-elo_rating', 20),
-    enabled: activeGame === 'elo',
-  });
+  const users = rankingUsers;
+  const eloUsers = rankingUsers;
+  const eloLoading = usersLoading;
 
   const { data: scores = [], isLoading: scoresLoading } = useQuery({
     queryKey: ['gameScores', activeGame],
