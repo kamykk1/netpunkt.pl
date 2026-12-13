@@ -70,7 +70,7 @@ const USER_PROFILE_ADMIN_COLUMNS = [
 // Jawne kolumny zamiast select('*') — szczególnie tabele z danymi użytkowników.
 const TABLE_COLUMNS = {
   partner_programs:
-    'id, name, description, commission_rate, commission_type, status, network, tracking_url, created_by, created_date, updated_date, slug, api_url, is_enabled, points_multiplier, default_points_per_action',
+    'id, name, description, commission_rate, commission_type, status, network, tracking_url, created_by, created_date, updated_date, slug, api_url, is_enabled, points_multiplier, default_points_per_action, admin_notes',
   site_settings: 'id, setting_key, setting_value, setting_type, category, description',
   game_rooms:
     'id, game_type, status, game_mode, bet_points, is_private, max_players, player1_id, player2_id, player1_name, player2_name, player1_login, player2_login, player1_elo, player2_elo, winner_id, created_by, created_date, updated_date, current_turn, chat_enabled, time_per_move, point_limit',

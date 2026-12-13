@@ -19,6 +19,7 @@ export async function fetchFinancialCatalogFallback(
   const { data: programs } = await serviceClient
     .from("partner_programs")
     .select("slug, name, api_url, tracking_url, is_enabled")
+    .eq("is_enabled", true)
     .in("slug", ["comperialead", "systempartnerski", "tradedoubler", "money2money"]);
 
   if (!programs?.length) return [];

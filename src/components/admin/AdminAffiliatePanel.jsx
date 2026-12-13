@@ -129,13 +129,17 @@ export default function AdminAffiliatePanel() {
 
   const { data: translateSettings, isError: translateError, error: translateErr } = useQuery({
     queryKey: ['affiliateTranslateSetting'],
-    queryFn: () => loadAdminSiteSettings(['cashback_translate_to_pl']),
+    queryFn: () => loadAdminSiteSettings(['affiliate_translate_to_pl', 'cashback_translate_to_pl']),
   });
 
-  const translateEnabled = translateSettings?.cashback_translate_to_pl !== 'false';
+  const affTranslate = translateSettings?.affiliate_translate_to_pl ?? '';
+  const translateEnabled =
+    affTranslate === 'true'
+    || (affTranslate !== 'false' && translateSettings?.cashback_translate_to_pl !== 'false');
 
   const translateMutation = useMutation({
-    mutationFn: (enabled) => upsertSiteSetting('cashback_translate_to_pl', enabled ? 'true' : 'false', 'cashback'),
+    mutationFn: (enabled) =>
+      upsertSiteSetting('affiliate_translate_to_pl', enabled ? 'true' : 'false', 'affiliate'),
     onSuccess: (_, enabled) => {
       toast.success(enabled ? 'Tłumaczenie przy imporcie włączone' : 'Tłumaczenie przy imporcie wyłączone');
       queryClient.invalidateQueries({ queryKey: ['affiliateTranslateSetting'] });

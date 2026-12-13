@@ -41,9 +41,21 @@ export function extractPostbackSecret(
 
 const MIN_POSTBACK_SECRET_LEN = 16;
 
-/** Sekret postbacku afiliacyjnego wyłącznie z env (bez site_settings — fail closed). */
+async function readSiteSetting(
+  admin: SupabaseClient,
+  key: string,
+): Promise<string> {
+  const { data } = await admin
+    .from("site_settings")
+    .select("setting_value")
+    .eq("setting_key", key)
+    .maybeSingle();
+  return String(data?.setting_value ?? "").trim();
+}
+
+/** Sekret postbacku afiliacji: ENV ma pierwszeństwo, potem site_settings z panelu. */
 export async function resolveAffiliatePostbackSecret(
-  _admin: SupabaseClient,
+  admin: SupabaseClient,
   network: string,
 ): Promise<string> {
   const net = network.toLowerCase();
@@ -52,6 +64,18 @@ export async function resolveAffiliatePostbackSecret(
 
   const envGlobal = Deno.env.get("AFFILIATE_POSTBACK_SECRET");
   if (envGlobal?.trim()) return envGlobal.trim();
+
+  if (net === "admitad") {
+    const admitadDb = await readSiteSetting(admin, "affiliate_postback_secret_admitad");
+    if (admitadDb) return admitadDb;
+  }
+  if (net === "mylead") {
+    const myleadDb = await readSiteSetting(admin, "affiliate_postback_secret_mylead");
+    if (myleadDb) return myleadDb;
+  }
+
+  const sharedDb = await readSiteSetting(admin, "affiliate_postback_secret");
+  if (sharedDb) return sharedDb;
 
   return "";
 }
