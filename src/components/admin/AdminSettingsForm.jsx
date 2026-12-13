@@ -360,13 +360,18 @@ export default function AdminSettingsForm({ settings }) {
       return { count, categories: data?.categories?.length ?? 0, meta: data?.meta || {} };
     },
     onSuccess: ({ count, categories, meta }) => {
-      const keysInfo = meta.sp_keys_configured != null
-        ? ` Klucze SP w bazie: ${meta.sp_keys_configured}/7${meta.sp_master_token_set ? ', jest wspólny token' : ''}.`
+      const dedicated = meta.sp_keys_dedicated ?? meta.sp_keys_configured;
+      const keysInfo = dedicated != null
+        ? ` Osobne klucze w bazie: ${dedicated}/7${meta.sp_master_token_set ? ', jest też sp_api_token' : ''}.`
         : '';
       const domainInfo = meta.publisher_domain ? ` Domena wydawcy: ${meta.publisher_domain}.` : '';
+      const failed = (meta.sp_category_status || []).filter((s) => s.error || s.skipped_no_key);
+      const failInfo = failed.length
+        ? ` Nie załadowano: ${failed.map((s) => `${s.label} (${s.error || 'błąd'})`).join('; ')}.`
+        : '';
       if (count > 0 && (meta.sp_products > 0 || !meta.used_catalog_fallback)) {
-        const msg = `SP OK: ${meta.sp_products ?? count} ofert SP, łącznie ${count} w ${categories} kategoriach.${keysInfo}`;
-        setSpTestResult({ status: 'ok', message: msg });
+        const msg = `SP OK: ${meta.sp_products ?? count} ofert SP, łącznie ${count} kategorii z produktami (${meta.sp_categories_with_products ?? categories}/7).${keysInfo}${failInfo}`;
+        setSpTestResult({ status: failed.length ? 'warn' : 'ok', message: msg });
         toast.success(msg);
       } else if (count > 0 && meta.used_catalog_fallback) {
         const msg = `API działa, ale SP nie zwrócił ofert — zapas z bazy (${count} poz.).${keysInfo}${domainInfo} Zapisz klucze i domenę.`;
