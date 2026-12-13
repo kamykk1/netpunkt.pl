@@ -32,7 +32,7 @@ async function parseOfferResponse(res) {
   }
   return {
     categories: data?.categories ?? [],
-    diagnostics: data?.diagnostics ?? null,
+    diagnostics: data?.diagnostics ?? data?.meta ?? null,
     error: null,
   };
 }
@@ -54,7 +54,9 @@ export async function fetchPublicFinancialOffers() {
       headers: supabaseAuthHeaders(),
     });
     const parsed = await parseOfferResponse(res);
-    if (parsed.categories?.length) return parsed;
+    if (parsed.categories?.length) {
+      return { ...parsed, diagnostics: parsed.diagnostics ?? parsed.meta ?? null };
+    }
     return withDbCatalogFallback(parsed);
   } catch {
     return withDbCatalogFallback({
@@ -146,9 +148,26 @@ export async function fetchFinancialOffersForUser(session, { spEnabled, tdEnable
     return empty;
   }
 
+  const diagnostics = sp.diagnostics || td.diagnostics || cl.diagnostics || null;
+  const spPartial = sp.diagnostics?.sp_category_status?.some(
+    (s) => s.error || s.skipped_no_key,
+  );
+
   if (errors[0] && categories.length > 0) {
-    return { categories, error: null, diagnostics: sp.diagnostics || td.diagnostics, usedPublicFallback: false };
+    return {
+      categories,
+      error: null,
+      diagnostics,
+      spPartialFailures: !!spPartial,
+      usedPublicFallback: false,
+    };
   }
 
-  return { categories, error: errors[0] || null, diagnostics: sp.diagnostics || td.diagnostics, usedPublicFallback: false };
+  return {
+    categories,
+    error: errors[0] || null,
+    diagnostics,
+    spPartialFailures: !!spPartial,
+    usedPublicFallback: false,
+  };
 }
