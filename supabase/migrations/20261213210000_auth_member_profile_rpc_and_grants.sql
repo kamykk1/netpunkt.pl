@@ -67,10 +67,7 @@ BEGIN
     );
   END IF;
 
-  RETURN jsonb_strip_nulls(
-    to_jsonb(v_row)
-    || jsonb_build_object('email', COALESCE(v_email, v_row.email))
-  );
+  RETURN jsonb_strip_nulls(to_jsonb(v_row) || jsonb_build_object('email', v_email));
 END;
 $$;
 
