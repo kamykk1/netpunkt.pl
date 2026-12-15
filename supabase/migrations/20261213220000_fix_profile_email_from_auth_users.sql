@@ -46,6 +46,7 @@ SET search_path TO 'public', 'pg_temp'
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
+  v_target_id uuid;
   v_row public.user_profiles%ROWTYPE;
   v_email text;
 BEGIN
@@ -54,16 +55,16 @@ BEGIN
   END IF;
 
   SELECT au.id, au.email
-  INTO v_row.id, v_email
+  INTO v_target_id, v_email
   FROM auth.users au
   WHERE lower(trim(au.email)) = lower(trim(p_email))
   LIMIT 1;
 
-  IF NOT FOUND OR v_row.id IS NULL OR v_row.id = v_uid THEN
+  IF NOT FOUND OR v_target_id IS NULL OR v_target_id = v_uid THEN
     RETURN NULL;
   END IF;
 
-  SELECT * INTO v_row FROM public.user_profiles WHERE id = v_row.id;
+  SELECT * INTO v_row FROM public.user_profiles WHERE id = v_target_id;
   IF NOT FOUND THEN
     RETURN NULL;
   END IF;
