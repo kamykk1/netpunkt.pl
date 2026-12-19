@@ -46,6 +46,9 @@ import { mankalaMove, initMankala } from "./mankala.ts";
 import { sznap66Action, sznap66MyHand, initSznap66 } from "./sznap66.ts";
 import { binoAction, binoJoin, binoMyHand, initBino } from "./bino.ts";
 import { wyscigiAction, wyscigiJoin, wyscigiMyHand, initWyscigi } from "./wyscigi.ts";
+import {
+  pasjansWyscigowyAction, pasjansWyscigowyJoin, pasjansWyscigowyMyHand, initPasjansWyscigowy,
+} from "./pasjansWyscigowy.ts";
 import { szogiMove, initSzogi } from "./szogi.ts";
 import { xiangqiMove, initXiangqi } from "./xiangqi.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
@@ -72,7 +75,7 @@ function parseState(room: Room): Record<string, unknown> {
 const MULTI_SEAT_TYPES = new Set([
   "ludo", "tysiac", "skat", "bridge", "piki", "kierki_anulowane", "pan",
   "kalambury", "baska", "kosci", "planowanie", "makao", "kierki", "kanasta", "game358", "mahjong",
-  "kulki", "monopoly", "pilka", "bino", "wyscigi",
+  "kulki", "monopoly", "pilka", "bino", "wyscigi", "pasjans_wyscigowy",
 ]);
 
 function isParticipant(room: Room, uid: string): boolean {
@@ -387,6 +390,10 @@ async function joinWyscigi(admin: SupabaseClient, room: Room, uid: string, email
   });
 }
 
+async function joinPasjansWyscigowy(admin: SupabaseClient, room: Room, uid: string, email: string) {
+  return joinSeatWaitForMax(admin, room, uid, email, pasjansWyscigowyJoin, initPasjansWyscigowy, () => null);
+}
+
 async function joinSeatWaitForMax(
   admin: SupabaseClient,
   room: Room,
@@ -566,6 +573,7 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   if (room.game_type === "pilka") return joinPilka(admin, room, uid, email);
   if (room.game_type === "bino") return joinBino(admin, room, uid, email);
   if (room.game_type === "wyscigi") return joinWyscigi(admin, room, uid, email);
+  if (room.game_type === "pasjans_wyscigowy") return joinPasjansWyscigowy(admin, room, uid, email);
   const maxP = Number(room.max_players ?? 2);
   if (PARTY_GAME_TYPES.has(room.game_type) && maxP > 2) {
     return joinMultiSeat(admin, room, uid, email, (_partial, players) => {
@@ -755,6 +763,9 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
     case "wyscigi":
       if (game_type === "wyscigi") return wyscigiAction(ctx);
       break;
+    case "pasjans_wyscigowy":
+      if (game_type === "pasjans_wyscigowy") return pasjansWyscigowyAction(ctx);
+      break;
     case "bid":
       if (game_type === "tysiac") return tysiacBid(ctx);
       break;
@@ -798,6 +809,7 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
       if (game_type === "sznap66") return sznap66MyHand(ctx);
       if (game_type === "bino") return binoMyHand(ctx);
       if (game_type === "wyscigi") return wyscigiMyHand(ctx);
+      if (game_type === "pasjans_wyscigowy") return pasjansWyscigowyMyHand(ctx);
       break;
     case "party":
       if (PARTY_GAME_TYPES.has(game_type)) return partyAction(ctx);
