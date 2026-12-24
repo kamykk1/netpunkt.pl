@@ -1,14 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Download, GitBranch, Server, AlertTriangle } from 'lucide-react';
+import { Loader2, Download, GitBranch, Server, AlertTriangle, RotateCcw } from 'lucide-react';
 
 const GITHUB_REPO = 'kamykk1/netpunkt.pl';
 const META_KEYS = ['app_deployed_git_sha', 'app_deployed_at', 'app_deployed_branch'];
+
+/** Po tym czasie pending/running nie blokuje przycisku (wiszący wpis w bazie). */
+const LIVE_DEPLOY_MAX_MS = 90 * 60 * 1000;
+/** Odświeżanie listy w przeglądarce — max po kliknięciu / podczas żywego wdrożenia. */
+const POLL_UI_MAX_MS = 20 * 60 * 1000;
+const POLL_INTERVAL_MS = 5000;
 
 async function fetchLatestSha(branch) {
   const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits/${encodeURIComponent(branch)}`, {
@@ -19,10 +25,32 @@ async function fetchLatestSha(branch) {
   return data?.sha || null;
 }
 
+function deployRunAgeMs(r) {
+  const raw = r.started_at || r.created_date;
+  if (!raw) return 0;
+  return Date.now() - new Date(raw).getTime();
+}
+
+function isLiveDeployRun(r) {
+  if (r.status !== 'pending' && r.status !== 'running') return false;
+  return deployRunAgeMs(r) < LIVE_DEPLOY_MAX_MS;
+}
+
 export default function AdminAppUpdater() {
   const queryClient = useQueryClient();
   const [pollDeploy, setPollDeploy] = useState(false);
   const [pollStartedAt, setPollStartedAt] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        await supabase.rpc('expire_stale_deployment_requests', { p_max_minutes: 45 });
+        queryClient.invalidateQueries({ queryKey: ['deploymentRequests'] });
+      } catch {
+        /* stara migracja na VPS — ignoruj */
+      }
+    })();
+  }, [queryClient]);
 
   const { data: metaRows = [] } = useQuery({
     queryKey: ['appDeployMeta'],
@@ -34,7 +62,7 @@ export default function AdminAppUpdater() {
       if (error) throw error;
       return data ?? [];
     },
-    refetchInterval: pollDeploy ? 4000 : false,
+    refetchInterval: pollDeploy ? POLL_INTERVAL_MS : false,
   });
 
   const getMeta = (key, def = '') => metaRows.find((r) => r.setting_key === key)?.setting_value ?? def;
@@ -59,11 +87,18 @@ export default function AdminAppUpdater() {
       if (error) throw error;
       return data ?? [];
     },
-    refetchInterval: pollDeploy ? 4000 : false,
+    refetchInterval: pollDeploy ? POLL_INTERVAL_MS : false,
     staleTime: 120_000,
   });
 
-  const activeRun = runs.find((r) => r.status === 'pending' || r.status === 'running');
+  const activeRun = useMemo(() => runs.find(isLiveDeployRun), [runs]);
+  const stuckRuns = useMemo(
+    () =>
+      runs.filter(
+        (r) => (r.status === 'pending' || r.status === 'running') && !isLiveDeployRun(r),
+      ),
+    [runs],
+  );
 
   useEffect(() => {
     if (activeRun) {
@@ -77,7 +112,17 @@ export default function AdminAppUpdater() {
     }
     setPollDeploy(false);
     setPollStartedAt(null);
-  }, [activeRun?.id, activeRun?.status]);
+  }, [activeRun?.id, activeRun?.status, pollStartedAt]);
+
+  useEffect(() => {
+    if (!pollDeploy || !pollStartedAt) return undefined;
+    if (Date.now() - pollStartedAt < POLL_UI_MAX_MS) return undefined;
+    const t = setTimeout(() => {
+      setPollDeploy(false);
+      setPollStartedAt(null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [pollDeploy, pollStartedAt]);
 
   const requestUpdate = useMutation({
     mutationFn: async () => {
@@ -94,6 +139,21 @@ export default function AdminAppUpdater() {
     onError: (err) => toast.error(err?.message || 'Nie udało się zakolejkować aktualizacji.'),
   });
 
+  const resetQueue = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('admin_reset_deployment_queue');
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (n) => {
+      toast.success(n ? `Zresetowano ${n} wiszących żądań.` : 'Brak wiszących żądań w kolejce.');
+      setPollDeploy(false);
+      setPollStartedAt(null);
+      queryClient.invalidateQueries({ queryKey: ['deploymentRequests'] });
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się zresetować kolejki.'),
+  });
+
   const short = (sha) => (sha && sha.length > 7 ? sha.slice(0, 7) : sha || '—');
   const upToDate = deployedSha && latestSha && deployedSha.startsWith(latestSha.slice(0, 7));
   const needsWatcher = !deployedSha && !activeRun;
@@ -106,11 +166,10 @@ export default function AdminAppUpdater() {
           Aktualizacja aplikacji (VPS)
         </CardTitle>
         <CardDescription className="text-slate-600">
-          Przycisk poniżej dodaje <strong>jedno</strong> żądanie do kolejki — watcher na VPS (co ~20 s) uruchamia{' '}
-          <strong>update-vps.sh</strong> bez kasowania bazy. To nie włącza trybu „wiecznego” odświeżania: lista
-          historii ładuje się ponownie tylko przez kilkanaście sekund po kliknięciu lub gdy wdrożenie jest w toku.
-          Osobno na serwerze może działać timer <code className="text-xs">netpunkt-update.timer</code> (domyślnie ok. 03:30)
-          — codzienne pobranie z GitHub niezależnie od panelu. Katalog: <code className="text-xs">/var/www/netpunkt.pl</code>
+          Jedno kliknięcie dodaje żądanie do bazy; usługa systemowa{' '}
+          <code className="text-xs">netpunkt-deployment-watcher</code> na VPS (nie ta karta) co ~20 s sprawdza kolejkę i
+          uruchamia <strong>update-vps.sh</strong>. Przeglądarka odświeża status tylko przez kilkadziesiąt sekund po
+          kliknięciu lub podczas żywego wdrożenia — nie „cały czas w tle”.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -123,6 +182,39 @@ export default function AdminAppUpdater() {
               <code className="text-xs">bash deploy/update-vps.sh</code>.
             </span>
           </div>
+        )}
+
+        {stuckRuns.length > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <div className="flex gap-2 flex-1">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                W bazie są wiszące wpisy „kolejka” / „trwa” (starsze niż ~90 min) — panel mógł wyglądać jakby
+                aktualizacja nie kończyła się. Zresetuj kolejkę lub poczekaj na automatyczne wygaszenie.
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0 border-amber-300"
+              disabled={resetQueue.isPending}
+              onClick={() => resetQueue.mutate()}
+            >
+              {resetQueue.isPending ? (
+                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+              ) : (
+                <RotateCcw className="w-4 h-4 mr-1" />
+              )}
+              Resetuj wiszące
+            </Button>
+          </div>
+        )}
+
+        {pollDeploy && (
+          <p className="text-xs text-slate-500">
+            Sprawdzam status wdrożenia co kilka sekund (tylko w tej karcie, max ~20 min)…
+          </p>
         )}
 
         <div className="grid sm:grid-cols-2 gap-3 text-sm">
@@ -174,8 +266,10 @@ export default function AdminAppUpdater() {
                 <span className="font-medium">
                   {r.status === 'completed' && '✓ zakończono'}
                   {r.status === 'failed' && '✗ błąd'}
-                  {r.status === 'running' && '⟳ trwa'}
-                  {r.status === 'pending' && '⋯ kolejka'}
+                  {r.status === 'running' &&
+                    (isLiveDeployRun(r) ? '⟳ trwa' : '⟳ wiszące (stare)')}
+                  {r.status === 'pending' &&
+                    (isLiveDeployRun(r) ? '⋯ kolejka' : '⋯ wiszące (stare)')}
                 </span>
               </div>
             ))}
