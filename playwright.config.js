@@ -6,10 +6,10 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: 'e2e',
-  fullyParallel: true,
+  fullyParallel: !process.env.E2E_SERIAL,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.E2E_SERIAL || process.env.CI ? 1 : undefined,
   reporter: [['list']],
   timeout: 60_000,
   use: {

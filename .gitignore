@@ -32,3 +32,4 @@ deploy/stack/public-client-config.json
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+/playwright/.auth/
