@@ -47,7 +47,7 @@ describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
 
     if (sawAdmin) {
       await expect(page.getByText('Menu administracji')).toBeVisible();
-      await page.getByRole('button', { name: 'Użytkownicy' }).click();
+      await adminNav.getByRole('button', { name: 'Użytkownicy', exact: true }).click();
       await expect(page.getByPlaceholder('Szukaj...').first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/\(\d+\)/).first()).toBeVisible();
       return;
