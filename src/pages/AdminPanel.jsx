@@ -56,6 +56,7 @@ import AdminPanelSidebar from '@/components/admin/AdminPanelSidebar.jsx';
 import AdminPanelOverview from '@/components/admin/AdminPanelOverview.jsx';
 import { findAdminNavItem } from '@/components/admin/adminPanelNavConfig';
 import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
+import { fetchAdminDashboardStats3d } from '@/lib/adminSubscriptionsClient';
 
 function readSavedAdminTab() {
   try {
@@ -115,6 +116,13 @@ export default function AdminPanel() {
   const { data: settings = [] } = useQuery({
     queryKey: ['siteSettings'],
     queryFn: () => base44.entities.SiteSettings.list()
+  });
+
+  const { data: stats3d = { visits_3d: 0, registrations_3d: 0 } } = useQuery({
+    queryKey: ['adminStats3d'],
+    queryFn: fetchAdminDashboardStats3d,
+    enabled: Boolean(user?.is_moderator || user?.role === 'admin'),
+    staleTime: 60_000,
   });
 
   const { data: fraudScores = [] } = useQuery({
@@ -243,7 +251,7 @@ export default function AdminPanel() {
         </motion.div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-8">
           <Card className="bg-slate-200/500 border-purple-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -296,6 +304,28 @@ export default function AdminPanel() {
                   <p className="text-2xl font-bold text-amber-600">{pendingPayments.length}</p>
                 </div>
                 <CreditCard className="w-8 h-8 text-amber-600" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-200/500 border-purple-200">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-500 text-sm">Wizyty (3 dni)</p>
+                  <p className="text-2xl font-bold text-cyan-700">{Number(stats3d.visits_3d ?? 0).toLocaleString('pl-PL')}</p>
+                </div>
+                <Eye className="w-8 h-8 text-cyan-700" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-200/500 border-purple-200">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-500 text-sm">Rejestracje (3 dni)</p>
+                  <p className="text-2xl font-bold text-purple-700">{Number(stats3d.registrations_3d ?? 0).toLocaleString('pl-PL')}</p>
+                </div>
+                <Users className="w-8 h-8 text-purple-700" />
               </div>
             </CardContent>
           </Card>

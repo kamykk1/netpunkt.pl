@@ -124,8 +124,12 @@ const SUBJECTS = {
   level_up: { pl: 'Awans poziomu — netpunkt.pl', en: 'Level up — netpunkt.pl' },
 };
 
-/** @param {string} templateKey */
-export function buildDefaultTemplateFields(templateKey) {
+/**
+ * @param {string} templateKey
+ * @param {{ showBolt?: boolean, logoUrl?: string | null }} [brand]
+ */
+export function buildDefaultTemplateFields(templateKey, brand = {}) {
+  const { showBolt = true, logoUrl = null } = brand;
   const inner = INNER[templateKey];
   const headings = HEADINGS[templateKey];
   const subjects = SUBJECTS[templateKey];
@@ -140,11 +144,15 @@ export function buildDefaultTemplateFields(templateKey) {
       heading: headings.pl,
       innerHtml: inner.pl,
       showAccountLine,
+      showBolt,
+      logoUrl,
     }),
     body_en: wrapNetpunktEmailBody({
       heading: headings.en,
       innerHtml: inner.en,
       showAccountLine,
+      showBolt,
+      logoUrl,
     }),
   };
 }
