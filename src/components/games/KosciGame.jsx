@@ -56,7 +56,7 @@ export default function KosciGame({ room, currentUser, onGameEnd }) {
 
   return (
     <div className="space-y-4">
-      <motionScoreRow st={st} players={st.players} />
+      <MotionScoreRow st={st} players={st.players} />
       <p className="text-center text-xs text-slate-600">
         Tura: {st.turnScore ?? 0} pkt · rzuty w turze: {st.rollsLeft ?? 3} · cel: 10 000
       </p>
@@ -82,7 +82,7 @@ export default function KosciGame({ room, currentUser, onGameEnd }) {
   );
 }
 
-function motionScoreRow({ st, players }) {
+function MotionScoreRow({ st, players }) {
   return (
     <div className="flex flex-wrap justify-center gap-2">
       {(players || []).map((p) => (

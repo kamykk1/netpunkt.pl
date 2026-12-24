@@ -112,11 +112,11 @@ function Sznap66({ room, currentUser, onGameEnd }) {
     <div className="space-y-3 text-center">
       <Badge>Atut: {meta.trump} · Ty {meta.scores?.[currentUser?.id] ?? 0} : {meta.scores?.[opponentId(live, currentUser)] ?? 0} · cel 66</Badge>
       {live.status === 'active' && <TurnClock room={live} />}
-      <motionRow className="flex flex-wrap gap-2 justify-center">
+      <MotionRow className="flex flex-wrap gap-2 justify-center">
         {meta.hand?.map((c, i) => (
           <Button key={i} size="sm" variant="outline" disabled={busy || live.current_turn !== currentUser?.id} onClick={() => play(i)}>{c.r}{suitSym(c.s)}</Button>
         ))}
-      </motionRow>
+      </MotionRow>
       <Button size="sm" variant="secondary" disabled={busy} onClick={marriage}>Małżeństwo atutowe (+20)</Button>
     </div>
   );
@@ -185,10 +185,10 @@ function Wyscigi({ room, currentUser, onGameEnd }) {
       <h4 className="text-center text-sm font-semibold">Tor</h4>
       <NavigationTrack st={st} meta={meta} track={track} />
       {live.current_turn === currentUser?.id && (
-        <motionRow className="flex justify-center gap-2">
+        <MotionRow className="flex justify-center gap-2">
           <Button onClick={() => roll(0)}>Rzuć kością</Button>
           <Button variant="secondary" onClick={() => roll(1)}>Turbo (+2)</Button>
-        </motionRow>
+        </MotionRow>
       )}
       {meta.lastRoll != null && <p className="text-center text-xs">Ostatni rzut: {meta.lastRoll}</p>}
     </div>
@@ -203,13 +203,13 @@ function NavigationTrack({ st, meta, track }) {
 
 function RuntimeTrack({ players, pos, colors, track }) {
   return (
-    <motionDiv className="relative h-24 bg-slate-200 rounded-lg overflow-hidden mx-auto max-w-lg border border-slate-300">
-      <motionDiv className="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-200 to-cyan-200" style={{ width: '100%' }} />
-      <motionDiv className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold">META</motionDiv>
+    <MotionDiv className="relative h-24 bg-slate-200 rounded-lg overflow-hidden mx-auto max-w-lg border border-slate-300">
+      <MotionDiv className="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-200 to-cyan-200" style={{ width: '100%' }} />
+      <MotionDiv className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold">META</MotionDiv>
       {players.map((p, i) => {
         const progress = Math.min(1, (pos[p.id] ?? 0) / track);
         return (
-          <motionDiv
+          <MotionDiv
             key={p.id}
             title={p.name}
             className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 border-white shadow"
@@ -217,7 +217,7 @@ function RuntimeTrack({ players, pos, colors, track }) {
           />
         );
       })}
-    </motionDiv>
+    </MotionDiv>
   );
 }
 
@@ -298,7 +298,7 @@ function Mlynek({ room, currentUser, onGameEnd }) {
     }
   }
   return (
-    <motionDiv className="space-y-2">
+    <MotionDiv className="space-y-2">
       <p className="text-xs text-center">Młynek — stawianie, potem ruch wzdłuż linii (przy 3 pionach: dowolne pole). Młynek = zbij.</p>
       {live.status === 'active' && <TurnClock room={live} />}
       {st.mustRemove && <Badge className="mx-auto block w-fit">Zdejmij pion przeciwnika (nie z młynka, jeśli są inne)</Badge>}
@@ -324,7 +324,7 @@ function Mlynek({ room, currentUser, onGameEnd }) {
           );
         })}
       </div>
-    </motionDiv>
+    </MotionDiv>
   );
 }
 
@@ -353,10 +353,10 @@ function GridBoard({ room, currentUser, opponent, onGameEnd, size, title, hex })
     finally { setBusy(false); }
   };
   return (
-    <motionDiv className="space-y-2">
+    <MotionDiv className="space-y-2">
       <p className="text-xs text-center">{title}</p>
       {live.status === 'active' && <TurnClock room={live} />}
-      <motionDiv className={`grid gap-0.5 mx-auto ${hex ? 'max-w-md' : 'max-w-sm'}`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
+      <MotionDiv className={`grid gap-0.5 mx-auto ${hex ? 'max-w-md' : 'max-w-sm'}`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
         {board.map((row, r) => row.map((cell, c) => (
           <button
             key={`${r}-${c}`}
@@ -366,8 +366,8 @@ function GridBoard({ room, currentUser, opponent, onGameEnd, size, title, hex })
             onClick={() => place(r, c)}
           />
         )))}
-      </motionDiv>
-    </motionDiv>
+      </MotionDiv>
+    </MotionDiv>
   );
 }
 
@@ -385,15 +385,15 @@ function Mankala({ room, currentUser, onGameEnd }) {
   };
   const myPits = isP1 ? pits.slice(0, 6) : pits.slice(7, 13);
   return (
-    <motionDiv className="space-y-3">
+    <MotionDiv className="space-y-3">
       <p className="text-xs text-center">Mankala / Kalah — kliknij swój dołek (0–5 od lewej).</p>
       <Badge className="mx-auto block w-fit">Magazyn przeciwnika {isP1 ? pits[13] : pits[6]} · Twój {isP1 ? pits[6] : pits[13]}</Badge>
-      <motionRow className="flex gap-2 justify-center">
+      <MotionRow className="flex gap-2 justify-center">
         {myPits.map((n, i) => (
           <Button key={i} variant="outline" disabled={live.current_turn !== currentUser?.id || n === 0} onClick={() => sow(i)}>{n}</Button>
         ))}
-      </motionRow>
-    </motionDiv>
+      </MotionRow>
+    </MotionDiv>
   );
 }
 
@@ -413,9 +413,9 @@ function MiniBoard({ room, currentUser, onGameEnd, label }) {
     setFrom(null);
   };
   return (
-    <motionDiv>
+    <MotionDiv>
       <p className="text-xs text-center mb-2">{label} — kliknij figurę, potem pole docelowe.</p>
-      <motionDiv className="inline-grid gap-1 mx-auto block w-fit">
+      <MotionDiv className="inline-grid gap-1 mx-auto block w-fit">
         {board.map((row, r) => row.map((cell, c) => (
           <button
             key={`${r}-${c}`}
@@ -427,10 +427,10 @@ function MiniBoard({ room, currentUser, onGameEnd, label }) {
             }}
           >{cell || ''}</button>
         )))}
-      </motionDiv>
-    </motionDiv>
+      </MotionDiv>
+    </MotionDiv>
   );
 }
 
-function motionRow({ className, children }) { return <div className={className}>{children}</div>; }
-function motionDiv({ className, children, style }) { return <div className={className} style={style}>{children}</div>; }
+function MotionRow({ className, children }) { return <div className={className}>{children}</div>; }
+function MotionDiv({ className, children, style }) { return <div className={className} style={style}>{children}</div>; }

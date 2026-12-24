@@ -59,7 +59,7 @@ export default function BaskaGame({ room, currentUser, onGameEnd }) {
 
   return (
     <div className="space-y-4">
-      <motionScoreRow st={st} players={st.players} />
+      <MotionScoreRow st={st} players={st.players} />
       <p className="text-center text-sm text-slate-600">
         Runda {st.round} · prowadzący: {(st.players || []).find((p) => p.id === st.performerId)?.name ?? '…'}
       </p>
@@ -71,51 +71,51 @@ export default function BaskaGame({ room, currentUser, onGameEnd }) {
       )}
       {live.status === 'active' && <TurnClock room={live} />}
       {isPerformer && !finished && (
-        <motionClueForm clue={clue} setClue={setClue} busy={busy} onSubmit={() => { call('clue', { clue }); setClue(''); }} onPass={() => call('pass_round')} />
+        <MotionClueForm clue={clue} setClue={setClue} busy={busy} onSubmit={() => { call('clue', { clue }); setClue(''); }} onPass={() => call('pass_round')} />
       )}
       {!isPerformer && !finished && (
-        <motionGuessForm guess={guess} setGuess={setGuess} busy={busy} onSubmit={() => call('guess', { guess })} />
+        <MotionGuessForm guess={guess} setGuess={setGuess} busy={busy} onSubmit={() => call('guess', { guess })} />
       )}
       {st.log?.length > 0 && (
-        <motionLog entries={st.log.slice(-6)} />
+        <MotionLog entries={st.log.slice(-6)} />
       )}
       <p className="text-[10px] text-center text-slate-400">Na czacie możesz dyskutować — do punktu liczy się trafione hasło przy „Zgadnij”.</p>
     </div>
   );
 }
 
-function motionScoreRow({ st, players }) {
+function MotionScoreRow({ st, players }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {(players || []).map((p) => (
         <Badge key={p.id} className="bg-violet-100 text-violet-900">
           {p.name}: {st.scores?.[p.id] ?? 0} pkt
         </Badge>
       ))}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionClueForm({ clue, setClue, busy, onSubmit, onPass }) {
+function MotionClueForm({ clue, setClue, busy, onSubmit, onPass }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       <Input value={clue} onChange={(e) => setClue(e.target.value.replace(/\s/g, ''))} placeholder="Jedno słowo podpowiedzi" className="max-w-xs" />
       <Button size="sm" disabled={busy || !clue} onClick={onSubmit}>Podaj</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={onPass}>Pomiń rundę</Button>
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionGuessForm({ guess, setGuess, busy, onSubmit }) {
+function MotionGuessForm({ guess, setGuess, busy, onSubmit }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       <Input value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="Twoje hasło" className="max-w-xs" onKeyDown={(e) => e.key === 'Enter' && onSubmit()} />
       <Button size="sm" disabled={busy || !guess.trim()} onClick={onSubmit}>Zgadnij</Button>
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionLog({ entries }) {
+function MotionLog({ entries }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600 space-y-1 max-h-32 overflow-y-auto">
       {entries.map((line, i) => <p key={i}>{line}</p>)}
@@ -123,6 +123,6 @@ function motionLog({ entries }) {
   );
 }
 
-function motionWrap({ children }) {
+function MotionWrap({ children }) {
   return <div className="flex flex-wrap gap-2 justify-center items-center">{children}</div>;
 }

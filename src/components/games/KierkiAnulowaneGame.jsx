@@ -73,7 +73,7 @@ export default function KierkiAnulowaneGame({ room, currentUser, onGameEnd }) {
 
   return (
     <div className="space-y-4">
-      <motionScoreRow st={st} />
+      <MotionScoreRow st={st} />
       <p className="text-center text-xs text-slate-500">
         Runda {st.round} · {st.phase === 'pass' ? `Przekaż 3 karty (${st.passDir})` : 'Lewy'}
         {st.heartsBroken ? ' · Kier pękł' : ''}
@@ -88,7 +88,7 @@ export default function KierkiAnulowaneGame({ room, currentUser, onGameEnd }) {
           </Button>
         </div>
       )}
-      <motionHand
+      <MotionHand
         hand={hand}
         passPick={passPick}
         busy={busy}
@@ -107,21 +107,21 @@ export default function KierkiAnulowaneGame({ room, currentUser, onGameEnd }) {
   );
 }
 
-function motionScoreRow({ st }) {
+function MotionScoreRow({ st }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {(st.players || []).map((p) => (
         <Badge key={p.id} className="bg-slate-100 text-slate-800">
           {p.name}: {st.scores?.[p.id] ?? 0} pkt · lewy: {st.tricksTaken?.[p.id] ?? 0}
         </Badge>
       ))}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionHand({ hand, passPick, busy, finished, myTurn, phase, onPassToggle, onPlay }) {
+function MotionHand({ hand, passPick, busy, finished, myTurn, phase, onPassToggle, onPlay }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {hand.map((c, i) => (
         <CardButton
           key={`${c.suit}-${c.rank}-${i}`}
@@ -134,10 +134,10 @@ function motionHand({ hand, passPick, busy, finished, myTurn, phase, onPassToggl
           }}
         />
       ))}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionWrap({ children }) {
+function MotionWrap({ children }) {
   return <div className="flex flex-wrap gap-2 justify-center">{children}</div>;
 }

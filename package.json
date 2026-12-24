@@ -9,7 +9,9 @@
     "build": "vite build",
     "literaki:dict": "node scripts/generate-literaki-dict.mjs",
     "lint": "eslint . --quiet",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",
@@ -76,6 +78,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
+    "@playwright/test": "1.49.1",
     "@types/node": "^22.13.5",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
