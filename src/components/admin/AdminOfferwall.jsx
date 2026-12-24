@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   ClipboardList, Plus, Pencil, Trash2, Loader2, Save, X,
-  Network, Link2, Key, ExternalLink, TrendingUp, BarChart3,
+  Network, Link2, Key, TrendingUp, BarChart3,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

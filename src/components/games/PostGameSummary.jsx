@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Trophy, TrendingUp, TrendingDown, RotateCcw, Home, Swords, Gamepad2, Check } from 'lucide-react';
+import { TrendingUp, TrendingDown, RotateCcw, Home, Swords, Gamepad2, Check } from 'lucide-react';
 import EloHistoryChart from './EloHistoryChart.jsx';
 
 const GAME_LABELS = {

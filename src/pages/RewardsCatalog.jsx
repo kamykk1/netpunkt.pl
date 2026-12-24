@@ -1,12 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
+import { motion } from 'framer-motion';
 import {
   ShoppingBag, Coins, Star, Zap, Gift, Crown, Tag, Search,
-  Loader2, ShoppingCart, Check, ExternalLink, Grid3X3, List,
-  ChevronRight, Package, Lock, Sparkles, Filter, X, Store,
+  Loader2, ShoppingCart, Check, ExternalLink, Grid3X3, List, Package, Lock, Sparkles, X, Store,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';

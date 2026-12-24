@@ -3,11 +3,10 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Bell, X, Check, CheckCheck, AlertTriangle, DollarSign,
+  Bell, Check, CheckCheck, AlertTriangle, DollarSign,
   Target, MessageSquare, Settings, Loader2, Trash2, Trophy, Gamepad2
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Popover,

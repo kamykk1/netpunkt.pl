@@ -4,8 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { 
-  Users, Coins, Gift, Copy, Check, Share2, Link, Bell,
-  Loader2, TrendingUp, UserPlus, Award, Layers, Search,
+  Users, Coins, Gift, Copy, Check, Link, Bell, TrendingUp, UserPlus, Layers, Search,
   ArrowUpDown, Filter, Zap, Hash
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";

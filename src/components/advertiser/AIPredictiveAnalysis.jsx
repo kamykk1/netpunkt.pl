@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { 
-  Brain, Loader2, TrendingUp, TrendingDown, AlertTriangle,
+  Brain, Loader2, TrendingUp, AlertTriangle,
   CheckCircle, XCircle, Eye, MousePointer, Clock, Sparkles,
-  BarChart3, PieChart, Activity, Shield
+  BarChart3, PieChart, Activity
 } from 'lucide-react';
 import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ResponsiveContainer } from 'recharts';
 

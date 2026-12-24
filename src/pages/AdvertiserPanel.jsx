@@ -7,16 +7,13 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
   TrendingUp, Plus, Eye, Coins, CreditCard, BarChart3, Target,
-  Loader2, Pencil, Pause, Play, Trash2, FileText, AlertTriangle,
+  Loader2, Pencil, Pause, FileText,
   CheckCircle, XCircle, Clock, Shield, Brain, Wand2, Sparkles,
   Link2, Code, Bell, PieChart
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Progress } from "@/components/ui/progress";
 import AdvertiserCampaignForm from '@/components/advertiser/AdvertiserCampaignForm.jsx';
 import AdvertiserFraudDashboard from '@/components/advertiser/AdvertiserFraudDashboard.jsx';
 import AdvertiserBilling from '@/components/advertiser/AdvertiserBilling.jsx';

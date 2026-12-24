@@ -11,7 +11,7 @@ import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  Handshake, Settings, Loader2, ExternalLink, Coins, Link2,
+  Handshake, Settings, Loader2, Coins, Link2,
   Copy, CheckCircle2, Plus, Pencil, Trash2, Landmark, RefreshCw
 } from 'lucide-react';
 /** Gdzie w panelu są klucze API / oferty (nie duplikujemy ich tutaj). */

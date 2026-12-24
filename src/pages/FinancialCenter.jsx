@@ -8,17 +8,17 @@ import {
 } from '@/lib/fetchFinancialOffers';
 import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   Landmark, CreditCard, PiggyBank, Shield, Home, TrendingUp,
-  Coins, CheckCircle2, Clock, XCircle, ExternalLink, ChevronRight,
+  Coins, CheckCircle2, Clock, XCircle, ExternalLink,
   AlertCircle, Info, Star, Zap, Loader2, Building2, Banknote,
-  Wallet, ArrowRight, Filter, X, Award, TrendingDown, FileText,
+  Wallet, Filter, Award, TrendingDown, FileText,
   Percent, DollarSign, Calendar, ShieldCheck, Briefcase, ArrowDownUp,
   Ticket, UserPlus,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

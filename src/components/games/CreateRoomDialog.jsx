@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Coins, Lock, Plus, Loader2, Swords, Trophy, Gamepad2 } from 'lucide-react';
+import { Lock, Plus, Loader2, Swords, Trophy, Gamepad2 } from 'lucide-react';
 import { MULTIPLAYER_TYPES, defaultMaxPlayers } from '@/lib/gameCatalog';
 
 const GAME_MODES = [

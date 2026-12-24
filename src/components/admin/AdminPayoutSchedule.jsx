@@ -9,9 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminCheckbox } from '@/components/admin/AdminToggle';
-import { 
-  CreditCard, Send, Calendar, CheckCircle, Clock, XCircle,
-  Loader2, Banknote, AlertCircle, FileText
+import { Send, CheckCircle, Clock, XCircle,
+  Loader2, Banknote, FileText
 } from 'lucide-react';
 
 export default function AdminPayoutSchedule({ paymentRequests, users }) {

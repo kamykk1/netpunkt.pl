@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
-import { supabase, getSupabaseUrl, getAnonKey } from '@/lib/supabase';
+import { getSupabaseUrl, getAnonKey } from '@/lib/supabase';
 import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -18,7 +17,6 @@ import {
   SETTINGS_FORM_PROTECTED_KEYS,
   pickSiteSettingsSlice,
   applySpTokenFallbackToSlice,
-  upsertSiteSetting,
 } from '@/lib/siteSettingsSave';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

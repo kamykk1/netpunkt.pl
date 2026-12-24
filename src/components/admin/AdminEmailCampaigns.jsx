@@ -49,7 +49,8 @@ export default function AdminEmailCampaigns() {
       setShowForm(false);
       resetForm();
       toast.success('Kampania utworzona!');
-    }
+    },
+    onError: (e) => toast.error(e?.message || 'Nie udało się utworzyć kampanii'),
   });
 
   const updateMutation = useMutation({
@@ -115,11 +116,16 @@ export default function AdminEmailCampaigns() {
   const handleSubmit = (e) => {
     e.preventDefault();
     const data = {
-      ...formData,
       name: formData.title,
-      points_reward: parseInt(formData.points_reward) || 0,
+      subject: formData.subject,
+      content: formData.content || null,
+      points_reward: parseInt(formData.points_reward, 10) || 0,
       status: 'draft',
-      partner_slug: formData.target_segment === 'confirmed_partners' && formData.partner_slug ? formData.partner_slug : null,
+      target_segment: formData.target_segment || 'all',
+      partner_slug:
+        formData.target_segment === 'confirmed_partners' && formData.partner_slug
+          ? formData.partner_slug
+          : null,
     };
 
     if (editingCampaign) {
@@ -183,17 +189,17 @@ export default function AdminEmailCampaigns() {
                 <TableBody>
                   {campaigns.map((campaign) => (
                     <TableRow key={campaign.id} className="border-purple-200">
-                      <TableCell className="text-slate-900 font-medium">{campaign.title}</TableCell>
-                      <TableCell className="text-yellow-600">{campaign.points_reward} pkt</TableCell>
+                      <TableCell className="text-slate-900 font-medium">{campaign.name || campaign.title}</TableCell>
+                      <TableCell className="text-yellow-600">{campaign.points_reward ?? 0} pkt</TableCell>
                       <TableCell className="text-slate-600">{campaign.sent_count || 0}</TableCell>
                       <TableCell className="text-slate-600">
                         <span className="flex items-center gap-1">
-                          <Eye className="w-4 h-4" /> {campaign.opened_count || 0}
+                          <Eye className="w-4 h-4" /> {campaign.open_count ?? campaign.opened_count ?? 0}
                         </span>
                       </TableCell>
                       <TableCell className="text-slate-600">
-                        <span className="flex items-center gap-1">
-                          <MousePointer className="w-4 h-4" /> {campaign.clicked_count || 0}
+                        <span className="flex items-center gap-1 text-slate-400" title="Śledzenie kliknięć — wkrótce">
+                          <MousePointer className="w-4 h-4" /> —
                         </span>
                       </TableCell>
                       <TableCell>

@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Trophy, Crown, Medal, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 
 const GAME_LABELS = {
   quiz: '🧠 Quiz',

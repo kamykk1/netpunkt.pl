@@ -1,4 +1,5 @@
 import { base44 } from '@/api/base44Client';
+import { buildNotificationInsert } from '@/lib/notificationPayload';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -44,15 +45,16 @@ Zwróć:
     priority = 'medium';
   }
 
-  await base44.entities.Notification.create({
-    user_id: userId,
-    user_email: userEmail,
-    type: type,
-    title,
-    message,
-    is_read: false,
-    priority
-  });
+  await base44.entities.Notification.create(
+    buildNotificationInsert({
+      userId,
+      userEmail,
+      type,
+      title,
+      message,
+      priority,
+    }),
+  );
 
   if (sendEmail && userEmail) {
     await base44.integrations.Core.SendEmail({
