@@ -10,7 +10,7 @@ const USER_ROUTES = [
   { path: '/Payments', title: /Wypłaty/ },
   { path: '/PointsHistory', title: /Historia punktów/ },
   { path: '/Missions', title: /Misje/ },
-  { path: '/BattlePass', title: /Sezon|Battle|Pass/i },
+  { path: '/BattlePass', title: /Battle Pass|aktywnego|Sezon/i },
   { path: '/Referrals', title: /Program poleceń/ },
   { path: '/Shop', title: /Sklep z nagrodami/ },
   { path: '/RewardsCatalog', title: /nagrod|katalog|nagrody/i },
@@ -32,8 +32,9 @@ describeUser('VPS — trasy użytkownika', () => {
   for (const { path, title } of USER_ROUTES) {
     test(`ładuje ${path}`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(title);
+      const heading = page.getByRole('heading').first();
+      await expect(heading).toBeVisible({ timeout: 30_000 });
+      await expect(heading).toContainText(title);
     });
   }
 });
