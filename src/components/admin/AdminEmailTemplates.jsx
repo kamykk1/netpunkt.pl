@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Mail, Plus, Pencil, Loader2, Eye, Wand2 } from 'lucide-react';
+import { Mail, Plus, Pencil, Loader2, Eye, Wand2, Copy } from 'lucide-react';
+import { placeholdersForTemplateKey } from '@/lib/emailTemplatePlaceholders';
 
 const DEFAULT_TEMPLATES = [
   { template_key: 'welcome', name: 'Email powitalny', variables: '{{full_name}}, {{email}}, {{referral_code}}, {{bonus_points}}' },
@@ -41,6 +42,17 @@ export default function AdminEmailTemplates() {
     body_en: '',
     is_active: true
   });
+
+  const activePlaceholders = placeholdersForTemplateKey(formData.template_key);
+
+  const copyPlaceholder = async (tag) => {
+    try {
+      await navigator.clipboard.writeText(tag);
+      toast.success(`Skopiowano ${tag}`);
+    } catch {
+      toast.error('Nie udało się skopiować znacznika');
+    }
+  };
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['emailTemplates'],
@@ -114,6 +126,7 @@ export default function AdminEmailTemplates() {
 
     setGeneratingAI(true);
     const defaultTpl = DEFAULT_TEMPLATES.find(t => t.template_key === formData.template_key);
+    const placeholderList = activePlaceholders.map((p) => p.tag).join(', ');
 
     try {
       const result = await base44.integrations.Core.InvokeLLM({
@@ -121,7 +134,7 @@ export default function AdminEmailTemplates() {
         prompt: `Wygeneruj profesjonalny szablon email dla platformy netpunkt.pl.
 
 Typ szablonu: ${formData.name}
-Dostępne zmienne (wstaw w treści dosłownie): ${defaultTpl?.variables || '{{full_name}}, {{email}}'}
+Dostępne zmienne (wstaw w treści dosłownie): ${placeholderList || defaultTpl?.variables || '{{full_name}}, {{email}}'}
 
 Wygeneruj:
 1. subject_pl — temat po polsku (krótki)
@@ -266,8 +279,8 @@ Bez markdown. HTML gotowy do wysyłki. Na dole stopka „netpunkt.pl”.`,
               {editingTemplate ? 'Edytuj szablon' : 'Nowy szablon email'}
             </DialogTitle>
             <DialogDescription className="text-slate-500">
-              Dostosuj treść emaila wysyłanego do użytkowników. Generowanie AI wymaga klucza
-              OPENAI_API_KEY (lub XAI_API_KEY) w pliku .env stacku Docker albo ustawienia ai_openai_api_key w panelu.
+              W treści i temacie używaj znaczników w formacie {'{{nazwa}}'} — system podstawi dane użytkownika przy wysyłce.
+              Generowanie AI: klucz z Google AI Studio jako GEMINI_API_KEY w .env Docker lub ai_gemini_api_key w ustawieniach.
             </DialogDescription>
           </DialogHeader>
 
@@ -302,6 +315,39 @@ Bez markdown. HTML gotowy do wysyłki. Na dole stopka „netpunkt.pl”.`,
                   className="bg-slate-100 border-purple-200 text-slate-900"
                 />
               </div>
+            </div>
+
+            <div className="rounded-lg border border-cyan-200 bg-cyan-50/80 p-3 space-y-2">
+              <p className="text-sm font-medium text-slate-800">
+                Znaczniki dla tego szablonu
+                {!formData.template_key && (
+                  <span className="text-slate-500 font-normal"> — wybierz typ szablonu</span>
+                )}
+              </p>
+              {formData.template_key ? (
+                <ul className="grid sm:grid-cols-2 gap-2 text-xs">
+                  {activePlaceholders.map((p) => (
+                    <li key={p.tag} className="flex items-start gap-2 text-slate-700">
+                      <button
+                        type="button"
+                        onClick={() => copyPlaceholder(p.tag)}
+                        className="shrink-0 text-cyan-700 hover:text-cyan-900"
+                        title="Kopiuj znacznik"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      <span>
+                        <code className="text-purple-700">{p.tag}</code>
+                        <span className="text-slate-500"> — {p.label}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-slate-500">
+                  Po wyborze typu zobaczysz listę m.in. {'{{login}}'}, {'{{membership_level}}'}, {'{{previous_level}}'} (dla awansu).
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end">
