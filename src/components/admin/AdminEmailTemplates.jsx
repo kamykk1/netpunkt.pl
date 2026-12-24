@@ -63,7 +63,7 @@ export default function AdminEmailTemplates() {
         variables: data.variables,
         is_active: data.is_active,
       };
-      if (editingTemplate) {
+      if (editingTemplate?.id) {
         return base44.entities.EmailTemplate.update(editingTemplate.id, payload);
       }
       return base44.entities.EmailTemplate.create(payload);
@@ -74,7 +74,10 @@ export default function AdminEmailTemplates() {
       setEditingTemplate(null);
       resetForm();
       toast.success('Szablon zapisany!');
-    }
+    },
+    onError: (err) => {
+      toast.error(err?.message || 'Nie udało się zapisać szablonu (wymagany moderator).');
+    },
   });
 
   const resetForm = () => {
@@ -90,15 +93,15 @@ export default function AdminEmailTemplates() {
   };
 
   const handleEdit = (template) => {
-    setEditingTemplate(template);
+    setEditingTemplate(template?.id ? template : null);
     setFormData({
       template_key: template.template_key,
       name: template.name,
-      subject_pl: template.subject_pl || '',
+      subject_pl: template.subject_pl || template.subject || '',
       subject_en: template.subject_en || '',
-      body_pl: template.body_pl || '',
+      body_pl: template.body_pl || template.html_content || '',
       body_en: template.body_en || '',
-      is_active: template.is_active !== false
+      is_active: template.is_active !== false,
     });
     setShowForm(true);
   };
@@ -111,38 +114,51 @@ export default function AdminEmailTemplates() {
 
     setGeneratingAI(true);
     const defaultTpl = DEFAULT_TEMPLATES.find(t => t.template_key === formData.template_key);
-    
-    const result = await base44.integrations.Core.InvokeLLM({
-      prompt: `Wygeneruj profesjonalny szablon email dla platformy Zapunktowani.eu.
+
+    try {
+      const result = await base44.integrations.Core.InvokeLLM({
+        admin_only: true,
+        prompt: `Wygeneruj profesjonalny szablon email dla platformy netpunkt.pl.
 
 Typ szablonu: ${formData.name}
-Dostępne zmienne: ${defaultTpl?.variables || '{{full_name}}, {{email}}'}
+Dostępne zmienne (wstaw w treści dosłownie): ${defaultTpl?.variables || '{{full_name}}, {{email}}'}
 
 Wygeneruj:
-1. Temat email (krótki, zachęcający)
-2. Treść HTML (profesjonalna, w stylu neonowym/dark mode, z gradientami fioletowo-cyjanowymi)
+1. subject_pl — temat po polsku (krótki)
+2. subject_en — temat po angielsku
+3. body_pl — treść HTML po polsku (inline style, tło ciemne #0f0f18, akcenty fiolet #8b5cf6 i cyjan #06b6d4, przycisk CTA)
+4. body_en — treść HTML po angielsku (ten sam layout)
 
-Użyj zmiennych w treści. Styl: nowoczesny, przyjazny, ale profesjonalny.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          subject_pl: { type: "string" },
-          subject_en: { type: "string" },
-          body_pl: { type: "string" },
-          body_en: { type: "string" }
-        }
+Bez markdown. HTML gotowy do wysyłki. Na dole stopka „netpunkt.pl”.`,
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            subject_pl: { type: 'string' },
+            subject_en: { type: 'string' },
+            body_pl: { type: 'string' },
+            body_en: { type: 'string' },
+          },
+          required: ['subject_pl', 'body_pl'],
+        },
+      });
+
+      if (!result?.subject_pl && !result?.body_pl) {
+        throw new Error('Model nie zwrócił treści szablonu.');
       }
-    });
 
-    setFormData(prev => ({
-      ...prev,
-      subject_pl: result.subject_pl || prev.subject_pl,
-      subject_en: result.subject_en || prev.subject_en,
-      body_pl: result.body_pl || prev.body_pl,
-      body_en: result.body_en || prev.body_en
-    }));
-    setGeneratingAI(false);
-    toast.success('Szablon wygenerowany przez AI!');
+      setFormData(prev => ({
+        ...prev,
+        subject_pl: result.subject_pl || prev.subject_pl,
+        subject_en: result.subject_en || prev.subject_en,
+        body_pl: result.body_pl || prev.body_pl,
+        body_en: result.body_en || prev.body_en,
+      }));
+      toast.success('Szablon wygenerowany przez AI.');
+    } catch (err) {
+      toast.error(err?.message || 'Generowanie AI nie powiodło się.');
+    } finally {
+      setGeneratingAI(false);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -198,7 +214,7 @@ Użyj zmiennych w treści. Styl: nowoczesny, przyjazny, ale profesjonalny.`,
                     <TableCell className="text-slate-900 font-medium">{template.name}</TableCell>
                     <TableCell className="text-slate-500 font-mono text-xs">{template.template_key}</TableCell>
                     <TableCell className="text-slate-600 max-w-xs truncate">
-                      {template.subject_pl || '—'}
+                      {template.subject_pl || template.subject || '—'}
                     </TableCell>
                     <TableCell>
                       {template.id ? (
@@ -219,12 +235,15 @@ Użyj zmiennych w treści. Styl: nowoczesny, przyjazny, ale profesjonalny.`,
                         >
                           <Pencil className="w-4 h-4" />
                         </Button>
-                        {template.body_pl && (
+                        {(template.body_pl || template.html_content) && (
                           <Button
                             size="sm"
                             variant="outline"
                             className="border-cyan-200 text-cyan-600"
-                            onClick={() => { setPreviewHtml(template.body_pl); setShowPreview(true); }}
+                            onClick={() => {
+                              setPreviewHtml(template.body_pl || template.html_content);
+                              setShowPreview(true);
+                            }}
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
@@ -247,7 +266,8 @@ Użyj zmiennych w treści. Styl: nowoczesny, przyjazny, ale profesjonalny.`,
               {editingTemplate ? 'Edytuj szablon' : 'Nowy szablon email'}
             </DialogTitle>
             <DialogDescription className="text-slate-500">
-              Dostosuj treść emaila wysyłanego do użytkowników
+              Dostosuj treść emaila wysyłanego do użytkowników. Generowanie AI wymaga klucza
+              OPENAI_API_KEY (lub XAI_API_KEY) w pliku .env stacku Docker albo ustawienia ai_openai_api_key w panelu.
             </DialogDescription>
           </DialogHeader>
 
