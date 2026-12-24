@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { loginWithPassword, testAccountCreds } from './helpers/auth.js';
+import { testAccountCreds } from './helpers/auth.js';
 import { ensureAdminPanel, openAdminSidebarTab } from './helpers/admin.js';
 
 const creds = testAccountCreds();
@@ -41,10 +41,6 @@ const describeAdmin = creds ? test.describe : test.describe.skip;
 
 describeAdmin('VPS — panel admina (zakładki)', () => {
   test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-  test.beforeEach(async ({ page }) => {
-    await loginWithPassword(page, creds.email, creds.password);
-  });
 
   test('dostęp do panelu administratora', async ({ page }) => {
     const ok = await ensureAdminPanel(page);
