@@ -4,6 +4,17 @@ import { defineConfig, devices } from '@playwright/test';
  * Proste testy E2E — wymagają działającego frontendu (vite preview).
  * W CI: npm run build && npm run test:e2e
  */
+const hasTestAccount = Boolean(process.env.E2E_TEST_EMAIL?.trim() && process.env.E2E_TEST_PASSWORD);
+const chromiumProject = {
+  name: 'chromium',
+  testIgnore: /auth\.setup\.js/,
+  use: { ...devices['Desktop Chrome'] },
+};
+if (hasTestAccount) {
+  chromiumProject.dependencies = ['setup'];
+  chromiumProject.use.storageState = 'playwright/.auth/user.json';
+}
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: !process.env.E2E_SERIAL,
@@ -17,7 +28,12 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: hasTestAccount
+    ? [
+        { name: 'setup', testMatch: /auth\.setup\.js/ },
+        chromiumProject,
+      ]
+    : [chromiumProject],
   webServer: process.env.PLAYWRIGHT_SKIP_SERVER
     ? undefined
     : {

@@ -8,10 +8,6 @@ const describeAuth = creds ? test.describe : test.describe.skip;
 describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
   test.describe.configure({ mode: 'serial' });
 
-  test.beforeEach(async ({ page }) => {
-    await loginWithPassword(page, creds.email, creds.password);
-  });
-
   test('panel użytkownika (Dashboard)', async ({ page }) => {
     await expect(page.getByRole('heading', { name: /Witaj,/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText('Zarabiaj punkty oglądając reklamy')).toBeVisible();

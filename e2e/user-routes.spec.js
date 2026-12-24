@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { loginWithPassword, testAccountCreds } from './helpers/auth.js';
+import { testAccountCreds } from './helpers/auth.js';
 
 const creds = testAccountCreds();
 
@@ -28,10 +28,6 @@ const describeUser = creds ? test.describe : test.describe.skip;
 
 describeUser('VPS — trasy użytkownika', () => {
   test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-  test.beforeEach(async ({ page }) => {
-    await loginWithPassword(page, creds.email, creds.password);
-  });
 
   for (const { path, title } of USER_ROUTES) {
     test(`ładuje ${path}`, async ({ page }) => {
