@@ -1,4 +1,7 @@
 -- Kolejka wdrożeń: wygasanie w minutach + reset z panelu admina (wiszące „w toku”).
+-- PostgreSQL nie pozwala zmienić nazwy argumentu przez CREATE OR REPLACE — najpierw DROP.
+
+DROP FUNCTION IF EXISTS public.expire_stale_deployment_requests(integer);
 
 CREATE OR REPLACE FUNCTION public.expire_stale_deployment_requests(p_max_minutes int DEFAULT 180)
 RETURNS int
