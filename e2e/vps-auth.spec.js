@@ -20,7 +20,7 @@ describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
   test('profil — Moje dane', async ({ page }) => {
     await page.goto('/Profile');
     await expect(page.getByRole('heading', { name: 'Moje dane' })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(creds.email)).toBeVisible();
+    await expect(page.getByText(creds.email).first()).toBeVisible();
   });
 
   test('gry — strefa po zalogowaniu', async ({ page }) => {
