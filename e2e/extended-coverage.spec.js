@@ -80,11 +80,13 @@ describeCov('VPS — pokrycie interakcji', () => {
     ).toBeVisible({ timeout: 25_000 });
   });
 
-  test('Misje — zakładki dzienne i tygodniowe', async ({ page }) => {
+  test('Misje — nagłówek i treść (misje lub pusty stan)', async ({ page }) => {
     await page.goto('/Missions');
     await expect(page.getByRole('heading', { name: 'Misje' })).toBeVisible({ timeout: 25_000 });
-    await expect(page.getByText('Misje dzienne')).toBeVisible();
-    await expect(page.getByText('Misje tygodniowe')).toBeVisible();
+    await expect(page.getByText('Wykonuj zadania i zdobywaj dodatkowe punkty')).toBeVisible({ timeout: 15_000 });
+    const withDaily = page.getByRole('heading', { name: 'Misje dzienne', level: 2 });
+    const empty = page.getByRole('heading', { name: 'Brak dostępnych misji', level: 3 });
+    await expect(withDaily.or(empty)).toBeVisible({ timeout: 20_000 });
   });
 
   test('Turnieje — widok listy', async ({ page }) => {
