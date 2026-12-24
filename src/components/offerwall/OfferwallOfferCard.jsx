@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { sanitizeMediaUrl } from '@/lib/safeUrl';
-import { CATEGORY_ICONS, CATEGORY_LABELS, DIFFICULTY_LABELS, DIFFICULTY_STYLES } from '@/lib/offerwall/constants';
+import { CATEGORY_ICONS, DIFFICULTY_LABELS, DIFFICULTY_STYLES } from '@/lib/offerwall/constants';
 
 export default function OfferwallOfferCard({ offer, categoryLabels, onStart }) {
   const Icon = CATEGORY_ICONS[offer.category] || Gift;

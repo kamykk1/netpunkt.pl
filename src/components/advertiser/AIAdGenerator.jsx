@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { 
   Wand2, Loader2, Copy, RefreshCw, Sparkles, 
-  Type, FileText, MousePointer, Zap, Check
+  Type, FileText, MousePointer, Check
 } from 'lucide-react';
 
 const TONES = [

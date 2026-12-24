@@ -3,8 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import {
-  Landmark, Plus, Pencil, Trash2, Loader2, Calculator,
+import { Plus, Pencil, Trash2, Loader2, Calculator,
   TrendingUp, Save, X, Coins, Info,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';

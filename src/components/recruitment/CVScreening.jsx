@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toast } from 'sonner';
-import { Sparkles, Loader2, Star, TrendingUp, AlertCircle } from 'lucide-react';
+import { Sparkles, Loader2, Star, AlertCircle } from 'lucide-react';
 
 export default function CVScreening({ offer, applications, onUpdate }) {
   const [screening, setScreening] = useState(false);

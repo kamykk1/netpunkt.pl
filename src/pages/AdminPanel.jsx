@@ -7,9 +7,7 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
   LayoutDashboard, Plus, Eye, Users, Coins, TrendingUp, Loader2, 
-  Pencil, Trash2, AlertTriangle, ArrowLeft, Gift, Settings, 
-  Mail, ShoppingBag, Target, Zap, Shield, CreditCard, BarChart3,
-  Crown, FileText, Flag, Gamepad2, Briefcase, Ticket, Landmark, ClipboardList, Building2, CalendarCheck, Store, BookOpen
+  Pencil, Trash2, AlertTriangle, ArrowLeft, Gift, ShoppingBag, Zap, Shield, CreditCard, BarChart3, Flag, Briefcase, CalendarCheck, Store
 } from 'lucide-react';
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";

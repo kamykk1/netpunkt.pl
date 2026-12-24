@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Globe, MapPin, Users, TrendingUp } from 'lucide-react';
+import { Globe, Users, TrendingUp } from 'lucide-react';
 
 const COUNTRIES_DATA = [
   { code: 'PL', name: 'Polska', flag: '🇵🇱', users: 12450, growth: 15, x: 52, y: 32 },

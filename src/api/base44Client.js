@@ -1,5 +1,6 @@
 import { supabase, getAnonKey } from '@/lib/supabase';
 import { listMemberSiteSettings } from '@/lib/memberSiteSettings';
+import { buildNotificationInsert } from '@/lib/notificationPayload';
 
 const TABLE_MAP = {
   Achievement: 'achievements',
@@ -60,7 +61,7 @@ function parseSort(sortStr) {
 const DEFAULT_LIST_LIMIT = 100;
 
 const USER_PROFILE_PUBLIC_COLUMNS =
-  'id, display_name, login, email, avatar_emoji, avatar_url, active_frame, games_won, games_played, elo_rating, current_league, season_peak_elo, referral_code, first_name, last_name, is_advertiser, created_date';
+  'id, display_name, login, avatar_emoji, avatar_url, active_frame, games_won, games_played, elo_rating, current_league, season_peak_elo, referral_code, first_name, last_name, is_advertiser, created_date';
 
 const USER_PROFILE_ADMIN_COLUMNS = [
   USER_PROFILE_PUBLIC_COLUMNS,
@@ -83,7 +84,9 @@ const TABLE_COLUMNS = {
   points_history:
     'id, user_id, amount, type, description, created_date, reference_id, updated_date',
   cashback_transactions:
-    'id, user_id, status, amount, merchant_name, created_date, updated_date, transaction_id',
+    'id, user_id, status, amount, shop_name, order_id, created_date, updated_date',
+  notifications:
+    'id, user_id, title, message, type, is_read, link, reference_id, reference_type, priority, user_email, created_date, updated_date',
 };
 
 let moderatorCache = { value: null, at: 0 };
@@ -116,7 +119,10 @@ async function selectColumnsForTable(table) {
   if (table === 'user_profiles') {
     return (await isModerator()) ? USER_PROFILE_ADMIN_COLUMNS : USER_PROFILE_PUBLIC_COLUMNS;
   }
-  return TABLE_COLUMNS[table] ?? '*';
+  if (TABLE_COLUMNS[table]) {
+    return TABLE_COLUMNS[table];
+  }
+  return '*';
 }
 
 function capLimit(limit, max = DEFAULT_LIST_LIMIT) {
@@ -250,8 +256,22 @@ function buildEntityClient(entityName) {
       const { data: authData } = await supabase.auth.getUser();
       const userId = authData?.user?.id;
       const now = new Date().toISOString();
+      let rowPayload = payload;
+      if (table === 'notifications') {
+        rowPayload = buildNotificationInsert({
+          userId: payload.user_id,
+          userEmail: payload.user_email,
+          type: payload.type,
+          title: payload.title,
+          message: payload.message,
+          referenceId: payload.reference_id,
+          referenceType: payload.reference_type,
+          priority: payload.priority,
+          isRead: payload.is_read,
+        });
+      }
       const row = {
-        ...payload,
+        ...rowPayload,
         created_date: now,
         updated_date: now,
         ...(userId ? { created_by: userId } : {}),
@@ -519,8 +539,34 @@ const integrations = {
     },
 
     async SendEmail(params) {
-      console.warn('SendEmail: Email integration not configured.', params?.to);
-      return { success: true, messageId: `mock_${Date.now()}` };
+      const { data: session } = await supabase.auth.getSession();
+      const token = session?.session?.access_token;
+      if (!token) {
+        return { success: false, error: 'Brak sesji — zaloguj się ponownie.' };
+      }
+      const base = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+      const res = await fetch(`${base}/functions/v1/proxy-send-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          apikey: getAnonKey(),
+        },
+        body: JSON.stringify({
+          to: params?.to,
+          subject: params?.subject,
+          body: params?.body,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          success: false,
+          configured: json.configured !== false,
+          error: json.error || 'Nie udało się wysłać wiadomości e-mail.',
+        };
+      }
+      return json;
     },
 
     async UploadFile(params) {

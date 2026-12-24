@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ExternalLink, Clock, DollarSign, CheckCircle2, X } from 'lucide-react';
+import { ExternalLink, Clock, DollarSign, CheckCircle2 } from 'lucide-react';
 import { sanitizeExternalUrl } from '@/lib/safeUrl';
 
 export default function AdViewModal({ ad, isOpen, onClose, onComplete }) {

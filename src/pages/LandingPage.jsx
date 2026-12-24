@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/lib/AuthContext';
 import {
-  Zap, Trophy, ArrowRight, Shield,
+  Zap, ArrowRight, Shield,
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { supabase } from '@/lib/supabase';

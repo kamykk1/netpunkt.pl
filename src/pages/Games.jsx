@@ -3,17 +3,13 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import {
-  Ship, Grid3X3, Circle, Plus, Users, Trophy, Coins,
-  Loader2, Play, Clock, X, Copy, Swords, ChevronRight,
-  Crown, CircleDot, Dices, Gamepad2, Brain, Layers, ChevronDown,
-  Sparkles, Zap, Star, Type, Square, Spade, BookOpen
+import { Plus, Users, Coins,
+  Loader2, Play, Clock, X, Copy, ChevronRight, Gamepad2, Brain, Zap, BookOpen
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import CreateRoomDialog from '@/components/games/CreateRoomDialog.jsx';
-import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
 import { trackGameEvent, recordGameSession } from '@/components/games/gameAnalytics.jsx';
 import GameChat from '@/components/games/GameChat.jsx';

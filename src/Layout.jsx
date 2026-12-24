@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Shield, Coins, LogOut,
   Target, Trophy, Zap, Mail, CreditCard, Users, TrendingUp, Ticket,
-  Gift, Crown, Gamepad2, User, Image, UserPlus, Landmark, ClipboardList, Circle, Store
+  Gift, Crown, Gamepad2, User, Image, UserPlus, Landmark, ClipboardList, Store
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

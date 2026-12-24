@@ -6,12 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { 
-  Link2, Unlink, RefreshCw, Settings, Loader2, Plus,
-  CheckCircle, XCircle, ExternalLink, Download, Upload
+  Link2, Unlink, RefreshCw, Loader2, Plus,
+  CheckCircle, Download, Upload
 } from 'lucide-react';
 
 const PLATFORMS = [
