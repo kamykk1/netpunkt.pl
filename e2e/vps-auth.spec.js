@@ -30,7 +30,9 @@ describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
 
   test('centrum finansowe ładuje się', async ({ page }) => {
     await page.goto('/FinancialCenter');
-    await expect(page.getByText('Centrum Finansowe')).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/produktach finansowych/i, {
+      timeout: 25_000,
+    });
   });
 
   test('panel admina — dostęp zgodny z rolą konta', async ({ page }) => {
