@@ -4,6 +4,7 @@
  */
 
 export const NETPUNKT_EMAIL_LOGO_URL = 'https://netpunkt.pl/email/netpunkt-logo.svg';
+export const NETPUNKT_BOLT_LOGO_URL = 'https://netpunkt.pl/email/netpunkt-bolt.svg';
 export const NETPUNKT_SITE_URL = 'https://netpunkt.pl';
 
 const OUTER =
@@ -12,17 +13,44 @@ const OUTER =
 const META_FOOTER = `<p style="color:#94a3b8;font-size:13px;margin:16px 0 0">Twoje konto: login <strong>{{login}}</strong> · poziom <strong>{{membership_level}}</strong> ({{membership_name}})</p>`;
 
 /**
- * Owija fragment treści (HTML) w jednolity szablon z logo.
- * @param {{ heading: string, innerHtml: string, showAccountLine?: boolean }} opts
+ * Nagłówek marki: opcjonalna ikona punktów (piorun) + logo tekstowe lub własny URL.
+ * @param {{ showBolt?: boolean, logoUrl?: string | null }} opts
  */
-export function wrapNetpunktEmailBody({ heading, innerHtml, showAccountLine = true }) {
-  const accountLine = showAccountLine ? META_FOOTER : '';
-  return `<div style="${OUTER}">
-  <div style="text-align:center;margin-bottom:20px">
-    <a href="{{site_url}}" style="text-decoration:none">
-      <img src="${NETPUNKT_EMAIL_LOGO_URL}" alt="netpunkt.pl" width="180" height="40" style="display:inline-block;max-width:180px;height:auto;border:0"/>
+export function buildEmailBrandHeader({ showBolt = true, logoUrl = NETPUNKT_EMAIL_LOGO_URL } = {}) {
+  const boltCell = showBolt
+    ? `<td style="vertical-align:middle;padding-right:10px">
+        <img src="${NETPUNKT_BOLT_LOGO_URL}" alt="Punkty netpunkt" width="36" height="36" style="display:block;border:0"/>
+      </td>`
+    : '';
+  const logoSrc = logoUrl || NETPUNKT_EMAIL_LOGO_URL;
+  return `<div style="text-align:center;margin-bottom:20px">
+    <a href="{{site_url}}" style="text-decoration:none;display:inline-block">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto">
+        <tr>
+          ${boltCell}
+          <td style="vertical-align:middle">
+            <img src="${logoSrc}" alt="netpunkt.pl" width="180" height="40" style="display:block;max-width:180px;height:auto;border:0"/>
+          </td>
+        </tr>
+      </table>
     </a>
-  </div>
+  </div>`;
+}
+
+/**
+ * @param {{ heading: string, innerHtml: string, showAccountLine?: boolean, showBolt?: boolean, logoUrl?: string | null }} opts
+ */
+export function wrapNetpunktEmailBody({
+  heading,
+  innerHtml,
+  showAccountLine = true,
+  showBolt = true,
+  logoUrl = NETPUNKT_EMAIL_LOGO_URL,
+}) {
+  const accountLine = showAccountLine ? META_FOOTER : '';
+  const header = buildEmailBrandHeader({ showBolt, logoUrl });
+  return `<div style="${OUTER}">
+  ${header}
   <h1 style="color:#a78bfa;margin:0 0 16px;font-size:22px">${heading}</h1>
   <p style="margin:0 0 12px">Cześć <strong>{{full_name}}</strong>,</p>
   ${innerHtml}
@@ -31,6 +59,3 @@ export function wrapNetpunktEmailBody({ heading, innerHtml, showAccountLine = tr
   <p style="color:#64748b;font-size:12px;margin:0"><a href="{{site_url}}" style="color:#06b6d4;text-decoration:none">netpunkt.pl</a> — Zarabiaj punkty, grając i oglądając reklamy</p>
 </div>`;
 }
-
-const BTN =
-  'display:inline-block;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600';

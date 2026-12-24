@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Mail, Plus, Pencil, Loader2, Eye, Wand2, Copy } from 'lucide-react';
 import { placeholdersForTemplateKey } from '@/lib/emailTemplatePlaceholders';
 import { buildDefaultTemplateFields } from '@/lib/emailDefaultTemplates';
-import { NETPUNKT_EMAIL_LOGO_URL } from '@/lib/emailLayout';
+import { NETPUNKT_EMAIL_LOGO_URL, NETPUNKT_BOLT_LOGO_URL } from '@/lib/emailLayout';
 
 const DEFAULT_TEMPLATES = [
   { template_key: 'welcome', name: 'Email powitalny', variables: '{{full_name}}, {{email}}, {{referral_code}}, {{bonus_points}}' },
@@ -33,6 +33,8 @@ export default function AdminEmailTemplates() {
   const [previewHtml, setPreviewHtml] = useState('');
   const [showPreview, setShowPreview] = useState(false);
   const [generatingAI, setGeneratingAI] = useState(false);
+  const [emailShowBolt, setEmailShowBolt] = useState(true);
+  const [emailCustomLogoUrl, setEmailCustomLogoUrl] = useState('');
   const queryClient = useQueryClient();
 
   const [formData, setFormData] = useState({
@@ -145,7 +147,7 @@ Wygeneruj:
 4. body_en — treść HTML po angielsku (ten sam layout)
 
 Bez markdown. HTML gotowy do wysyłki.
-Użyj nagłówka z logo: <img src="${NETPUNKT_EMAIL_LOGO_URL}" alt="netpunkt.pl" width="180"> wyśrodkowane, potem tytuł i treść w ciemnym boxie (#0f0f18, obramowanie #8b5cf6). Na dole stopka z linkiem {{site_url}}.`,
+Użyj nagłówka z ikoną punktów (piorun) ${emailShowBolt ? NETPUNKT_BOLT_LOGO_URL : '(bez)'} obok logo ${emailCustomLogoUrl || NETPUNKT_EMAIL_LOGO_URL}. Wyśrodkuj w tabeli HTML. Potem tytuł i treść w ciemnym boxie (#0f0f18, obramowanie #8b5cf6). Na dole stopka z linkiem {{site_url}}.`,
         response_json_schema: {
           type: 'object',
           properties: {
@@ -182,7 +184,10 @@ Użyj nagłówka z logo: <img src="${NETPUNKT_EMAIL_LOGO_URL}" alt="netpunkt.pl"
       toast.error('Wybierz typ szablonu');
       return;
     }
-    const defaults = buildDefaultTemplateFields(formData.template_key);
+    const defaults = buildDefaultTemplateFields(formData.template_key, {
+      showBolt: emailShowBolt,
+      logoUrl: emailCustomLogoUrl.trim() || null,
+    });
     if (!defaults) {
       toast.error('Brak domyślnego szablonu dla tego typu');
       return;
@@ -371,6 +376,26 @@ Użyj nagłówka z logo: <img src="${NETPUNKT_EMAIL_LOGO_URL}" alt="netpunkt.pl"
                   Po wyborze typu zobaczysz listę m.in. {'{{login}}'}, {'{{membership_level}}'}, {'{{previous_level}}'} (dla awansu).
                 </p>
               )}
+            </div>
+
+            <div className="rounded-lg border border-purple-200 bg-purple-50/60 p-3 space-y-3">
+              <p className="text-sm font-medium text-slate-800">Nagłówek marki w mailu</p>
+              <div className="flex items-center justify-between gap-4">
+                <Label className="text-slate-600 text-sm">Ikona punktów (piorun) obok logo</Label>
+                <AdminSwitch checked={emailShowBolt} onCheckedChange={setEmailShowBolt} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-600 text-sm">Własny URL logo (opcjonalnie)</Label>
+                <Input
+                  value={emailCustomLogoUrl}
+                  onChange={(e) => setEmailCustomLogoUrl(e.target.value)}
+                  placeholder={NETPUNKT_EMAIL_LOGO_URL}
+                  className="bg-white border-purple-200 text-slate-900 text-sm"
+                />
+                <p className="text-xs text-slate-500">
+                  Domyślnie: napis netpunkt.pl — piorun: {NETPUNKT_BOLT_LOGO_URL}
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap justify-end gap-2">
