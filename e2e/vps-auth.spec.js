@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { loginWithPassword, testAccountCreds } from './helpers/auth.js';
+import { testAccountCreds } from './helpers/auth.js';
 
 const creds = testAccountCreds();
 const describeAuth = creds ? test.describe : test.describe.skip;
@@ -9,6 +9,7 @@ describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
   test.describe.configure({ mode: 'serial' });
 
   test('panel użytkownika (Dashboard)', async ({ page }) => {
+    await page.goto('/Dashboard');
     await expect(page.getByRole('heading', { name: /Witaj,/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText('Zarabiaj punkty oglądając reklamy')).toBeVisible();
   });
