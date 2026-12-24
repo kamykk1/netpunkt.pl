@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Mail, Plus, Pencil, Loader2, Eye, Wand2, Copy } from 'lucide-react';
 import { placeholdersForTemplateKey } from '@/lib/emailTemplatePlaceholders';
+import { buildDefaultTemplateFields } from '@/lib/emailDefaultTemplates';
+import { NETPUNKT_EMAIL_LOGO_URL } from '@/lib/emailLayout';
 
 const DEFAULT_TEMPLATES = [
   { template_key: 'welcome', name: 'Email powitalny', variables: '{{full_name}}, {{email}}, {{referral_code}}, {{bonus_points}}' },
@@ -142,7 +144,8 @@ Wygeneruj:
 3. body_pl — treść HTML po polsku (inline style, tło ciemne #0f0f18, akcenty fiolet #8b5cf6 i cyjan #06b6d4, przycisk CTA)
 4. body_en — treść HTML po angielsku (ten sam layout)
 
-Bez markdown. HTML gotowy do wysyłki. Na dole stopka „netpunkt.pl”.`,
+Bez markdown. HTML gotowy do wysyłki.
+Użyj nagłówka z logo: <img src="${NETPUNKT_EMAIL_LOGO_URL}" alt="netpunkt.pl" width="180"> wyśrodkowane, potem tytuł i treść w ciemnym boxie (#0f0f18, obramowanie #8b5cf6). Na dole stopka z linkiem {{site_url}}.`,
         response_json_schema: {
           type: 'object',
           properties: {
@@ -172,6 +175,26 @@ Bez markdown. HTML gotowy do wysyłki. Na dole stopka „netpunkt.pl”.`,
     } finally {
       setGeneratingAI(false);
     }
+  };
+
+  const applyDefaultNetpunktTemplate = () => {
+    if (!formData.template_key) {
+      toast.error('Wybierz typ szablonu');
+      return;
+    }
+    const defaults = buildDefaultTemplateFields(formData.template_key);
+    if (!defaults) {
+      toast.error('Brak domyślnego szablonu dla tego typu');
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      subject_pl: defaults.subject_pl,
+      subject_en: defaults.subject_en,
+      body_pl: defaults.body_pl,
+      body_en: defaults.body_en,
+    }));
+    toast.success('Wstawiono standardowy szablon Netpunkt (logo + znaczniki).');
   };
 
   const handleSubmit = (e) => {
@@ -350,7 +373,16 @@ Bez markdown. HTML gotowy do wysyłki. Na dole stopka „netpunkt.pl”.`,
               )}
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                onClick={applyDefaultNetpunktTemplate}
+                variant="outline"
+                className="border-cyan-300 text-cyan-800"
+              >
+                <Mail className="w-4 h-4 mr-2" />
+                Wstaw szablon Netpunkt
+              </Button>
               <Button
                 type="button"
                 onClick={generateWithAI}

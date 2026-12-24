@@ -4,6 +4,7 @@
  */
 
 export const EMAIL_COMMON_PLACEHOLDERS = [
+  { tag: '{{site_url}}', label: 'Adres strony (https://netpunkt.pl)' },
   { tag: '{{full_name}}', label: 'Imię i nazwisko / nazwa wyświetlana' },
   { tag: '{{first_name}}', label: 'Imię' },
   { tag: '{{last_name}}', label: 'Nazwisko' },
