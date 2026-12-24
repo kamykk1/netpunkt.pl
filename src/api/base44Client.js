@@ -492,18 +492,30 @@ const storage = {
 const integrations = {
   Core: {
     async InvokeLLM(params) {
-      console.warn('InvokeLLM: AI integration not configured.');
-      const schema = params?.response_json_schema;
-      if (schema) {
-        const props = schema?.properties || {};
-        if (Object.prototype.hasOwnProperty.call(props, 'blocked')) {
-          throw new Error('InvokeLLM: AI integration not configured.');
-        }
-        const result = {};
-        for (const key of Object.keys(props)) result[key] = null;
-        return result;
+      const { data: session } = await supabase.auth.getSession();
+      const token = session?.session?.access_token;
+      if (!token) {
+        throw new Error('Zaloguj się, aby użyć generowania AI.');
       }
-      return { text: params?.prompt ? 'AI odpowiedź niedostępna.' : '' };
+      const base = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+      const res = await fetch(`${base}/functions/v1/proxy-invoke-llm`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          apikey: getAnonKey(),
+        },
+        body: JSON.stringify({
+          prompt: params?.prompt ?? '',
+          response_json_schema: params?.response_json_schema ?? null,
+          admin_only: params?.admin_only === true,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error || 'Nie udało się wygenerować treści AI.');
+      }
+      return json.data ?? json;
     },
 
     async SendEmail(params) {
