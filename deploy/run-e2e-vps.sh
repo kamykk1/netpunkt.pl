@@ -49,4 +49,5 @@ npx playwright install-deps chromium 2>/dev/null || {
 }
 
 export E2E_SERIAL=1
+echo "Specyfikacje: smoke, vps-auth, user-routes, admin-tabs, extended-vps, extended-coverage, extended-flows, navigation"
 npm run test:e2e
