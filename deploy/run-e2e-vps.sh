@@ -48,4 +48,5 @@ npx playwright install-deps chromium 2>/dev/null || {
   echo "Uwaga: install-deps nie powiodło się — na Debian/Ubuntu może być potrzebne: npx playwright install-deps" >&2
 }
 
+export E2E_SERIAL=1
 npm run test:e2e
