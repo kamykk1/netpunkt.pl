@@ -15,7 +15,6 @@ const USER_ROUTES = [
   { path: '/Shop', title: /Sklep z nagrodami/ },
   { path: '/RewardsCatalog', title: /nagrod|katalog|nagrody/i },
   { path: '/Cashback', title: /cashback|Katalog sklepów|nagrody za zakupy/i },
-  { path: '/CashbackStore', title: /sklep|cashback|nagrod/i },
   { path: '/PartnerShop', title: /Sklep partnerski|partnerski/i },
   { path: '/Ranking', title: /Ranking/ },
   { path: '/Tournaments', title: /Turniej/i },
@@ -37,4 +36,10 @@ describeUser('VPS — trasy użytkownika', () => {
       await expect(heading).toContainText(title);
     });
   }
+
+  test('CashbackStore bez id — komunikat', async ({ page }) => {
+    await page.goto('/CashbackStore');
+    await expect(page.getByText('Nie podano sklepu')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('link', { name: /Wróć do listy sklepów/i })).toBeVisible();
+  });
 });

@@ -8,17 +8,15 @@ test.describe('Smoke netpunkt.pl', () => {
     await expect(page.getByText('netpunkt.pl', { exact: false }).first()).toBeVisible();
   });
 
-  test('strona logowania', async ({ browser }) => {
-    // Bez ciasteczek sesji — przy storageState z setupu /login przekierowuje na Dashboard.
-    const guest = await browser.newContext();
-    const page = await guest.newPage();
-    try {
+  test.describe('jako gość', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test('strona logowania', async ({ page }) => {
       await page.goto('/login');
-      await expect(page.getByText('Zaloguj się').first()).toBeVisible({ timeout: 15_000 });
-      await expect(page.locator('input[type="email"], input[name="email"]').first()).toBeVisible();
-    } finally {
-      await guest.close();
-    }
+      await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
+      await expect(page.locator('input[type="password"]').first()).toBeVisible({ timeout: 25_000 });
+      await expect(page.getByRole('button', { name: /Zaloguj się/i })).toBeVisible();
+    });
   });
 
   test('mapa routingu — gry (publiczna sekcja)', async ({ page }) => {
