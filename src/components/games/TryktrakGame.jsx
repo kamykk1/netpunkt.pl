@@ -49,7 +49,7 @@ export default function TryktrakGame({ room, currentUser, opponent, onGameEnd })
 
   return (
     <div className="space-y-4">
-      <motionScoreRow players={players} dist={dist} myIdx={myIdx} opponent={opponent} />
+      <MotionScoreRow players={players} dist={dist} myIdx={myIdx} opponent={opponent} />
       {st.lastRoll && (
         <p className="text-center text-sm text-slate-600">
           Ostatni rzut: {st.lastRoll[0]} i {st.lastRoll[1]}
@@ -58,7 +58,7 @@ export default function TryktrakGame({ room, currentUser, opponent, onGameEnd })
       <p className="text-center text-xs text-slate-500">
         Uproszczony wyścig do 100 pól · para (double) = czterokrotność sumy oczek
       </p>
-      <motionBar dist={dist} />
+      <MotionBar dist={dist} />
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && !finished && (
         <Button className="mx-auto block" size="sm" disabled={busy} onClick={roll}>
@@ -69,7 +69,7 @@ export default function TryktrakGame({ room, currentUser, opponent, onGameEnd })
   );
 }
 
-function motionScoreRow({ players, dist, myIdx, opponent }) {
+function MotionScoreRow({ players, dist, myIdx, opponent }) {
   const a = players[0]?.name ?? 'A';
   const b = players[1]?.name ?? opponent?.game_nick ?? 'B';
   return (
@@ -81,7 +81,7 @@ function motionScoreRow({ players, dist, myIdx, opponent }) {
   );
 }
 
-function motionBar({ dist }) {
+function MotionBar({ dist }) {
   const pct = (n) => Math.min(100, Math.max(0, n));
   return (
     <div className="space-y-2 px-4">

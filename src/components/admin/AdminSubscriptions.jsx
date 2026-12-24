@@ -145,7 +145,7 @@ export default function AdminSubscriptions() {
               const count = advertisers.filter((u) => u.advertiser_plan === plan.id).length;
               return (
                 <div key={plan.id} className="p-4 rounded-xl bg-slate-100/80 border border-purple-200">
-                  <motionTitle plan={plan} count={count} />
+                  <MotionTitle plan={plan} count={count} />
                 </div>
               );
             })}
@@ -157,7 +157,7 @@ export default function AdminSubscriptions() {
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row justify-between gap-4">
             <CardTitle className="text-slate-900">Zarządzanie subskrypcjami reklamodawców</CardTitle>
-            <motionSearch searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+            <MotionSearch searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
           </div>
         </CardHeader>
         <CardContent>
@@ -170,7 +170,7 @@ export default function AdminSubscriptions() {
               Brak reklamodawców. Wpisz login lub e-mail w wyszukiwarkę, aby przypisać plan dowolnemu użytkownikowi.
             </p>
           ) : (
-            <motionUserList
+            <MotionUserList
               filteredUsers={filteredUsers}
               getPlanBadge={getPlanBadge}
               isExpired={isExpired}
@@ -247,7 +247,7 @@ export default function AdminSubscriptions() {
   );
 }
 
-function motionTitle({ plan, count }) {
+function MotionTitle({ plan, count }) {
   return (
     <>
       <div className="flex items-center justify-between mb-3">
@@ -260,7 +260,7 @@ function motionTitle({ plan, count }) {
   );
 }
 
-function motionSearch({ searchQuery, setSearchQuery }) {
+function MotionSearch({ searchQuery, setSearchQuery }) {
   return (
     <div className="relative w-64">
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -274,7 +274,7 @@ function motionSearch({ searchQuery, setSearchQuery }) {
   );
 }
 
-function motionUserList({ filteredUsers, getPlanBadge, isExpired, openEditModal }) {
+function MotionUserList({ filteredUsers, getPlanBadge, isExpired, openEditModal }) {
   return (
     <div className="space-y-2">
       {filteredUsers.slice(0, 50).map((user) => (

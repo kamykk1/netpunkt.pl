@@ -56,14 +56,14 @@ export default function PlanowanieGame({ room, currentUser, onGameEnd }) {
 
   return (
     <div className="space-y-4">
-      <motionPoints st={st} players={st.players} uid={currentUser?.id} />
+      <MotionPoints st={st} players={st.players} uid={currentUser?.id} />
       <p className="text-center text-sm text-slate-700">
         Drewno {res.wood ?? 0} · Złoto {res.gold ?? 0} · Kamień {res.stone ?? 0}
         {' · '}Akcje: {actionsLeft}/2
       </p>
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && !finished && (
-        <motionActions busy={busy} onGather={(r) => call('gather', { resource: r })} onBuild={() => call('build')} onEnd={() => call('end_turn')} />
+        <MotionActions busy={busy} onGather={(r) => call('gather', { resource: r })} onBuild={() => call('build')} onEnd={() => call('end_turn')} />
       )}
       <p className="text-xs text-center text-slate-500">
         Start tury +1 każdego surowca · Zbierz +2 wybranego · Budowa (2/1/1) = 3 pkt · Cel 20 pkt
@@ -72,7 +72,7 @@ export default function PlanowanieGame({ room, currentUser, onGameEnd }) {
   );
 }
 
-function motionPoints({ st, players, uid }) {
+function MotionPoints({ st, players, uid }) {
   return (
     <div className="flex flex-wrap justify-center gap-2">
       {(players || []).map((p) => (
@@ -84,7 +84,7 @@ function motionPoints({ st, players, uid }) {
   );
 }
 
-function motionActions({ busy, onGather, onBuild, onEnd }) {
+function MotionActions({ busy, onGather, onBuild, onEnd }) {
   return (
     <div className="flex flex-wrap justify-center gap-2">
       <Button size="sm" variant="outline" disabled={busy} onClick={() => onGather('wood')}>+2 drewno</Button>

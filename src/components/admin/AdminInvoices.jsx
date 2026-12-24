@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 import { 
   FileText, Search, Plus, Download, Loader2,
-  Calendar, DollarSign, Building, User, CheckCircle,
+  Calendar, DollarSign, CheckCircle,
   XCircle, Send
 } from 'lucide-react';
 

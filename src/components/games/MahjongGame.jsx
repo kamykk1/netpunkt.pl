@@ -49,12 +49,12 @@ export default function MahjongGame({ room, currentUser, onGameEnd }) {
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => call('win')}>Mam!</Button>
         </div>
       )}
-      <motionHand hand={hand} busy={busy} myTurn={myTurn} onDiscard={(t) => call('discard', { suit: t.suit, rank: t.rank })} />
+      <MotionHand hand={hand} busy={busy} myTurn={myTurn} onDiscard={(t) => call('discard', { suit: t.suit, rank: t.rank })} />
     </div>
   );
 }
 
-function motionHand({ hand, busy, myTurn, onDiscard }) {
+function MotionHand({ hand, busy, myTurn, onDiscard }) {
   return (
     <div className="flex flex-wrap gap-2 justify-center">
       {hand.map((t, i) => (

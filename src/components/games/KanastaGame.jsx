@@ -89,7 +89,7 @@ export default function KanastaGame({ room, currentUser, onGameEnd }) {
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && !finished && <Badge className="bg-purple-500 text-white">Twoja kolej</Badge>}
       {myTurn && !finished && (
-        <motionActions
+        <MotionActions
           busy={busy}
           meldMode={meldMode}
           onToggleMeldMode={() => { setMeldMode((m) => !m); setMeldPick([]); }}
@@ -98,7 +98,7 @@ export default function KanastaGame({ room, currentUser, onGameEnd }) {
           meldCount={meldPick.length}
         />
       )}
-      <motionHand
+      <MotionHand
         hand={hand}
         meldPick={meldPick}
         meldMode={meldMode}
@@ -112,9 +112,9 @@ export default function KanastaGame({ room, currentUser, onGameEnd }) {
   );
 }
 
-function motionActions({ busy, meldMode, onToggleMeldMode, onDraw, onMeld, meldCount }) {
+function MotionActions({ busy, meldMode, onToggleMeldMode, onDraw, onMeld, meldCount }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       <Button size="sm" disabled={busy} onClick={onDraw}>Dobierz z talii</Button>
       <Button size="sm" variant={meldMode ? 'default' : 'outline'} disabled={busy} onClick={onToggleMeldMode}>
         {meldMode ? 'Anuluj meld' : 'Tryb meld'}
@@ -124,13 +124,13 @@ function motionActions({ busy, meldMode, onToggleMeldMode, onDraw, onMeld, meldC
           Złóż meld ({meldCount})
         </Button>
       )}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionHand({ hand, meldPick, meldMode, busy, finished, myTurn, onToggleMeld, onDiscard }) {
+function MotionHand({ hand, meldPick, meldMode, busy, finished, myTurn, onToggleMeld, onDiscard }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {hand.map((c, i) => (
         <CardButton
           key={`${c.suit}-${c.rank}-${i}`}
@@ -148,19 +148,19 @@ function motionHand({ hand, meldPick, meldMode, busy, finished, myTurn, onToggle
           {meldMode ? 'Zaznacz karty tej samej rangi, potem „Złóż meld”' : 'Klik kartę, aby ją odrzucić na koniec tury'}
         </p>
       )}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionWrap({ children }) {
-  return <motionFlex>{children}</motionFlex>;
+function MotionWrap({ children }) {
+  return <MotionFlex>{children}</MotionFlex>;
 }
 
-function motionFlex({ children }) {
-  return <motionDiv>{children}</motionDiv>;
+function MotionFlex({ children }) {
+  return <MotionDiv>{children}</MotionDiv>;
 }
 
-function motionDiv({ children }) {
+function MotionDiv({ children }) {
   return (
     <div className="flex flex-wrap gap-2 justify-center items-center">
       {children}
