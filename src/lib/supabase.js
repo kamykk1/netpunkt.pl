@@ -1,11 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { createSupabaseStub } from '@/lib/supabaseStub';
+import { loadSameOriginClientConfig, resolveApiBaseUrl } from '@/lib/publishApiConfig';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 // VPS: klucz wstrzyknięty przy buildzie (update-vps). Publish: netpunkt-client-config.json lub endpoint API.
 const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 let anonKey = '';
+let resolvedApiUrl = '';
 let client = null;
 let initPromise = null;
 
@@ -32,24 +34,7 @@ function resolveSupabaseUrl(baseUrl) {
 }
 
 async function fetchSameOriginClientConfig() {
-  if (typeof window === 'undefined') return null;
-  const url = `${window.location.origin}/netpunkt-client-config.json`;
-  try {
-    const res = await fetch(url, {
-      method: 'GET',
-      credentials: 'omit',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) return null;
-    const data = await res.json().catch(() => ({}));
-    const key = String(data.anonKey ?? '').trim();
-    const apiUrl = String(data.supabaseUrl ?? configuredUrl).trim();
-    if (apiUrl) return { url: apiUrl, anonKey: key || '' };
-  } catch {
-    /* fallback na API VPS */
-  }
-  return null;
+  return loadSameOriginClientConfig();
 }
 
 async function fetchRuntimeAnonKey(apiBase) {
@@ -88,10 +73,10 @@ async function fetchRuntimeAnonKey(apiBase) {
 
 async function resolveCredentials() {
   if (buildTimeAnonKey && configuredUrl) {
-    return { url: configuredUrl, anonKey: buildTimeAnonKey };
+    return { url: await resolveApiBaseUrl(configuredUrl), anonKey: buildTimeAnonKey };
   }
   const sameOrigin = await fetchSameOriginClientConfig();
-  const apiBase = (sameOrigin?.url || configuredUrl).trim();
+  const apiBase = await resolveApiBaseUrl((sameOrigin?.url || configuredUrl).trim());
   if (!apiBase) {
     return { url: '', anonKey: '' };
   }
@@ -114,6 +99,7 @@ export async function initSupabase() {
     initPromise = (async () => {
       const creds = await resolveCredentials();
       anonKey = creds.anonKey;
+      resolvedApiUrl = (creds.url || configuredUrl).trim();
       if (creds.url && creds.anonKey) {
         isSupabaseConfigured = true;
         client = createClient(resolveSupabaseUrl(creds.url), creds.anonKey);
@@ -133,7 +119,12 @@ export function getAnonKey() {
 }
 
 export function getSupabaseUrl() {
-  return configuredUrl;
+  return resolvedApiUrl || configuredUrl;
+}
+
+/** Baza URL API (VPS) — zawsze używaj zamiast import.meta.env przy wywołaniach /functions/v1/. */
+export function getFunctionsBaseUrl() {
+  return (getSupabaseUrl() || configuredUrl || '').replace(/\/$/, '');
 }
 
 export const supabase = new Proxy(

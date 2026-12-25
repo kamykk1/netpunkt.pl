@@ -1,5 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { isPostbackSecretStrong } from "../_shared/postbackSecret.ts";
+import { enforcePostbackRateLimit } from "../_shared/postbackRateLimit.ts";
 import { postbackJson } from "../_shared/postbackResponse.ts";
 
 const MAX_POINTS_PER_POSTBACK = 20000;
@@ -13,11 +15,6 @@ function normalizePayload(url: URL, body: any) {
   // partner slug may be explicit, or inferred from the path/referer
   const partnerSlug =
     (p.get("partner") ?? b.partner ?? url.pathname.split("/").pop() ?? "systempartnerski").toLowerCase();
-
-  // token / api_secret — different networks use different param names
-  const token =
-    p.get("token") ?? p.get("api_secret") ?? p.get("checksum") ??
-    p.get("secure") ?? b.token ?? b.api_secret ?? "";
 
   // subid = our user's referral_code or user id
   // Tradedoubler uses "epi" as the subid parameter
@@ -56,7 +53,30 @@ function normalizePayload(url: URL, body: any) {
   // Network-specific click id (for TradeDoubler / AWIN / MyLead)
   const clickId = p.get("click_id") ?? p.get("epi") ?? p.get("aff_sub2") ?? b.click_id ?? "";
 
-  return { partnerSlug, token, subid, actionType, valuePln, orderId, status, clickId };
+  return { partnerSlug, subid, actionType, valuePln, orderId, status, clickId };
+}
+
+/** Sekret postbacku — nagłówki / body POST; query tylko gdy ALLOW_POSTBACK_SECRET_IN_QUERY=true (legacy GET). */
+function extractPartnerPostbackToken(req: Request, url: URL, body: Record<string, unknown> | null): string {
+  const fromHeader =
+    req.headers.get("X-Postback-Secret")
+    ?? req.headers.get("X-Api-Secret")
+    ?? "";
+  if (fromHeader.trim()) return fromHeader.trim();
+
+  if (req.method === "POST" && body) {
+    const fromBody = body.token ?? body.api_secret ?? body.checksum ?? body.secure;
+    if (fromBody != null && String(fromBody).length > 0) return String(fromBody);
+  }
+
+  const allowQuery =
+    (Deno.env.get("ALLOW_POSTBACK_SECRET_IN_QUERY") ?? "false").trim().toLowerCase() === "true";
+  if (!allowQuery) return "";
+
+  const p = url.searchParams;
+  return (
+    p.get("token") ?? p.get("api_secret") ?? p.get("checksum") ?? p.get("secure") ?? ""
+  );
 }
 
 // Constant-time string comparison so the shared secret cannot be recovered by
@@ -73,14 +93,18 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 204 });
   }
 
+  const rateFail = await enforcePostbackRateLimit(req, "partner");
+  if (rateFail) return rateFail;
+
   const url = new URL(req.url);
   let body: any = null;
   if (req.method === "POST") {
     try { body = await req.json(); } catch { body = {}; }
   }
 
-  const { partnerSlug, token, subid, actionType, valuePln, orderId, status, clickId } =
-    normalizePayload(url, body);
+  const payload = normalizePayload(url, body);
+  const { partnerSlug, subid, actionType, valuePln, orderId, status, clickId } = payload;
+  const token = extractPartnerPostbackToken(req, url, body);
 
   if (!subid || !actionType) {
     return postbackJson({ error: "Missing subid or action" }, 400);
@@ -104,11 +128,20 @@ Deno.serve(async (req: Request) => {
 
   // Fail closed: a program without a configured shared secret cannot be
   // authenticated, so its postbacks are rejected rather than trusted.
-  if (!program.api_secret || String(program.api_secret).trim() === "") {
-    console.error(`partner-postback: no api_secret configured for '${partnerSlug}'`);
+  let apiSecret = String(program.api_secret ?? "").trim();
+  if (!isPostbackSecretStrong(apiSecret) && partnerSlug === "tradedoubler") {
+    const { data: tdRow } = await supabase
+      .from("site_settings")
+      .select("setting_value")
+      .eq("setting_key", "td_postback_secret")
+      .maybeSingle();
+    apiSecret = String(tdRow?.setting_value ?? "").trim();
+  }
+  if (!isPostbackSecretStrong(apiSecret)) {
+    console.error(`partner-postback: brak silnego api_secret dla '${partnerSlug}'`);
     return postbackJson({ error: "Unauthorized" }, 401);
   }
-  if (!timingSafeEqual(String(program.api_secret), String(token ?? ""))) {
+  if (!timingSafeEqual(apiSecret, String(token ?? ""))) {
     return postbackJson({ error: "Unauthorized" }, 401);
   }
 
@@ -194,7 +227,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!userId) {
-    return postbackJson({ error: "User not found", subid }, 404);
+    return postbackJson({ error: "User not found" }, 404);
   }
 
   // ── Determine points for this action type ────────────────────────────

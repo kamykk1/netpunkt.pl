@@ -1,0 +1,4 @@
+{
+  "apiBaseUrl": "",
+  "hint": "Wywołania /functions/v1/ muszą iść na jawny apiBaseUrl (VPS lub NETPUNKT_SUPABASE_URL przy buildzie), nie na domyślną produkcję."
+}

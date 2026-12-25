@@ -6,7 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { motion } from 'framer-motion';
 import { ExternalLink, Clock, Play, ShieldCheck, Sparkles } from 'lucide-react';
 import { fetchPregameAffiliateOffer, completePregameAffiliate, trackPregameClick } from '@/api/pregameAffiliate';
-import { openExternalUrl } from '@/lib/safeUrl';
+import { openExternalUrl, sanitizeExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
 
 function usesAffiliateApi(source) {
   return ['admitad', 'mylead', 'affiliate'].includes(source);
@@ -140,7 +140,8 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
   };
 
   const openOffer = () => {
-    const url = payload?.creative?.tracking_url || getSetting('games_pre_ad_url');
+    const raw = payload?.creative?.tracking_url || getSetting('games_pre_ad_url');
+    const url = sanitizeExternalUrl(raw);
     if (!url) return;
     if (payload?.session_id) trackPregameClick(payload.session_id);
     openExternalUrl(url);
@@ -153,11 +154,12 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
   const bannerPick = banners.length ? banners[Math.floor(Math.random() * banners.length)] : null;
   const tdProgramId = getSetting('games_td_program_id', '');
   const tdSiteId = getSetting('td_site_id', '3369379');
-  const tdUrl = getSetting('games_pre_ad_url') || (tdProgramId
+  const tdUrlRaw = getSetting('games_pre_ad_url') || (tdProgramId
     ? `https://clk.tradedoubler.com/click?p=${tdProgramId}&a=${tdSiteId}`
     : null);
+  const tdUrl = sanitizeExternalUrl(tdUrlRaw);
 
-  const creative = payload?.creative || (adSource === 'banners' && bannerPick ? {
+  const creativeRaw = payload?.creative || (adSource === 'banners' && bannerPick ? {
     title: bannerPick.title,
     description: bannerPick.description || getSetting('games_pre_ad_description'),
     image_url: bannerPick.image_url,
@@ -166,8 +168,14 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
     title: getSetting('games_pre_ad_title', 'Oferta partnera'),
     description: getSetting('games_pre_ad_description', 'Obejrzyj krótką reklamę — potem odblokujesz grę.'),
     image_url: getSetting('games_pre_ad_image'),
-    tracking_url: adSource === 'tradedoubler' ? tdUrl : getSetting('games_pre_ad_url'),
+    tracking_url: adSource === 'tradedoubler' ? tdUrlRaw : getSetting('games_pre_ad_url'),
   });
+
+  const creative = {
+    ...creativeRaw,
+    image_url: sanitizeMediaUrl(creativeRaw?.image_url),
+    tracking_url: sanitizeExternalUrl(creativeRaw?.tracking_url),
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">

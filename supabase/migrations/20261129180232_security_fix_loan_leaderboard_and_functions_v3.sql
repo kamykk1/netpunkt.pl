@@ -55,8 +55,8 @@ REVOKE EXECUTE ON FUNCTION public.trigger_award_points_on_confirm() FROM PUBLIC,
 REVOKE EXECUTE ON FUNCTION public.calculate_financial_points(text, numeric) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.calculate_financial_points(text, numeric) TO authenticated;
 
-REVOKE EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.determine_highest_loan_winner(uuid) TO service_role;
 
 REVOKE EXECUTE ON FUNCTION public.abandon_game_room(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.abandon_game_room(uuid) TO authenticated;

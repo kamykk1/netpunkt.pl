@@ -91,6 +91,11 @@ if [[ ! -f "$ENV_FILE" ]]; then
   mapfile -t KEYS < <(generate_keys "$JWT_SECRET")
   ANON_KEY="${KEYS[0]}"
   SERVICE_ROLE_KEY="${KEYS[1]}"
+  PUBLISH_APP_ORIGINS="${NETPUNKT_PUBLISH_ORIGIN:-${PUBLISH_APP_ORIGINS:-}}"
+  ALLOWED_ORIGINS="${PUBLIC_ORIGIN},${SITE_URL}"
+  if [[ -n "${PUBLISH_APP_ORIGINS}" ]]; then
+    ALLOWED_ORIGINS="${ALLOWED_ORIGINS},${PUBLISH_APP_ORIGINS}"
+  fi
   umask 077
   cat > "$ENV_FILE" <<EOF
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -98,7 +103,7 @@ JWT_SECRET=${JWT_SECRET}
 JWT_EXPIRY=${JWT_EXPIRY}
 GATEWAY_PORT=${GATEWAY_PORT}
 EDGE_FUNCTIONS_PORT=${EDGE_FUNCTIONS_PORT}
-FUNCTIONS_VERIFY_JWT=false
+FUNCTIONS_VERIFY_JWT=true
 API_EXTERNAL_URL=${API_EXTERNAL_URL}
 SITE_URL=${SITE_URL}
 PUBLIC_ORIGIN=${PUBLIC_ORIGIN}
@@ -108,7 +113,12 @@ ANON_KEY=${ANON_KEY}
 SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
 # Produkcja: false. Tylko --local-dev lub jawne GOTRUE_MAILER_AUTOCONFIRM=true włącza auto-potwierdzenie.
 GOTRUE_MAILER_AUTOCONFIRM=${GOTRUE_MAILER_AUTOCONFIRM:-false}
-ALLOWED_ORIGINS=${PUBLIC_ORIGIN},${SITE_URL},https://netpunkt-podglad.apps.grok.bot
+# Opcjonalny origin podglądu Publish (Cursor): export NETPUNKT_PUBLISH_ORIGIN=https://twoj-podglad.apps.grok.bot
+PUBLISH_APP_ORIGINS=${PUBLISH_APP_ORIGINS}
+ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+# Bramka edge: FUNCTIONS_VERIFY_JWT=true + supabase/config.toml (postbacki: verify_jwt=false)
 EOF
   umask 022
 else
@@ -117,7 +127,7 @@ else
     echo "EDGE_FUNCTIONS_PORT=9000" >> "$ENV_FILE"
   fi
   if ! grep -q '^FUNCTIONS_VERIFY_JWT=' "$ENV_FILE"; then
-    echo "FUNCTIONS_VERIFY_JWT=false" >> "$ENV_FILE"
+    echo "FUNCTIONS_VERIFY_JWT=true" >> "$ENV_FILE"
   fi
 fi
 

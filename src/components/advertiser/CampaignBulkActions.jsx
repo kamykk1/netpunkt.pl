@@ -10,9 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  Pause, Play, Trash2, Copy, Pencil, CheckSquare, X,
+  Pause, Play, Trash2, Copy, Pencil, X,
   Loader2, AlertTriangle, CheckCircle, Clock, FileText, XCircle, DollarSign
 } from 'lucide-react';
 

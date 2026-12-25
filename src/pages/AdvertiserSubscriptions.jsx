@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
   CreditCard, CheckCircle, AlertTriangle, Loader2, ArrowLeft,
-  Download, RefreshCw, Calendar, DollarSign, FileText, Zap, Crown
+  Download, FileText, Zap, Crown
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,7 +37,8 @@ export default function AdvertiserSubscriptions() {
 
   const changePlanMutation = useMutation({
     mutationFn: async (newPlan) => {
-      await base44.auth.updateMe({ advertiser_plan: newPlan });
+      const { setAdvertiserPlan } = await import('@/lib/advertiserApi');
+      await setAdvertiserPlan(newPlan);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
@@ -47,7 +48,8 @@ export default function AdvertiserSubscriptions() {
 
   const cancelMutation = useMutation({
     mutationFn: async () => {
-      await base44.auth.updateMe({ advertiser_plan: null, is_advertiser: false });
+      const { cancelAdvertiserSubscription } = await import('@/lib/advertiserApi');
+      await cancelAdvertiserSubscription();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });

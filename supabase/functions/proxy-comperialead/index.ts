@@ -2,7 +2,11 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
-import { appendSubidToLeadUrl, fetchComperiaLeadCategories } from "../_shared/comperialeadOffers.ts";
+import {
+  appendSubidToLeadUrl,
+  fetchComperiaLeadCategories,
+  verifyComperiaLeadClickUrl,
+} from "../_shared/comperialeadOffers.ts";
 
 const methods = "GET, POST, OPTIONS";
 
@@ -63,14 +67,19 @@ Deno.serve(async (req: Request) => {
 
     if (action === "click" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
-      const leadUrl = String(body?.lead_url ?? "").trim();
-      const productId = String(body?.product_id ?? "click").trim();
+      const leadUrlRaw = String(body?.lead_url ?? "").trim();
+      const productId = String(body?.product_id ?? "").trim();
       const productName = String(body?.product_name ?? "ComperiaLead").trim();
-      if (!leadUrl || !/^https:\/\//i.test(leadUrl)) {
-        return json(req, { error: "Brak prawidłowego linku oferty" }, 400);
+      if (!productId) {
+        return json(req, { error: "Brak identyfikatora produktu" }, 400);
       }
 
-      const trackingUrl = appendSubidToLeadUrl(leadUrl, referralParam, subid);
+      const verified = await verifyComperiaLeadClickUrl(getSetting, productId, leadUrlRaw);
+      if (!verified.ok || !verified.leadUrl) {
+        return json(req, { error: verified.error ?? "Nieprawidłowy link oferty" }, 400);
+      }
+
+      const trackingUrl = appendSubidToLeadUrl(verified.leadUrl, referralParam, subid);
 
       const { data: rules } = await serviceClient
         .from("partner_product_rules")

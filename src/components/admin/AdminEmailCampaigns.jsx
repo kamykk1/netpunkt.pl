@@ -29,13 +29,10 @@ export default function AdminEmailCampaigns() {
   });
   const queryClient = useQueryClient();
 
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? '';
-  const SEND_CAMPAIGN_URL = `${SUPABASE_URL}/functions/v1/send-campaign`;
-
   const { data: programs = [] } = useQuery({
     queryKey: ['partnerProgramsForCampaigns'],
     queryFn: async () => {
-      const { data } = await supabase.from('partner_programs').select('slug, name').order('name');
+      const { data } = await supabase.from('partner_programs_catalog').select('slug, name').order('name');
       return data ?? [];
     },
   });
@@ -45,11 +42,6 @@ export default function AdminEmailCampaigns() {
     queryFn: () => base44.entities.EmailCampaign.list('-created_date')
   });
 
-  const { data: users = [] } = useQuery({
-    queryKey: ['allUsers'],
-    queryFn: () => base44.entities.User.list()
-  });
-
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.EmailCampaign.create(data),
     onSuccess: () => {
@@ -57,7 +49,8 @@ export default function AdminEmailCampaigns() {
       setShowForm(false);
       resetForm();
       toast.success('Kampania utworzona!');
-    }
+    },
+    onError: (e) => toast.error(e?.message || 'Nie udało się utworzyć kampanii'),
   });
 
   const updateMutation = useMutation({
@@ -82,17 +75,12 @@ export default function AdminEmailCampaigns() {
   const sendMutation = useMutation({
     mutationFn: async (campaign) => {
       const { data: session } = await supabase.auth.getSession();
-      const res = await fetch(SEND_CAMPAIGN_URL, {
+      const { callEdgeFunction } = await import('@/lib/functionsHttp');
+      return callEdgeFunction('/functions/v1/send-campaign', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token ?? ''}`,
-        },
-        body: JSON.stringify({ campaign_id: campaign.id }),
+        token: session?.access_token ?? '',
+        body: { campaign_id: campaign.id },
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result?.error || 'Wysyłka nie powiodła się');
-      return result;
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['emailCampaigns'] });
@@ -128,11 +116,16 @@ export default function AdminEmailCampaigns() {
   const handleSubmit = (e) => {
     e.preventDefault();
     const data = {
-      ...formData,
       name: formData.title,
-      points_reward: parseInt(formData.points_reward) || 0,
+      subject: formData.subject,
+      content: formData.content || null,
+      points_reward: parseInt(formData.points_reward, 10) || 0,
       status: 'draft',
-      partner_slug: formData.target_segment === 'confirmed_partners' && formData.partner_slug ? formData.partner_slug : null,
+      target_segment: formData.target_segment || 'all',
+      partner_slug:
+        formData.target_segment === 'confirmed_partners' && formData.partner_slug
+          ? formData.partner_slug
+          : null,
     };
 
     if (editingCampaign) {
@@ -196,17 +189,17 @@ export default function AdminEmailCampaigns() {
                 <TableBody>
                   {campaigns.map((campaign) => (
                     <TableRow key={campaign.id} className="border-purple-200">
-                      <TableCell className="text-slate-900 font-medium">{campaign.title}</TableCell>
-                      <TableCell className="text-yellow-600">{campaign.points_reward} pkt</TableCell>
+                      <TableCell className="text-slate-900 font-medium">{campaign.name || campaign.title}</TableCell>
+                      <TableCell className="text-yellow-600">{campaign.points_reward ?? 0} pkt</TableCell>
                       <TableCell className="text-slate-600">{campaign.sent_count || 0}</TableCell>
                       <TableCell className="text-slate-600">
                         <span className="flex items-center gap-1">
-                          <Eye className="w-4 h-4" /> {campaign.opened_count || 0}
+                          <Eye className="w-4 h-4" /> {campaign.open_count ?? campaign.opened_count ?? 0}
                         </span>
                       </TableCell>
                       <TableCell className="text-slate-600">
-                        <span className="flex items-center gap-1">
-                          <MousePointer className="w-4 h-4" /> {campaign.clicked_count || 0}
+                        <span className="flex items-center gap-1 text-slate-400" title="Śledzenie kliknięć — wkrótce">
+                          <MousePointer className="w-4 h-4" /> —
                         </span>
                       </TableCell>
                       <TableCell>

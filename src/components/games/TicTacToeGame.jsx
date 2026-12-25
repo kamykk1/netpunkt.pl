@@ -77,9 +77,10 @@ export default function TicTacToeGame({ room, currentUser, opponent, onGameEnd }
 
       {live.status === 'active' && <TurnClock room={live} />}
 
-      <div className="grid grid-cols-3 gap-2 max-w-[240px] mx-auto">
+      <div className="grid grid-cols-3 gap-2 max-w-[240px] mx-auto" data-testid="tictactoe-board">
         {board.map((cell, idx) => (
           <button key={idx}
+            data-testid={`tictactoe-cell-${idx}`}
             onClick={() => handleClick(idx)}
             disabled={!myTurn || !!cell || busy}
             className={`w-[72px] h-[72px] text-3xl font-bold rounded-xl border-2 transition-all

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from "@/components/ui/badge";
@@ -28,13 +29,16 @@ export default function AdminGameReports() {
   });
 
   const blockUserChat = async (userId, block) => {
-    // We update via entities User - admin only
-    const users = await base44.entities.User.filter({ id: userId });
-    if (users[0]) {
-      await base44.entities.User.update(users[0].id, { chat_blocked: block });
-      toast.success(block ? 'Użytkownik zablokowany na czacie' : 'Odblokowano czat użytkownika');
-      queryClient.invalidateQueries({ queryKey: ['gameReports'] });
+    const { error } = await supabase.rpc('admin_update_user', {
+      p_user_id: userId,
+      p_data: { chat_blocked: block },
+    });
+    if (error) {
+      toast.error(error.message || 'Nie udało się zmienić blokady czatu.');
+      return;
     }
+    toast.success(block ? 'Użytkownik zablokowany na czacie' : 'Odblokowano czat użytkownika');
+    queryClient.invalidateQueries({ queryKey: ['gameReports'] });
   };
 
   return (

@@ -31,6 +31,9 @@ verify_jwt = true
 [functions.proxy-generate-random-login]
 verify_jwt = true
 
+[functions.proxy-invoke-llm]
+verify_jwt = true
+
 [functions.proxy-money2money]
 verify_jwt = true
 
@@ -39,6 +42,9 @@ verify_jwt = true
 
 [functions.proxy-shop-purchase]
 verify_jwt = true
+
+[functions.shop-stripe-webhook]
+verify_jwt = false
 
 [functions.proxy-sp-products]
 verify_jwt = true
@@ -65,6 +71,9 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.game-action]
+verify_jwt = true
+
+[functions.send-game-chat]
 verify_jwt = true
 
 [functions.public-financial-offers]

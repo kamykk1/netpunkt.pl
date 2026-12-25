@@ -1,7 +1,11 @@
 {
+  "routes": [
+    { "src": "/deploy/(.*)", "status": 404 },
+    { "src": "/supabase/(.*)", "status": 404 }
+  ],
   "rewrites": [
     {
-      "source": "/((?!assets/).*)",
+      "source": "/((?!assets/|robots\\.txt|sitemap\\.xml|edge-api-on-vps\\.json|netpunkt-client-config\\.json).*)",
       "destination": "/index.html"
     }
   ]

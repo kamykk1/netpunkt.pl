@@ -1,5 +1,7 @@
 # Aktualizacja Netpunkt na VPS
 
+**Pełna instalacja na nowym VPS:** zobacz [`deploy/INSTALACJA-VPS.md`](INSTALACJA-VPS.md) — jedna komenda `install-fresh-vps.sh`.
+
 **Katalog strony (pliki HTML/JS):** `/var/www/netpunkt.pl` — **nginx na serwerze musi mieć ten sam `root`** (u Ciebie często jest `/var/www/netpunkt` bez `.pl`; wtedy strona serwuje stary JS).  
 **Synchronizacja:** `sudo bash deploy/sync-nginx-www-root.sh` albo w nginx: `root /var/www/netpunkt.pl;`  
 **Kod źródłowy (git):** `/opt/netpunkt-src`  
@@ -61,6 +63,31 @@ sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 
 Diagnostyka: `ls -la /opt/netpunkt-src` i `test -d /opt/netpunkt-src/deploy && echo OK || echo brak deploy`.
 
+## Błąd `fatal: ambiguous argument 'origin/main': unknown revision`
+
+Przy **płytkim klonie** (`--depth 1`) ref `origin/main` istnieje dopiero po `git fetch origin main`, nie po samym `git fetch origin`.
+
+**Nie używaj:**
+
+```bash
+cd /opt/netpunkt-src && git fetch origin && git reset --hard origin/main   # może się wywalić
+```
+
+**Zamiast tego (root):**
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh main
+sudo bash /opt/netpunkt-src/deploy/vps-git-sync.sh main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Albo jednorazowo odśwież całe repo:
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/kamykk1/netpunkt.pl/main/deploy/bootstrap-vps-src.sh" | bash -s main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
 ## Standardowa aktualizacja (jako root)
 
 **Zalecane (gałąź + update w jednym kroku):**
@@ -86,8 +113,21 @@ export NETPUNKT_GIT_BRANCH='cursor/game-catalog-expansion-50a1'
 export NETPUNKT_APP_DIR='/var/www/netpunkt.pl'
 export NETPUNKT_SRC_DIR='/opt/netpunkt-src'
 
-sudo -E bash /opt/netpunkt-src/deploy/update-vps.sh
+**Uwaga:** na wielu VPS `sudo -E` **nie** przenosi `NETPUNKT_GIT_BRANCH` — skrypt ściąga wtedy `main` i wywali edge (`no such service: edge`).
+
+Ustaw gałąź trwale (jednorazowo):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/set-vps-git-branch.sh cursor/literaki-financial-login-50a1
 ```
+
+albo ręcznie `/etc/netpunkt/update.env`, potem:
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Alternatywa bez pliku: `sudo NETPUNKT_GIT_BRANCH=cursor/literaki-financial-login-50a1 bash /opt/netpunkt-src/deploy/update-vps.sh`
 
 Jeśli repozytorium nie jest jeszcze sklonowane:
 
@@ -105,7 +145,7 @@ sudo bash "$NETPUNKT_SRC_DIR/deploy/install-vps.sh" netpunkt.pl
 
 ```bash
 cd /opt/netpunkt-src
-sudo ADMIN_EMAIL='p.kamecki@o2.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
+sudo ADMIN_EMAIL='admin@twoja-domena.pl' ADMIN_PASSWORD='TwojeHaslo' bash deploy/upsert-admin.sh
 ```
 
 ## Aktualizacja zatrzymała się na „301 Moved Permanently” przy adminie
@@ -115,6 +155,8 @@ Migracje mogły przejść, ale **build frontendu się nie wykonał**. Na VPS uru
 ```bash
 cd /opt/netpunkt-src
 source deploy/stack/.env
+# Klucz anon jest publiczny (id projektu w przeglądarce) — wczytaj go z deploy/stack/.env przy buildzie,
+# nie commituj do repozytorium i nie traktuj jak hasła do API partnerskiego.
 export VITE_SUPABASE_URL="${API_EXTERNAL_URL}"
 export VITE_SUPABASE_ANON_KEY="${ANON_KEY}"
 npm ci && npm run build
@@ -152,11 +194,38 @@ W `.env` pole `API_EXTERNAL_URL` powinno być **`https://netpunkt.pl`** (nie `ht
 
    Powinien pojawić się JSON z `"categories"`, nie `<html>`.
 
+3. Przy **403 Forbidden** mimo `Origin: https://netpunkt.pl` — w `.env` często zostaje stary  
+   `http://` w `ALLOWED_ORIGINS`. Skrypt `fix-vps-edge-functions.sh` scala listę z `SITE_URL`;  
+   ręcznie: `grep -E '^(ALLOWED_ORIGINS|SITE_URL|API_EXTERNAL_URL)=' deploy/stack/.env`
+
 ## Po aktualizacji — sprawdzenie
 
 1. `https://netpunkt.pl` — strona główna  
 2. `https://netpunkt.pl/login` — logowanie  
 3. `docker compose -f /opt/netpunkt-src/deploy/stack/docker-compose.yml --env-file /opt/netpunkt-src/deploy/stack/.env ps` — kontenery `Up`, w tym **`netpunkt-edge`**
+
+## Stripe — katalog nagród (gotówka / hybryda)
+
+Po migracji `20261212120000_shop_orders_stripe_checkout.sql` i wdrożeniu funkcji `proxy-shop-purchase` + `shop-stripe-webhook`:
+
+1. W **`deploy/stack/.env`** na VPS dodaj (sekrety z panelu Stripe, tryb test/live zgodnie z domeną):
+
+   ```env
+   STRIPE_SECRET_KEY=sk_live_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+
+   Kontener **edge** musi je widzieć (jak pozostałe zmienne funkcji — ten sam plik `.env` co przy `update-vps.sh`).
+
+2. W Stripe → **Developers → Webhooks** utwórz endpoint:
+
+   `https://<twoja-domena-api>/functions/v1/shop-stripe-webhook`
+
+   Zdarzenia: `checkout.session.completed`, `checkout.session.expired`.
+
+3. Upewnij się, że `SITE_URL` / `ALLOWED_ORIGINS` zawiera domenę frontu (np. `https://netpunkt.pl`), żeby powrót z Checkout trafił na `/Shop?shop_payment=success`.
+
+4. Bez `STRIPE_SECRET_KEY` zakupy za gotówkę zwracą **402**; hybryda i pełna gotówka wymagają klucza.
 
 ## Publish (podgląd Cursor)
 

@@ -8,15 +8,11 @@ CREATE POLICY "contests_read_public" ON contests
 CREATE POLICY "contest_winners_read_public" ON contest_winners
   FOR SELECT TO anon USING (true);
 
--- Guests need to see active partner offers on the Financial Center page
+-- Katalog partnerów dla gości: partner_programs_catalog (bez sekretów), nie tabela partner_programs.
 GRANT SELECT ON partner_product_rules TO anon;
-GRANT SELECT ON partner_programs TO anon;
 
 CREATE POLICY "rules_read_public_active" ON partner_product_rules
   FOR SELECT TO anon USING (is_active = true);
-
-CREATE POLICY "programs_read_public" ON partner_programs
-  FOR SELECT TO anon USING (true);
 
 -- Admin toggle for the neon "SPRAWDŹ AKTUALNE KONKURSY" banner
 INSERT INTO site_settings (setting_key, setting_value)

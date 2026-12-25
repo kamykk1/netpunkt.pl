@@ -1,68 +1,22 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
-import { apiKeyFingerprint, clientIp, rateLimit } from "../_shared/rateLimit.ts";
+import { apiKeyFingerprint, clientIp } from "../_shared/rateLimit.ts";
+import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { fetchComperiaLeadCategories } from "../_shared/comperialeadOffers.ts";
 import { fetchFinancialCatalogFallback } from "../_shared/financialCatalogFallback.ts";
+import {
+  DEFAULT_SP_PUBLISHER_DOMAIN,
+  fetchAllSpProductCategories,
+} from "../_shared/systemPartnerskiOffers.ts";
 
-// Public (no-login) products feed for the Financial Center page.
-// Wymaga apikey projektu; klucze partnerów nie trafiają do odpowiedzi.
-
-const SP_API_BASE = "https://api.systempartnerski.pl";
-const DEFAULT_PUBLISHER_DOMAIN = "https://kamykk1.produktyfinansowe.pl";
 const TD_CLICK_BASE = "https://clk.tradedoubler.com/click";
 
 let offersCacheAt = 0;
 let offersCacheBody: string | null = null;
 const OFFERS_CACHE_MS = 45_000;
-
-function cleanHtml(text: any): string | null {
-  if (text == null) return null;
-  let s = String(text);
-  s = s.replace(/<!--[\s\S]*?-->/g, "");
-  s = s.replace(/<ul>\s*<\/ul>/gi, "");
-  s = s.replace(/<li>\s*<\/li>/gi, "");
-  s = s.replace(/<li>(\s*)<ul>/gi, "<li>").replace(/<\/ul>(\s*)<\/li>/gi, "</li>");
-  s = s.replace(/<sup[^>]*>(.*?)<\/sup>/gi, (_, t) => `^(${t})`);
-  s = s.replace(/<li[^>]*>/gi, "\n• ");
-  s = s.replace(/<[^>]+>/g, "");
-  s = s.replace(/&nbsp;/g, " ")
-       .replace(/&amp;/g, "&")
-       .replace(/&lt;/g, "<")
-       .replace(/&gt;/g, ">")
-       .replace(/&quot;/g, '"')
-       .replace(/&#39;/g, "'");
-  s = s.split("\n").map(line => line.replace(/\s{2,}/g, " ").trim()).join("\n");
-  s = s.replace(/\n{3,}/g, "\n\n").trim();
-  return s || null;
-}
-
-function buildLeadUrl(p: any, publisherDomain: string): string | null {
-  if (!p.lead_url) return null;
-  let leadPath = String(p.lead_url);
-  let domain = publisherDomain || DEFAULT_PUBLISHER_DOMAIN;
-  if (!domain.startsWith("http://") && !domain.startsWith("https://")) {
-    domain = `https://${domain}`;
-  }
-  domain = domain.replace(/\/$/, "");
-  if (leadPath.startsWith("http://") || leadPath.startsWith("https://")) {
-    return leadPath;
-  }
-  if (!leadPath.startsWith("/")) leadPath = "/" + leadPath;
-  return `${domain}${leadPath}`;
-}
-
-const PRODUCT_CATEGORIES = [
-  { key: "kredyt_gotowkowy", label: "Kredyty gotówkowe", icon: "Landmark", settingKey: "sp_api_key_kredyt_gotowkowy" },
-  { key: "kredyt_konsolidacyjny", label: "Kredyty konsolidacyjne", icon: "Landmark", settingKey: "sp_api_key_kredyt_konsolidacyjny" },
-  { key: "konto_osobiste", label: "Konta osobiste", icon: "PiggyBank", settingKey: "sp_api_key_konto_osobiste" },
-  { key: "konto_firmowe", label: "Konta firmowe", icon: "PiggyBank", settingKey: "sp_api_key_konto_firmowe" },
-  { key: "konto_oszczednosciowe", label: "Konta oszczędnościowe", icon: "TrendingUp", settingKey: "sp_api_key_konto_oszczednosciowe" },
-  { key: "lokata", label: "Lokaty", icon: "TrendingUp", settingKey: "sp_api_key_lokata" },
-  { key: "kredyt_hipoteczny", label: "Kredyty hipoteczne", icon: "Home", settingKey: "sp_api_key_kredyt_hipoteczny" },
-];
 
 const TD_CATEGORY_MAP: Record<string, { settingKey: string; label: string; icon: string }> = {
   loan: { settingKey: "td_program_loan", label: "Kredyty gotówkowe", icon: "Landmark" },
@@ -71,60 +25,6 @@ const TD_CATEGORY_MAP: Record<string, { settingKey: string; label: string; icon:
   mortgage: { settingKey: "td_program_mortgage", label: "Kredyty hipoteczne", icon: "Home" },
   investment: { settingKey: "td_program_investment", label: "Lokaty i inwestycje", icon: "TrendingUp" },
 };
-
-async function fetchCategoryProducts(apiKey: string, publisherDomain: string, categoryKey: string) {
-  const url = `${SP_API_BASE}/publishers/financial-products-api/getdata`;
-  const res = await fetch(url, {
-    method: "GET",
-    headers: {
-      "Accept": "application/json",
-      "X-Auth-Token": apiKey,
-      "Plugin-Domain": publisherDomain,
-    },
-  });
-  if (!res.ok) {
-    console.error(`SP guest API ${categoryKey}: HTTP ${res.status}`);
-    return [];
-  }
-  const data = await res.json();
-  const products = Array.isArray(data) ? data : (data.products ? data.products : []);
-  return products.map((p: any) => ({
-    product_id: p.product_id,
-    product_name: p.product_name,
-    bank_name: p.bank_name,
-    logo_url: p.logo_url_format || p.logo_url,
-    lead_url: buildLeadUrl(p, publisherDomain),
-    product_type: categoryKey,
-    aprc: p.aprc,
-    amount_min: p.amount_min,
-    amount_max: p.amount_max,
-    period_min: p.period_min,
-    period_max: p.period_max,
-    interest_rate: p.interest_rate,
-    bonus: p.bonus,
-    bonus_opis: cleanHtml(p.bonus_opis),
-    management_fee_min: p.management_fee_min,
-    management_fee_max: p.management_fee_max,
-    representative_example: cleanHtml(p.representative_example),
-    description: cleanHtml(p.description),
-    label: p.label,
-    is_promoted: p.is_promoted,
-  }));
-}
-
-function sortProducts(products: any[]) {
-  if (products.length <= 1) return products;
-  return [...products].sort((a, b) => {
-    if (a.is_promoted && !b.is_promoted) return -1;
-    if (!a.is_promoted && b.is_promoted) return 1;
-    const aAprc = parseFloat(String(a.aprc ?? "999"));
-    const bAprc = parseFloat(String(b.aprc ?? "999"));
-    if (aAprc !== bAprc) return aAprc - bAprc;
-    const aRate = parseFloat(String(a.interest_rate ?? "999"));
-    const bRate = parseFloat(String(b.interest_rate ?? "999"));
-    return aRate - bRate;
-  });
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -150,11 +50,11 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const rlIp = rateLimit(`public-financial:ip:${clientIp(req)}`, 6, 60_000);
+  const rlIp = await distributedRateLimit(`public-financial:ip:${clientIp(req)}`, 6, 60_000);
   if (!rlIp.allowed) {
     return jsonCors(req, { error: "Too many requests", retry_after: rlIp.retryAfterSec }, 429);
   }
-  const rlKey = rateLimit(
+  const rlKey = await distributedRateLimit(
     `public-financial:key:${apiKeyFingerprint(req)}`,
     15,
     60_000,
@@ -182,14 +82,19 @@ Deno.serve(async (req: Request) => {
     );
 
     const keys = [
-      "sp_publisher_domain", "sp_enabled",
+      "sp_publisher_domain", "sp_enabled", "sp_api_token",
       "sp_api_key_kredyt_gotowkowy", "sp_api_key_kredyt_konsolidacyjny",
       "sp_api_key_konto_osobiste", "sp_api_key_konto_firmowe",
       "sp_api_key_konto_oszczednosciowe", "sp_api_key_lokata", "sp_api_key_kredyt_hipoteczny",
       "td_enabled", "td_site_id",
       "td_program_loan", "td_program_account", "td_program_insurance",
       "td_program_mortgage", "td_program_investment",
-      "cl_enabled", "cl_xml_feed_url", "cl_referral_param",
+      "cl_enabled", "cl_referral_param", "cl_data_source", "cl_api_base_url", "cl_publisher_domain",
+      "cl_api_token",
+      "cl_api_key_kredyt_gotowkowy", "cl_api_key_kredyt_konsolidacyjny",
+      "cl_api_key_konto_osobiste", "cl_api_key_konto_firmowe",
+      "cl_api_key_konto_oszczednosciowe", "cl_api_key_lokata", "cl_api_key_kredyt_hipoteczny",
+      "cl_xml_feed_url",
     ];
 
     const { data: settings } = await serviceClient
@@ -200,33 +105,36 @@ Deno.serve(async (req: Request) => {
     const getSetting = (key: string, def = "") =>
       settings?.find(s => s.setting_key === key)?.setting_value || def;
 
-    const publisherDomain = getSetting("sp_publisher_domain", DEFAULT_PUBLISHER_DOMAIN);
+    const publisherDomain = getSetting("sp_publisher_domain", DEFAULT_SP_PUBLISHER_DOMAIN);
     const spEnabled = getSetting("sp_enabled", "true") !== "false";
     const tdEnabled = getSetting("td_enabled", "true") !== "false";
     const tdSiteId = getSetting("td_site_id");
+    const spMasterToken = getSetting("sp_api_token");
 
     const categories: any[] = [];
+    let spMeta: Record<string, unknown> = {};
 
     if (spEnabled) {
-      const fetchResults = await Promise.allSettled(
-        PRODUCT_CATEGORIES.map(async (cat) => {
-          const apiKey = getSetting(cat.settingKey);
-          if (!apiKey) return [];
-          return fetchCategoryProducts(apiKey, publisherDomain, cat.key);
-        })
-      );
-      for (let i = 0; i < fetchResults.length; i++) {
-        const result = fetchResults[i];
-        const cat = PRODUCT_CATEGORIES[i];
-        if (result.status === "fulfilled" && result.value.length > 0) {
-          categories.push({
-            key: cat.key,
-            label: cat.label,
-            icon: cat.icon,
-            products: sortProducts(result.value),
-          });
-        }
+      const { categoryResults, meta } = await fetchAllSpProductCategories({
+        getSetting,
+        publisherDomain,
+        masterToken: spMasterToken,
+        useCache: true,
+        extendedMap: false,
+      });
+      for (const { cat, products } of categoryResults) {
+        categories.push({
+          key: cat.key,
+          label: cat.label,
+          icon: cat.icon,
+          products,
+        });
       }
+      spMeta = {
+        ...meta,
+        sp_keys_configured: meta.sp_keys_dedicated,
+        sp_products: categoryResults.reduce((n, c) => n + c.products.length, 0),
+      };
     }
 
     const { categories: clCats } = await fetchComperiaLeadCategories(getSetting);
@@ -251,7 +159,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const spKeysConfigured = PRODUCT_CATEGORIES.filter((c) => !!getSetting(c.settingKey)).length;
     let usedCatalogFallback = false;
     if (categories.length === 0) {
       const catalog = await fetchFinancialCatalogFallback(serviceClient);
@@ -261,18 +168,15 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const diagnostics = {
-      spEnabled,
-      tdEnabled,
-      clEnabled: getSetting("cl_enabled", "false") === "true",
-      clFeedConfigured: !!getSetting("cl_xml_feed_url", "").trim(),
-      spCategoriesWithKeys: spKeysConfigured,
-      spCategoriesTotal: PRODUCT_CATEGORIES.length,
-      tdSiteIdConfigured: !!tdSiteId,
-      categoriesCount: categories.length,
-      usedCatalogFallback,
-    };
-    const payload = JSON.stringify({ categories, diagnostics });
+    const payload = JSON.stringify({
+      categories,
+      meta: {
+        sp_enabled: spEnabled,
+        publisher_domain: publisherDomain,
+        used_catalog_fallback: usedCatalogFallback,
+        ...spMeta,
+      },
+    });
     offersCacheAt = now;
     offersCacheBody = payload;
     return new Response(payload, {

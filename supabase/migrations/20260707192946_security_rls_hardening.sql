@@ -239,8 +239,9 @@ DROP POLICY IF EXISTS "pt_update" ON partner_transactions;
 DROP POLICY IF EXISTS "pt_delete" ON partner_transactions;
 CREATE POLICY "pt_select" ON partner_transactions FOR SELECT TO authenticated
   USING (auth.uid() = user_id OR public.is_admin());
+-- INSERT tylko service_role (edge postback); klient nigdy.
 CREATE POLICY "pt_insert" ON partner_transactions FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  WITH CHECK (false);
 CREATE POLICY "pt_update" ON partner_transactions FOR UPDATE TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 CREATE POLICY "pt_delete" ON partner_transactions FOR DELETE TO authenticated
@@ -272,9 +273,7 @@ DROP POLICY IF EXISTS "rooms_update" ON game_rooms;
 DROP POLICY IF EXISTS "rooms_delete" ON game_rooms;
 CREATE POLICY "rooms_insert" ON game_rooms FOR INSERT TO authenticated
   WITH CHECK (auth.uid() = created_by);
-CREATE POLICY "rooms_update" ON game_rooms FOR UPDATE TO authenticated
-  USING (auth.uid() = created_by OR auth.uid()::text = player1_id OR auth.uid()::text = player2_id OR public.is_admin())
-  WITH CHECK (auth.uid() = created_by OR auth.uid()::text = player1_id OR auth.uid()::text = player2_id OR public.is_admin());
+-- Brak UPDATE dla authenticated: pokoje zmienia wyłącznie edge game-action (service_role).
 CREATE POLICY "rooms_delete" ON game_rooms FOR DELETE TO authenticated
   USING (auth.uid() = created_by OR public.is_admin());
 

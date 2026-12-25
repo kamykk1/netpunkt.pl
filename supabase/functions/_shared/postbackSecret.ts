@@ -7,10 +7,18 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Sekret postbacku — nagłówki i POST body; query tylko gdy ALLOW_POSTBACK_SECRET_IN_QUERY=true (legacy GET). */
 export function extractPostbackSecret(
   params: Record<string, string>,
+  req: Request,
   url: URL,
 ): string {
+  const fromHeader =
+    req.headers.get("X-Postback-Secret")
+    ?? req.headers.get("X-Webhook-Secret")
+    ?? "";
+  if (fromHeader.trim()) return fromHeader.trim();
+
   const fromParams =
     params.secret
     ?? params.token
@@ -18,14 +26,34 @@ export function extractPostbackSecret(
     ?? params.password
     ?? params.checksum
     ?? "";
-  if (fromParams) return String(fromParams);
-  return url.searchParams.get("secret")
-    ?? url.searchParams.get("token")
-    ?? url.searchParams.get("password")
-    ?? "";
+  if (fromParams && req.method === "POST") return String(fromParams);
+
+  const allowQuery =
+    (Deno.env.get("ALLOW_POSTBACK_SECRET_IN_QUERY") ?? "false").trim().toLowerCase() === "true";
+  if (allowQuery && req.method === "GET") {
+    return url.searchParams.get("secret")
+      ?? url.searchParams.get("token")
+      ?? url.searchParams.get("password")
+      ?? "";
+  }
+  return "";
 }
 
-/** Sekret postbacku afiliacyjnego: env per sieć → env global → site_settings. */
+const MIN_POSTBACK_SECRET_LEN = 16;
+
+async function readSiteSetting(
+  admin: SupabaseClient,
+  key: string,
+): Promise<string> {
+  const { data } = await admin
+    .from("site_settings")
+    .select("setting_value")
+    .eq("setting_key", key)
+    .maybeSingle();
+  return String(data?.setting_value ?? "").trim();
+}
+
+/** Sekret postbacku afiliacji: ENV ma pierwszeństwo, potem site_settings z panelu. */
 export async function resolveAffiliatePostbackSecret(
   admin: SupabaseClient,
   network: string,
@@ -37,17 +65,23 @@ export async function resolveAffiliatePostbackSecret(
   const envGlobal = Deno.env.get("AFFILIATE_POSTBACK_SECRET");
   if (envGlobal?.trim()) return envGlobal.trim();
 
-  const keys = [`affiliate_postback_secret_${net}`, "affiliate_postback_secret"];
-  for (const key of keys) {
-    const { data } = await admin
-      .from("site_settings")
-      .select("setting_value")
-      .eq("setting_key", key)
-      .maybeSingle();
-    const v = data?.setting_value?.trim();
-    if (v) return v;
+  if (net === "admitad") {
+    const admitadDb = await readSiteSetting(admin, "affiliate_postback_secret_admitad");
+    if (admitadDb) return admitadDb;
   }
+  if (net === "mylead") {
+    const myleadDb = await readSiteSetting(admin, "affiliate_postback_secret_mylead");
+    if (myleadDb) return myleadDb;
+  }
+
+  const sharedDb = await readSiteSetting(admin, "affiliate_postback_secret");
+  if (sharedDb) return sharedDb;
+
   return "";
+}
+
+export function isPostbackSecretStrong(secret: string): boolean {
+  return typeof secret === "string" && secret.trim().length >= MIN_POSTBACK_SECRET_LEN;
 }
 
 export async function assertAffiliatePostbackAuthorized(
@@ -58,14 +92,16 @@ export async function assertAffiliatePostbackAuthorized(
   url: URL,
 ): Promise<Response | null> {
   const expected = await resolveAffiliatePostbackSecret(admin, network);
-  if (!expected) {
-    console.error(`affiliate-postback: brak skonfigurowanego sekretu dla '${network}'`);
+  if (!isPostbackSecretStrong(expected)) {
+    console.error(
+      `affiliate-postback: brak lub zbyt krótki AFFILIATE_POSTBACK_SECRET dla '${network}' (min ${MIN_POSTBACK_SECRET_LEN} znaków)`,
+    );
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });
   }
-  const provided = extractPostbackSecret(params, url);
+  const provided = extractPostbackSecret(params, req, url);
   if (!timingSafeEqual(expected, String(provided ?? ""))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,

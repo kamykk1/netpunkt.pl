@@ -5,10 +5,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { toast } from 'sonner';
-import { Mail, Send, Users, CheckSquare, Square, Loader2 } from 'lucide-react';
+import { Send, CheckSquare, Square, Loader2 } from 'lucide-react';
 
 const TEMPLATES = {
   screening: {

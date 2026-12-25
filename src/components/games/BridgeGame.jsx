@@ -90,7 +90,7 @@ export default function BridgeGame({ room, currentUser, onGameEnd }) {
       )}
       {live.status === 'active' && <TurnClock room={live} />}
       {myAuctionTurn && !finished && (
-        <motionAuction busy={busy} onPass={() => call({ pass: true })} onBid={(level, strain) => call({ level, strain })} />
+        <MotionAuction busy={busy} onPass={() => call({ pass: true })} onBid={(level, strain) => call({ level, strain })} />
       )}
       {!auction && myTurn && !finished && <Badge className="bg-purple-500 text-white w-fit mx-auto">Twoja kolej</Badge>}
       {st.trick?.plays?.length > 0 && (
@@ -99,13 +99,13 @@ export default function BridgeGame({ room, currentUser, onGameEnd }) {
         </p>
       )}
       {!auction && (
-        <motionHand hand={hand} busy={busy} finished={finished} myTurn={myTurn} onPlay={(c) => call({ suit: c.suit, rank: c.rank })} />
+        <MotionHand hand={hand} busy={busy} finished={finished} myTurn={myTurn} onPlay={(c) => call({ suit: c.suit, rank: c.rank })} />
       )}
     </div>
   );
 }
 
-function motionAuction({ busy, onPass, onBid }) {
+function MotionAuction({ busy, onPass, onBid }) {
   return (
     <div className="space-y-2">
       <div className="flex justify-center">
@@ -122,16 +122,16 @@ function motionAuction({ busy, onPass, onBid }) {
   );
 }
 
-function motionHand({ hand, busy, finished, myTurn, onPlay }) {
+function MotionHand({ hand, busy, finished, myTurn, onPlay }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {hand.map((c, i) => (
         <CardButton key={`${c.suit}-${c.rank}-${i}`} card={c} disabled={busy || finished || !myTurn} onClick={() => onPlay(c)} />
       ))}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionWrap({ children }) {
+function MotionWrap({ children }) {
   return <div className="flex flex-wrap gap-2 justify-center">{children}</div>;
 }

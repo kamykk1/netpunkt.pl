@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 import { 
   TrendingUp, Eye, MousePointer, DollarSign,
-  Target, Users, Globe, Calendar, Download, RefreshCw, FileText
+  Target, Users, Globe, Calendar, Download, FileText
 } from 'lucide-react';
 
 const COLORS = ['#8b5cf6', '#06b6d4', '#ec4899', '#10b981', '#f59e0b', '#ef4444'];

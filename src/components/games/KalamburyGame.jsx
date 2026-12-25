@@ -58,13 +58,13 @@ export default function KalamburyGame({ room, currentUser, onGameEnd }) {
           <Button size="sm" disabled={busy} onClick={() => call('pass_turn')}>Zmień prezentera</Button>
         </div>
       ) : (
-        <motionGuess guess={guess} setGuess={setGuess} busy={busy} onSubmit={() => { call('guess', { guess }); setGuess(''); }} />
+        <MotionGuess guess={guess} setGuess={setGuess} busy={busy} onSubmit={() => { call('guess', { guess }); setGuess(''); }} />
       )}
     </div>
   );
 }
 
-function motionGuess({ guess, setGuess, busy, onSubmit }) {
+function MotionGuess({ guess, setGuess, busy, onSubmit }) {
   return (
     <div className="flex justify-center gap-2">
       <Input className="max-w-xs" value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="Zgadnij hasło" onKeyDown={(e) => e.key === 'Enter' && onSubmit()} />

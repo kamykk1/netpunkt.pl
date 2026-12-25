@@ -99,7 +99,7 @@ GRANT SELECT ON public.reward_limits TO anon;
 GRANT SELECT ON public.shop_categories TO anon;
 GRANT SELECT ON public.shop_products TO anon;
 GRANT SELECT ON public.paid_shop_products TO anon;
-GRANT SELECT ON public.partner_programs TO anon;
+-- partner_programs: brak SELECT dla anon (sekrety postback) — tylko partner_programs_catalog.
 GRANT SELECT ON public.partner_product_rules TO anon;
 GRANT SELECT ON public.site_settings TO anon;
 GRANT INSERT ON public.contact_messages TO anon;

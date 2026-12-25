@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Trophy, Gamepad2 } from 'lucide-react';
 
 const GAME_LABELS = {
@@ -21,7 +20,14 @@ const GAME_LABELS = {
 export default function GameStatsSection({ userId }) {
   const { data: finishedRooms = [] } = useQuery({
     queryKey: ['statsGameRooms', userId],
-    queryFn: () => base44.entities.GameRoom.filter({ status: 'finished' }, '-created_date', 100),
+    queryFn: async () => {
+      const [asP1, asP2] = await Promise.all([
+        base44.entities.GameRoom.filter({ status: 'finished', player1_id: userId }, '-created_date', 50),
+        base44.entities.GameRoom.filter({ status: 'finished', player2_id: userId }, '-created_date', 50),
+      ]);
+      const seen = new Set();
+      return [...asP1, ...asP2].filter((r) => !seen.has(r.id) && seen.add(r.id));
+    },
     enabled: !!userId,
   });
 

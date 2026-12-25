@@ -4,8 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   Plus, Pencil, Trash2, Loader2, ShoppingBag, Crown, Zap, Gift,
-  Tag, Star, X, Save, Image, Package, ToggleLeft, ToggleRight,
-  ChevronDown
+  Tag, Star, X, Save, Image, Package, ToggleLeft, ToggleRight
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

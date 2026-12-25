@@ -1,11 +1,44 @@
-/** Efektywna stawka do sortowania i wyróżnień (procent lub kwota stała). */
-export function effectiveCashbackRate(store) {
+/** Domyślny udział użytkownika w prowizji sieci (%), gdy brak ustawienia w bazie. */
+export const CASHBACK_USER_SHARE_DEFAULT_PERCENT = 45;
+
+export function parseUserSharePercent(settingValue) {
+  const n = Number(settingValue);
+  if (!Number.isFinite(n) || n <= 0) return CASHBACK_USER_SHARE_DEFAULT_PERCENT;
+  return Math.min(100, Math.max(1, n));
+}
+
+export function userShareRatio(sharePercent) {
+  return parseUserSharePercent(sharePercent) / 100;
+}
+
+export function parseCommissionPercent(raw) {
+  if (raw == null || raw === '') return null;
+  const m = String(raw).replace(',', '.').match(/(\d+(\.\d+)?)/);
+  if (!m) return null;
+  const v = parseFloat(m[1]);
+  return Number.isFinite(v) ? v : null;
+}
+
+/**
+ * Stawka widoczna dla użytkownika (procent zwrotu z zakupu).
+ * `rate_value` po sync jest już przeliczoną kwotą dla użytkownika — nie mnożymy ponownie przez network_commission.
+ */
+export function userDisplayedCashbackPercent(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
   if (!store) return 0;
-  if (store.rate_type === 'percent') {
-    const max = Number(store.max_rate);
-    const base = Number(store.rate_value);
-    return Number.isFinite(max) && max > 0 ? max : base;
+  if (store.rate_type !== 'percent') return Number(store.rate_value) || 0;
+  const saved = Number(store.rate_value);
+  if (Number.isFinite(saved) && saved > 0) return saved;
+  const offer = parseCommissionPercent(store.network_commission);
+  if (offer != null) {
+    return Math.round(offer * userShareRatio(sharePercent) * 100) / 100;
   }
+  return 0;
+}
+
+/** Efektywna stawka do sortowania i wyróżnień (procent lub kwota stała). */
+export function effectiveCashbackRate(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
+  if (!store) return 0;
+  if (store.rate_type === 'percent') return userDisplayedCashbackPercent(store, sharePercent);
   return Number(store.rate_value) || 0;
 }
 
@@ -13,6 +46,10 @@ export const CASHBACK_FAQ = [
   {
     q: 'Czy cashback kosztuje dodatkowe pieniądze?',
     a: 'Nie. Sklep honoruje zamówienie w tej samej cenie — część prowizji partnerskiej trafia do Ciebie jako zwrot na konto NetPunkt.',
+  },
+  {
+    q: 'Skąd biorą się procenty cashbacku?',
+    a: 'Stawka na karcie sklepu to Twój rzeczywisty procent zwrotu z zakupu. Wartości są aktualizowane automatycznie przy synchronizacji programów partnerskich.',
   },
   {
     q: 'Dlaczego transakcja jest „oczekująca”?',

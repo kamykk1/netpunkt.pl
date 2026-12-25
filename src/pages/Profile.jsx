@@ -27,11 +27,21 @@ import { createPageUrl } from '@/utils';
 import { format } from 'date-fns';
 import { validatePersonalData, pickPersonalData, PHONE_HINT } from '@/lib/personal-data';
 
+const PROFILE_TAB_IDS = new Set([
+  'data', 'avatar', 'inventory', 'company', 'history', 'stats', 'elo', 'friends', 'notif', 'achievements', 'quick',
+]);
+
+function profileTabFromHash() {
+  const id = window.location.hash.replace(/^#/, '');
+  return PROFILE_TAB_IDS.has(id) ? id : 'data';
+}
+
 export default function Profile() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({});
   const [notifForm, setNotifForm] = useState({});
+  const [activeTab, setActiveTab] = useState(profileTabFromHash);
 
   const { data: user, isLoading } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -43,8 +53,16 @@ export default function Profile() {
 
   const { data: gameRooms = [] } = useQuery({
     queryKey: ['profileGameRooms', user?.id],
-    queryFn: () => base44.entities.GameRoom.filter({ status: 'finished' }, '-created_date', 30),
-    enabled: !!user?.id
+    queryFn: async () => {
+      const uid = user.id;
+      const [asP1, asP2] = await Promise.all([
+        base44.entities.GameRoom.filter({ status: 'finished', player1_id: uid }, '-created_date', 30),
+        base44.entities.GameRoom.filter({ status: 'finished', player2_id: uid }, '-created_date', 30),
+      ]);
+      const seen = new Set();
+      return [...asP1, ...asP2].filter((r) => !seen.has(r.id) && seen.add(r.id));
+    },
+    enabled: !!user?.id,
   });
 
   useEffect(() => {
@@ -70,6 +88,19 @@ export default function Profile() {
       });
     }
   }, [user]);
+
+  useEffect(() => {
+    const syncHash = () => setActiveTab(profileTabFromHash());
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  const onProfileTabChange = (value) => {
+    setActiveTab(value);
+    const base = `${window.location.pathname}${window.location.search}`;
+    window.history.replaceState(null, '', value === 'data' ? base : `${base}#${value}`);
+  };
 
   const saveMutation = useMutation({
     mutationFn: () => {
@@ -151,7 +182,7 @@ export default function Profile() {
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="data">
+        <Tabs value={activeTab} onValueChange={onProfileTabChange}>
           <TabsList className="bg-slate-100/80 border border-purple-200 mb-6 flex flex-wrap h-auto gap-1 p-1">
             <TabsTrigger value="data" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-xs px-3"><User className="w-3.5 h-3.5 mr-1" /> Dane</TabsTrigger>
             <TabsTrigger value="avatar" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-xs px-3"><Camera className="w-3.5 h-3.5 mr-1" /> Zdjęcie</TabsTrigger>
@@ -302,7 +333,7 @@ export default function Profile() {
                               <span className="text-xl">{room.game_type === 'battleship' ? '⚓' : room.game_type === 'tictactoe' ? '⭕' : '🔴'}</span>
                               <div>
                                 <p className="text-slate-900 text-sm font-medium capitalize">{room.game_type === 'battleship' ? 'Okręty' : room.game_type === 'tictactoe' ? 'Kółko i Krzyżyk' : 'Cztery w rzędzie'}</p>
-                                <p className="text-slate-500 text-xs">vs {isP1 ? room.player2_email : room.player1_email}</p>
+                                <p className="text-slate-500 text-xs">vs {isP1 ? (room.player2_login || room.player2_name || 'Rywal') : (room.player1_login || room.player1_name || 'Rywal')}</p>
                               </div>
                             </div>
                             <div className="text-right">

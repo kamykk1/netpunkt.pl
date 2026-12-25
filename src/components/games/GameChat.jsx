@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Send, MessageCircle, Flag } from 'lucide-react';
 import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
+import { sendGameChatMessage } from '@/api/gameChat';
 
 export default function GameChat({ roomId, currentUser, opponent, chatEnabled, aiModerationEnabled = true, onReport, gameStatus }) {
   const [messages, setMessages] = useState([]);
@@ -53,56 +54,23 @@ export default function GameChat({ roomId, currentUser, opponent, chatEnabled, a
   }, [messages]);
 
   const moderateAndSend = async (raw) => {
-    if (!aiModerationEnabled) {
-      await base44.entities.GameChat.create({
-        game_room_id: roomId,
-        user_id: currentUser.id,
-        user_name: currentUser.display_name || currentUser.full_name || currentUser.email,
-        message: raw.slice(0, 200),
-      });
-      return;
-    }
-    let moderated = raw;
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Jesteś surowym moderatorem czatu w grze online. Przejrzyz tę wiadomość użytkownika (polski lub angielski):
-"""
-${raw}
-"""
-Zasady:
-1. Wulgaryzmy i przekleństwa (także te z gwiazdkami, zamienione znakami, np. "k*rwa", "kurw@", pisownia przez spacje) — cenzuruj całe słowo gwiazdkami (***).
-2. Obelgi, mowa nienawiści, groźby, molestowanie, treści sexualne, dane osobowe — cenzuruj obraźliwe fragmenty gwiazdkami (***).
-3. Linki, reklama, spam, prośby o przelew/punkty poza platformą — usuń ten fragment.
-4. Nadpisywanie liter ("kurwwwa"), rozbijanie słów ("k u r w a"), podchwytliwe warianty — traktuj jak oryginalne słowo i cenzuruj.
-5. Zwykła, kulturalna rozmowa — zwróć wiadomość bez zmian, bez komentarzy.
-Odpowiedz WYŁĄCZNIE obiektem JSON: {"message": gotowa wiadomość do wysłania, "was_moderated": true/false, "blocked": true/false}
-Ustaw "blocked": true tylko, gdy wiadomość składa się głównie z treści zakazanych i nie da się jej naprawić — wtedy w polu "message" zwróć pusty string.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            message: { type: "string" },
-            was_moderated: { type: "boolean" },
-            blocked: { type: "boolean" }
-          }
-        }
+      const { was_moderated } = await sendGameChatMessage({
+        roomId,
+        message: raw,
+        userName: currentUser.display_name || currentUser.full_name || currentUser.email,
+        moderate: aiModerationEnabled,
       });
-      if (result.blocked) {
-        toast.error('Wiadomość została zablokowana przez moderatora AI — narusza zasady kulturalnej rozmowy.');
+      if (was_moderated && aiModerationEnabled) {
+        toast.warning('Twoja wiadomość została skorygowana przez moderatora.');
+      }
+    } catch (err) {
+      if (err.blocked) {
+        toast.error('Wiadomość została zablokowana — narusza zasady kulturalnej rozmowy.');
         return;
       }
-      moderated = (result.message || raw).slice(0, 200);
-      if (result.was_moderated) toast.warning('Twoja wiadomość została skorygowana przez moderatora AI.');
-    } catch {
-      // Fail closed: don't send unmoderated content if AI is unreachable.
-      toast.error('Moderacja niedostępna. Spróbuj ponownie za chwilę.');
-      return;
+      throw err;
     }
-    await base44.entities.GameChat.create({
-      game_room_id: roomId,
-      user_id: currentUser.id,
-      user_name: currentUser.display_name || currentUser.full_name || currentUser.email,
-      message: moderated
-    });
   };
 
   const sendMessage = async () => {

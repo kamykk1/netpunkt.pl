@@ -2,7 +2,7 @@ import React from 'react';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Ticket, Trophy, Crown, Gift, Users, Calendar, Sparkles, CheckCircle2, TrendingUp, Dices, Coins } from 'lucide-react';
+import { Ticket, Trophy, Crown, Gift, Users, Calendar, Sparkles, CheckCircle2, TrendingUp, Dices } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -47,7 +47,8 @@ export default function Contests() {
   const { data: leaderboard = [] } = useQuery({
     queryKey: ['loanLeaderboard'],
     queryFn: async () => {
-      const { data } = await supabase.from('loan_leaderboard').select('*').limit(10);
+      const { data, error } = await supabase.rpc('public_loan_leaderboard', { p_limit: 10 });
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -129,7 +130,7 @@ export default function Contests() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-slate-900 font-medium text-sm truncate">
-                            {isMe ? 'Ty' : (entry.display_name || entry.email || 'Użytkownik')}
+                            {isMe ? 'Ty' : (entry.display_name || 'Użytkownik')}
                           </p>
                           <p className="text-slate-500 text-xs">{entry.loan_count} pożyczek</p>
                         </div>

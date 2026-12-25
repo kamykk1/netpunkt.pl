@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { supabase, getAnonKey } from '@/lib/supabase';
+import { supabase, getAnonKey, getSupabaseUrl } from '@/lib/supabase';
+import { AdminSwitch } from '@/components/admin/AdminToggle';
+import { upsertSiteSetting, loadAdminSiteSettings } from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -8,48 +10,80 @@ import {
   ExternalLink, Trash2, Edit2, RefreshCw, Star, Image as ImageIcon,
   Truck, AlertCircle, Search, Inbox, Layers, Workflow,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
+import { AdminCheckbox } from '@/components/admin/AdminToggle';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 
-const API_URL = import.meta.env.VITE_SUPABASE_URL;
+function affiliateApiBase() {
+  const base = (getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  if (!base) throw new Error('Brak adresu API — odśwież stronę lub sprawdź konfigurację VPS.');
+  return base;
+}
 
 async function callAffiliateApi(action, method = 'GET', body = null) {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error('Brak sesji');
+  if (!session) throw new Error('Brak sesji — zaloguj się ponownie.');
+  const anon = getAnonKey();
+  if (!anon) throw new Error('Brak klucza API — poczekaj na załadowanie strony i spróbuj ponownie.');
   const opts = {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: anon,
+    },
   };
   if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
+  const res = await fetch(`${affiliateApiBase()}/functions/v1/proxy-affiliate-products?action=${action}`, opts);
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || `Błąd API: ${res.status}`);
+  if (!res.ok) {
+    if (res.status === 403 && json.error === 'Forbidden') {
+      throw new Error(
+        'Odmowa dostępu (Forbidden) — sprawdź ALLOWED_ORIGINS na VPS (domena panelu) oraz uprawnienia moderatora.',
+      );
+    }
+    throw new Error(json.error || json.hint || `Błąd API: ${res.status}`);
+  }
   return json;
 }
 
 async function triggerSync() {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) throw new Error('Brak sesji');
-  const res = await fetch(`${API_URL}/functions/v1/proxy-affiliate-products?action=sync`, {
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      apikey: getAnonKey(),
-    },
+  if (!session) throw new Error('Brak sesji — zaloguj się ponownie.');
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${session.access_token}`,
+    apikey: getAnonKey(),
+  };
+  const res = await fetch(`${affiliateApiBase()}/functions/v1/proxy-affiliate-products?action=sync`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ action: 'sync' }),
   });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || 'Synchronizacja nie powiodła się');
-  return json;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 403) {
+      throw new Error('Brak uprawnień moderatora — import wymaga roli moderatora na koncie.');
+    }
+    if (res.status === 401) {
+      throw new Error('Sesja wygasła — odśwież stronę i zaloguj się ponownie.');
+    }
+    throw new Error(
+      data.error || data.hint || `Synchronizacja HTTP ${res.status} — sprawdź wdrożenie funkcji proxy-affiliate-products.`,
+    );
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
 }
 
 const STATUS_CFG = {
@@ -67,7 +101,8 @@ const OFFER_STATUS_CFG = {
   inactive: { label: 'Wyłączona', color: 'bg-slate-200 text-slate-600' },
 };
 
-const NETWORK_LABEL = { admitad: 'Admitad', mylead: 'MyLead' };
+const NETWORK_LABEL = { admitad: 'Admitad', mylead: 'MyLead', tradedoubler: 'TradeDoubler' };
+const MARKETPLACE_LABEL = { aliexpress: 'AliExpress', allegro: 'Allegro' };
 
 export default function AdminAffiliatePanel() {
   const queryClient = useQueryClient();
@@ -76,17 +111,40 @@ export default function AdminAffiliatePanel() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [networkFilter, setNetworkFilter] = useState('all');
+  const [marketplaceFilter, setMarketplaceFilter] = useState('all');
   const [selectedIds, setSelectedIds] = useState([]);
   const [lastSync, setLastSync] = useState(null);
 
-  const { data: offersData, isLoading: offersLoading } = useQuery({
+  const { data: offersData, isLoading: offersLoading, isError: offersError, error: offersErr } = useQuery({
     queryKey: ['adminAffiliateOffers'],
     queryFn: () => callAffiliateApi('admin-list'),
+    retry: 1,
   });
 
-  const { data: ordersData, isLoading: ordersLoading } = useQuery({
+  const { data: ordersData, isLoading: ordersLoading, isError: ordersError, error: ordersErr } = useQuery({
     queryKey: ['adminAffiliateOrders'],
     queryFn: () => callAffiliateApi('admin-orders'),
+    retry: 1,
+  });
+
+  const { data: translateSettings, isError: translateError, error: translateErr } = useQuery({
+    queryKey: ['affiliateTranslateSetting'],
+    queryFn: () => loadAdminSiteSettings(['affiliate_translate_to_pl', 'cashback_translate_to_pl']),
+  });
+
+  const affTranslate = translateSettings?.affiliate_translate_to_pl ?? '';
+  const translateEnabled =
+    affTranslate === 'true'
+    || (affTranslate !== 'false' && translateSettings?.cashback_translate_to_pl !== 'false');
+
+  const translateMutation = useMutation({
+    mutationFn: (enabled) =>
+      upsertSiteSetting('affiliate_translate_to_pl', enabled ? 'true' : 'false', 'affiliate'),
+    onSuccess: (_, enabled) => {
+      toast.success(enabled ? 'Tłumaczenie przy imporcie włączone' : 'Tłumaczenie przy imporcie wyłączone');
+      queryClient.invalidateQueries({ queryKey: ['affiliateTranslateSetting'] });
+    },
+    onError: (e) => toast.error(e?.message || 'Nie udało się zapisać ustawienia'),
   });
 
   const syncMutation = useMutation({
@@ -96,9 +154,26 @@ export default function AdminAffiliatePanel() {
       const queueHint = data.pending_review
         ? ' Nowe pozycje trafiły do kolejki „Do akceptacji”.'
         : '';
-      toast.success(
-        `Pobrano ${data.total_fetched} z sieci · +${data.inserted} nowych · ${data.updated} zaktualizowanych.${queueHint}`,
-      );
+      const hintLines = (data.networks ?? [])
+        .filter((n) => n.hint)
+        .map((n) => `${NETWORK_LABEL[n.network] || n.network}: ${n.hint}`)
+        .join(' ');
+      if (data.hint) {
+        toast.message(data.hint, { duration: 8000 });
+      }
+      if (data.total_fetched === 0) {
+        toast.warning(
+          `Nic nie pobrano z sieci.${hintLines ? ` ${hintLines}` : ' Zapisz klucze API i ID kampanii AliExpress w Ustawieniach.'}`,
+        );
+      } else if (data.inserted === 0 && data.updated === 0 && data.skipped > 0) {
+        toast.warning(
+          `Pobrano ${data.total_fetched}, ale nic nie zapisano (pominięto: ${data.skipped}${data.skipped_no_tracking_url ? `, bez linku: ${data.skipped_no_tracking_url}` : ''}).`,
+        );
+      } else {
+        toast.success(
+          `Pobrano ${data.total_fetched} z sieci · +${data.inserted} nowych · ${data.updated} zaktualizowanych.${queueHint}`,
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
     },
     onError: (e) => toast.error(e.message || 'Synchronizacja nie powiodła się'),
@@ -116,12 +191,28 @@ export default function AdminAffiliatePanel() {
 
   const bulkMutation = useMutation({
     mutationFn: (payload) => callAffiliateApi('admin-bulk-update', 'POST', payload),
-    onSuccess: (_, vars) => {
-      toast.success(`Zaktualizowano ${vars.ids.length} ofert`);
+    onSuccess: (data, vars) => {
+      const n = data?.count ?? vars.ids.length;
+      toast.success(`Opublikowano / zaktualizowano ${n} ofert`);
       setSelectedIds([]);
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
     },
-    onError: () => toast.error('Błąd zmiany zbiorczej'),
+    onError: (e) => toast.error(e?.message || 'Błąd zmiany zbiorczej'),
+  });
+
+  const activateQueueMutation = useMutation({
+    mutationFn: () => callAffiliateApi(
+      'admin-activate-pending',
+      'POST',
+      { marketplace: marketplaceFilter === 'all' ? null : marketplaceFilter, limit: 2000 },
+    ),
+    onSuccess: (data) => {
+      const n = data?.activated ?? data?.count ?? 0;
+      toast.success(n > 0 ? `Publikacja kolejki: ${n} ofert w sklepie` : 'Brak ofert pending z linkiem śledzącym do publikacji');
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['adminAffiliateOffers'] });
+    },
+    onError: (e) => toast.error(e?.message || 'Nie udało się opublikować kolejki'),
   });
 
   const deleteOfferMutation = useMutation({
@@ -155,17 +246,18 @@ export default function AdminAffiliatePanel() {
     const matchesSearch = !q || o.name?.toLowerCase().includes(q) || o.category?.toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
     const matchesNet = networkFilter === 'all' || o.source_network === networkFilter;
-    return matchesSearch && matchesStatus && matchesNet;
+    const matchesMp = marketplaceFilter === 'all' || (o.marketplace || 'aliexpress') === marketplaceFilter;
+    return matchesSearch && matchesStatus && matchesNet && matchesMp;
   });
 
   const catalogOffers = useMemo(
     () => filterOffers(offers.filter((o) => o.status !== 'pending')),
-    [offers, search, statusFilter, networkFilter],
+    [offers, search, statusFilter, networkFilter, marketplaceFilter],
   );
 
   const queueOffers = useMemo(
     () => filterOffers(pendingOffers),
-    [pendingOffers, search, networkFilter],
+    [pendingOffers, search, networkFilter, marketplaceFilter],
   );
 
   const pendingOrders = orders.filter((o) => o.status === 'pending');
@@ -186,11 +278,11 @@ export default function AdminAffiliatePanel() {
         <div>
           <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Workflow className="w-7 h-7 text-orange-600" />
-            Nagrody AliExpress (Admitad / MyLead)
+            Sklep partnerski — AliExpress, Allegro
           </h2>
           <p className="text-slate-600 text-sm mt-2 max-w-2xl leading-relaxed">
-            Pobierasz <strong>promocje i linki afiliacyjne</strong> z sieci (nie pełny katalog SKU).
-            Workflow: <span className="text-orange-700">Import → akceptacja ofert → sklep punktowy → zatwierdzenie zamówień użytkowników</span>.
+            Import z <strong>Admitad, MyLead i TradeDoubler</strong> (promocje i linki, nie pełny katalog SKU).
+            Workflow: <span className="text-orange-700">Import → akceptacja → katalog punktowy → zamówienia użytkowników</span>.
           </p>
         </div>
         <Button
@@ -201,18 +293,54 @@ export default function AdminAffiliatePanel() {
           {syncMutation.isPending ? (
             <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importuj z sieci…</>
           ) : (
-            <><RefreshCw className="w-4 h-4 mr-2" /> Importuj z Admitad / MyLead</>
+            <><RefreshCw className="w-4 h-4 mr-2" /> Importuj oferty</>
           )}
         </Button>
       </motion.div>
+
+      <Card className="border-slate-200 bg-white">
+        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-slate-900">Tłumaczenie ofert na polski przy imporcie</p>
+            <p className="text-xs text-slate-500 mt-0.5">Nazwy i opisy z Admitad / MyLead / TradeDoubler (bez kodów kuponów).</p>
+          </div>
+          <motion.div className="flex items-center gap-2 shrink-0">
+            {translateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-orange-600" /> : null}
+            <span className="text-sm font-bold uppercase tracking-wide text-slate-600">
+              {translateEnabled ? 'Wł.' : 'Wył.'}
+            </span>
+            <AdminSwitch
+              checked={translateEnabled}
+              disabled={translateMutation.isPending || translateError}
+              onCheckedChange={(v) => translateMutation.mutate(v)}
+            />
+          </motion.div>
+        </CardContent>
+      </Card>
+
+      {(offersError || ordersError || translateError) && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4 flex gap-2 text-sm text-red-800">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              {offersError && <p>{offersErr?.message || 'Nie udało się wczytać ofert.'}</p>}
+              {ordersError && <p>{ordersErr?.message || 'Nie udało się wczytać zamówień.'}</p>}
+              {translateError && <p>{translateErr?.message || 'Nie udało się wczytać ustawienia tłumaczenia.'}</p>}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {lastSync?.networks && (
         <Card className="border-orange-200 bg-orange-50/40">
           <CardContent className="p-4 flex flex-wrap gap-3 text-xs">
             {lastSync.networks.map((n) => (
-              <Badge key={n.network} variant="outline" className="bg-white">
-                {NETWORK_LABEL[n.network] || n.network}: {n.fetched} pobranych · {n.status}
-              </Badge>
+              <div key={n.network} className="flex flex-col gap-0.5">
+                <Badge variant="outline" className="bg-white">
+                  {NETWORK_LABEL[n.network] || n.network}: {n.fetched} pobranych · {n.status}
+                </Badge>
+                {n.hint && <span className="text-amber-800 max-w-xs">{n.hint}</span>}
+              </div>
             ))}
             <span className="text-slate-500 ml-auto">{lastSync.synced_at && new Date(lastSync.synced_at).toLocaleString('pl-PL')}</span>
           </CardContent>
@@ -247,21 +375,36 @@ export default function AdminAffiliatePanel() {
           setStatusFilter={setStatusFilter}
           networkFilter={networkFilter}
           setNetworkFilter={setNetworkFilter}
+          marketplaceFilter={marketplaceFilter}
+          setMarketplaceFilter={setMarketplaceFilter}
           showStatus={false}
         />
 
         <TabsContent value="queue" className="space-y-4 mt-4">
           {queueOffers.length > 0 && (
             <div className="flex flex-wrap gap-2 items-center p-3 rounded-lg bg-amber-50 border border-amber-200">
-              <Checkbox checked={selectedIds.length === queueOffers.length && queueOffers.length > 0} onCheckedChange={toggleAllQueue} />
+              <AdminCheckbox checked={selectedIds.length === queueOffers.length && queueOffers.length > 0} onCheckedChange={toggleAllQueue} />
               <span className="text-sm text-slate-700">Zaznacz wszystkie ({selectedIds.length})</span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={activateQueueMutation.isPending || bulkMutation.isPending}
+                onClick={() => activateQueueMutation.mutate()}
+              >
+                {activateQueueMutation.isPending ? (
+                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                )}
+                Publikuj całą kolejkę
+              </Button>
               <Button
                 size="sm"
                 disabled={!selectedIds.length || bulkMutation.isPending}
                 className="bg-emerald-600 hover:bg-emerald-500 text-white ml-auto"
                 onClick={() => bulkMutation.mutate({ ids: selectedIds, status: 'active' })}
               >
-                <CheckCircle2 className="w-3 h-3 mr-1" /> Publikuj w sklepie
+                <CheckCircle2 className="w-3 h-3 mr-1" /> Publikuj zaznaczone
               </Button>
               <Button
                 size="sm"
@@ -295,6 +438,8 @@ export default function AdminAffiliatePanel() {
             setStatusFilter={setStatusFilter}
             networkFilter={networkFilter}
             setNetworkFilter={setNetworkFilter}
+            marketplaceFilter={marketplaceFilter}
+            setMarketplaceFilter={setMarketplaceFilter}
             showStatus
           />
           {offersLoading ? <Loading /> : catalogOffers.length === 0 ? (
@@ -390,7 +535,10 @@ function Stat({ icon: Icon, value, label, accent }) {
   );
 }
 
-function OfferFilters({ search, setSearch, statusFilter, setStatusFilter, networkFilter, setNetworkFilter, showStatus }) {
+function OfferFilters({
+  search, setSearch, statusFilter, setStatusFilter, networkFilter, setNetworkFilter,
+  marketplaceFilter, setMarketplaceFilter, showStatus,
+}) {
   return (
     <div className="flex flex-wrap gap-3 mt-4">
       <div className="relative flex-1 min-w-[200px]">
@@ -401,6 +549,12 @@ function OfferFilters({ search, setSearch, statusFilter, setStatusFilter, networ
         <option value="all">Wszystkie sieci</option>
         <option value="admitad">Admitad</option>
         <option value="mylead">MyLead</option>
+        <option value="tradedoubler">TradeDoubler</option>
+      </select>
+      <select value={marketplaceFilter} onChange={(e) => setMarketplaceFilter(e.target.value)} className="border rounded-md px-3 py-2 text-sm bg-white">
+        <option value="all">Wszystkie sklepy</option>
+        <option value="aliexpress">AliExpress</option>
+        <option value="allegro">Allegro</option>
       </select>
       {showStatus && (
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border rounded-md px-3 py-2 text-sm bg-white">
@@ -422,7 +576,7 @@ function OfferGrid({ offers, selectedIds = [], onToggle, onEdit, onDelete, showC
             <CardContent className="p-4 space-y-3">
               <div className="flex gap-3">
                 {showCheckbox && (
-                  <Checkbox checked={selectedIds.includes(offer.id)} onCheckedChange={() => onToggle?.(offer.id)} className="mt-1" />
+                  <AdminCheckbox checked={selectedIds.includes(offer.id)} onCheckedChange={() => onToggle?.(offer.id)} className="mt-1" />
                 )}
                 {offer.image_url ? (
                   <img src={offer.image_url} alt="" className="w-14 h-14 rounded-lg object-cover bg-slate-100" onError={(e) => { e.target.style.display = 'none'; }} />

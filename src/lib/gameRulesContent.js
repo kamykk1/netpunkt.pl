@@ -64,6 +64,18 @@ export const GAME_RULES = {
       { heading: 'Tura', body: 'Gracze na przemian wybierają kolumnę. Pełna plansza bez zwycięzcy to remis.' },
     ],
   },
+  gomoku: {
+    title: 'Gomoku',
+    sections: [
+      { heading: 'Cel', body: 'Na planszy 15×15 układaj kamienie na wolnych polach. Wygrywa ten, kto pierwszy połączy dokładnie pięć kamieni w linii (poziom, pion lub przekątna). Czarny (pierwszy gracz) zaczyna.' },
+    ],
+  },
+  reversi: {
+    title: 'Reversi (Othello)',
+    sections: [
+      { heading: 'Cel', body: 'Stawiasz dysk na polu, które otacza linią własnych dysków przeciwnikowe — one obracają się na twój kolor. Nie możesz pominąć ruchu, gdy masz legalne pole. Wygrywa gracz z większą liczbą dysków po zapełnieniu planszy lub gdy obaj nie mogą ruszyć.' },
+    ],
+  },
   ludo: {
     title: 'Chińczyk',
     sections: [

@@ -10,10 +10,11 @@ import {
   BarChart3, Shield, Loader2, ArrowRight, Star, Building2, User
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { sendNotification } from '@/components/notifications/notificationHelpers';
 
 const PLANS = [
   {
@@ -100,9 +101,6 @@ export default function AdvertiserRegister() {
   const registerMutation = useMutation({
     mutationFn: async () => {
       const data = {
-        is_advertiser: true,
-        advertiser_plan: selectedPlan,
-        advertiser_balance: 0,
         advertiser_entity_type: entityType,
         billing_email: formData.billing_email || user.email,
         phone: formData.phone,
@@ -133,19 +131,23 @@ export default function AdvertiserRegister() {
         });
       }
 
-      await base44.auth.updateMe(data);
-
-      await base44.entities.Notification.create({
-        user_id: user.id,
-        user_email: user.email,
-        type: 'system',
-        title: 'Konto reklamodawcy aktywowane!',
-        message: `Twój plan ${selectedPlan.toUpperCase()} został aktywowany. Możesz teraz tworzyć kampanie reklamowe.`,
-        priority: 'high'
-      });
+      const { registerAdvertiser } = await import('@/lib/advertiserApi');
+      await registerAdvertiser(selectedPlan, data);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      try {
+        const me = await base44.auth.me();
+        await sendNotification({
+          userId: me.id,
+          userEmail: me.email,
+          type: 'system',
+          title: 'Konto reklamodawcy aktywowane!',
+          message: `Twój plan ${selectedPlan.toUpperCase()} został aktywowany. Możesz teraz tworzyć kampanie reklamowe.`,
+        });
+      } catch {
+        /* powiadomienie pomocnicze — nie blokuj sukcesu rejestracji */
+      }
       setStep(5);
     },
     onError: () => toast.error('Błąd podczas rejestracji, spróbuj ponownie')

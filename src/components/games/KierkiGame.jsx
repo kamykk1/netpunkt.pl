@@ -88,7 +88,7 @@ export default function KierkiGame({ room, currentUser, onGameEnd }) {
       {myTurn && !finished && <Badge className="bg-purple-500 text-white">Twoja kolej</Badge>}
 
       {st.phase === 'pass' && !st.passed?.[currentUser?.id] && (
-        <motionPassBar passPick={passPick} onSubmit={submitPass} busy={busy} />
+        <MotionPassBar passPick={passPick} onSubmit={submitPass} busy={busy} />
       )}
 
       <div className="flex flex-wrap gap-2 justify-center">
@@ -115,7 +115,7 @@ export default function KierkiGame({ room, currentUser, onGameEnd }) {
   );
 }
 
-function motionPassBar({ passPick, onSubmit, busy }) {
+function MotionPassBar({ passPick, onSubmit, busy }) {
   return (
     <div className="text-center">
       <Button size="sm" disabled={busy || passPick.length !== 3} onClick={onSubmit}>

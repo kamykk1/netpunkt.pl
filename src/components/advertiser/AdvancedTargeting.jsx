@@ -4,10 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { 
-  Target, Users, MapPin, Clock, Smartphone, Globe,
+  Target, Users, Clock, Smartphone, Globe,
   TrendingUp, Heart, Briefcase, GraduationCap, ShoppingCart,
   Gamepad2, Plane, Car, Home, Dumbbell, Music, Camera
 } from 'lucide-react';

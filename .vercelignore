@@ -1,2 +1,6 @@
 deploy/
 supabase/
+.github/
+**/*.sql
+docker-compose.yml
+Dockerfile
