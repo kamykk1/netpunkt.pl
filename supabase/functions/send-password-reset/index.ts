@@ -6,6 +6,7 @@ import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { requireAnonApiKey } from "../_shared/requireAnonApiKey.ts";
 import { buildPasswordResetRedirect } from "../_shared/redirectOrigin.ts";
+import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
 
 async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
@@ -21,20 +22,27 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Method not allowed" }, 405, "POST, OPTIONS");
   }
 
-  const originFail = requireAllowedOrigin(req, "POST, OPTIONS");
-  if (originFail) {
-    return new Response(originFail.body, {
-      status: originFail.status,
-      headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
-    });
-  }
+  const edgeSecret = (Deno.env.get("PASSWORD_RESET_EDGE_SECRET") ?? "").trim();
+  const callerSecret = req.headers.get("X-Password-Reset-Edge-Secret") ?? "";
+  const edgeAuth =
+    isPostbackSecretStrong(edgeSecret) && timingSafeEqual(edgeSecret, callerSecret);
 
-  const authFail = requireAnonApiKey(req);
-  if (authFail) {
-    return new Response(authFail.body, {
-      status: authFail.status,
-      headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
-    });
+  if (!edgeAuth) {
+    const originFail = requireAllowedOrigin(req, "POST, OPTIONS");
+    if (originFail) {
+      return new Response(originFail.body, {
+        status: originFail.status,
+        headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
+      });
+    }
+
+    const authFail = requireAnonApiKey(req);
+    if (authFail) {
+      return new Response(authFail.body, {
+        status: authFail.status,
+        headers: { ...buildCorsHeaders(req, "POST, OPTIONS"), "Content-Type": "application/json" },
+      });
+    }
   }
 
   const ip = clientIp(req);
@@ -47,7 +55,8 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { email } = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
+    const { email } = body;
     if (!email || typeof email !== "string") {
       return jsonCors(req, { error: "email required" }, 400, "POST, OPTIONS");
     }
@@ -78,6 +87,7 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
     );
+
     const redirectTo = buildPasswordResetRedirect();
     if (!redirectTo) {
       console.error("send-password-reset: brak SITE_URL / PUBLIC_ORIGIN (https)");
