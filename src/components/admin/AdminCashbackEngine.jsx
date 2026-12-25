@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AdminSwitch } from '@/components/admin/AdminToggle';
 import AdminCashbackPageEditor from '@/components/admin/AdminCashbackPageEditor.jsx';
+import { navigateAdminTab } from '@/lib/adminPanelNav';
 
 const emptyStore = {
   name: '', slug: '', logo_url: '', description: '', category: 'inne',
@@ -585,7 +586,24 @@ export default function AdminCashbackEngine() {
   return (
     <div className="space-y-6">
       <AdminCashbackPageEditor />
-      <AutoSyncPanel />
+      <Card className="bg-emerald-50/80 border-emerald-200">
+        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Import z Admitad, MyLead, TradeDoubler, Awin…</p>
+            <p className="text-xs text-slate-600 mt-1">
+              Synchronizacja sklepów, kuponów i ofert partnerskich jest w jednej zakładce panelu — wraz z kluczami API.
+            </p>
+          </div>
+          <Button
+            type="button"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+            onClick={() => navigateAdminTab('affiliate-sync-hub')}
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Otwórz synchronizację sieci
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Payout approvals */}
       <Card className="bg-slate-100/60 border-slate-200">

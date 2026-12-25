@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import {
   ShoppingBag, Package, Loader2, CheckCircle2, XCircle, Clock,
   ExternalLink, Trash2, Edit2, RefreshCw, Star, Image as ImageIcon,
-  Truck, AlertCircle, Search, Inbox, Layers, Workflow,
+  Truck, AlertCircle, Search, Inbox, Layers, Workflow, Network,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
+import { navigateAdminTab } from '@/lib/adminPanelNav';
 
 function affiliateApiBase() {
   const base = (getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
@@ -285,17 +286,28 @@ export default function AdminAffiliatePanel() {
             Workflow: <span className="text-orange-700">Import → akceptacja → katalog punktowy → zamówienia użytkowników</span>.
           </p>
         </div>
-        <Button
-          onClick={() => syncMutation.mutate()}
-          disabled={syncMutation.isPending}
-          className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white shrink-0"
-        >
-          {syncMutation.isPending ? (
-            <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importuj z sieci…</>
-          ) : (
-            <><RefreshCw className="w-4 h-4 mr-2" /> Importuj oferty</>
-          )}
-        </Button>
+        <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            className="border-emerald-300 text-emerald-800"
+            onClick={() => navigateAdminTab('affiliate-sync-hub')}
+          >
+            <Network className="w-4 h-4 mr-2" />
+            Hub synchronizacji
+          </Button>
+          <Button
+            onClick={() => syncMutation.mutate()}
+            disabled={syncMutation.isPending}
+            className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white"
+          >
+            {syncMutation.isPending ? (
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importuj z sieci…</>
+            ) : (
+              <><RefreshCw className="w-4 h-4 mr-2" /> Tylko sklep</>
+            )}
+          </Button>
+        </div>
       </motion.div>
 
       <Card className="border-slate-200 bg-white">

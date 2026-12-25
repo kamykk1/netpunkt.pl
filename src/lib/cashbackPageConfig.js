@@ -4,8 +4,10 @@ export const CASHBACK_PAGE_CONFIG_KEY = 'cashback_page_config';
 
 export const DEFAULT_CASHBACK_SECTION_ORDER = [
   'wallet',
+  'disclosure',
   'how_it_works',
   'featured',
+  'networks',
   'stores',
   'faq',
   'transactions',
@@ -14,8 +16,10 @@ export const DEFAULT_CASHBACK_SECTION_ORDER = [
 
 export const CASHBACK_SECTION_LABELS = {
   wallet: 'Portfel (4 kafelki)',
+  disclosure: 'Informacja o linkach partnerskich (AdSense/afiliacja)',
   featured: 'Najwyższy cashback',
   how_it_works: 'Jak to działa (3 kroki)',
+  networks: 'Pasek sieci partnerskich',
   stores: 'Katalog sklepów',
   faq: 'FAQ',
   transactions: 'Historia transakcji',
@@ -25,7 +29,12 @@ export const CASHBACK_SECTION_LABELS = {
 export const DEFAULT_CASHBACK_PAGE_CONTENT = {
   hero_title: 'Cashback i kody rabatowe',
   hero_subtitle:
-    'Kupujesz w sklepie jak zawsze — my śledzimy prowizję i oddajemy Ci część jako zwrot w punktach lub wypłacie.',
+    'Przeszukuj setki sklepów, porównuj stawki zwrotu i aktywuj cashback jednym kliknięciem — bez zmiany ceny w sklepie.',
+  hero_search_placeholder: 'Szukaj sklepu lub kategorii (np. moda, RTV, sport)…',
+  disclosure_title: 'Jak zarabiamy na cashbacku',
+  disclosure_body:
+    'Linki „Przejdź do sklepu” są linkami afiliacyjnymi — sklep może wypłacić nam prowizję od Twojego zakupu, a część przekazujemy Tobie. '
+    + 'Nie sprzedajemy Twoich danych zakupowych. Reklamy wyświetlane na stronie (np. Google AdSense) są oznaczone jako reklama i nie zastępują listy sklepów ani porad poniżej.',
   referral_title: 'Poleć i zarabiaj',
   referral_body:
     'Za każdego poleconego znajomego dostajesz 10% wartości jego zatwierdzonego cashbacku — na bieżąco, automatycznie.',

@@ -189,8 +189,11 @@ export function CashbackButton({ store, user }) {
         {opening
           ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
           : <ExternalLink className="w-4 h-4 mr-2" />}
-        Przejdź do sklepu i aktywuj cashback
+        Przejdź do sklepu (link partnerski)
       </Button>
+      <p className="text-[11px] text-slate-500 text-center leading-snug">
+        Kliknięcie otworzy witrynę sklepu w nowej karcie. NetPunkt może otrzymać prowizję afiliacyjną — część oddajemy jako cashback.
+      </p>
       {manualOpenUrl && (
         <Button
           type="button"

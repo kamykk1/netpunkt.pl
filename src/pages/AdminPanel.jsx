@@ -47,6 +47,7 @@ import AdminDailyBonus from '@/components/admin/AdminDailyBonus.jsx';
 import AdminShopManager from '@/components/admin/AdminShopManager.jsx';
 import AdminOrdersManager from '@/components/admin/AdminOrdersManager.jsx';
 import AdminAffiliatePanel from '@/components/admin/AdminAffiliatePanel.jsx';
+import AdminAffiliateSyncHub from '@/components/admin/AdminAffiliateSyncHub.jsx';
 import AdminCashbackEngine from '@/components/admin/AdminCashbackEngine.jsx';
 import AdminAppUpdater from '@/components/admin/AdminAppUpdater.jsx';
 import AdminGuides from '@/components/admin/AdminGuides.jsx';
@@ -72,6 +73,15 @@ export default function AdminPanel() {
   const [deleteAd, setDeleteAd] = useState(null);
   const [activeTab, setActiveTab] = useState(readSavedAdminTab);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const handler = (e) => {
+      const tab = e.detail?.tab;
+      if (tab && findAdminNavItem(tab)) setActiveTab(tab);
+    };
+    window.addEventListener('admin-panel-tab', handler);
+    return () => window.removeEventListener('admin-panel-tab', handler);
+  }, []);
 
   const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ['currentUser'],
@@ -710,6 +720,10 @@ export default function AdminPanel() {
                 <AdminShopManager />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="affiliate-sync-hub" className="mt-0">
+            <AdminAffiliateSyncHub />
           </TabsContent>
 
           {/* Affiliate Tab */}
