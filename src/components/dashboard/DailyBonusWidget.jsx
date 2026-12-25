@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { CalendarCheck, Zap, Loader2, Check, Flame, Gift } from 'lucide-react';
+import { CalendarCheck, Loader2, Check, Flame, Gift } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { supabase } from '@/lib/supabase';
 
 export default function DailyBonusWidget() {
@@ -99,7 +100,7 @@ export default function DailyBonusWidget() {
                 )}
               </div>
               <div className="flex items-center gap-0.5">
-                <Zap className={`w-2.5 h-2.5 ${isCompleted ? 'text-emerald-600' : isCurrent ? 'text-teal-600' : 'text-slate-600'}`} />
+                <NetPunktIcon className={`w-2.5 h-2.5 ${isCompleted ? 'text-emerald-600' : isCurrent ? 'text-teal-600' : 'text-slate-600'}`} />
                 <span className={`text-[10px] font-bold ${isCompleted ? 'text-emerald-600' : isCurrent ? 'text-teal-300' : 'text-slate-500'}`}>
                   {reward}
                 </span>

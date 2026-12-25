@@ -23,7 +23,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminSwitch, AdminToggleRow } from '@/components/admin/AdminToggle';
-import { Loader2, Save, Coins, Users, Percent, Zap, CreditCard, Shield, Gamepad2, ExternalLink, Landmark, Globe, ShoppingBag } from 'lucide-react';
+import { Loader2, Save, Coins, Users, Percent, CreditCard, Shield, Gamepad2, ExternalLink, Landmark, Globe, ShoppingBag } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { Textarea } from "@/components/ui/textarea";
 import AdminLandingBannerEditor from '@/components/admin/AdminLandingBannerEditor';
 
@@ -539,7 +540,7 @@ export default function AdminSettingsForm({ settings }) {
       <Card className="bg-slate-200/500 border-purple-200">
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2">
-            <Zap className="w-5 h-5 text-yellow-600" />
+            <NetPunktIcon className="w-5 h-5 text-amber-500" />
             Eventy i mnożniki
           </CardTitle>
         </CardHeader>

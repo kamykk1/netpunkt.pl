@@ -3,7 +3,8 @@ import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Loader2, Clock, CheckCircle, Coins, ExternalLink, AlertTriangle, Zap } from 'lucide-react';
+import { Loader2, Clock, CheckCircle, Coins, ExternalLink, AlertTriangle } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { openExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
@@ -195,7 +196,7 @@ export default function AdViewer() {
             transition={{ delay: 0.2, type: "spring" }}
             className="w-24 h-24 mx-auto bg-gradient-to-br from-purple-500/20 to-cyan-500/20 rounded-full flex items-center justify-center mb-6 border border-purple-200"
           >
-            <Zap className="w-12 h-12 text-yellow-600" />
+            <NetPunktIcon className="w-12 h-12 text-amber-500" />
           </motion.div>
           <h1 className="text-3xl font-bold mb-2">Gratulacje!</h1>
           <p className="text-4xl text-yellow-600 font-bold mb-2">+{finalPoints} netpunktów</p>

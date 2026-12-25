@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, Zap, Mail, ArrowLeft } from 'lucide-react';
+import { Loader2, Mail, ArrowLeft } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { validateRegistrationMinimal } from '@/lib/personal-data';
 const FORGOT_COOLDOWN_MS = 5 * 60_000;
 
@@ -142,7 +143,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <Zap className="w-8 h-8 text-purple-600" />
+            <NetPunktIcon className="w-8 h-8 text-purple-600" />
             <span className="logo-text text-4xl">netpunkt.pl</span>
           </div>
         </div>
@@ -156,7 +157,7 @@ export default function LoginPage() {
               {mode === 'login'
                 ? 'Witaj ponownie'
                 : mode === 'register'
-                ? <><span>Dołącz do </span><Zap className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" aria-hidden="true" /><span>netpunkt i zacznij zarabiać</span></>
+                ? <><span>Dołącz do </span><NetPunktIcon className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" /><span>netpunkt i zacznij zarabiać</span></>
                 : 'Otrzymasz email z linkiem do resetu hasła'}
             </CardDescription>
           </CardHeader>

@@ -28,6 +28,7 @@ import {
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 import FinancialEditorialSection from '@/components/financial/FinancialEditorialSection.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 
 function productOutboundUrl(product) {
   return sanitizeExternalUrl(product?.lead_url || product?.tracking_url);
@@ -881,7 +882,7 @@ export default function FinancialCenter() {
             {rules.length > 0 && (
               <div className="mt-8">
                 <div className="flex items-center gap-2 mb-4">
-                  <Zap className="w-5 h-5 text-purple-600" />
+                  <NetPunktIcon className="w-5 h-5 text-purple-600" />
                   <h2 className="text-slate-900 font-bold text-lg">Inni partnerzy</h2>
                   <div className="flex-1 h-px bg-slate-200/50 ml-2" />
                 </div>
@@ -1025,7 +1026,7 @@ export default function FinancialCenter() {
         {/* Disclaimer */}
         <p className="text-center text-slate-600 text-xs mt-10 leading-relaxed max-w-2xl mx-auto">
           Oferty finansowe są prezentowane we współpracy z SystemPartnerski.pl{clEnabled ? `, ${clDisplayName}` : ''}, TradeDoubler.com oraz AWIN.
-          <Zap className="inline-block w-3 h-3 align-text-bottom text-purple-600" aria-hidden="true" />netpunkt.pl nie jest instytucją finansową i nie udziela porad finansowych. Przed złożeniem wniosku zapoznaj się
+          <NetPunktIcon className="inline-block w-3 h-3 align-text-bottom text-purple-600" />netpunkt.pl nie jest instytucją finansową i nie udziela porad finansowych. Przed złożeniem wniosku zapoznaj się
           z warunkami oferty dostępnymi na stronie partnera.
         </p>
       </div>

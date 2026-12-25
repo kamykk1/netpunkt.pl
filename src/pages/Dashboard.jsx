@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { 
   Coins, Eye, TrendingUp, Users, Gift, Target,
-  Zap, ArrowRight, Clock, Star, Crown, Loader2, BarChart3, Globe
+  ArrowRight, Clock, Star, Crown, Loader2, BarChart3, Globe
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import DailyBonusWidget from '@/components/dashboard/DailyBonusWidget.jsx';
 import PartnerTransactionsPanel from '@/components/partners/PartnerTransactionsPanel.jsx';
 import TournamentLeaderboard from '@/components/tournaments/TournamentLeaderboard.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -252,11 +253,11 @@ export default function Dashboard() {
                   <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 cursor-pointer transition-all group">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-slate-300/60 flex items-center justify-center">
-                        <Zap className="w-5 h-5 text-slate-900" />
+                        <NetPunktIcon className="w-5 h-5 text-slate-900" />
                       </div>
                       <div>
-                        <p className="text-slate-900 font-semibold text-sm">Zarabiaj punkty</p>
-                        <p className="text-slate-900/70 text-xs">Oglądaj reklamy i zbieraj punkty</p>
+                        <p className="text-slate-900 font-semibold text-sm">Zarabiaj netpunkty</p>
+                        <p className="text-slate-900/70 text-xs">Oglądaj reklamy i zbieraj netpunkty</p>
                       </div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-slate-900 group-hover:translate-x-1 transition-transform" />

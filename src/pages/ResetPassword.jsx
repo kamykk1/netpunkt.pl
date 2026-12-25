@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, Zap, Lock, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Loader2, Lock, CheckCircle2, ArrowLeft } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { createPageUrl } from '@/utils';
 
 export default function ResetPassword() {
@@ -70,7 +71,7 @@ export default function ResetPassword() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <Zap className="w-8 h-8 text-purple-500" />
+            <NetPunktIcon className="w-8 h-8 text-purple-500" />
             <span className="logo-text text-4xl">netpunkt.pl</span>
           </div>
         </div>
