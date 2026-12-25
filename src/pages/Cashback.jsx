@@ -237,25 +237,28 @@ export default function Cashback() {
   const pointRate = Number(pointRateSetting) || 100;
   const pendingPoints = Math.floor(pendingPln * pointRate);
 
-  const walletGrid = (
-    <div className="mb-6 space-y-2">
-      <Card className="bg-amber-50 border-amber-200 shadow-md h-auto max-w-md">
-        <CardContent className="p-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-slate-600 text-xs font-medium">{copy.wallet_pending_label}</p>
-            <div className="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900">
-              <NetPunktAmount value={pendingPoints} numberClassName="text-xl sm:text-2xl font-bold text-amber-900" />
-            </div>
-            {copy.wallet_pending_hint ? (
-              <p className="text-slate-500 text-[11px] leading-snug mt-2">{copy.wallet_pending_hint}</p>
-            ) : null}
+  const heroPendingWallet = (
+    <div className="rounded-xl bg-emerald-800/50 border border-emerald-300/40 p-2.5 sm:p-3 shadow-md shadow-emerald-900/25 w-full sm:max-w-[19rem] sm:flex-1 sm:min-w-[12rem]">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-emerald-50/95 text-[11px] sm:text-xs font-medium">{copy.wallet_pending_label}</p>
+          <div className="mt-1">
+            <NetPunktAmount
+              value={pendingPoints}
+              numberClassName="text-lg sm:text-xl font-bold text-white"
+              wordClassName="text-emerald-50 text-sm font-semibold"
+              iconClassName="w-4 h-4 text-amber-300 shrink-0"
+            />
           </div>
-          <Clock className="w-6 h-6 text-amber-600 shrink-0" aria-hidden />
-        </CardContent>
-      </Card>
-      {copy.wallet_approved_hint ? (
-        <p className="text-slate-500 text-xs leading-snug max-w-md">{copy.wallet_approved_hint}</p>
-      ) : null}
+          {copy.wallet_pending_hint ? (
+            <p className="text-emerald-50/80 text-[10px] sm:text-[11px] leading-snug mt-2">{copy.wallet_pending_hint}</p>
+          ) : null}
+          {copy.wallet_approved_hint ? (
+            <p className="text-emerald-50/90 text-[10px] sm:text-[11px] leading-snug mt-1 font-medium">{copy.wallet_approved_hint}</p>
+          ) : null}
+        </div>
+        <Clock className="w-5 h-5 text-amber-200 shrink-0 mt-0.5" aria-hidden />
+      </div>
     </div>
   );
 
@@ -471,13 +474,15 @@ export default function Cashback() {
       <section className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-              <div className="flex-1 min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight">{copy.hero_title}</h1>
-                <p className="text-emerald-50/90 text-xs sm:text-sm leading-snug mt-1">{copy.hero_subtitle}</p>
-              </div>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight">{copy.hero_title}</h1>
+              <p className="text-emerald-50/90 text-xs sm:text-sm leading-snug mt-1">{copy.hero_subtitle}</p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-stretch gap-3 sm:gap-4">
+              {heroPendingWallet}
               {profile?.referral_code && (
-                <div className="rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-2.5 shadow-md shadow-emerald-900/20 w-full sm:max-w-[19rem] sm:shrink-0">
+                <div className="rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-2.5 shadow-md shadow-emerald-900/20 w-full sm:max-w-[19rem] sm:flex-1 sm:min-w-[12rem]">
                   <h3 className="text-xs sm:text-sm font-semibold flex items-center gap-1 text-white leading-tight">
                     <Users className="w-3.5 h-3.5 shrink-0" />{copy.referral_title}
                   </h3>
@@ -524,7 +529,6 @@ export default function Cashback() {
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
-        {walletGrid}
         {pageConfig.sectionOrder.filter((id) => id !== 'wallet').map((id) => sectionBlocks[id]).filter(Boolean)}
       </div>
 
