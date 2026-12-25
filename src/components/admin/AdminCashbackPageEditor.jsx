@@ -192,7 +192,7 @@ export default function AdminCashbackPageEditor() {
           {[
             ['wallet_pending_label', 'Etykieta: oczekujący cashback (netPunkt)'],
             ['wallet_pending_hint', 'Podpis pod kafelkiem oczekującym'],
-            ['wallet_approved_hint', 'Informacja: netPunkty zatwierdzane (pod portfelem)'],
+            ['wallet_approved_hint', 'Druga linia w ramce oczekującego cashbacku (baner)'],
           ].map(([key, label]) => (
             <div key={key}>
               <Label>{label}</Label>

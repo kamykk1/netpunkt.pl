@@ -31,7 +31,7 @@ export const CASHBACK_SECTION_LABELS = {
 export const DEFAULT_CASHBACK_PAGE_CONTENT = {
   hero_title: 'Cashback i kody rabatowe',
   hero_subtitle:
-    'Przeszukuj setki sklepów, porównuj stawki zwrotu i aktywuj cashback jednym kliknięciem — bez zmiany ceny w sklepie.',
+    'W jednym miejscu setki sklepów, zobacz i aktywuj cashback — zyskując bez zmiany ceny w sklepie.',
   hero_search_placeholder: 'Szukaj sklepu lub kategorii (np. moda, RTV, sport)…',
   disclosure_title: 'Jak zarabiamy na cashbacku',
   disclosure_body:
@@ -42,7 +42,7 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
     'Za każdego poleconego znajomego dostajesz 10% wartości jego zatwierdzonego cashbacku — na bieżąco, automatycznie.',
   wallet_approved_label: 'Zatwierdzony cashback',
   wallet_pending_label: 'Oczekujący cashback',
-  wallet_pending_hint: 'Przeliczone automatycznie z oczekujących transakcji (po zatwierdzeniu przez sklep).',
+  wallet_pending_hint: 'Przeliczane i dodawane automatycznie z oczekujących transakcji (po zatwierdzeniu przez sklep).',
   wallet_approved_hint: 'netPunkty zatwierdzane są automatycznie.',
   /** @deprecated — zachowane dla starych zapisów admina */
   wallet_pending_points_label: 'Oczekujące netPunktów',
@@ -102,6 +102,12 @@ export function parseCashbackPageConfig(raw) {
     }
     if (!content.wallet_pending_hint) {
       content.wallet_pending_hint = content.wallet_pending_points_hint || DEFAULT_CASHBACK_PAGE_CONTENT.wallet_pending_hint;
+    }
+    if (content.wallet_pending_hint?.startsWith('Przeliczone automatycznie')) {
+      content.wallet_pending_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_pending_hint;
+    }
+    if (content.hero_subtitle?.includes('Przeszukuj setki sklepów')) {
+      content.hero_subtitle = DEFAULT_CASHBACK_PAGE_CONTENT.hero_subtitle;
     }
     if (content.wallet_approved_points_hint === 'Operacje zatwierdzone automatycznie są na Twoim koncie'
       || content.wallet_approved_points_hint === 'netPunkt zatwierdzane są automatycznie na Twoim koncie') {
