@@ -7,8 +7,9 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
   LayoutDashboard, Plus, Eye, Users, Coins, TrendingUp, Loader2, 
-  Pencil, Trash2, AlertTriangle, ArrowLeft, Gift, ShoppingBag, Zap, Shield, CreditCard, BarChart3, Flag, Briefcase, CalendarCheck, Store
+  Pencil, Trash2, AlertTriangle, ArrowLeft, Gift, ShoppingBag, Shield, CreditCard, BarChart3, Flag, Briefcase, CalendarCheck, Store
 } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -248,7 +249,7 @@ export default function AdminPanel() {
         >
           <div>
             <h1 className="text-3xl font-bold text-slate-900">Panel Administratora</h1>
-            <p className="text-slate-500 mt-1">Zarządzaj platformą <Zap className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" aria-hidden="true" />netpunkt.pl</p>
+            <p className="text-slate-500 mt-1">Zarządzaj platformą <NetPunktIcon className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" />netpunkt.pl</p>
           </div>
           <Link to={createPageUrl('Dashboard')}>
             <Button variant="outline" className="border-purple-200 text-slate-600 hover:bg-purple-100 hover:text-slate-900 bg-transparent">

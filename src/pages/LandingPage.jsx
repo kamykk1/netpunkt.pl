@@ -3,9 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/lib/AuthContext';
-import {
-  Zap, ArrowRight, Shield,
-} from 'lucide-react';
+import { ArrowRight, Shield } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { Button } from "@/components/ui/button";
 import { supabase } from '@/lib/supabase';
 import LandingBannerCarousel, { LandingEarnMethodsCarousel } from '@/components/landing/LandingBannerCarousel';
@@ -102,7 +101,7 @@ export default function LandingPage() {
       <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white/95 backdrop-blur-xl border-b border-purple-200 shadow-sm' : 'bg-transparent'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-purple-600" aria-hidden="true" />
+            <NetPunktIcon className="w-5 h-5 text-purple-600" />
             <span className="logo-text text-2xl">netpunkt.pl</span>
           </span>
           <div className="flex items-center gap-3">
@@ -179,7 +178,7 @@ export default function LandingPage() {
       <footer className="bg-white border-t border-slate-200 py-10 px-4">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
           <span className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-purple-600" aria-hidden="true" />
+            <NetPunktIcon className="w-4 h-4 text-purple-600" />
             <span className="logo-text text-xl">netpunkt.pl</span>
           </span>
           <div className="flex gap-6 text-sm text-slate-500">
@@ -191,7 +190,7 @@ export default function LandingPage() {
             <Link to={createPageUrl('PrivacyPolicy')} className="hover:text-slate-800 transition-colors">Prywatność</Link>
             <Link to={createPageUrl('TermsOfService')} className="hover:text-slate-800 transition-colors">Regulamin</Link>
           </div>
-          <p className="text-sm text-slate-500">© 2026 <Zap className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" aria-hidden="true" />netpunkt.pl. Wszelkie prawa zastrzeżone.</p>
+          <p className="text-sm text-slate-500">© 2026 <NetPunktIcon className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" />netpunkt.pl. Wszelkie prawa zastrzeżone.</p>
         </div>
         <p className="max-w-5xl mx-auto mt-6 text-center text-[11px] text-slate-400 select-all break-all">mylead-verification: a613cbe2a864668e239eba3080669ed0</p>
       </footer>
