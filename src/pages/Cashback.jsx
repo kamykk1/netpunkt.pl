@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Gift, Coins, Clock, CheckCircle, XCircle, ShoppingBag, Loader2,
-  Users, Search, Sparkles, Percent,
+  Users, Search, Sparkles, Percent, Star, ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,7 @@ import {
   parseUserSharePercent,
 } from '@/lib/cashbackHelpers';
 import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbackPageConfig';
+import { isCashbackFeaturedTopEnabled, parseCashbackStoreIds } from '@/lib/cashbackPageStores';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
@@ -175,14 +176,39 @@ export default function Cashback() {
 
   const showStoresByCategory = category === 'all' && !search.trim() && !azLetter && categoryList.length > 1;
 
-  const featuredStores = useMemo(() => {
-    const byRate = [...stores].sort(
+  const storesByRateDesc = useMemo(
+    () => [...stores].sort(
       (a, b) => effectiveCashbackRate(b, userSharePercent) - effectiveCashbackRate(a, userSharePercent),
-    );
-    return byRate.slice(0, 6);
-  }, [stores, userSharePercent]);
+    ),
+    [stores, userSharePercent],
+  );
 
-  const featuredIds = useMemo(() => new Set(featuredStores.map((s) => s.id)), [featuredStores]);
+  const featuredTopStores = useMemo(() => storesByRateDesc.slice(0, 3), [storesByRateDesc]);
+
+  const recommendedStores = useMemo(() => {
+    const ids = parseCashbackStoreIds(copy.recommended_store_ids);
+    return ids
+      .map((id) => stores.find((s) => s.id === id))
+      .filter(Boolean);
+  }, [stores, copy.recommended_store_ids]);
+
+  const featuredTopEnabled = isCashbackFeaturedTopEnabled(copy);
+
+  const catalogPreview = !search.trim() && category === 'all' && !azLetter;
+
+  const featuredIds = useMemo(
+    () => new Set(featuredTopStores.map((s) => s.id)),
+    [featuredTopStores],
+  );
+
+  const scrollToCatalog = () => {
+    setSortBy('rate');
+    setCategory('all');
+    setAzLetter(null);
+    requestAnimationFrame(() => {
+      document.getElementById('cashback-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   const storesByCategory = useMemo(() => {
     if (!showStoresByCategory) return null;
@@ -241,24 +267,47 @@ export default function Cashback() {
     </div>
   );
 
+  const previewGrid = (list, { featured: isFeat }) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {list.slice(0, 3).map((store, i) => (
+        <StoreCard
+          key={store.id}
+          store={store}
+          couponCount={couponCounts[store.id] || 0}
+          index={i}
+          featured={isFeat}
+          userSharePercent={userSharePercent}
+        />
+      ))}
+    </div>
+  );
+
+  const seeMoreBtn = (totalCount) => (totalCount > 3 ? (
+    <div className="mt-4 flex justify-center">
+      <Button type="button" variant="outline" onClick={scrollToCatalog} className="border-emerald-300 text-emerald-800 hover:bg-emerald-50">
+        Zobacz więcej
+        <ChevronRight className="w-4 h-4 ml-1" />
+      </Button>
+    </div>
+  ) : null);
+
   const sectionBlocks = {
-    featured: !storesLoading && featuredStores.length > 0 && !search && category === 'all' && !azLetter ? (
+    recommended: !storesLoading && catalogPreview && recommendedStores.length > 0 ? (
+      <div key="recommended" className="mb-8">
+        <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <Star className="w-5 h-5 text-violet-600 fill-violet-100" /> Polecane
+        </h2>
+        {previewGrid(recommendedStores, { featured: false })}
+        {seeMoreBtn(recommendedStores.length)}
+      </div>
+    ) : null,
+    featured: !storesLoading && catalogPreview && featuredTopEnabled && featuredTopStores.length > 0 ? (
       <div key="featured" className="mb-8">
         <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-amber-500" /> Najwyższy cashback teraz
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {featuredStores.map((store, i) => (
-            <StoreCard
-              key={store.id}
-              store={store}
-              couponCount={couponCounts[store.id] || 0}
-              index={i}
-              featured
-              userSharePercent={userSharePercent}
-            />
-          ))}
-        </div>
+        {previewGrid(featuredTopStores, { featured: true })}
+        {seeMoreBtn(storesByRateDesc.length)}
       </div>
     ) : null,
     how_it_works: (
@@ -275,7 +324,7 @@ export default function Cashback() {
       </div>
     ),
     stores: (
-      <Card key="stores" className="bg-white border-slate-200 mb-8">
+      <Card key="stores" id="cashback-catalog" className="bg-white border-slate-200 mb-8 scroll-mt-6">
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-emerald-600" />Katalog sklepów</CardTitle>
           <div className="flex flex-col gap-3 mt-4">

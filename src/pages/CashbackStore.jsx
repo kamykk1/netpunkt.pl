@@ -18,8 +18,6 @@ import {
 } from '@/components/cashback/storeUi';
 import { parseUserSharePercent } from '@/lib/cashbackHelpers';
 import { usePolishDisplayText } from '@/hooks/usePolishDisplayText';
-import CashbackAffiliateDisclosure from '@/components/cashback/CashbackAffiliateDisclosure.jsx';
-
 export default function CashbackStore() {
   const params = new URLSearchParams(window.location.search);
   const storeId = params.get('id');
@@ -161,7 +159,6 @@ export default function CashbackStore() {
           </p>
         </div>
 
-        <CashbackAffiliateDisclosure className="mt-6" compact />
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 border-t border-slate-200 backdrop-blur sm:hidden z-20">

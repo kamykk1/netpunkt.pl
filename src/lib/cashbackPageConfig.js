@@ -8,6 +8,7 @@ export const CASHBACK_HIDDEN_SECTIONS = ['disclosure', 'networks', 'payouts'];
 export const DEFAULT_CASHBACK_SECTION_ORDER = [
   'wallet',
   'how_it_works',
+  'recommended',
   'featured',
   'stores',
   'faq',
@@ -17,7 +18,8 @@ export const DEFAULT_CASHBACK_SECTION_ORDER = [
 export const CASHBACK_SECTION_LABELS = {
   wallet: 'Portfel (oczekujący cashback)',
   disclosure: 'Informacja o linkach partnerskich (AdSense/afiliacja)',
-  featured: 'Najwyższy cashback',
+  recommended: 'Polecane sklepy (wybór admina)',
+  featured: 'Najwyższy cashback (top 3)',
   how_it_works: 'Jak to działa (3 kroki)',
   networks: 'Pasek sieci partnerskich',
   stores: 'Katalog sklepów',
@@ -48,8 +50,10 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
   wallet_approved_points_label: 'netPunktów zatwierdzone',
   wallet_approved_points_hint: 'netPunkty zatwierdzane są automatycznie.',
   payout_button: 'Wypłać punkty',
+  featured_top_enabled: 'true',
+  recommended_store_ids: '',
   steps: [
-    { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
+    { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link do sklepu.' },
     { step: '2', title: 'Kupuj', body: 'Złóż zamówienie w tej samej karcie przeglądarki. Nie usuwaj ciasteczek sklepu przed płatnością.' },
     { step: '3', title: 'Odbierz', body: 'Transakcja pojawi się jako oczekująca. Po zatwierdzeniu przez sklep punkty trafiają do portfela.' },
   ],
@@ -74,10 +78,20 @@ export function parseCashbackPageConfig(raw) {
     }
     order = order.filter((id) => !CASHBACK_HIDDEN_SECTIONS.includes(id));
     const hi = order.indexOf('how_it_works');
+    const rec = order.indexOf('recommended');
     const fe = order.indexOf('featured');
     if (hi >= 0 && fe >= 0 && hi > fe) {
       order.splice(hi, 1);
       order.splice(fe, 0, 'how_it_works');
+    }
+    if (rec >= 0 && fe >= 0 && rec > fe) {
+      order.splice(rec, 1);
+      order.splice(fe, 0, 'recommended');
+    }
+    if (!order.includes('recommended')) {
+      const feIdx = order.indexOf('featured');
+      if (feIdx >= 0) order.splice(feIdx, 0, 'recommended');
+      else order.push('recommended');
     }
     const content = { ...DEFAULT_CASHBACK_PAGE_CONTENT, ...(parsed.content || {}) };
     if (!content.wallet_approved_hint) {

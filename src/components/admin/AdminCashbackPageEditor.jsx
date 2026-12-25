@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2, ChevronUp, ChevronDown, Save } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { loadAdminSiteSettings, upsertSiteSetting } from '@/lib/siteSettingsSave';
 import {
   CASHBACK_PAGE_CONFIG_KEY,
@@ -14,6 +17,7 @@ import {
   parseCashbackPageConfig,
   serializeCashbackPageConfig,
 } from '@/lib/cashbackPageConfig';
+import { parseCashbackStoreIds } from '@/lib/cashbackPageStores';
 
 export default function AdminCashbackPageEditor() {
   const [loading, setLoading] = useState(true);
@@ -46,6 +50,28 @@ export default function AdminCashbackPageEditor() {
   };
 
   const setContentField = (key, value) => setContent((c) => ({ ...c, [key]: value }));
+
+  const { data: pickerStores = [] } = useQuery({
+    queryKey: ['admin-cashback-store-picker'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('cashback_stores')
+        .select('id, name, is_active')
+        .eq('is_active', true)
+        .order('name');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const recommendedIds = parseCashbackStoreIds(content.recommended_store_ids);
+
+  const toggleRecommendedStore = (id) => {
+    const next = recommendedIds.includes(id)
+      ? recommendedIds.filter((x) => x !== id)
+      : [...recommendedIds, id];
+    setContentField('recommended_store_ids', next.join(','));
+  };
 
   const setStepField = (idx, field, value) => {
     setContent((c) => {
@@ -123,6 +149,42 @@ export default function AdminCashbackPageEditor() {
           <div>
             <Label>Tekst „Poleć i zarabiaj”</Label>
             <Textarea className="mt-1" rows={2} value={content.referral_body || ''} onChange={(e) => setContentField('referral_body', e.target.value)} />
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 p-4 space-y-4 bg-slate-50/80">
+          <p className="text-sm font-medium text-slate-800">Sekcje sklepów na stronie</p>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <Label className="text-slate-700">„Najwyższy cashback teraz” (top 3)</Label>
+              <p className="text-xs text-slate-500 mt-0.5">Automatycznie według stawki zwrotu.</p>
+            </div>
+            <AdminSwitch
+              checked={(content.featured_top_enabled ?? 'true') === 'true'}
+              onCheckedChange={(v) => setContentField('featured_top_enabled', v ? 'true' : 'false')}
+            />
+          </div>
+          <div>
+            <Label className="text-slate-700">Polecane — wybierz sklepy (kolejność = kolejność na stronie, max sensownie 3+)</Label>
+            <p className="text-xs text-slate-500 mb-2">Na stronie widać 3 pierwsze, reszta pod „Zobacz więcej”.</p>
+            <ul className="max-h-48 overflow-y-auto space-y-1 border border-slate-200 rounded-md bg-white p-2">
+              {pickerStores.map((s) => (
+                <li key={s.id}>
+                  <label className="flex items-center gap-2 text-sm text-slate-800 cursor-pointer py-1 px-1 rounded hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={recommendedIds.includes(s.id)}
+                      onChange={() => toggleRecommendedStore(s.id)}
+                      className="rounded border-slate-300"
+                    />
+                    <span className="truncate">{s.name}</span>
+                  </label>
+                </li>
+              ))}
+              {pickerStores.length === 0 && (
+                <li className="text-xs text-slate-500 px-2 py-4 text-center">Brak aktywnych sklepów w bazie.</li>
+              )}
+            </ul>
           </div>
         </div>
 

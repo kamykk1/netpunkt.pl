@@ -185,15 +185,18 @@ export function CashbackButton({ store, user }) {
 
   return (
     <div className="space-y-2">
-      <Button type="button" onClick={openStore} disabled={opening} className="w-full bg-cyan-600 hover:bg-cyan-500 text-white">
+      <Button
+        type="button"
+        onClick={openStore}
+        disabled={opening}
+        size="lg"
+        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-base font-semibold shadow-md"
+      >
         {opening
-          ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          : <ExternalLink className="w-4 h-4 mr-2" />}
-        Przejdź do sklepu (link partnerski)
+          ? <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+          : <ExternalLink className="w-5 h-5 mr-2" />}
+        Przejdź do sklepu
       </Button>
-      <p className="text-[11px] text-slate-500 text-center leading-snug">
-        Kliknięcie otworzy witrynę sklepu w nowej karcie. netPunkt może otrzymać prowizję afiliacyjną — część oddajemy jako cashback.
-      </p>
       {manualOpenUrl && (
         <Button
           type="button"
