@@ -27,7 +27,10 @@ describeDeep('VPS — głębsze interakcje', () => {
 
   test('Profil — hash menu #friends', async ({ page }) => {
     await page.goto('/Profile#friends');
-    await expect(page.getByText(/Znajomi \(|Brak znajomych/i).first()).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('tab', { name: /Znajomi/ })).toHaveAttribute('data-state', 'active', {
+      timeout: 15_000,
+    });
+    await expect(page.getByText(/Znajomi \(|Brak znajomych/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
   test('Ranking sezonowy — ligi', async ({ page }) => {

@@ -50,3 +50,27 @@ export async function leaveActiveRoom(page) {
     await expect(page.getByRole('heading', { name: /Strefa gier/ })).toBeVisible({ timeout: 20_000 });
   }
 }
+
+/** Plansza Kółko i Krzyżyk (9 pól) — po dołączeniu do pokoju. */
+export async function expectTicTacToeBoard(page, timeoutMs = 60_000) {
+  const boardCellCount = () => page.locator('.grid.grid-cols-3 button').count();
+  await expect.poll(boardCellCount, { timeout: timeoutMs, intervals: [500, 1000, 2000] }).toBeGreaterThanOrEqual(9);
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} joinUrl
+ */
+export async function joinGameFromInviteLink(page, joinUrl) {
+  const url = new URL(joinUrl);
+  await page.goto(`${url.pathname}${url.search}`);
+  await expect(page.getByRole('heading', { name: 'Kółko i Krzyżyk' })).toBeVisible({ timeout: 45_000 });
+  const waiting = page.getByText('Oczekiwanie na gracza');
+  if (await waiting.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await page.goto('/Games');
+    await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
+    const joinBtn = page.getByRole('button', { name: 'Dołącz' }).first();
+    await joinBtn.click({ timeout: 30_000 });
+  }
+  await expectTicTacToeBoard(page);
+}

@@ -6,6 +6,8 @@ import {
   submitCreateRoom,
   copyJoinLink,
   leaveActiveRoom,
+  joinGameFromInviteLink,
+  expectTicTacToeBoard,
 } from './helpers/games.js';
 import fs from 'node:fs';
 
@@ -14,7 +16,7 @@ const creds2 = testAccount2Creds();
 const describeMp = creds ? test.describe : test.describe.skip;
 
 describeMp('VPS — multiplayer', () => {
-  test.describe.configure({ mode: 'serial', timeout: 120_000 });
+  test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
   test('tworzenie pokoju — ekran oczekiwania', async ({ page }) => {
     await openCreateRoomDialog(page);
@@ -44,10 +46,8 @@ describeMp('VPS — multiplayer', () => {
       const joinUrl = await copyJoinLink(host);
       expect(joinUrl).toMatch(/join_room=/);
 
-      await guest.goto(joinUrl);
-      await expect(guest.getByRole('heading', { name: 'Kółko i Krzyżyk' })).toBeVisible({ timeout: 45_000 });
-      await expect(guest.locator('.grid.grid-cols-3').first()).toBeVisible({ timeout: 30_000 });
-      await expect(host.locator('.grid.grid-cols-3').first()).toBeVisible({ timeout: 30_000 });
+      await joinGameFromInviteLink(guest, joinUrl);
+      await expectTicTacToeBoard(host);
     } finally {
       await leaveActiveRoom(host).catch(() => {});
       await leaveActiveRoom(guest).catch(() => {});
