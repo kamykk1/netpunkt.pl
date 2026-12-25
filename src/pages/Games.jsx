@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { Plus, Users, Coins,
-  Loader2, Play, Clock, X, Copy, ChevronRight, Gamepad2, Brain, Zap, BookOpen
+  Loader2, Play, Clock, X, Copy, ChevronRight, Gamepad2, Brain, Zap, BookOpen, Spade,
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

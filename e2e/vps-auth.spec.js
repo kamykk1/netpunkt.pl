@@ -22,7 +22,7 @@ describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
 
   test('gry — strefa po zalogowaniu', async ({ page }) => {
     await page.goto('/Games');
-    await expect(page.getByText(/gra|strefa/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: /Strefa gier/i })).toBeVisible({ timeout: 20_000 });
   });
 
   test('centrum finansowe ładuje się', async ({ page }) => {
