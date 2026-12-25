@@ -21,6 +21,6 @@ test.describe('Smoke netpunkt.pl', () => {
 
   test('mapa routingu — gry (publiczna sekcja)', async ({ page }) => {
     await page.goto('/Games');
-    await expect(page.getByText(/gra|strefa/i).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /Strefa gier/i })).toBeVisible({ timeout: 15_000 });
   });
 });

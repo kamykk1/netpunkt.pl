@@ -7,6 +7,25 @@ const TIC_TAC_TOE_CELL_LEGACY = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
 const JOIN_FAILURE_TOAST =
   /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|zaproszenie wygasło|Nie możesz dołączyć|Zaloguj się|Wystąpił błąd|zmienił się równocześnie/i;
 
+/** Bramka reklamy przed grą (nowy Admitad / stary baner). */
+export async function dismissPreGameIfVisible(page) {
+  const kontynuuj = page.getByRole('button', { name: 'Kontynuuj grę' });
+  const bannerVisible =
+    (await kontynuuj.isVisible({ timeout: 4000 }).catch(() => false)) ||
+    (await page.getByRole('button', { name: /Poczekaj na koniec reklamy/i }).isVisible({ timeout: 1000 }).catch(() => false));
+
+  if (bannerVisible) {
+    await expect(kontynuuj).toBeEnabled({ timeout: 35_000 });
+    await kontynuuj.click();
+    return;
+  }
+
+  const legacy = page.getByRole('button', { name: 'Zagraj!' });
+  if (await legacy.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await legacy.click();
+  }
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function tttCellCount(page) {
   const scoped = await page.locator(`${TIC_TAC_TOE_BOARD} button`).count();
@@ -27,10 +46,7 @@ export async function openCreateRoomDialog(page, gameHeading = 'Kółko i Krzyż
     .filter({ has: page.getByRole('heading', { name: gameHeading, exact: true }) })
     .first();
   await card.click({ timeout: 25_000 });
-  const preGame = page.getByRole('button', { name: 'Zagraj!' });
-  if (await preGame.isVisible({ timeout: 6000 }).catch(() => false)) {
-    await preGame.click();
-  }
+  await dismissPreGameIfVisible(page);
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Utwórz nową grę' })).toBeVisible({
     timeout: 20_000,
   });
