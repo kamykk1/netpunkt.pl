@@ -228,6 +228,8 @@ export default function Games() {
   const location = useLocation();
   const navigate = useNavigate();
   const joinFromLinkRef = useRef(null);
+  const joinLinkInFlightRef = useRef(null);
+  const joinMutationRef = useRef(null);
   const [mainTab, setMainTab] = useState('multi');
   const [soloSub, setSoloSub]     = useState('all');
   const [multiSub, setMultiSub]   = useState('all');
@@ -429,6 +431,7 @@ export default function Games() {
       if (!/pełny/i.test(msg)) toast.error(msg);
     },
   });
+  joinMutationRef.current = joinMutation;
 
   // Auto-join z linku zaproszenia (?join_room=)
   useEffect(() => {
@@ -437,10 +440,12 @@ export default function Games() {
     const joinId = params.get('join_room');
     if (!joinId) {
       joinFromLinkRef.current = null;
+      joinLinkInFlightRef.current = null;
       return;
     }
     if (joinFromLinkRef.current === joinId) return;
-    joinFromLinkRef.current = joinId;
+    if (joinLinkInFlightRef.current === joinId) return;
+    joinLinkInFlightRef.current = joinId;
 
     let cancelled = false;
     (async () => {
@@ -471,6 +476,7 @@ export default function Games() {
       if (!room) {
         if (!cancelled) {
           joinFromLinkRef.current = null;
+          joinLinkInFlightRef.current = null;
           toast.error('Nie znaleziono pokoju lub zaproszenie wygasło.');
           navigate({ pathname: location.pathname, search: '' }, { replace: true });
         }
@@ -485,15 +491,20 @@ export default function Games() {
           const users = await base44.entities.User.filter({ id: oppId });
           setOpponent(users[0] || null);
         }
+        joinFromLinkRef.current = joinId;
+        joinLinkInFlightRef.current = null;
         navigate({ pathname: location.pathname, search: '' }, { replace: true });
         return;
       }
       if (room.status !== 'waiting' || room.player1_id === user.id) {
         joinFromLinkRef.current = null;
+        joinLinkInFlightRef.current = null;
         return;
       }
-      joinMutation.mutate(room, {
+      joinMutationRef.current?.mutate(room, {
         onSuccess: () => {
+          joinFromLinkRef.current = joinId;
+          joinLinkInFlightRef.current = null;
           navigate({ pathname: location.pathname, search: '' }, { replace: true });
         },
         onError: async (err) => {
@@ -511,12 +522,15 @@ export default function Games() {
                 const users = await base44.entities.User.filter({ id: oppId });
                 setOpponent(users[0] || null);
               }
+              joinFromLinkRef.current = joinId;
+              joinLinkInFlightRef.current = null;
               navigate({ pathname: location.pathname, search: '' }, { replace: true });
               return;
             }
           } catch {
             /* ignore */
           }
+          joinLinkInFlightRef.current = null;
           if (!String(err?.message || '').includes('pełny')) {
             joinFromLinkRef.current = null;
           }
@@ -525,8 +539,11 @@ export default function Games() {
     })();
     return () => {
       cancelled = true;
+      if (joinLinkInFlightRef.current === joinId) {
+        joinLinkInFlightRef.current = null;
+      }
     };
-  }, [user?.id, location.search, location.pathname, navigate, joinMutation]);
+  }, [user?.id, location.search, location.pathname, navigate]);
 
   const handleGameEnd = async (won, isDraw = false) => {
     if (!activeRoom) return;
