@@ -1,12 +1,18 @@
 // @ts-check
 import { expect } from '@playwright/test';
 
-/** Plansza TTT — data-testid + zapasowy selektor CSS. */
-const TIC_TAC_TOE_CELL =
-  '[data-testid^="tictactoe-cell-"], .max-w-\\[240px\\] .grid.grid-cols-3 button';
+const TIC_TAC_TOE_BOARD = '[data-testid="tictactoe-board"]';
+const TIC_TAC_TOE_CELL_LEGACY = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
 
 const JOIN_FAILURE_TOAST =
   /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|zaproszenie wygasło|Nie możesz dołączyć|Zaloguj się|Wystąpił błąd|zmienił się równocześnie/i;
+
+/** @param {import('@playwright/test').Page} page */
+async function tttCellCount(page) {
+  const scoped = await page.locator(`${TIC_TAC_TOE_BOARD} button`).count();
+  if (scoped >= 9) return scoped;
+  return page.locator(TIC_TAC_TOE_CELL_LEGACY).count();
+}
 
 /**
  * Lobby multiplayer → wybór gry → (opcjonalnie pre-game) → dialog tworzenia.
@@ -51,8 +57,9 @@ export async function copyJoinLink(page) {
  * @param {import('@playwright/test').Page} page
  */
 export async function leaveActiveRoom(page) {
+  await page.goto('/Games');
   const leave = page.getByRole('button', { name: /Opuść/i });
-  if (await leave.isVisible({ timeout: 3000 }).catch(() => false)) {
+  if (await leave.isVisible({ timeout: 5000 }).catch(() => false)) {
     await leave.click();
     await expect(page.getByRole('heading', { name: /Strefa gier/ })).toBeVisible({ timeout: 20_000 });
   }
@@ -73,25 +80,59 @@ export async function joinWaitingRoomById(page, roomId) {
 
 /** @param {import('@playwright/test').Page} page */
 async function assertNoJoinFailureToast(page) {
-  if ((await page.locator(TIC_TAC_TOE_CELL).count()) >= 9) return;
+  if ((await tttCellCount(page)) >= 9) return;
 
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: JOIN_FAILURE_TOAST });
   const n = await toast.count();
   if (n === 0) return;
 
   const msg = (await toast.first().textContent())?.trim() || 'błąd dołączenia';
-  if (/pełny/i.test(msg) && (await page.getByRole('button', { name: 'Wróć do gry' }).isVisible().catch(() => false))) {
-    return;
-  }
   throw new Error(`Dołączenie do gry nie powiodło się: ${msg}`);
 }
 
 /** Plansza Kółko i Krzyżyk po starcie meczu (status active). */
 export async function expectTicTacToeBoard(page, timeoutMs = 90_000) {
-  await expect.poll(() => page.locator(TIC_TAC_TOE_CELL).count(), {
+  await expect.poll(() => tttCellCount(page), {
     timeout: timeoutMs,
     intervals: [500, 1000, 2000],
   }).toBeGreaterThanOrEqual(9);
+}
+
+/**
+ * Host po join gościa — czeka aż zniknie ekran oczekiwania.
+ * @param {import('@playwright/test').Page} page
+ * @param {number} [timeoutMs]
+ */
+export async function expectHostMatchStarted(page, timeoutMs = 90_000) {
+  await expect.poll(
+    async () => {
+      const waiting = await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false);
+      if (!waiting && (await tttCellCount(page)) >= 9) return true;
+      if (!waiting) {
+        const vs = await page.getByText('VS', { exact: true }).isVisible().catch(() => false);
+        if (vs) return (await tttCellCount(page)) >= 9;
+      }
+      return false;
+    },
+    { timeout: timeoutMs, intervals: [500, 1000, 2000] },
+  ).toBeTruthy();
+  await expectTicTacToeBoard(page, 15_000);
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ */
+function waitForGameJoinResponse(page) {
+  return page.waitForResponse(
+    (res) => {
+      const url = res.url();
+      if (!url.includes('/functions/v1/game-action') && !url.includes('game-action')) return false;
+      if (res.request().method() !== 'POST') return false;
+      const body = res.request().postData() || '';
+      return /"action"\s*:\s*"join"/.test(body) && res.status() >= 200 && res.status() < 300;
+    },
+    { timeout: 90_000 },
+  );
 }
 
 /**
@@ -103,23 +144,18 @@ export async function joinGameFromInviteLink(page, joinUrl) {
   const roomId = url.searchParams.get('join_room');
   expect(roomId).toBeTruthy();
 
+  const joinResponse = waitForGameJoinResponse(page);
   await page.goto(`/Games?join_room=${roomId}`);
 
-  await expect.poll(
-    async () => {
-      const cells = await page.locator(TIC_TAC_TOE_CELL).count();
-      if (cells >= 9) return true;
+  const boardReady = expect
+    .poll(() => tttCellCount(page), { timeout: 90_000, intervals: [400, 800, 1500] })
+    .toBeGreaterThanOrEqual(9);
 
-      const resume = page.getByRole('button', { name: 'Wróć do gry' });
-      if (await resume.isVisible().catch(() => false)) {
-        await resume.first().click();
-      }
-
-      if ((await page.locator(TIC_TAC_TOE_CELL).count()) >= 9) return true;
-
-      await assertNoJoinFailureToast(page);
-      return false;
-    },
-    { timeout: 90_000, intervals: [500, 1000, 2000] },
-  ).toBeTruthy();
+  try {
+    await Promise.race([joinResponse, boardReady]);
+  } catch {
+    await assertNoJoinFailureToast(page);
+    if ((await tttCellCount(page)) >= 9) return;
+    throw new Error('Nie otrzymano udanego game-action join — sprawdź logi edge / profil gościa');
+  }
 }

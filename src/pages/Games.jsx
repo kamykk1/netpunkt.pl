@@ -329,8 +329,17 @@ export default function Games() {
     let cancelled = false;
     const syncWaitingRoom = async () => {
       try {
-        const res = await base44.entities.GameRoom.filter({ id: activeRoom.id });
-        const fresh = res[0];
+        const pickRow = (data) => (Array.isArray(data) ? data[0] : data) ?? null;
+        let fresh = null;
+        try {
+          fresh = pickRow(await base44.rpc('get_game_room_if_participant', { p_room_id: activeRoom.id }));
+        } catch {
+          fresh = null;
+        }
+        if (!fresh) {
+          const res = await base44.entities.GameRoom.filter({ id: activeRoom.id });
+          fresh = res[0];
+        }
         if (cancelled || !fresh) return;
         if (fresh.status === 'waiting' && !fresh.player2_id) return;
         setActiveRoom(fresh);
@@ -343,7 +352,7 @@ export default function Games() {
       }
     };
     syncWaitingRoom();
-    const timer = setInterval(syncWaitingRoom, 2000);
+    const timer = setInterval(syncWaitingRoom, 1000);
     return () => {
       cancelled = true;
       clearInterval(timer);
