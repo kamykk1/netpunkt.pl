@@ -16,7 +16,8 @@ function usesAffiliateApi(source) {
  * Bramka reklamy przed grą: pełne obejrzenie → dopiero „Kontynuuj grę”.
  * Domyślnie oferty z katalogu Admitad/MyLead (monetyzacja afiliacyjna).
  */
-export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart }) {
+/** @param {'solo'|'multi'} mode — osobne przełączniki w ustawieniach admina */
+export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart, mode = 'solo' }) {
   const [phase, setPhase] = useState('loading'); // loading | watching | ready | error
   const [remaining, setRemaining] = useState(0);
   const [totalSec, setTotalSec] = useState(8);
@@ -34,8 +35,12 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
 
   const getSetting = (key, def = '') => siteSettings.find((s) => s.setting_key === key)?.setting_value ?? def;
 
-  const adEnabled = getSetting('games_pre_ad_enabled', 'true') !== 'false';
+  const preAdMaster = getSetting('games_pre_ad_enabled', 'true') !== 'false';
+  const preAdMulti = getSetting('games_pre_ad_show_multiplayer', 'true') !== 'false';
+  const modeEnabled = mode === 'multi' ? preAdMaster && preAdMulti : preAdMaster;
   const adSource = getSetting('games_pre_ad_source', 'admitad');
+  const adsenseOn = getSetting('adsense_enabled', 'false') === 'true';
+  const adEnabled = modeEnabled && (adSource !== 'adsense' || adsenseOn);
 
   const { data: banners = [] } = useQuery({
     queryKey: ['gameBanners'],
@@ -149,7 +154,8 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
 
   if (!adEnabled) return null;
 
-  const networkBadge = payload?.network_label || (adSource === 'adsense' ? 'Google AdSense' : 'Partner');
+  const isAdSense = adSource === 'adsense';
+  const networkBadge = payload?.network_label || (isAdSense ? 'Reklama · Google' : 'Partner');
 
   const bannerPick = banners.length ? banners[Math.floor(Math.random() * banners.length)] : null;
   const tdProgramId = getSetting('games_td_program_id', '');
@@ -189,7 +195,7 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
             <span className="text-xl shrink-0">{gameIcon}</span>
             <div className="min-w-0">
               <p className="font-semibold text-sm truncate">{gameName}</p>
-              <p className="text-[11px] text-white/80">Reklama przed startem</p>
+              <p className="text-[11px] text-white/80">{isAdSense ? 'Reklama Google przed startem' : 'Reklama przed startem'}</p>
             </div>
           </div>
           <span className="text-[10px] uppercase tracking-wide bg-white/20 px-2 py-1 rounded-full shrink-0">{networkBadge}</span>
@@ -203,8 +209,15 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
           {phase !== 'loading' && (
             <>
               <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
-                {adSource === 'adsense' && adsenseClient && adsenseSlot ? (
-                  <div ref={adContainerRef} className="min-h-[180px] flex items-center justify-center p-2" />
+                {isAdSense && adsenseClient && adsenseSlot ? (
+                  <div className="space-y-1">
+                    <p className="text-[10px] uppercase tracking-wider text-slate-500 px-1">Reklama</p>
+                    <div ref={adContainerRef} className="min-h-[180px] flex items-center justify-center p-2" />
+                  </div>
+                ) : isAdSense ? (
+                  <p className="text-sm text-amber-800 p-4 text-center">
+                    Uzupełnij Client ID i Slot w panelu admina (Ustawienia → reklamy przed grą → AdSense) oraz włącz przełącznik AdSense.
+                  </p>
                 ) : creative.image_url ? (
                   <img src={creative.image_url} alt="" className="w-full h-40 object-cover" />
                 ) : (
@@ -212,13 +225,15 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
                     <Sparkles className="w-10 h-10 text-violet-600" />
                   </div>
                 )}
-                <div className="p-3 space-y-1">
-                  <p className="font-semibold text-slate-900 text-sm">{creative.title}</p>
-                  <p className="text-xs text-slate-600 leading-relaxed">{creative.description}</p>
-                  {creative.commission_hint && (
-                    <p className="text-[11px] text-emerald-700">{creative.commission_hint} przy zakupie u partnera</p>
-                  )}
-                </div>
+                {!isAdSense && (
+                  <div className="p-3 space-y-1">
+                    <p className="font-semibold text-slate-900 text-sm">{creative.title}</p>
+                    <p className="text-xs text-slate-600 leading-relaxed">{creative.description}</p>
+                    {creative.commission_hint && (
+                      <p className="text-[11px] text-emerald-700">{creative.commission_hint} przy zakupie u partnera</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {creative.tracking_url && phase === 'watching' && remaining <= Math.ceil(totalSec / 2) && (
@@ -265,7 +280,9 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
               </div>
 
               <p className="text-[10px] text-center text-slate-400">
-                NetPunkt zarabia na prowizji od partnerów afiliacyjnych (np. Admitad). Dzięki temu gry pozostają darmowe.
+                {isAdSense
+                  ? 'Wyświetlamy reklamę Google AdSense — treść gry jest oddzielona od reklamy; po odliczeniu możesz kontynuować.'
+                  : 'NetPunkt zarabia na prowizji od partnerów afiliacyjnych. Dzięki temu gry pozostają darmowe.'}
               </p>
             </>
           )}
