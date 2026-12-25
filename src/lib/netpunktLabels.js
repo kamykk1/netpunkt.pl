@@ -1,5 +1,5 @@
 /**
- * Nazewnictwo salda lojalnościowego: ⚡ netpunkt / netpunkty / netpunktów (zamiast „pkt”, „punktów”).
+ * Nazewnictwo salda lojalnościowego: ikona błyskawicy (obrys) + netpunkt / netpunkty / netpunktów.
  */
 
 export function netpunktWord(count) {
@@ -11,10 +11,10 @@ export function netpunktWord(count) {
   return 'netpunktów';
 }
 
-/** Tekst z emoji błyskawicy (toasty, małe etykiety bez komponentu). */
+/** Tekst salda bez komponentu (toasty — ikona tylko w UI przez NetPunktIcon). */
 export function formatNp(count) {
   const n = Number(count) || 0;
-  return `⚡ ${n.toLocaleString('pl-PL')} ${netpunktWord(n)}`;
+  return `${n.toLocaleString('pl-PL')} ${netpunktWord(n)}`;
 }
 
 export const NP_LABEL = {

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import NotificationCenter from '@/components/notifications/NotificationCenter.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { useBrowserNotifications } from '@/hooks/useBrowserNotifications';
 import { useOnlinePresence, useOnlineCount } from '@/hooks/useOnlinePresence';
 
@@ -154,7 +155,7 @@ export default function Layout({ children, currentPageName }) {
             {/* Logo + Centrum finansowe */}
             <div className="flex items-center gap-4 min-w-0">
               <Link to={createPageUrl('Dashboard')} className="flex items-center gap-2 flex-shrink-0">
-                <Zap className="w-5 h-5 text-purple-500" aria-hidden="true" />
+                <NetPunktIcon className="w-5 h-5 text-purple-500" />
                 <span className="logo-text text-2xl hidden sm:block text-slate-900">netpunkt.pl</span>
                 <span className="logo-text text-2xl sm:hidden text-slate-900">np.</span>
               </Link>
@@ -314,7 +315,7 @@ export default function Layout({ children, currentPageName }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <span className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-purple-600" aria-hidden="true" />
+              <NetPunktIcon className="w-4 h-4 text-purple-600" />
               <span className="logo-text text-xl text-slate-900">netpunkt.pl</span>
             </span>
             <div className="flex items-center gap-2 text-slate-500 text-xs">
@@ -330,7 +331,7 @@ export default function Layout({ children, currentPageName }) {
               <Link to={createPageUrl('PrivacyPolicy')} className="hover:text-slate-800 transition-colors">Prywatność</Link>
               <Link to={createPageUrl('TermsOfService')} className="hover:text-slate-800 transition-colors">Regulamin</Link>
             </div>
-            <p className="text-sm text-slate-500">© 2026 <Zap className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" aria-hidden="true" />netpunkt.pl. Wszelkie prawa zastrzeżone.</p>
+            <p className="text-sm text-slate-500">© 2026 <NetPunktIcon className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" />netpunkt.pl. Wszelkie prawa zastrzeżone.</p>
           </div>
         </div>
       </footer>
