@@ -1,11 +1,11 @@
 // @ts-check
 import { expect } from '@playwright/test';
 
-/** Selektor planszy Kółko i Krzyżyk (9 pól) — nie mylić z kartą gry w lobby (h3). */
-const TIC_TAC_TOE_CELL = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
+/** Plansza TTT — preferuj data-testid z komponentu gry. */
+const TIC_TAC_TOE_CELL = '[data-testid^="tictactoe-cell-"]';
 
 const JOIN_FAILURE_TOAST =
-  /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|Nie możesz dołączyć|Zaloguj się/i;
+  /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|zaproszenie wygasło|Nie możesz dołączyć|Zaloguj się|Wystąpił błąd|zmienił się równocześnie/i;
 
 /**
  * Lobby multiplayer → wybór gry → (opcjonalnie pre-game) → dialog tworzenia.
@@ -122,6 +122,11 @@ export async function joinGameFromInviteLink(page, joinUrl) {
           lobbyFallbackUsed = true;
           await joinRow.getByRole('button', { name: 'Dołącz' }).click();
         }
+      }
+
+      const resume = page.getByRole('button', { name: 'Wróć do gry' });
+      if (await resume.isVisible().catch(() => false)) {
+        await resume.first().click();
       }
 
       return (await page.locator(TIC_TAC_TOE_CELL).count()) >= 9;
