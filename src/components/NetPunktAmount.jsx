@@ -3,7 +3,7 @@ import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { netpunktWord } from '@/lib/netpunktLabels';
 
 /**
- * Wyświetla saldo: ikona błyskawicy + liczba + netPunkt / netPunktów.
+ * Wyświetla saldo: liczba + ikona błyskawicy + netPunkt / netPunkty.
  */
 export default function NetPunktAmount({
   value,
@@ -18,8 +18,8 @@ export default function NetPunktAmount({
   const prefix = signed && n > 0 ? '+' : '';
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`}>
-      {showIcon && <NetPunktIcon className={iconClassName} />}
       <span className={numberClassName}>{prefix}{n.toLocaleString('pl-PL')}</span>
+      {showIcon && <NetPunktIcon className={iconClassName} />}
       <span className={wordClassName}>{netpunktWord(n)}</span>
     </span>
   );

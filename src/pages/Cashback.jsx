@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Gift, Coins, Clock, CheckCircle, XCircle, ShoppingBag, Loader2,
-  ArrowUpRight, Users, Search, Sparkles, Percent,
+  Users, Search, Sparkles, Percent,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,6 @@ import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
 import StoreCard from '@/components/cashback/StoreCard.jsx';
-import CashbackAffiliateDisclosure from '@/components/cashback/CashbackAffiliateDisclosure.jsx';
 import CashbackAzStrip, { firstLetter } from '@/components/cashback/CashbackAzStrip.jsx';
 import {
   CASHBACK_FAQ,
@@ -24,7 +23,6 @@ import {
   parseUserSharePercent,
 } from '@/lib/cashbackHelpers';
 import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbackPageConfig';
-import { AFFILIATE_NETWORKS } from '@/lib/affiliateNetworks';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
@@ -83,21 +81,6 @@ export default function Cashback() {
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(50);
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: !!user?.id,
-  });
-
-  const { data: payouts = [] } = useQuery({
-    queryKey: ['cashbackPayouts', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cashback_payouts')
-        .select('id, amount, payment_method, status, created_at, decided_at')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(20);
       if (error) throw error;
       return data ?? [];
     },
@@ -192,11 +175,6 @@ export default function Cashback() {
 
   const showStoresByCategory = category === 'all' && !search.trim() && !azLetter && categoryList.length > 1;
 
-  const activeNetworks = useMemo(() => {
-    const fromStores = new Set(stores.map((s) => s.network).filter(Boolean));
-    return AFFILIATE_NETWORKS.filter((n) => fromStores.has(n.id) || n.implemented);
-  }, [stores]);
-
   const featuredStores = useMemo(() => {
     const byRate = [...stores].sort(
       (a, b) => effectiveCashbackRate(b, userSharePercent) - effectiveCashbackRate(a, userSharePercent),
@@ -229,29 +207,13 @@ export default function Cashback() {
   );
 
   const pendingPln = transactions.filter((t) => t.status === 'pending').reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
-  const approvedPln = transactions.filter((t) => t.status === 'approved').reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
 
   const pointRate = Number(pointRateSetting) || 100;
   const pendingPoints = Math.floor(pendingPln * pointRate);
-  const approvedPoints = Math.floor(approvedPln * pointRate);
 
   const walletGrid = (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 items-start">
-      <Card className="bg-emerald-50 border-emerald-200 shadow-md h-auto">
-        <CardContent className="p-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-slate-600 text-xs font-medium">{copy.wallet_approved_label}</p>
-            <div className="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900">
-              <NetPunktAmount value={approvedPoints} numberClassName="text-xl sm:text-2xl font-bold text-emerald-800" />
-            </div>
-            {copy.wallet_approved_hint ? (
-              <p className="text-slate-500 text-[11px] leading-snug mt-2">{copy.wallet_approved_hint}</p>
-            ) : null}
-          </div>
-          <CheckCircle className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden />
-        </CardContent>
-      </Card>
-      <Card className="bg-amber-50 border-amber-200 shadow-md h-auto">
+    <div className="mb-6 space-y-2">
+      <Card className="bg-amber-50 border-amber-200 shadow-md h-auto max-w-md">
         <CardContent className="p-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-slate-600 text-xs font-medium">{copy.wallet_pending_label}</p>
@@ -265,6 +227,9 @@ export default function Cashback() {
           <Clock className="w-6 h-6 text-amber-600 shrink-0" aria-hidden />
         </CardContent>
       </Card>
+      {copy.wallet_approved_hint ? (
+        <p className="text-slate-500 text-xs leading-snug max-w-md">{copy.wallet_approved_hint}</p>
+      ) : null}
     </div>
   );
 
@@ -277,29 +242,6 @@ export default function Cashback() {
   );
 
   const sectionBlocks = {
-    disclosure: (
-      <CashbackAffiliateDisclosure
-        key="disclosure"
-        className="mb-8"
-        title={copy.disclosure_title || undefined}
-        body={copy.disclosure_body || undefined}
-      />
-    ),
-    networks: (
-      <div key="networks" className="mb-8">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500 mb-2">Sieci partnerskie w katalogu</p>
-        <div className="flex flex-wrap gap-2">
-          {activeNetworks.map((n) => (
-            <span
-              key={n.id}
-              className="inline-flex items-center rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700"
-            >
-              {n.label}
-            </span>
-          ))}
-        </div>
-      </div>
-    ),
     featured: !storesLoading && featuredStores.length > 0 && !search && category === 'all' && !azLetter ? (
       <div key="featured" className="mb-8">
         <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
@@ -453,39 +395,14 @@ export default function Cashback() {
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-emerald-700 font-bold flex justify-end">
-                        +<NetPunktAmount value={Math.floor(Number(tx.cashback_amount || 0) * pointRate)} />
+                        <NetPunktAmount
+                          value={Math.floor(Number(tx.cashback_amount || 0) * pointRate)}
+                          signed
+                          className="text-emerald-700"
+                        />
                       </p>
                       <Badge className={cfg.color}>{cfg.label}</Badge>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    ),
-    payouts: (
-      <Card key="payouts" className="bg-white border-slate-200">
-        <CardHeader><CardTitle className="text-slate-900 flex items-center gap-2"><ArrowUpRight className="w-5 h-5 text-emerald-600" />Wnioski o wypłatę</CardTitle></CardHeader>
-        <CardContent>
-          {payouts.length === 0 ? (
-            <p className="text-center text-slate-500 py-8">Brak wniosków o wypłatę.</p>
-          ) : (
-            <div className="space-y-3">
-              {payouts.map((p) => {
-                const cfg = {
-                  requested: { color: 'bg-amber-100 text-amber-700', label: 'Oczekuje na decyzję' },
-                  paid: { color: 'bg-emerald-100 text-emerald-700', label: 'Wypłacono' },
-                  rejected: { color: 'bg-red-100 text-red-600', label: 'Odrzucono (punkty zwrócone)' },
-                }[p.status] || { color: 'bg-slate-100 text-slate-600', label: p.status };
-                return (
-                  <div key={p.id} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                      <p className="text-slate-900 font-bold"><NetPunktAmount value={p.amount} /></p>
-                      <p className="text-slate-500 text-xs">{p.created_at ? new Date(p.created_at).toLocaleDateString('pl-PL') : ''}</p>
-                    </div>
-                    <Badge className={cfg.color}>{cfg.label}</Badge>
                   </div>
                 );
               })}
