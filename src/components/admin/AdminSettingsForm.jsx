@@ -778,14 +778,14 @@ export default function AdminSettingsForm({ settings }) {
                     <p className="text-slate-700 text-sm font-medium">Wymagaj obejrzenia do końca</p>
                     <p className="text-xs text-slate-500">Przycisk „Kontynuuj grę” dopiero po odliczeniu</p>
                   </div>
-                  <Switch checked={formData.games_pre_ad_must_watch !== 'false'} onCheckedChange={v => handleChange('games_pre_ad_must_watch', String(v))} />
+                  <AdminSwitch checked={formData.games_pre_ad_must_watch !== 'false'} onCheckedChange={v => handleChange('games_pre_ad_must_watch', String(v))} />
                 </div>
                 <div className="flex items-center justify-between flex-1 p-3 rounded-lg bg-slate-100/80 border border-slate-300">
                   <div>
                     <p className="text-slate-700 text-sm font-medium">Zezwól na pominięcie</p>
                     <p className="text-xs text-slate-500">Tylko gdy wyłączysz wymóg obejrzenia</p>
                   </div>
-                  <Switch
+                  <AdminSwitch
                     checked={formData.games_pre_ad_allow_skip === 'true'}
                     disabled={formData.games_pre_ad_must_watch !== 'false'}
                     onCheckedChange={v => handleChange('games_pre_ad_allow_skip', String(v))}

@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { testAccountCreds } from './helpers/auth.js';
+import { dismissPreGameIfVisible } from './helpers/games.js';
 
 const creds = testAccountCreds();
 const describeCov = creds ? test.describe : test.describe.skip;
@@ -26,12 +27,9 @@ describeCov('VPS — pokrycie interakcji', () => {
       .filter({ has: page.getByText('Zagraj', { exact: true }) })
       .first();
     await soloCard.click({ timeout: 25_000 });
-    const preGame = page.getByRole('button', { name: 'Zagraj!' });
-    if (await preGame.isVisible({ timeout: 6000 }).catch(() => false)) {
-      await preGame.click();
-    }
-    await expect(page.getByRole('button', { name: 'Wróć' }).first()).toBeVisible({ timeout: 25_000 });
-    await page.getByRole('button', { name: 'Wróć' }).first().click();
+    await dismissPreGameIfVisible(page);
+    await expect(page.getByRole('button', { name: /Wróć do listy gier/i })).toBeVisible({ timeout: 25_000 });
+    await page.getByRole('button', { name: /Wróć do listy gier/i }).click();
     await expect(page.getByRole('heading', { name: /Strefa gier/ })).toBeVisible({ timeout: 20_000 });
   });
 

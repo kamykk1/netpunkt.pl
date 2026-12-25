@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { testAccountCreds } from './helpers/auth.js';
-import { ensureAdminPanel, openAdminSidebarTab } from './helpers/admin.js';
+import { ensureAdminPanel, openAdminSidebarTab, expectAdminSettingsTabContent } from './helpers/admin.js';
 
 const creds = testAccountCreds();
 
@@ -18,7 +18,7 @@ const ADMIN_TABS = [
   { button: 'Faktury', assert: /Faktur/i },
   { button: 'Subskrypcje', assert: /Subskrypcj|reklamodawc/i },
   { button: 'Antyfraud', assert: /Wykryte zagrożenia|Brak wykrytych/i },
-  { button: 'Ustawienia', assert: /Aktualizacja aplikacji \(VPS\)|Ustawienia/i },
+  { button: 'Ustawienia', assert: 'settings-tab' },
   { button: 'Programy partnerskie', assert: /Programy partnerskie|partnersk/i },
   { button: 'Reguły CF (kwoty)', assert: /Centrum finansowe|reguł|punktów/i },
   { button: 'Afiliacja — sklep', assert: /Afiliac|import|sklep/i },
@@ -53,6 +53,11 @@ describeAdmin('VPS — panel admina (zakładki)', () => {
       test.skip(!ok, 'Brak panelu admina');
 
       await openAdminSidebarTab(page, button);
+
+      if (assert === 'settings-tab') {
+        await expectAdminSettingsTabContent(page);
+        return;
+      }
 
       const locator =
         typeof assert === 'string'
