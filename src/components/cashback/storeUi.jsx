@@ -195,7 +195,7 @@ export function CashbackButton({ store, user }) {
         {opening
           ? <Loader2 className="w-5 h-5 mr-2 animate-spin" />
           : <ExternalLink className="w-5 h-5 mr-2" />}
-        Przejdź do sklepu
+        Aktywuj cashback — przejdź do sklepu
       </Button>
       {manualOpenUrl && (
         <Button
