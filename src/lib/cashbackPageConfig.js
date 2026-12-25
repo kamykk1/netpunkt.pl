@@ -41,12 +41,12 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
   wallet_approved_label: 'Zatwierdzony cashback',
   wallet_pending_label: 'Oczekujący cashback',
   wallet_pending_hint: 'Przeliczone automatycznie z oczekujących transakcji (po zatwierdzeniu przez sklep).',
-  wallet_approved_hint: 'netPynkty zatwierdzane są automatycznie.',
+  wallet_approved_hint: 'netPunktów zatwierdzane są automatycznie.',
   /** @deprecated — zachowane dla starych zapisów admina */
   wallet_pending_points_label: 'Oczekujące netPunktów',
   wallet_pending_points_hint: 'Z transakcji oczekujących na zatwierdzenie',
   wallet_approved_points_label: 'netPunktów zatwierdzone',
-  wallet_approved_points_hint: 'netPynkty zatwierdzane są automatycznie.',
+  wallet_approved_points_hint: 'netPunktów zatwierdzane są automatycznie.',
   payout_button: 'Wypłać punkty',
   steps: [
     { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
@@ -90,6 +90,11 @@ export function parseCashbackPageConfig(raw) {
       || content.wallet_approved_points_hint === 'netPunkt zatwierdzane są automatycznie na Twoim koncie') {
       content.wallet_approved_points_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_points_hint;
       content.wallet_approved_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_hint;
+    }
+    if (content.wallet_approved_hint === 'netPynkty zatwierdzane są automatycznie.'
+      || content.wallet_approved_points_hint === 'netPynkty zatwierdzane są automatycznie.') {
+      content.wallet_approved_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_hint;
+      content.wallet_approved_points_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_points_hint;
     }
     if (Array.isArray(parsed.content?.steps) && parsed.content.steps.length === 3) {
       content.steps = parsed.content.steps;
