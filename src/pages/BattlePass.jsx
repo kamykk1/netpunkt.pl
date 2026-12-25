@@ -76,16 +76,16 @@ export default function BattlePass() {
 
   // Sample rewards
   const rewards = [
-    { level: 1, free: '100 netpunktów', premium: '250 netpunktów' },
+    { level: 1, free: '100 netPunktów', premium: '250 netPunktów' },
     { level: 2, free: 'Badge "Nowicjusz"', premium: 'x1.1 Boost 24h' },
-    { level: 3, free: '150 netpunktów', premium: '400 netpunktów' },
+    { level: 3, free: '150 netPunktów', premium: '400 netPunktów' },
     { level: 4, free: null, premium: 'VIP 1 dzień' },
-    { level: 5, free: '200 netpunktów', premium: '500 netpunktów + Badge' },
+    { level: 5, free: '200 netPunktów', premium: '500 netPunktów + Badge' },
     { level: 6, free: null, premium: 'x1.2 Boost 48h' },
-    { level: 7, free: '250 netpunktów', premium: '600 netpunktów' },
+    { level: 7, free: '250 netPunktów', premium: '600 netPunktów' },
     { level: 8, free: 'Badge "Weteran"', premium: 'VIP 3 dni' },
-    { level: 9, free: '300 netpunktów', premium: '750 netpunktów' },
-    { level: 10, free: '500 netpunktów', premium: '1500 netpunktów + VIP 7 dni' },
+    { level: 9, free: '300 netPunktów', premium: '750 netPunktów' },
+    { level: 10, free: '500 netPunktów', premium: '1500 netPunktów + VIP 7 dni' },
   ];
 
   const currentLevel = user?.battlepass_level || 1;
@@ -142,7 +142,7 @@ export default function BattlePass() {
                 ) : (
                   <Crown className="w-5 h-5 mr-2" />
                 )}
-                Ulepsz do Premium ({currentBP.premium_price_points || 5000} netpunktów)
+                Ulepsz do Premium ({currentBP.premium_price_points || 5000} netPunktów)
               </Button>
             )}
             {isPremium && (

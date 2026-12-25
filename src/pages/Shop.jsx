@@ -98,7 +98,7 @@ export default function Shop() {
             <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500/20 to-cyan-500/20 rounded-full border border-purple-200">
               <Coins className="w-5 h-5 text-yellow-600" />
               <span className="font-bold text-slate-900 text-lg">{(user?.points_balance || 0).toLocaleString()}</span>
-              <span className="text-slate-500">netpunktów</span>
+              <span className="text-slate-500">netPunktów</span>
             </div>
           </div>
         </motion.div>
@@ -196,7 +196,7 @@ export default function Shop() {
                         <div className="flex items-center gap-1.5 text-yellow-600">
                           <Coins className="w-5 h-5" />
                           <span className="font-bold text-lg">{product.points_price.toLocaleString()}</span>
-                          <span className="text-slate-500 text-sm">netpunktów</span>
+                          <span className="text-slate-500 text-sm">netPunktów</span>
                         </div>
                         {product.cash_price > 0 && (
                           <span className="text-slate-500 text-sm">

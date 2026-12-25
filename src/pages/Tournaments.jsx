@@ -114,7 +114,7 @@ export default function Tournaments() {
             <div className="flex items-center gap-2 px-4 py-2 bg-yellow-100 border border-yellow-500/30 rounded-full">
               <Coins className="w-4 h-4 text-yellow-600" />
               <span className="font-bold text-slate-900">{(user?.points_balance || 0).toLocaleString()}</span>
-              <span className="text-slate-500 text-sm">netpunktów</span>
+              <span className="text-slate-500 text-sm">netPunktów</span>
             </div>
           </div>
         </motion.div>

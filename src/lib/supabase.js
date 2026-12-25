@@ -3,7 +3,7 @@ import { createSupabaseStub } from '@/lib/supabaseStub';
 import { loadSameOriginClientConfig, resolveApiBaseUrl } from '@/lib/publishApiConfig';
 
 const configuredUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-// VPS: klucz wstrzyknięty przy buildzie (update-vps). Publish: netpunkt-client-config.json lub endpoint API.
+// VPS: klucz wstrzyknięty przy buildzie (update-vps). Publish: netPunkt-client-config.json lub endpoint API.
 const buildTimeAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 let anonKey = '';

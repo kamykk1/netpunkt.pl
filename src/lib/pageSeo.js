@@ -32,8 +32,8 @@ export const PAGE_META = {
     description: 'Sklepy partnerskie z cashbackiem — kliknij i odbierz punkty po zakupie.',
   },
   Shop: {
-    title: `Sklep netpunktów — ${SITE}`,
-    description: 'Wymieniaj punkty na boosty, vouchery i przedmioty w sklepie netpunkt.',
+    title: `Sklep netPunktów — ${SITE}`,
+    description: 'Wymieniaj punkty na boosty, vouchery i przedmioty w sklepie netPunkt.',
   },
   RewardsCatalog: {
     title: `Katalog nagród i ofert partnerskich | ${SITE}`,
@@ -41,7 +41,7 @@ export const PAGE_META = {
   },
   PartnerShop: {
     title: `Sklep partnerski — AliExpress, Allegro | ${SITE}`,
-    description: 'Oferty partnerskie za punkty z konta netpunkt — AliExpress i Allegro.',
+    description: 'Oferty partnerskie za punkty z konta netPunkt — AliExpress i Allegro.',
   },
   Tournaments: {
     title: `Turnieje — ${SITE}`,
@@ -53,7 +53,7 @@ export const PAGE_META = {
   },
   Ranking: {
     title: `Ranking graczy — ${SITE}`,
-    description: 'Ranking punktów i osiągnięć społeczności netpunkt.',
+    description: 'Ranking punktów i osiągnięć społeczności netPunkt.',
   },
   Referrals: {
     title: `Polecenia — ${SITE}`,

@@ -119,7 +119,7 @@ export default function MinesweeperGame({ user, onClose }) {
           qc.invalidateQueries({ queryKey: ['gameScores'] });
           qc.invalidateQueries({ queryKey: ['currentUser'] });
         })
-        .catch(() => toast.error('Nie udało się naliczyć netpunktów.'));
+        .catch(() => toast.error('Nie udało się naliczyć netPunktów.'));
     }
   };
 
@@ -139,7 +139,7 @@ export default function MinesweeperGame({ user, onClose }) {
       <div className="text-6xl">💣</div>
       <div>
         <h3 className="text-2xl font-bold text-slate-900 mb-2">Saper (Minesweeper)</h3>
-        <p className="text-slate-500">{ROWS}x{COLS} • {MINES} min • Nagroda: 40 netpunktów</p>
+        <p className="text-slate-500">{ROWS}x{COLS} • {MINES} min • Nagroda: 40 netPunktów</p>
         <p className="text-slate-500 text-sm mt-1">Kliknij prawym przyciskiem aby postawić flagę</p>
       </div>
       <div className="flex gap-3 justify-center">
@@ -154,7 +154,7 @@ export default function MinesweeperGame({ user, onClose }) {
       <div className="flex items-center justify-between">
         <Badge className="bg-red-100 text-red-500">💣 {MINES - flagCount}</Badge>
         <div className="flex items-center gap-2">
-          {phase === 'won' && <span className="text-emerald-600 font-bold">🏆 Wygrałeś! +40 netpunktów</span>}
+          {phase === 'won' && <span className="text-emerald-600 font-bold">🏆 Wygrałeś! +40 netPunktów</span>}
           {phase === 'lost' && <span className="text-red-500 font-bold">💥 Koniec gry</span>}
         </div>
         <span className="text-slate-500 font-mono text-sm">⏱ {fmtTime(time)}</span>

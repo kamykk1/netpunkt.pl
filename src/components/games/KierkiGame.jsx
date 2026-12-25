@@ -76,7 +76,7 @@ export default function KierkiGame({ room, currentUser, onGameEnd }) {
       <div className="flex flex-wrap justify-center gap-2">
         {(st.players || []).map((p) => (
           <Badge key={p.id} className="bg-slate-100 text-slate-800">
-            {p.name}: {st.scores?.[p.id] ?? 0} netpunktów
+            {p.name}: {st.scores?.[p.id] ?? 0} netPunktów
           </Badge>
         ))}
       </div>

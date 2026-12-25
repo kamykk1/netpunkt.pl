@@ -99,7 +99,7 @@ export default function Payments() {
     }
 
     if (amount < minWithdrawal) {
-      setError(`Minimalna wypłata to ${minWithdrawal} netpunktów`);
+      setError(`Minimalna wypłata to ${minWithdrawal} netPunktów`);
       return;
     }
 
@@ -160,7 +160,7 @@ export default function Payments() {
                       <p className="text-emerald-600">≈ {cashValue.toFixed(2)} zł</p>
                     </div>
                   </div>
-                  <p className="text-slate-500 text-sm mt-2">1 netpunktów = {pointRate} zł</p>
+                  <p className="text-slate-500 text-sm mt-2">1 netPunktów = {pointRate} zł</p>
                 </div>
                 <Button
                   onClick={() => setShowWithdrawModal(true)}
@@ -174,7 +174,7 @@ export default function Payments() {
               </div>
               {(user?.points_balance || 0) < minWithdrawal && (
                 <p className="text-amber-600 text-sm mt-4">
-                  Minimalna wypłata: {minWithdrawal} netpunktów ({(minWithdrawal * pointRate).toFixed(2)} zł)
+                  Minimalna wypłata: {minWithdrawal} netPunktów ({(minWithdrawal * pointRate).toFixed(2)} zł)
                 </p>
               )}
             </CardContent>
@@ -247,7 +247,7 @@ export default function Payments() {
           <DialogHeader>
             <DialogTitle className="text-slate-900">Wypłać środki</DialogTitle>
             <DialogDescription className="text-slate-500">
-              Dostępne: {(user?.points_balance || 0).toLocaleString()} netpunktów ({cashValue.toFixed(2)} zł)
+              Dostępne: {(user?.points_balance || 0).toLocaleString()} netPunktów ({cashValue.toFixed(2)} zł)
             </DialogDescription>
           </DialogHeader>
 
@@ -260,7 +260,7 @@ export default function Payments() {
             )}
 
             <div className="space-y-2">
-              <Label className="text-slate-600">Ilość netpunktów</Label>
+              <Label className="text-slate-600">Ilość netPunktów</Label>
               <Input
                 type="number"
                 min={minWithdrawal}

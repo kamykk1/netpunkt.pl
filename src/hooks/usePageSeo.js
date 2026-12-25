@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const SITE_NAME = 'NetPunkt';
+const SITE_NAME = 'netPunkt';
 const SITE_ORIGIN = 'https://netpunkt.pl';
 
 function upsertMeta(attr, key, content) {

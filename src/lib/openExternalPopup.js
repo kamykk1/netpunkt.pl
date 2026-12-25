@@ -11,7 +11,7 @@ export function prepareExternalPopup(loadingMessage = 'Ładowanie sklepu partner
   try {
     win.opener = null;
     const doc = win.document;
-    doc.title = 'NetPunkt';
+    doc.title = 'netPunkt';
     const body = doc.body;
     if (body) {
       body.style.margin = '0';

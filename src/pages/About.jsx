@@ -13,7 +13,7 @@ export default function About() {
   return (
     <LegalDocumentLayout
       title="O nas"
-      lead="NetPunkt to polska platforma rozrywkowa i lojalnościowa. Łączymy gry (solo i multiplayer), program punktowy oraz narzędzia pomagające porównać oferty partnerów — bez obietnic szybkiego zysku."
+      lead="netPunkt to polska platforma rozrywkowa i lojalnościowa. Łączymy gry (solo i multiplayer), program punktowy oraz narzędzia pomagające porównać oferty partnerów — bez obietnic szybkiego zysku."
     >
       <section>
         <h2 className="text-lg font-semibold text-slate-900">Czym jest netpunkt.pl</h2>

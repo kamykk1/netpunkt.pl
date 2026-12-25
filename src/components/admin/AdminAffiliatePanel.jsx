@@ -604,7 +604,7 @@ function OfferGrid({ offers, selectedIds = [], onToggle, onEdit, onDelete, showC
                 <Badge className={OFFER_STATUS_CFG[offer.status]?.color}>{OFFER_STATUS_CFG[offer.status]?.label}</Badge>
               </div>
               <motion.div className="flex justify-between text-xs text-slate-600">
-                <span><Star className="w-3 h-3 inline text-amber-500" /> <strong>{offer.points_price}</strong> netpunktów</span>
+                <span><Star className="w-3 h-3 inline text-amber-500" /> <strong>{offer.points_price}</strong> netPunktów</span>
                 {offer.price_pln != null && <span>~{offer.price_pln} zł</span>}
                 {offer.commission_percent != null && <span className="text-emerald-700">{offer.commission_percent}% prow.</span>}
               </motion.div>
@@ -646,7 +646,7 @@ function OrderRow({ order, index, onAction, onStatus }) {
         )}
         <div className="min-w-0">
           <p className="font-medium text-sm truncate">{order.product_name}</p>
-          <p className="text-xs text-slate-500">{date} · {order.points_paid} netpunktów</p>
+          <p className="text-xs text-slate-500">{date} · {order.points_paid} netPunktów</p>
           {order.shipping_address && <p className="text-xs text-slate-500 truncate">Adres: {order.shipping_address}</p>}
         </div>
       </motion.div>
@@ -693,7 +693,7 @@ function OfferEditForm({ offer, onSave, saving }) {
       <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Krótki opis dla użytkownika" className="min-h-[72px]" />
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
-          <Label>Cena (netpunktów)</Label>
+          <Label>Cena (netPunktów)</Label>
           <Input type="number" min={1} value={pointsPrice} onChange={(e) => setPointsPrice(parseInt(e.target.value, 10) || 0)} />
         </div>
         <div className="space-y-2">
@@ -741,7 +741,7 @@ function OrderActionForm({ order, action, onSubmit, saving }) {
           Po zatwierdzeniu złóż zamówienie linkiem afiliacyjnym (prowizja z subid zamówienia).
         </p>
       )}
-      {action === 'reject' && <p className="text-xs text-red-600">Netpunkty wrócą na konto użytkownika automatycznie.</p>}
+      {action === 'reject' && <p className="text-xs text-red-600">netPunktów wrócą na konto użytkownika automatycznie.</p>}
       <Button
         className={`w-full text-white ${action === 'approve' ? 'bg-emerald-600' : 'bg-red-600'}`}
         disabled={saving}

@@ -72,7 +72,7 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
               <p className="text-sm text-slate-500">{order.product_type}</p>
               <div className="flex items-center gap-1 mt-1">
                 <Coins className="w-3.5 h-3.5 text-yellow-600" />
-                <span className="text-yellow-600 font-bold text-sm">{(order.points_cost || 0).toLocaleString()} netpunktów</span>
+                <span className="text-yellow-600 font-bold text-sm">{(order.points_cost || 0).toLocaleString()} netPunktów</span>
               </div>
             </div>
           </div>

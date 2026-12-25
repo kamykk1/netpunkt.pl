@@ -157,7 +157,7 @@ export default function LoginPage() {
               {mode === 'login'
                 ? 'Witaj ponownie'
                 : mode === 'register'
-                ? <><span>Dołącz do </span><NetPunktIcon className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" /><span>netpunkt i zacznij zarabiać</span></>
+                ? <><span>Dołącz do </span><NetPunktIcon className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" /><span>netPunkt i zacznij zarabiać</span></>
                 : 'Otrzymasz email z linkiem do resetu hasła'}
             </CardDescription>
           </CardHeader>

@@ -64,7 +64,7 @@ export default function AffiliateOfferCard({ offer, index, onGoToStore, loadingI
             <p className="text-slate-600 text-xs mb-2">Orientacyjna cena na platformie: {offer.price_pln} zł</p>
           )}
           <p className="text-slate-500 text-[11px] mb-3">
-            Płacisz na {marketplace}. netpunkt otrzymuje prowizję z programu partnerskiego.
+            Płacisz na {marketplace}. netPunkt otrzymuje prowizję z programu partnerskiego.
           </p>
           <Button
             onClick={() => onGoToStore(offer)}

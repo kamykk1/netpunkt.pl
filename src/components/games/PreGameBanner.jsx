@@ -284,7 +284,7 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
               <p className="text-[10px] text-center text-slate-400">
                 {isAdSense
                   ? 'Wyświetlamy reklamę Google AdSense — treść gry jest oddzielona od reklamy; po odliczeniu możesz kontynuować.'
-                  : 'NetPunkt zarabia na prowizji od partnerów afiliacyjnych. Dzięki temu gry pozostają darmowe.'}
+                  : 'netPunkt zarabia na prowizji od partnerów afiliacyjnych. Dzięki temu gry pozostają darmowe.'}
               </p>
             </>
           )}

@@ -79,7 +79,7 @@ export default function TournamentCard({ tournament, user, isJoined, onJoin, onL
             <Coins className="w-4 h-4 text-yellow-600 flex-shrink-0" />
             <div>
               <p className="text-slate-500 text-xs">Wpisowe</p>
-              <p className="text-slate-900 text-sm font-medium">{tournament.entry_fee} netpunktów</p>
+              <p className="text-slate-900 text-sm font-medium">{tournament.entry_fee} netPunktów</p>
             </div>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-100/80">

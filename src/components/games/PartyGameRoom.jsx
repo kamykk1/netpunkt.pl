@@ -68,7 +68,7 @@ export default function PartyGameRoom({ room, currentUser, onGameEnd }) {
         {players.map((p) => (
           <div key={p.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
             <p className="font-medium text-slate-900 truncate">{p.name}</p>
-            <p className="text-emerald-700 text-xs">{state.scores?.[p.id] ?? 0} netpunktów</p>
+            <p className="text-emerald-700 text-xs">{state.scores?.[p.id] ?? 0} netPunktów</p>
           </div>
         ))}
       </div>
@@ -102,7 +102,7 @@ export default function PartyGameRoom({ room, currentUser, onGameEnd }) {
         {isHost && state.phase === 'playing' && players.filter((p) => p.id !== uid).map((p) => (
           <Button key={p.id} size="sm" variant="secondary" disabled={busy}
             onClick={() => run('party', { partyAction: 'award_point', targetUserId: p.id })}>
-            +1 netpunktów: {p.name}
+            +1 netPunktów: {p.name}
           </Button>
         ))}
         {isHost && state.phase === 'playing' && (

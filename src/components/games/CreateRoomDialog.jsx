@@ -136,7 +136,7 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
               <Label className="text-yellow-300 text-sm">⚔️ Opcje Pojedynku na punkty</Label>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-slate-500 text-xs">Stawka (netpunktów)</Label>
+                  <Label className="text-slate-500 text-xs">Stawka (netPunktów)</Label>
                   <Input type="number" min="0" step="10" inputMode="numeric" value={form.bet_points}
                     onChange={e => setStake(e.target.value)}
                     className="bg-slate-100 border-yellow-500/30 text-slate-900 mt-1" />
@@ -148,7 +148,7 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
                     className="bg-slate-100 border-yellow-500/30 text-slate-900 mt-1" />
                 </div>
               </div>
-              <p className="text-slate-500 text-xs">Twoje saldo: {(user?.points_balance || 0).toLocaleString()} netpunktów • Przy remisie stawka wraca do obu graczy</p>
+              <p className="text-slate-500 text-xs">Twoje saldo: {(user?.points_balance || 0).toLocaleString()} netPunktów • Przy remisie stawka wraca do obu graczy</p>
             </div>
           )}
 
@@ -158,7 +158,7 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
               <Input type="number" min="0" step="10" inputMode="numeric" value={form.bet_points}
                 onChange={e => setStake(e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900" placeholder="0 = bez stawki" />
-              <p className="text-slate-500 text-xs">Twoje saldo: {(user?.points_balance || 0).toLocaleString()} netpunktów</p>
+              <p className="text-slate-500 text-xs">Twoje saldo: {(user?.points_balance || 0).toLocaleString()} netPunktów</p>
             </div>
           )}
 

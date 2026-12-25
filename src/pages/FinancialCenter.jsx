@@ -57,14 +57,14 @@ const STATUS_CFG = {
 };
 
 const CATEGORY_POINTS = {
-  kredyt_gotowkowy: 2000, kredyt_konsolidacyjny: 2400,
-  konto_osobiste: 800, konto_firmowe: 1200,
-  konto_oszczednosciowe: 600, lokata: 1000, kredyt_hipoteczny: 6000,
+  kredyt_gotowkowy: 2400, kredyt_konsolidacyjny: 2900,
+  konto_osobiste: 1000, konto_firmowe: 1500,
+  konto_oszczednosciowe: 750, lokata: 1200, kredyt_hipoteczny: 7200,
 };
 
 const TD_CATEGORY_POINTS = {
-  loan: 500, account: 200, credit_card: 300, insurance: 250,
-  mortgage: 1000, investment: 250, signup: 100, sale: 400, lead: 150,
+  loan: 2400, account: 1000, credit_card: 1500, insurance: 1200,
+  mortgage: 7200, investment: 1200, signup: 500, sale: 2000, lead: 750,
 };
 
 const SORT_OPTIONS = [
@@ -477,7 +477,7 @@ export default function FinancialCenter() {
     if (!openExternalUrl(safeLead)) {
       toast.error('Nieprawidłowy adres oferty.');
     } else {
-      toast.info('Otwarto wniosek u partnera. Netpunkty zostaną naliczone po potwierdzeniu.', { duration: 5000 });
+      toast.info('Otwarto wniosek u partnera. netPunktów zostaną naliczone po potwierdzeniu.', { duration: 5000 });
     }
     setClicking(null);
   };
@@ -499,7 +499,7 @@ export default function FinancialCenter() {
     if (!openExternalUrl(safeTrack)) {
       toast.error('Nieprawidłowy adres oferty.');
     } else {
-      toast.info('Otwarto stronę partnera. Netpunkty zostaną naliczone po potwierdzeniu konwersji.', { duration: 5000 });
+      toast.info('Otwarto stronę partnera. netPunktów zostaną naliczone po potwierdzeniu konwersji.', { duration: 5000 });
     }
     setClicking(null);
   };
@@ -528,7 +528,7 @@ export default function FinancialCenter() {
       if (!openExternalUrl(openUrl)) {
         toast.error('Nieprawidłowy adres oferty.');
       } else {
-        toast.info('Otwarto ofertę ComperiaLead. Netpunkty po potwierdzeniu wniosku.', { duration: 5000 });
+        toast.info('Otwarto ofertę ComperiaLead. netPunktów po potwierdzeniu wniosku.', { duration: 5000 });
       }
     } catch {
       toast.error('Nie udało się otworzyć oferty ComperiaLead.');
@@ -547,7 +547,7 @@ export default function FinancialCenter() {
       const subid = user.referral_code || user.id;
       const defaultBase = rule.partner_slug === 'tradedoubler' ? 'https://api.tradedoubler.com' : rule.partner_slug === 'awin' ? 'https://api.awin.com' : 'https://systempartnerski.pl';
       const baseUrl = program.api_url || defaultBase;
-      const candidate = `${baseUrl}?subid=${encodeURIComponent(subid)}&action=${encodeURIComponent(rule.action_type)}&utm_source=netpunkt`;
+      const candidate = `${baseUrl}?subid=${encodeURIComponent(subid)}&action=${encodeURIComponent(rule.action_type)}&utm_source=netPunkt`;
       trackingUrl = sanitizeExternalUrl(candidate) || sanitizeExternalUrl(rule.offer_url) || '';
       if (!trackingUrl) throw new Error('invalid url');
       await base44.entities.PartnerTransaction.create({ user_id: user.id, partner_slug: rule.partner_slug, action_type: rule.action_type, action_description: `Kliknięcie: ${rule.action_label}`, points_earned: rule.points_awarded, status: 'pending' });
@@ -556,7 +556,7 @@ export default function FinancialCenter() {
     if (!openExternalUrl(trackingUrl)) {
       toast.error('Nieprawidłowy adres oferty.');
     } else {
-      toast.info('Otwarto stronę partnera. Netpunkty zostaną naliczone po potwierdzeniu transakcji.', { duration: 5000 });
+      toast.info('Otwarto stronę partnera. netPunktów zostaną naliczone po potwierdzeniu transakcji.', { duration: 5000 });
     }
     setClicking(null);
   };
@@ -632,26 +632,26 @@ export default function FinancialCenter() {
                 <span className="text-cyan-700 text-sm font-semibold uppercase tracking-widest">Centrum Finansowe</span>
               </div>
               <h1 className="text-3xl md:text-4xl font-black text-slate-900 mb-3 leading-tight">
-                Zarabiaj netpunkty na<br />
+                Zarabiaj netPunktów na<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 to-blue-600">produktach finansowych</span>
               </h1>
               <p className="text-slate-600 text-base max-w-lg">
                 Porównaj realne oferty bankowe z <strong className="text-slate-900">SystemPartnerski.pl</strong> —
-                kredyty, konta, lokaty i kredyty hipoteczne. Złóż wniosek i otrzymaj netpunkty automatycznie po potwierdzeniu.
+                kredyty, konta, lokaty i kredyty hipoteczne. Złóż wniosek i otrzymaj netPunktów automatycznie po potwierdzeniu.
               </p>
             </div>
             {user ? (
               <div className="flex flex-col items-center justify-center bg-white/80 border border-cyan-200 rounded-2xl p-6 min-w-[160px] text-center flex-shrink-0">
                 <Coins className="w-8 h-8 text-yellow-600 mb-2" />
                 <p className="text-3xl font-black text-slate-900">{confirmedPts.toLocaleString()}</p>
-                <p className="text-slate-500 text-xs mt-1">zdobytych netpunktów</p>
+                <p className="text-slate-500 text-xs mt-1">zdobytych netPunktów</p>
                 {pendingPts > 0 && <p className="text-amber-600 text-xs mt-2">+{pendingPts} oczekuje</p>}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center bg-white/80 border border-amber-300 rounded-2xl p-6 min-w-[220px] max-w-[280px] text-center flex-shrink-0">
                 <UserPlus className="w-8 h-8 text-amber-600 mb-2" />
                 <p className="text-slate-900 text-sm font-semibold">
-                  Będąc zarejestrowanym użytkownikiem możesz otrzymać netpunkty, które wymienisz na nagrody
+                  Będąc zarejestrowanym użytkownikiem możesz otrzymać netPunktów, które wymienisz na nagrody
                 </p>
                 <Link to="/login" className="mt-3 w-full">
                   <Button className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-900 font-bold">
@@ -669,7 +669,7 @@ export default function FinancialCenter() {
           <div>
             <span className="text-slate-900 font-medium">Jak to działa? </span>
             Wybierz produkt → złóż wniosek na stronie banku → po zatwierdzeniu wniosku przez bank
-            netpunkty zostaną <strong className="text-slate-900">automatycznie</strong> dodane do Twojego konta.
+            netPunktów zostaną <strong className="text-slate-900">automatycznie</strong> dodane do Twojego konta.
             Czas weryfikacji: 1–14 dni roboczych.
           </div>
         </div>
@@ -969,7 +969,7 @@ export default function FinancialCenter() {
                 <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
                   <CardContent className="p-4">
                     <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-                    <p className="text-slate-500 text-xs">{s.label} netpunktów</p>
+                    <p className="text-slate-500 text-xs">{s.label} netPunktów</p>
                   </CardContent>
                 </Card>
               ))}
@@ -995,7 +995,7 @@ export default function FinancialCenter() {
                         <p className="text-slate-500 text-xs">{new Date(tx.created_date).toLocaleDateString('pl-PL', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-emerald-600 font-bold">+{tx.points_earned} netpunktów</p>
+                        <p className="text-emerald-600 font-bold">+{tx.points_earned} netPunktów</p>
                         <Badge className={`text-xs ${cfg.color}`}><Icon className="w-3 h-3 mr-1" />{cfg.label}</Badge>
                       </div>
                     </motion.div>

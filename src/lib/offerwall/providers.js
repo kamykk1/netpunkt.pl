@@ -8,7 +8,7 @@ export const OFFERWALL_PROVIDERS = [
     defaultWidgetUrl:
       'https://offers.cpx-research.com/index.php?app_id={publisher_id}&ext_user_id={user_id}',
     defaultDisplayMode: 'iframe',
-    postbackHint: 'subid / user_id = UUID użytkownika NetPunkt',
+    postbackHint: 'subid / user_id = UUID użytkownika netPunkt',
   },
   {
     id: 'offertoro',
@@ -63,7 +63,7 @@ export const OFFERWALL_PROVIDERS = [
   {
     id: 'catalog_only',
     label: 'Tylko katalog ofert',
-    description: 'Bez zewnętrznego walla — ręczne oferty w NetPunkt.',
+    description: 'Bez zewnętrznego walla — ręczne oferty w netPunkt.',
     defaultWidgetUrl: '',
     defaultDisplayMode: 'catalog_only',
     postbackHint: 'postback + oferty w panelu',

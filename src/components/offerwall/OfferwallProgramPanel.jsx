@@ -41,7 +41,7 @@ export default function OfferwallProgramPanel({ network, user, onBack, children 
       return;
     }
     openExternalUrl(entryUrl);
-    toast.info('Program otwarty w nowej karcie. Netpunkty po potwierdzeniu przez postback.');
+    toast.info('Program otwarty w nowej karcie. netPunktów po potwierdzeniu przez postback.');
   };
 
   return (
@@ -80,7 +80,7 @@ export default function OfferwallProgramPanel({ network, user, onBack, children 
             ) : (
               <div className="text-center py-8 space-y-4">
                 <p className="text-slate-600 text-sm">
-                  Otwórz ścianę ofert partnera. Identyfikator NetPunkt zostanie przekazany automatycznie.
+                  Otwórz ścianę ofert partnera. Identyfikator netPunkt zostanie przekazany automatycznie.
                 </p>
                 <Button
                   onClick={openWall}

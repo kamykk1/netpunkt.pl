@@ -125,12 +125,12 @@ export default function Dashboard() {
             <div className="relative">
               <div className="flex items-center justify-between mb-4">
                 <Coins className="w-8 h-8 text-yellow-600" />
-                <span className="text-xs text-slate-500">1 netpunktów = {pointRate.toFixed(2)} zł</span>
+                <span className="text-xs text-slate-500">1 netPunktów = {pointRate.toFixed(2)} zł</span>
               </div>
               <p className="text-4xl font-bold text-slate-900 mb-1">
                 {(user?.points_balance || 0).toLocaleString()}
               </p>
-              <p className="text-slate-500 text-sm">Saldo netpunktów</p>
+              <p className="text-slate-500 text-sm">Saldo netPunktów</p>
               <p className="text-emerald-600 text-sm mt-2">
                 ≈ {((user?.points_balance || 0) * pointRate).toFixed(2)} zł
               </p>
@@ -256,8 +256,8 @@ export default function Dashboard() {
                         <NetPunktIcon className="w-5 h-5 text-slate-900" />
                       </div>
                       <div>
-                        <p className="text-slate-900 font-semibold text-sm">Zarabiaj netpunkty</p>
-                        <p className="text-slate-900/70 text-xs">Oglądaj reklamy i zbieraj netpunkty</p>
+                        <p className="text-slate-900 font-semibold text-sm">Zarabiaj netPunktów</p>
+                        <p className="text-slate-900/70 text-xs">Oglądaj reklamy i zbieraj netPunktów</p>
                       </div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-slate-900 group-hover:translate-x-1 transition-transform" />
@@ -319,7 +319,7 @@ export default function Dashboard() {
         >
           <Card className="bg-slate-200/500 border-purple-200">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-slate-900">Historia netpunktów</CardTitle>
+              <CardTitle className="text-slate-900">Historia netPunktów</CardTitle>
               <Link to={createPageUrl('PointsHistory')}>
                 <Button variant="ghost" size="sm" className="text-purple-600 hover:text-purple-600">
                   Zobacz wszystko
@@ -348,7 +348,7 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <span className={`font-bold ${entry.amount > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                        {entry.amount > 0 ? '+' : ''}{entry.amount} netpunktów
+                        {entry.amount > 0 ? '+' : ''}{entry.amount} netPunktów
                       </span>
                     </div>
                   ))}
@@ -356,7 +356,7 @@ export default function Dashboard() {
               ) : (
                 <div className="text-center py-8 text-slate-500">
                   <Coins className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p>Brak historii netpunktów</p>
+                  <p>Brak historii netPunktów</p>
                   <p className="text-sm">Zacznij zarabiać oglądając reklamy!</p>
                 </div>
               )}

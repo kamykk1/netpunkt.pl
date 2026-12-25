@@ -65,7 +65,7 @@ export default function DominoGame({ room, currentUser, opponent, onGameEnd }) {
           <UserAvatar user={currentUser} size="sm" />
           <div>
             <p className="text-slate-900 text-sm font-medium">{playerName(currentUser)}</p>
-            <p className="text-orange-700 text-xs font-bold">{myScore} / 100 netpunktów</p>
+            <p className="text-orange-700 text-xs font-bold">{myScore} / 100 netPunktów</p>
           </div>
         </div>
         <p className="text-xs text-slate-500 text-center">{endsLabel}<br />W puli: {st.boneyard?.length ?? 0}</p>
@@ -73,7 +73,7 @@ export default function DominoGame({ room, currentUser, opponent, onGameEnd }) {
           <UserAvatar user={opponent} size="sm" />
           <p className="text-right">
             <span className="text-slate-900 text-sm font-medium block">{playerName(opponent)}</span>
-            <span className="text-cyan-700 text-xs font-bold">{oppScore} / 100 netpunktów</span>
+            <span className="text-cyan-700 text-xs font-bold">{oppScore} / 100 netPunktów</span>
           </p>
         </div>
       </div>

@@ -81,7 +81,7 @@ export const DEFAULT_EARN_ITEMS = [
   {
     iconKey: 'target',
     title: 'Misje Dzienne',
-    desc: 'Wykonuj codzienne wyzwania i odbieraj nagrody. Im więcej misji, tym więcej netpunktów.',
+    desc: 'Wykonuj codzienne wyzwania i odbieraj nagrody. Im więcej misji, tym więcej netPunktów.',
   },
   {
     iconKey: 'trophy',
@@ -111,12 +111,12 @@ export const DEFAULT_EARN_ITEMS = [
   {
     iconKey: 'calendarCheck',
     title: 'Codzienne logowanie',
-    desc: 'Odwiedzaj nas codziennie i otrzymuj za to netpunkty. Im dłuższa passa, tym większy bonus!',
+    desc: 'Odwiedzaj nas codziennie i otrzymuj za to netPunktów. Im dłuższa passa, tym większy bonus!',
   },
   {
     iconKey: 'clipboardList',
     title: 'Wypełniaj ankiety',
-    desc: 'Wypełniając ankiety otrzymasz jeszcze więcej netpunktów. Krótkie zadania, szybkie punkty.',
+    desc: 'Wypełniając ankiety otrzymasz jeszcze więcej netPunktów. Krótkie zadania, szybkie punkty.',
   },
   {
     iconKey: 'moreHorizontal',
@@ -146,16 +146,16 @@ export function buildDefaultLandingPageConfig(legacy = {}) {
           'Graj w gry, oglądaj reklamy, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
         bottom:
           legacy.landing_hero_bottom ||
-          'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
+          'i zbieraj netPunktów które wymienisz na zakupy, nagrody lub też przelew bankowy.',
         ctaPrimary: 'Zacznij za darmo',
         ctaSecondary: 'Zobacz ranking',
-        trustItems: ['Darmowa rejestracja', 'Wypłata od 3 000 netpunktów (30 zł)', 'Bezpieczna platforma'],
+        trustItems: ['Darmowa rejestracja', 'Wypłata od 3 000 netPunktów (30 zł)', 'Bezpieczna platforma'],
       },
       how_it_works: {
         title: 'Jak to działa?',
         steps: [
           splitStep(legacy.landing_step_1, 'Zarejestruj się', 'Załóż bezpłatne konto w 30 sekund.'),
-          splitStep(legacy.landing_step_2, 'Zbieraj netpunkty', 'Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.'),
+          splitStep(legacy.landing_step_2, 'Zbieraj netPunktów', 'Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.'),
           splitStep(legacy.landing_step_3, 'Wymieniaj je na gifty', 'Zrób za nie zakupy, zagraj w gry, wymień na nagrodę lub przelew bankowy.'),
         ],
       },

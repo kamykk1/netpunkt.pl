@@ -1,37 +1,37 @@
 /**
- * Nazewnictwo salda lojalnościowego: ikona błyskawicy (obrys) + netpunkt / netpunkty / netpunktów.
+ * Nazewnictwo salda: netPunkt / netPunktów (+ ikona NetPunktIcon w UI).
  */
 
 export function netpunktWord(count) {
   const n = Math.abs(Number(count) || 0);
-  if (n === 1) return 'netpunkt';
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'netpunkty';
-  return 'netpunktów';
+  if (n === 1) return 'netPunkt';
+  return 'netPunktów';
 }
 
-/** Tekst salda bez komponentu (toasty — ikona tylko w UI przez NetPunktIcon). */
+/** Tekst salda bez komponentu (toasty — w UI preferuj NetPunktAmount / NetPunktWord). */
 export function formatNp(count) {
   const n = Number(count) || 0;
   return `${n.toLocaleString('pl-PL')} ${netpunktWord(n)}`;
 }
 
 export const NP_LABEL = {
-  balance: 'Saldo netpunktów',
-  history: 'Historia netpunktów',
-  earned: 'zdobytych netpunktów',
-  shop: 'Sklep netpunktów',
-  payout: 'Wypłata netpunktów',
+  balance: 'Saldo netPunktów',
+  history: 'Historia netPunktów',
+  earned: 'zdobytych netPunktów',
+  shop: 'Sklep netPunktów',
+  payout: 'Wypłata netPunktów',
 };
 
 /** Zamiana legacy w stringach UI (np. szablony admina). */
 export function replaceLegacyPointsText(text) {
   if (!text || typeof text !== 'string') return text;
   return text
-    .replace(/\bpkt\b/gi, 'netpunktów')
-    .replace(/\bpunktów\b/gi, 'netpunktów')
-    .replace(/\bpunkty\b/gi, 'netpunkty')
-    .replace(/\bPunkty\b/g, 'Netpunkty')
-    .replace(/\bpunkt\b/gi, 'netpunkt');
+    .replace(/\bpkt\b/gi, 'netPunktów')
+    .replace(/\bpunktów\b/gi, 'netPunktów')
+    .replace(/\bpunkty\b/gi, 'netPunktów')
+    .replace(/\bPunkty\b/g, 'netPunktów')
+    .replace(/\bnetpunktów\b/gi, 'netPunktów')
+    .replace(/\bnetpunkty\b/gi, 'netPunktów')
+    .replace(/\bnetpunkt\b/gi, 'netPunkt')
+    .replace(/\bpunkt\b/gi, 'netPunkt');
 }

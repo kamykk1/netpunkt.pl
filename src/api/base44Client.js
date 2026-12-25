@@ -159,7 +159,7 @@ async function assertEntityRead(table, mode, filters = {}, limit) {
   }
 
   if (table === 'points_history' && !mod) {
-    if (mode === 'list') throw new Error('Historia netpunktów wymaga filtra user_id.');
+    if (mode === 'list') throw new Error('Historia netPunktów wymaga filtra user_id.');
     if (filters.user_id !== uid) {
       throw new Error('Brak dostępu do historii innego użytkownika.');
     }
@@ -484,7 +484,7 @@ const ai = {
 const appLogs = { logUserInApp: async () => {} };
 
 async function signedUploadUrl(filePath) {
-  const { data, error } = await supabase.storage.from('netpunkt').createSignedUrl(filePath, 3600);
+  const { data, error } = await supabase.storage.from('netPunkt').createSignedUrl(filePath, 3600);
   if (error) throw error;
   return data.signedUrl;
 }
@@ -503,7 +503,7 @@ const storage = {
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     if (!ALLOWED_UPLOAD_EXT.has(ext)) throw new Error('Unsupported file type');
     const filePath = `avatars/${userId}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('netpunkt').upload(filePath, file, { upsert: true });
+    const { error } = await supabase.storage.from('netPunkt').upload(filePath, file, { upsert: true });
     if (error) throw error;
     return { url: await signedUploadUrl(filePath) };
   },
@@ -584,7 +584,7 @@ const integrations = {
         return { file_url: null };
       }
       const filePath = `avatars/${userId}/${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from('netpunkt').upload(filePath, file, { upsert: true });
+      const { error } = await supabase.storage.from('netPunkt').upload(filePath, file, { upsert: true });
       if (error) {
         console.warn('UploadFile error:', error.message);
         return { file_url: null };

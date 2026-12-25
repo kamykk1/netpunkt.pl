@@ -85,7 +85,7 @@ export default function ShopPurchaseDialog({ product, user, pointRate, open, onO
           <AlertDialogDescription asChild>
             <div className="space-y-4 text-left">
               <p className="text-slate-600 text-sm">
-                Wybierz sposób płatności. Kurs: 1 netpunktów = {pointRate} zł.
+                Wybierz sposób płatności. Kurs: 1 netPunktów = {pointRate} zł.
               </p>
               <div className="flex flex-wrap gap-2">
                 {opts.allowsPoints && (

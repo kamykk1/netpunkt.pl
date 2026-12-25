@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/lib/AuthContext';
-import { ArrowRight, Shield } from 'lucide-react';
+import { ArrowRight, Shield, Landmark, ShoppingBag } from 'lucide-react';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { Button } from "@/components/ui/button";
 import { supabase } from '@/lib/supabase';
@@ -17,12 +17,12 @@ import {
 const LANDING_DEFAULTS = {
   landing_hero_top: 'Poznawaj nowych ludzi :)',
   landing_hero_main: 'Graj w gry, oglądaj reklamy, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
-  landing_hero_bottom: 'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
+  landing_hero_bottom: 'i zbieraj netPunktów które wymienisz na zakupy, nagrody lub też przelew bankowy.',
   landing_hero_badge: 'Gry online, punkty i przejrzyste zasady — dołącz za darmo',
   landing_cta_title: 'Gotowy na świetną zabawę i oszczędności ?',
-  landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netpunkty na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
+  landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netPunktów na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
   landing_step_1: 'Zarejestruj się|Załóż bezpłatne konto w 30 sekund.',
-  landing_step_2: 'Zbieraj netpunkty|Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.',
+  landing_step_2: 'Zbieraj netPunktów|Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.',
   landing_step_3: 'Wymieniaj je na gifty|Zrób za nie zakupy, zagraj w gry, wymień na nagrodę lub przelew bankowy.',
 };
 
@@ -100,10 +100,28 @@ export default function LandingPage() {
       {/* NAVBAR */}
       <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white/95 backdrop-blur-xl border-b border-purple-200 shadow-sm' : 'bg-transparent'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <NetPunktIcon className="w-5 h-5 text-purple-600" />
-            <span className="logo-text text-2xl">netpunkt.pl</span>
-          </span>
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <span className="flex items-center gap-2 flex-shrink-0">
+              <NetPunktIcon className="w-5 h-5 text-purple-600" />
+              <span className="logo-text text-2xl">netpunkt.pl</span>
+            </span>
+            <nav className="hidden md:flex items-center gap-2">
+              <Link
+                to={createPageUrl('FinancialCenter')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-cyan-200 text-cyan-700 hover:bg-cyan-50 transition-colors"
+              >
+                <Landmark className="w-3.5 h-3.5" />
+                Centrum finansowe
+              </Link>
+              <Link
+                to={createPageUrl('Cashback')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition-colors"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                Centrum CashBack
+              </Link>
+            </nav>
+          </div>
           <div className="flex items-center gap-3">
             <Link to={createPageUrl('Login')}>
               <Button variant="ghost" className="text-slate-600 hover:text-slate-900 hover:bg-purple-100">
@@ -183,6 +201,7 @@ export default function LandingPage() {
           </span>
           <div className="flex gap-6 text-sm text-slate-500">
             <Link to={createPageUrl('FinancialCenter')} className="hover:text-slate-800 transition-colors">Centrum finansowe</Link>
+            <Link to={createPageUrl('Cashback')} className="hover:text-slate-800 transition-colors">Centrum CashBack</Link>
             <Link to={createPageUrl('Ranking')} className="hover:text-slate-800 transition-colors">Ranking</Link>
             <Link to={createPageUrl('Contact')} className="hover:text-slate-800 transition-colors">Kontakt</Link>
             <Link to={createPageUrl('About')} className="hover:text-slate-800 transition-colors">O nas</Link>

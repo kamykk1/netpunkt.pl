@@ -72,7 +72,7 @@ const DEFAULT_SETTINGS = {
   games_pre_ad_affiliate_network: 'admitad',
   games_pre_ad_max_daily: '40',
   games_pre_ad_show_multiplayer: 'true',
-  games_pre_ad_description: 'Obejrzyj krótką reklamę partnera Admitad. Po zakończeniu odblokujesz grę — kliknięcie w ofertę wspiera NetPunkt.',
+  games_pre_ad_description: 'Obejrzyj krótką reklamę partnera Admitad. Po zakończeniu odblokujesz grę — kliknięcie w ofertę wspiera netPunkt.',
   // AdSense
   adsense_enabled: 'false',
   adsense_client: '',
@@ -138,13 +138,13 @@ const DEFAULT_SETTINGS = {
   sp_api_key_stats: '',
   sp_auto_sync_enabled: 'true',
   // SystemPartnerski.pl points per category
-  sp_points_kredyt_gotowkowy: '2000',
-  sp_points_kredyt_konsolidacyjny: '2400',
-  sp_points_konto_osobiste: '800',
-  sp_points_konto_firmowe: '1200',
-  sp_points_konto_oszczednosciowe: '600',
-  sp_points_lokata: '1000',
-  sp_points_kredyt_hipoteczny: '6000',
+  sp_points_kredyt_gotowkowy: '2400',
+  sp_points_kredyt_konsolidacyjny: '2900',
+  sp_points_konto_osobiste: '1000',
+  sp_points_konto_firmowe: '1500',
+  sp_points_konto_oszczednosciowe: '750',
+  sp_points_lokata: '1200',
+  sp_points_kredyt_hipoteczny: '7200',
   // Tradedoubler integration
   td_enabled: 'true',
   td_site_id: '',
@@ -180,16 +180,16 @@ const DEFAULT_SETTINGS = {
   // Landing page content (editable from admin)
   landing_hero_top: 'Poznawaj nowych ludzi :)',
   landing_hero_main: 'Graj w gry, oglądaj reklady, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
-  landing_hero_bottom: 'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
+  landing_hero_bottom: 'i zbieraj netPunktów które wymienisz na zakupy, nagrody lub też przelew bankowy.',
   landing_hero_badge: 'Gry online, punkty i przejrzyste zasady — dołącz za darmo',
   landing_cta_title: 'Gotowy na świetną zabawę i oszczędności ?',
-  landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netpunkty na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
+  landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netPunktów na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
   landing_stat_1: '50 000+|Aktywnych użytkowników',
-  landing_stat_2: '1 200 000+|Wypłaconych netpunktów',
+  landing_stat_2: '1 200 000+|Wypłaconych netPunktów',
   landing_stat_3: '98%|Zadowolonych użytkowników',
   landing_stat_4: '24/7|Dostępność platformy',
   landing_step_1: 'Zarejestruj się|Załóż bezpłatne konto w 30 sekund.',
-  landing_step_2: 'Zbieraj netpunkty|Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.',
+  landing_step_2: 'Zbieraj netPunktów|Graj w gry, oglądaj reklamy, wykonuj misje, kupuj u naszych partnerów, polecaj nas znajomym i wiele więcej.',
   landing_step_3: 'Wymieniaj je na gifty|Zrób za nie zakupy, zagraj w gry, wymień na nagrodę lub przelew bankowy.',
 };
 
@@ -422,7 +422,7 @@ export default function AdminSettingsForm({ settings }) {
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2">
             <Coins className="w-5 h-5 text-yellow-600" />
-            Ustawienia netpunktów
+            Ustawienia netPunktów
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -437,7 +437,7 @@ export default function AdminSettingsForm({ settings }) {
                 onChange={(e) => handleChange('point_rate', e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900"
               />
-              <p className="text-xs text-slate-500">1 netpunktów = {formData.point_rate} zł</p>
+              <p className="text-xs text-slate-500">1 netPunktów = {formData.point_rate} zł</p>
             </div>
             <div className="space-y-2">
               <Label className="text-slate-600">Min. wypłata (punkty)</Label>
@@ -460,7 +460,7 @@ export default function AdminSettingsForm({ settings }) {
               />
             </div>
             <div className="space-y-2 md:col-span-3">
-              <Label className="text-slate-600">Offerwall — netpunkty za 1 USD payout (bez pola points w postbacku)</Label>
+              <Label className="text-slate-600">Offerwall — netPunktów za 1 USD payout (bez pola points w postbacku)</Label>
               <Input
                 type="number"
                 min="1"
@@ -469,7 +469,7 @@ export default function AdminSettingsForm({ settings }) {
                 className="bg-slate-100 border-purple-200 text-slate-900 max-w-xs"
               />
               <p className="text-xs text-slate-500">
-                Przy kursie {formData.point_rate || '0.01'} PLN/netpunkt: 1 USD ≈{' '}
+                Przy kursie {formData.point_rate || '0.01'} PLN/netPunkt: 1 USD ≈{' '}
                 {(200 * parseFloat(formData.point_rate || '0.01') * 4).toFixed(2)} PLN zobowiązania za każde 200 pkt (przy kursie ~4 PLN/USD).
               </p>
             </div>
@@ -526,7 +526,7 @@ export default function AdminSettingsForm({ settings }) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-slate-600">Bonus za rejestrację (netpunktów)</Label>
+              <Label className="text-slate-600">Bonus za rejestrację (netPunktów)</Label>
               <Input
                 type="number"
                 min="0"
@@ -536,7 +536,7 @@ export default function AdminSettingsForm({ settings }) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-slate-600">Netpunkty za zakupy (netpunktów/zł)</Label>
+              <Label className="text-slate-600">netPunktów za zakupy (netPunktów/zł)</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -545,7 +545,7 @@ export default function AdminSettingsForm({ settings }) {
                 onChange={(e) => handleChange('purchase_points_rate', e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900"
               />
-              <p className="text-xs text-slate-500">np. 0.01 = 1 netpunktów za 100 zł</p>
+              <p className="text-xs text-slate-500">np. 0.01 = 1 netPunktów za 100 zł</p>
             </div>
           </div>
         </CardContent>
@@ -563,7 +563,7 @@ export default function AdminSettingsForm({ settings }) {
           <div className="flex items-center justify-between">
             <div>
               <Label className="text-slate-600">Event aktywny</Label>
-              <p className="text-xs text-slate-500">Włącz specjalny event z mnożnikiem netpunktów</p>
+              <p className="text-xs text-slate-500">Włącz specjalny event z mnożnikiem netPunktów</p>
             </div>
             <AdminSwitch
               checked={formData.event_active === 'true'}
@@ -582,7 +582,7 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-slate-600">Mnożnik netpunktów</Label>
+                <Label className="text-slate-600">Mnożnik netPunktów</Label>
                 <Input
                   type="number"
                   step="0.5"
@@ -960,7 +960,7 @@ export default function AdminSettingsForm({ settings }) {
             { key: 'section_profile_enabled', label: 'Profil' },
             { key: 'section_contact_enabled', label: 'Kontakt' },
             { key: 'section_advertiser_enabled', label: 'Panel reklamodawcy' },
-            { key: 'section_pointshistory_enabled', label: 'Historia netpunktów' },
+            { key: 'section_pointshistory_enabled', label: 'Historia netPunktów' },
           ].map(({ key, label }) => (
             <AdminToggleRow
               key={key}
@@ -1266,7 +1266,7 @@ export default function AdminSettingsForm({ settings }) {
               )}
 
               <div className="pt-3 border-t border-emerald-500/10">
-                <p className="text-sm text-slate-600 mb-3 font-medium">Netpunkty za potwierdzoną konwersję (wg kategorii)</p>
+                <p className="text-sm text-slate-600 mb-3 font-medium">netPunktów za potwierdzoną konwersję (wg kategorii)</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="text-slate-500 text-xs">Kredyt gotówkowy</Label>
@@ -1357,7 +1357,7 @@ export default function AdminSettingsForm({ settings }) {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-900 font-medium">Automatyczne oferty Tradedoubler</p>
-              <p className="text-slate-500 text-sm">Śledzenie konwersji i naliczanie netpunktów przez postback</p>
+              <p className="text-slate-500 text-sm">Śledzenie konwersji i naliczanie netPunktów przez postback</p>
             </div>
             <AdminSwitch
               checked={formData.td_enabled === 'true'}

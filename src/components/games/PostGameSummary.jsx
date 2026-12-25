@@ -70,7 +70,7 @@ export default function PostGameSummary({ room, currentUser, opponent, result, e
               <p className={`text-3xl font-bold mt-3 ${
                 isDraw ? 'text-yellow-600' : pointsDelta > 0 ? 'text-emerald-600' : 'text-red-500'
               }`}>
-                {pointsDelta > 0 ? `+${pointsDelta}` : pointsDelta < 0 ? `−${Math.abs(pointsDelta)}` : '±0'} netpunktów
+                {pointsDelta > 0 ? `+${pointsDelta}` : pointsDelta < 0 ? `−${Math.abs(pointsDelta)}` : '±0'} netPunktów
               </p>
             )}
           </div>
@@ -135,7 +135,7 @@ export default function PostGameSummary({ room, currentUser, opponent, result, e
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-slate-500 text-xs">Stawka (netpunktów)</Label>
+                  <Label className="text-slate-500 text-xs">Stawka (netPunktów)</Label>
                   <Input
                     inputMode="numeric"
                     value={conditions.bet_points}

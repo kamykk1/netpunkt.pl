@@ -287,7 +287,7 @@ export default function AdminPanel() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-slate-500 text-sm">Netpunkty wypłacone</p>
+                  <p className="text-slate-500 text-sm">netPunktów wypłacone</p>
                   <p className="text-2xl font-bold text-slate-900">{totalPointsEarned.toLocaleString()}</p>
                 </div>
                 <Coins className="w-8 h-8 text-yellow-600" />
@@ -455,7 +455,7 @@ export default function AdminPanel() {
                         <TableRow className="border-purple-200">
                           <TableHead className="text-slate-500">Tytuł</TableHead>
                           <TableHead className="text-slate-500">Typ</TableHead>
-                          <TableHead className="text-slate-500">Netpunkty</TableHead>
+                          <TableHead className="text-slate-500">netPunktów</TableHead>
                           <TableHead className="text-slate-500">Wyświetlenia</TableHead>
                           <TableHead className="text-slate-500">Czas</TableHead>
                           <TableHead className="text-slate-500">Status</TableHead>
@@ -471,7 +471,7 @@ export default function AdminPanel() {
                                 {adTypeLabels[ad.ad_type] || 'PTC'}
                               </Badge>
                             </TableCell>
-                            <TableCell className="text-yellow-600">{ad.points_reward} netpunktów</TableCell>
+                            <TableCell className="text-yellow-600">{ad.points_reward} netPunktów</TableCell>
                             <TableCell className="text-slate-600">{ad.current_views || 0} / {ad.max_views}</TableCell>
                             <TableCell className="text-slate-600">{ad.view_duration || 30}s</TableCell>
                             <TableCell>
@@ -519,7 +519,7 @@ export default function AdminPanel() {
                     <TableHeader>
                       <TableRow className="border-purple-200">
                         <TableHead className="text-slate-500">Użytkownik</TableHead>
-                        <TableHead className="text-slate-500">Netpunkty</TableHead>
+                        <TableHead className="text-slate-500">netPunktów</TableHead>
                         <TableHead className="text-slate-500">Wartość</TableHead>
                         <TableHead className="text-slate-500">Metoda</TableHead>
                         <TableHead className="text-slate-500">Status</TableHead>
@@ -531,7 +531,7 @@ export default function AdminPanel() {
                       {paymentRequests.map((req) => (
                         <TableRow key={req.id} className="border-purple-200">
                           <TableCell className="text-slate-900">{req.user_email}</TableCell>
-                          <TableCell className="text-yellow-600">{req.amount} netpunktów</TableCell>
+                          <TableCell className="text-yellow-600">{req.amount} netPunktów</TableCell>
                           <TableCell className="text-emerald-600">{(req.amount * pointRate).toFixed(2)} zł</TableCell>
                           <TableCell className="text-slate-600 capitalize">{req.payment_method}</TableCell>
                           <TableCell>

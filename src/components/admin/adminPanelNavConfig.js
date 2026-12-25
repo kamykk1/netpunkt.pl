@@ -73,7 +73,7 @@ export const ADMIN_NAV_GROUPS = [
       },
       {
         value: 'payments',
-        label: 'Wypłace netpunktów',
+        label: 'Wypłace netPunktów',
         icon: CreditCard,
         keywords: 'wypłata paypal przelew oczekujące',
         badgeKey: 'pendingPayments',
@@ -128,7 +128,7 @@ export const ADMIN_NAV_GROUPS = [
         shortLabel: 'Ustawienia',
         icon: Settings,
         keywords: 'systempartnerski comperia tradedoubler sp cl td sekcje landing stripe punkty',
-        description: 'Netpunkty, sekcje strony, SP/CL/TD, sklep afiliacyjny, płatności',
+        description: 'netPunktów, sekcje strony, SP/CL/TD, sklep afiliacyjny, płatności',
       },
       {
         value: 'partners',
