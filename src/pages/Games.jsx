@@ -636,6 +636,7 @@ export default function Games() {
       <>
         <div className="min-h-screen bg-slate-50" />
         <PreGameBanner
+          mode="solo"
           gameName={gameMeta?.name || ''}
           gameIcon={gameMeta?.icon || '🎮'}
           gameContext={`solo:${pendingGame}`}
@@ -652,6 +653,7 @@ export default function Games() {
       <>
         <div className="min-h-screen bg-slate-50" />
         <PreGameBanner
+          mode="multi"
           gameName={gameMeta?.name || ''}
           gameIcon="👥"
           gameContext={`multi:${pendingMultiGame}`}
@@ -1125,7 +1127,7 @@ export default function Games() {
                     key={game.key}
                     game={game}
                     enabled={getSetting(game.setting)}
-                    onPlay={(k) => setPendingGame(k)}
+                    onPlay={(k) => (getSetting('games_pre_ad_enabled') ? setPendingGame(k) : setSoloGame(k))}
                     onRules={() => setRulesGameKey(game.key)}
                     delay={i * 0.07}
                   />

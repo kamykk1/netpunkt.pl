@@ -803,6 +803,10 @@ export default function AdminSettingsForm({ settings }) {
               {formData.games_pre_ad_source === 'adsense' && (
                 <div className="space-y-3 p-3 rounded-lg bg-blue-500/5 border border-blue-500/20">
                   <p className="text-blue-600 text-xs font-medium">Google AdSense</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Jednostka wyświetla się w oknie <strong>przed startem gry solo i multiplayer</strong> (gdy włączone są przełączniki reklamy solo / multiplayer powyżej).
+                    Po upływie czasu odliczania użytkownik klika „Kontynuuj grę”.
+                  </p>
                   <div className="space-y-2">
                     <Label className="text-slate-600">AdSense Client ID (ca-pub-...)</Label>
                     <Input value={formData.adsense_client || ''} onChange={e => handleChange('adsense_client', e.target.value)}
