@@ -29,7 +29,8 @@ export default function StoreCard({
         }`}
       >
         <Badge
-          className="absolute top-3 right-3 z-10 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold px-2.5 py-1 shadow-md ring-2 ring-white pointer-events-none"
+          variant="outline"
+          className="absolute top-3 right-3 z-10 border-transparent bg-emerald-700 text-white text-sm font-bold px-2.5 py-1 shadow-md ring-2 ring-white pointer-events-none hover:bg-emerald-800 hover:text-white"
         >
           {shortRateBadge(store, userSharePercent)}
         </Badge>

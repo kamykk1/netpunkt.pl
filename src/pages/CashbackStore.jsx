@@ -17,7 +17,12 @@ import {
   shortRateBadge,
 } from '@/components/cashback/storeUi';
 import { parseUserSharePercent } from '@/lib/cashbackHelpers';
+import { formatCashbackNetworkLine } from '@/lib/affiliateNetworks';
 import { usePolishDisplayText } from '@/hooks/usePolishDisplayText';
+
+const COUPON_HINT =
+  'Kody rabatowe skopiuj przed wejściem do sklepu. Cashback naliczamy tylko po przejściu przez przycisk aktywacji na tej stronie.';
+
 export default function CashbackStore() {
   const params = new URLSearchParams(window.location.search);
   const storeId = params.get('id');
@@ -113,10 +118,20 @@ export default function CashbackStore() {
           <CardContent className="p-6 sm:p-8 space-y-6">
             <StoreLogo store={store} variant="detail" />
 
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/90 p-3 text-sm text-slate-700">
+              <TicketPercent className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <p>{COUPON_HINT}</p>
+            </div>
+
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h1 className="text-2xl font-bold text-slate-900">{displayName}{nameTranslating ? '…' : ''}</h1>
-                <Badge className="bg-emerald-600 text-white text-sm px-3 py-1">{shortRateBadge(store, userSharePercent)}</Badge>
+                <Badge
+                  variant="outline"
+                  className="border-transparent bg-emerald-700 text-white text-sm font-bold px-3 py-1 shadow-sm hover:bg-emerald-800 hover:text-white"
+                >
+                  {shortRateBadge(store, userSharePercent)}
+                </Badge>
               </div>
               {store.category && (
                 <p className="text-slate-500 text-sm">Kategoria: {displayCategory}</p>
@@ -128,7 +143,9 @@ export default function CashbackStore() {
                 </p>
               )}
               {store.network && (
-                <p className="text-slate-400 text-xs mt-2">Sieć partnerska: {store.network}</p>
+                <p className="text-slate-500 text-xs mt-2 font-mono tracking-wide">
+                  {formatCashbackNetworkLine(store.network)}
+                </p>
               )}
             </div>
 
@@ -151,13 +168,6 @@ export default function CashbackStore() {
             <CouponList storeId={store.id} store={store} user={user} />
           </CardContent>
         </Card>
-
-        <div className="mt-6 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-          <TicketPercent className="w-5 h-5 text-amber-500 shrink-0" />
-          <p>
-            Kody rabatowe skopiuj przed wejściem do sklepu. Cashback naliczamy tylko po przejściu przez przycisk aktywacji na tej stronie.
-          </p>
-        </div>
 
       </div>
 
