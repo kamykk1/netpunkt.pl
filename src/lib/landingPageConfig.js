@@ -96,7 +96,7 @@ export const DEFAULT_EARN_ITEMS = [
   {
     iconKey: 'gift',
     title: 'Cashback',
-    desc: 'Otrzymuj zwrot punktów za zakupy u partnerów. Każda złotówka wraca do Twojego portfela.',
+    desc: 'Otrzymuj zwrot netPunkt za zakupy u partnerów. Każda złotówka prowizji wraca do Twojego portfela.',
   },
   {
     iconKey: 'shoppingBag',

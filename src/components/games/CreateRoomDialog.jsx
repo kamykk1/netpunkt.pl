@@ -20,7 +20,7 @@ const GAME_MODES = [
     key: 'point_duel',
     name: 'Pojedynek na punkty',
     icon: Swords,
-    desc: 'Gra do limitu punktów — stawka jest równa dla obu graczy',
+    desc: 'Pojedynek o netPunkt — stawka jest równa dla obu graczy',
     color: 'border-yellow-500/50 bg-yellow-100',
   },
   {

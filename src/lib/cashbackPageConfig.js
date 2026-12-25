@@ -43,7 +43,7 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
   wallet_pending_points_label: 'Oczekujące netPunktów',
   wallet_pending_points_hint: 'Z transakcji oczekujących na zatwierdzenie',
   wallet_approved_points_label: 'netPunktów zatwierdzone',
-  wallet_approved_points_hint: 'Punkty zatwierdzane są automatycznie na Twoim koncie',
+  wallet_approved_points_hint: 'netPunkt zatwierdzane są automatycznie na Twoim koncie',
   payout_button: 'Wypłać punkty',
   steps: [
     { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },

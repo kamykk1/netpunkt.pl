@@ -94,7 +94,7 @@ export default function Payments() {
     const amount = parseInt(withdrawAmount);
 
     if (!amount || amount <= 0) {
-      setError('Podaj prawidłową ilość punktów');
+      setError('Podaj prawidłową ilość netPunktów');
       return;
     }
 
@@ -104,7 +104,7 @@ export default function Payments() {
     }
 
     if (amount > (user?.points_balance || 0)) {
-      setError('Niewystarczająca ilość punktów');
+      setError('Niewystarczająca ilość netPunktów');
       return;
     }
 

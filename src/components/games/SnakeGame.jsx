@@ -61,7 +61,7 @@ export default function SnakeGame({ user, onClose }) {
       .then(({ data, error }) => {
         if (error) throw error;
         const pts = data?.points || 0;
-        if (pts > 0) toast.success(`+${pts} punktów za Snake!`);
+        if (pts > 0) toast.success(`+${pts} netPunktów za Snake!`);
         qc.invalidateQueries({ queryKey: ['gameScores'] });
         qc.invalidateQueries({ queryKey: ['currentUser'] });
       })

@@ -5,7 +5,7 @@
 import { wrapNetpunktEmailBody } from './emailLayout.js';
 
 function plWelcomeInner() {
-  return `<p>Otrzymałeś konto na <strong>netpunkt.pl</strong>. Zbieraj punkty, graj online i wymieniaj nagrody.</p>
+  return `<p>Otrzymałeś konto na <strong>netpunkt.pl</strong>. Zbieraj netPunkt, graj online i wymieniaj nagrody.</p>
   <p>Twój kod polecający: <strong>{{referral_code}}</strong></p>
   <p>Bonus powitalny: <strong>{{bonus_points}}</strong> netPunktów.</p>
   <p style="text-align:center;margin:24px 0">
@@ -15,9 +15,9 @@ function plWelcomeInner() {
 }
 
 function enWelcomeInner() {
-  return `<p>Your netpunkt.pl account is ready. Earn points, play games, and redeem rewards.</p>
+  return `<p>Your netpunkt.pl account is ready. Earn netPunkt, play games, and redeem rewards.</p>
   <p>Your referral code: <strong>{{referral_code}}</strong></p>
-  <p>Welcome bonus: <strong>{{bonus_points}}</strong> pts.</p>
+  <p>Welcome bonus: <strong>{{bonus_points}}</strong> netPunkt.</p>
   <p style="text-align:center;margin:24px 0">
     <a href="{{site_url}}" style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Go to netpunkt.pl</a>
   </p>

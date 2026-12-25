@@ -12,7 +12,7 @@ export const PAGE_META = {
   },
   Dashboard: {
     title: `Panel — ${SITE}`,
-    description: 'Twój panel użytkownika: saldo punktów, misje i szybki dostęp do gier oraz sklepu.',
+    description: 'Twój panel użytkownika: saldo netPunkt, misje i szybki dostęp do gier oraz sklepu.',
   },
   Games: {
     title: `Gry online — ${SITE}`,
@@ -24,7 +24,7 @@ export const PAGE_META = {
       'Porównaj kredyty, konta, lokaty i ubezpieczenia. Oferty partnerskie z punktami za wniosek.',
   },
   Cashback: {
-    title: `Cashback — zwrot punktów za zakupy | ${SITE}`,
+    title: `Cashback — zwrot netPunkt za zakupy | ${SITE}`,
     description: 'Zbieraj punkty za zakupy u partnerów z programem cashback.',
   },
   CashbackStore: {
@@ -53,7 +53,7 @@ export const PAGE_META = {
   },
   Ranking: {
     title: `Ranking graczy — ${SITE}`,
-    description: 'Ranking punktów i osiągnięć społeczności netPunkt.',
+    description: 'Ranking netPunkt i osiągnięć społeczności netPunkt.',
   },
   Referrals: {
     title: `Polecenia — ${SITE}`,
@@ -81,7 +81,7 @@ export const PAGE_META = {
   },
   TermsOfService: {
     title: `Regulamin — ${SITE}`,
-    description: 'Warunki korzystania z konta, punktów, gier i ofert partnerskich.',
+    description: 'Warunki korzystania z konta, netPunkt, gier i ofert partnerskich.',
   },
   GameRulesHub: {
     title: `Zasady gier — ${SITE}`,

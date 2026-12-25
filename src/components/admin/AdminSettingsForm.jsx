@@ -459,6 +459,26 @@ export default function AdminSettingsForm({ settings }) {
                 className="bg-slate-100 border-purple-200 text-slate-900"
               />
             </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Reklamy — domyślna nagroda (netPunkt)</Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.ads_default_points_reward || ''}
+                onChange={(e) => handleChange('ads_default_points_reward', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Reklamy — maks. nagroda (netPunkt)</Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.ads_max_points_reward || ''}
+                onChange={(e) => handleChange('ads_max_points_reward', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900"
+              />
+            </div>
             <div className="space-y-2 md:col-span-3">
               <Label className="text-slate-600">Offerwall — netPunktów za 1 USD payout (bez pola points w postbacku)</Label>
               <Input

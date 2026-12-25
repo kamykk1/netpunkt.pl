@@ -11,7 +11,7 @@ export const EMAIL_COMMON_PLACEHOLDERS = [
   { tag: '{{login}}', label: 'Login (nick)' },
   { tag: '{{email}}', label: 'Adres e-mail konta' },
   { tag: '{{referral_code}}', label: 'Kod polecający użytkownika' },
-  { tag: '{{points_balance}}', label: 'Aktualne saldo punktów' },
+  { tag: '{{points_balance}}', label: 'Aktualne saldo netPunktów' },
   { tag: '{{membership_level}}', label: 'Aktualny poziom członkostwa (liczba 1–5)' },
   { tag: '{{membership_name}}', label: 'Nazwa poziomu (Bronze, Silver, …)' },
 ];
@@ -19,7 +19,7 @@ export const EMAIL_COMMON_PLACEHOLDERS = [
 /** Dodatkowe znaczniki per typ szablonu (oprócz wspólnych). */
 export const EMAIL_TEMPLATE_EXTRA_PLACEHOLDERS = {
   welcome: [
-    { tag: '{{bonus_points}}', label: 'Punkty powitalne' },
+    { tag: '{{bonus_points}}', label: 'netPunkt powitalne' },
   ],
   welcome_advertiser: [
     { tag: '{{company_name}}', label: 'Nazwa firmy reklamodawcy' },

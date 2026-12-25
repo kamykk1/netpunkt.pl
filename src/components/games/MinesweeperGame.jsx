@@ -115,7 +115,7 @@ export default function MinesweeperGame({ user, onClose }) {
         .then(({ data, error }) => {
           if (error) throw error;
           const pts = data?.points || 0;
-          if (pts > 0) toast.success(`+${pts} punktów za wygranie sapera!`);
+          if (pts > 0) toast.success(`+${pts} netPunktów za sapera!`);
           qc.invalidateQueries({ queryKey: ['gameScores'] });
           qc.invalidateQueries({ queryKey: ['currentUser'] });
         })

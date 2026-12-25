@@ -52,6 +52,7 @@ import AdminAffiliateSyncHub from '@/components/admin/AdminAffiliateSyncHub.jsx'
 import AdminCashbackEngine from '@/components/admin/AdminCashbackEngine.jsx';
 import AdminAppUpdater from '@/components/admin/AdminAppUpdater.jsx';
 import AdminGuides from '@/components/admin/AdminGuides.jsx';
+import AdminEconomyKpi from '@/components/admin/AdminEconomyKpi.jsx';
 import AdminPanelSidebar from '@/components/admin/AdminPanelSidebar.jsx';
 import AdminPanelOverview from '@/components/admin/AdminPanelOverview.jsx';
 import { findAdminNavItem } from '@/components/admin/adminPanelNavConfig';
@@ -693,6 +694,10 @@ export default function AdminPanel() {
           {/* Transactions Tab */}
           <TabsContent value="transactions" className="mt-0">
             <AdminTransactionHistory />
+          </TabsContent>
+
+          <TabsContent value="economy-kpi" className="mt-0">
+            <AdminEconomyKpi />
           </TabsContent>
 
           {/* Recruitment Tab */}
