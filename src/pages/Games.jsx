@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -224,6 +225,9 @@ export default function Games() {
     path: '/Games',
   });
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const joinFromLinkRef = useRef(null);
   const [mainTab, setMainTab] = useState('multi');
   const [soloSub, setSoloSub]     = useState('all');
   const [multiSub, setMultiSub]   = useState('all');
@@ -303,41 +307,6 @@ export default function Games() {
 
   const getSetting = (key, fallback = 'true') => (settings[key] ?? fallback) !== 'false';
 
-  // Auto-join from invite link
-  useEffect(() => {
-    if (!user) return;
-    const params = new URLSearchParams(window.location.search);
-    const joinId = params.get('join_room');
-    if (!joinId) return;
-    (async () => {
-      let room;
-      try {
-        const joined = await base44.rpc('get_game_room_for_join', { p_room_id: joinId });
-        room = joined?.[0];
-      } catch {
-        room = null;
-      }
-      if (!room) {
-        const res = await base44.entities.GameRoom.filter({ id: joinId });
-        room = res[0];
-      }
-      if (!room) return;
-      const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
-      if (room.status === 'active' && isParticipant) {
-        // Already joined (e.g. opened the invite link twice) — reopen the room.
-        setActiveRoom(room);
-        const oppId = room.player1_id === user.id ? room.player2_id : room.player1_id;
-        if (oppId) {
-          const users = await base44.entities.User.filter({ id: oppId });
-          setOpponent(users[0] || null);
-        }
-        return;
-      }
-      if (room.status !== 'waiting' || room.player1_id === user.id) return;
-      joinMutation.mutate(room);
-    })();
-  }, [user]);
-
   // Subscribe to room updates
   useEffect(() => {
     if (!activeRoom?.id) return;
@@ -407,6 +376,53 @@ export default function Games() {
     },
     onError: (e) => toast.error(e.message)
   });
+
+  // Auto-join z linku zaproszenia (?join_room=)
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(location.search);
+    const joinId = params.get('join_room');
+    if (!joinId) {
+      joinFromLinkRef.current = null;
+      return;
+    }
+    if (joinFromLinkRef.current === joinId) return;
+    joinFromLinkRef.current = joinId;
+
+    let cancelled = false;
+    (async () => {
+      let room;
+      try {
+        const joined = await base44.rpc('get_game_room_for_join', { p_room_id: joinId });
+        room = joined?.[0];
+      } catch {
+        room = null;
+      }
+      if (!room) {
+        const res = await base44.entities.GameRoom.filter({ id: joinId });
+        room = res[0];
+      }
+      if (!room || cancelled) return;
+      const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
+      if (room.status === 'active' && isParticipant) {
+        setActiveRoom(room);
+        const oppId = room.player1_id === user.id ? room.player2_id : room.player1_id;
+        if (oppId) {
+          const users = await base44.entities.User.filter({ id: oppId });
+          setOpponent(users[0] || null);
+        }
+        navigate({ pathname: location.pathname, search: '' }, { replace: true });
+        return;
+      }
+      if (room.status !== 'waiting' || room.player1_id === user.id) return;
+      joinMutation.mutate(room, {
+        onSuccess: () => {
+          navigate({ pathname: location.pathname, search: '' }, { replace: true });
+        },
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [user, location.search, location.pathname, navigate, joinMutation]);
 
   const handleGameEnd = async (won, isDraw = false) => {
     if (!activeRoom) return;
