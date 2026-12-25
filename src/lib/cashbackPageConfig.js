@@ -40,9 +40,9 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
     'Za każdego poleconego znajomego dostajesz 10% wartości jego zatwierdzonego cashbacku — na bieżąco, automatycznie.',
   wallet_approved_label: 'Zatwierdzony cashback',
   wallet_pending_label: 'Oczekujący cashback',
-  wallet_pending_points_label: 'Oczekujące punkty',
+  wallet_pending_points_label: 'Oczekujące netpunkty',
   wallet_pending_points_hint: 'Z transakcji oczekujących na zatwierdzenie',
-  wallet_approved_points_label: 'Punkty zatwierdzone',
+  wallet_approved_points_label: 'Netpunkty zatwierdzone',
   wallet_approved_points_hint: 'Punkty zatwierdzane są automatycznie na Twoim koncie',
   payout_button: 'Wypłać punkty',
   steps: [

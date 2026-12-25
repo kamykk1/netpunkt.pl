@@ -58,7 +58,7 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
       return (
         <div className="bg-slate-100 border border-purple-200 rounded-lg p-3 shadow-xl">
           <p className="text-slate-900 font-medium">{label}</p>
-          <p className="text-purple-600">{payload[0].value.toLocaleString()} pkt</p>
+          <p className="text-purple-600">{payload[0].value.toLocaleString()} netpunktów</p>
         </div>
       );
     }
@@ -207,7 +207,7 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
           <CardContent>
             <div className="space-y-4">
               {[
-                { label: 'Punkty zdobyte', value: pointsData.reduce((s, d) => s + d.value, 0), color: 'text-purple-600', bg: 'bg-purple-100' },
+                { label: 'Netpunkty zdobyte', value: pointsData.reduce((s, d) => s + d.value, 0), color: 'text-purple-600', bg: 'bg-purple-100' },
                 { label: 'Reklamy obejrzane', value: viewsData.reduce((s, d) => s + d.count, 0), color: 'text-cyan-600', bg: 'bg-cyan-100' },
                 { label: 'Średnia dzienna', value: Math.round(pointsData.reduce((s, d) => s + d.value, 0) / (dayCount || 1)), color: 'text-emerald-600', bg: 'bg-emerald-100' },
               ].map((stat, i) => (

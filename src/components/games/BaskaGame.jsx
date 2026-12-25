@@ -89,7 +89,7 @@ function MotionScoreRow({ st, players }) {
     <MotionWrap>
       {(players || []).map((p) => (
         <Badge key={p.id} className="bg-violet-100 text-violet-900">
-          {p.name}: {st.scores?.[p.id] ?? 0} pkt
+          {p.name}: {st.scores?.[p.id] ?? 0} netpunktów
         </Badge>
       ))}
     </MotionWrap>

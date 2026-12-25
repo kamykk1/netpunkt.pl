@@ -8,13 +8,13 @@ import { toast } from 'sonner';
 import { Loader2, Clock, Zap, Star, History, Trophy } from 'lucide-react';
 
 const DEFAULT_SEGMENTS = [
-  { label: '10 pkt',  points: 10,  color: '#8b5cf6' },
-  { label: '25 pkt',  points: 25,  color: '#06b6d4' },
-  { label: '5 pkt',   points: 5,   color: '#ec4899' },
-  { label: '50 pkt',  points: 50,  color: '#f59e0b' },
-  { label: '0 pkt',   points: 0,   color: '#475569' },
-  { label: '100 pkt', points: 100, color: '#10b981' },
-  { label: '15 pkt',  points: 15,  color: '#3b82f6' },
+  { label: '10 netpunktów',  points: 10,  color: '#8b5cf6' },
+  { label: '25 netpunktów',  points: 25,  color: '#06b6d4' },
+  { label: '5 netpunktów',   points: 5,   color: '#ec4899' },
+  { label: '50 netpunktów',  points: 50,  color: '#f59e0b' },
+  { label: '0 netpunktów',   points: 0,   color: '#475569' },
+  { label: '100 netpunktów', points: 100, color: '#10b981' },
+  { label: '15 netpunktów',  points: 15,  color: '#3b82f6' },
   { label: '💎 500',  points: 500, color: '#f43f5e' },
 ];
 
@@ -542,7 +542,7 @@ export default function FortuneWheel({ user }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className={`text-xs font-semibold truncate ${isWin ? 'text-slate-900' : 'text-slate-500'}`}>
-                      {isWin ? `+${entry.amount} pkt` : 'Brak wygranej'}
+                      {isWin ? `+${entry.amount} netpunktów` : 'Brak wygranej'}
                     </p>
                     <p className="text-[10px] text-slate-600">
                       {new Date(entry.created_date).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}

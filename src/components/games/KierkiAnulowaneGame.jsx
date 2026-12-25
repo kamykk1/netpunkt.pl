@@ -77,7 +77,7 @@ export default function KierkiAnulowaneGame({ room, currentUser, onGameEnd }) {
       <p className="text-center text-xs text-slate-500">
         Runda {st.round} · {st.phase === 'pass' ? `Przekaż 3 karty (${st.passDir})` : 'Lewy'}
         {st.heartsBroken ? ' · Kier pękł' : ''}
-        {' · '}Lewy 0 pkt nie liczą się; runda anulowana, gdy każdy wziął lewę
+        {' · '}Lewy 0 netpunktów nie liczą się; runda anulowana, gdy każdy wziął lewę
       </p>
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && !finished && <Badge className="bg-purple-500 text-white">Twoja kolej</Badge>}
@@ -112,7 +112,7 @@ function MotionScoreRow({ st }) {
     <MotionWrap>
       {(st.players || []).map((p) => (
         <Badge key={p.id} className="bg-slate-100 text-slate-800">
-          {p.name}: {st.scores?.[p.id] ?? 0} pkt · lewy: {st.tricksTaken?.[p.id] ?? 0}
+          {p.name}: {st.scores?.[p.id] ?? 0} netpunktów · lewy: {st.tricksTaken?.[p.id] ?? 0}
         </Badge>
       ))}
     </MotionWrap>

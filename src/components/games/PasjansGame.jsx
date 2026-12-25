@@ -71,9 +71,9 @@ export default function PasjansGame({ user, onClose }) {
         p_reference_id: null,
       });
       qc.invalidateQueries({ queryKey: ['currentUser'] });
-      toast.success(`Wygrana! +${points} pkt netpunkt`);
+      toast.success(`Wygrana! +${points} netpunktów netpunkt`);
     } catch {
-      toast.info('Wygrana — nie udało się naliczyć punktów.');
+      toast.info('Wygrana — nie udało się naliczyć netpunktów.');
     } finally {
       setSaving(false);
     }

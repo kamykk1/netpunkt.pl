@@ -142,7 +142,7 @@ export default function Missions() {
                     <p className="text-slate-500 text-sm">{mission.description}</p>
                   </div>
                   <Badge className={`bg-gradient-to-r ${colorClass} text-slate-900`}>
-                    +{mission.points_reward} pkt
+                    +{mission.points_reward} netpunktów
                   </Badge>
                 </div>
                 

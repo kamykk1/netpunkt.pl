@@ -107,14 +107,14 @@ export default function AchievementsPanel({ user }) {
                         </div>
                       )}
                       {unlocked && ach.reward_value > 0 && (
-                        <p className="text-emerald-600 text-xs mt-1 flex items-center gap-1"><Gift className="w-3 h-3" /> Nagroda: {ach.reward_description || `${ach.reward_value} pkt`}</p>
+                        <p className="text-emerald-600 text-xs mt-1 flex items-center gap-1"><Gift className="w-3 h-3" /> Nagroda: {ach.reward_description || `${ach.reward_value} netpunktów`}</p>
                       )}
                     </div>
                   </div>
                   {unlocked && ua && !ua.reward_claimed && ach.reward_type === 'points' && ach.reward_value > 0 && (
                     <Button size="sm" onClick={() => claimMutation.mutate(ua)} disabled={claimMutation.isPending}
                       className="w-full mt-3 bg-gradient-to-r from-yellow-600 to-amber-500 text-white text-xs h-7">
-                      <Gift className="w-3 h-3 mr-1" /> Odbierz {ach.reward_value} pkt
+                      <Gift className="w-3 h-3 mr-1" /> Odbierz {ach.reward_value} netpunktów
                     </Button>
                   )}
                 </div>

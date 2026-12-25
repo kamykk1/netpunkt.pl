@@ -17,6 +17,7 @@ import GeographicReachMap from '@/components/dashboard/GeographicReachMap.jsx';
 import DailyBonusWidget from '@/components/dashboard/DailyBonusWidget.jsx';
 import PartnerTransactionsPanel from '@/components/partners/PartnerTransactionsPanel.jsx';
 import TournamentLeaderboard from '@/components/tournaments/TournamentLeaderboard.jsx';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -123,12 +124,12 @@ export default function Dashboard() {
             <div className="relative">
               <div className="flex items-center justify-between mb-4">
                 <Coins className="w-8 h-8 text-yellow-600" />
-                <span className="text-xs text-slate-500">1 pkt = {pointRate.toFixed(2)} zł</span>
+                <span className="text-xs text-slate-500">1 netpunktów = {pointRate.toFixed(2)} zł</span>
               </div>
               <p className="text-4xl font-bold text-slate-900 mb-1">
                 {(user?.points_balance || 0).toLocaleString()}
               </p>
-              <p className="text-slate-500 text-sm">Saldo punktów</p>
+              <p className="text-slate-500 text-sm">Saldo netpunktów</p>
               <p className="text-emerald-600 text-sm mt-2">
                 ≈ {((user?.points_balance || 0) * pointRate).toFixed(2)} zł
               </p>
@@ -223,7 +224,7 @@ export default function Dashboard() {
                 <Progress value={Math.min(progressToNext, 100)} className="h-3 bg-slate-200" />
                 <p className="text-slate-500 text-sm mt-2">
                   {nextLevel 
-                    ? `${(user?.total_points_earned || 0).toLocaleString()} / ${nextLevel.min_points_earned.toLocaleString()} pkt`
+                    ? `${(user?.total_points_earned || 0).toLocaleString()} / $<NetPunktAmount value={nextLevel.min_points_earned} />`
                     : 'Maksymalny poziom osiągnięty!'}
                 </p>
               </CardContent>
@@ -312,7 +313,7 @@ export default function Dashboard() {
         >
           <Card className="bg-slate-200/500 border-purple-200">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-slate-900">Historia punktów</CardTitle>
+              <CardTitle className="text-slate-900">Historia netpunktów</CardTitle>
               <Link to={createPageUrl('PointsHistory')}>
                 <Button variant="ghost" size="sm" className="text-purple-600 hover:text-purple-600">
                   Zobacz wszystko
@@ -341,7 +342,7 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <span className={`font-bold ${entry.amount > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                        {entry.amount > 0 ? '+' : ''}{entry.amount} pkt
+                        {entry.amount > 0 ? '+' : ''}{entry.amount} netpunktów
                       </span>
                     </div>
                   ))}
@@ -349,7 +350,7 @@ export default function Dashboard() {
               ) : (
                 <div className="text-center py-8 text-slate-500">
                   <Coins className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p>Brak historii punktów</p>
+                  <p>Brak historii netpunktów</p>
                   <p className="text-sm">Zacznij zarabiać oglądając reklamy!</p>
                 </div>
               )}

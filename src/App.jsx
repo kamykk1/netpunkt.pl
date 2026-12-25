@@ -11,6 +11,7 @@ import { SectionGuard } from './lib/SectionGuard';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import LoginPage from '@/pages/Login';
 import BackendStatusBanner from '@/components/BackendStatusBanner';
+import CookieConsentBanner from '@/components/CookieConsentBanner.jsx';
 import { ModeratorRoute } from '@/lib/ModeratorRoute';
 
 const { Pages, Layout, mainPage } = pagesConfig;
@@ -115,6 +116,7 @@ function App() {
           <BackendStatusBanner />
           <NavigationTracker />
           <AppRoutes />
+          <CookieConsentBanner />
         </Router>
         <Toaster />
         <SonnerToaster />

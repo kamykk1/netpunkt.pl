@@ -78,8 +78,8 @@ export default function KanastaGame({ room, currentUser, onGameEnd }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-center gap-2">
-        <Badge className="bg-emerald-100 text-emerald-800">Para A: {st.teamScores?.[0] ?? 0} pkt</Badge>
-        <Badge className="bg-teal-100 text-teal-800">Para B: {st.teamScores?.[1] ?? 0} pkt</Badge>
+        <Badge className="bg-emerald-100 text-emerald-800">Para A: {st.teamScores?.[0] ?? 0} netpunktów</Badge>
+        <Badge className="bg-teal-100 text-teal-800">Para B: {st.teamScores?.[1] ?? 0} netpunktów</Badge>
       </div>
       {st.discardTop && (
         <p className="text-center text-xs text-slate-500">

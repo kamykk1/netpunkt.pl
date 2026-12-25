@@ -242,7 +242,7 @@ export default function AdminOfferwall() {
         </Card>
         <Card className="bg-slate-200/500 border-yellow-500/20">
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-1"><TrendingUp className="w-4 h-4 text-yellow-600" /><span className="text-slate-500 text-xs">Punkty wypłacone</span></div>
+            <div className="flex items-center gap-2 mb-1"><TrendingUp className="w-4 h-4 text-yellow-600" /><span className="text-slate-500 text-xs">Netpunkty wypłacone</span></div>
             <p className="text-yellow-600 font-bold text-xl">{totalPoints.toLocaleString()}</p>
           </CardContent>
         </Card>
@@ -361,7 +361,7 @@ export default function AdminOfferwall() {
                       <TableHead className="text-slate-500">Tytuł</TableHead>
                       <TableHead className="text-slate-500">Sieć</TableHead>
                       <TableHead className="text-slate-500">Kategoria</TableHead>
-                      <TableHead className="text-slate-500">Punkty</TableHead>
+                      <TableHead className="text-slate-500">Netpunkty</TableHead>
                       <TableHead className="text-slate-500">Status</TableHead>
                       <TableHead className="text-slate-500">Akcje</TableHead>
                     </TableRow>
@@ -468,7 +468,7 @@ export default function AdminOfferwall() {
             <div><Label className="text-slate-600">Opis</Label><Input value={netForm.description} onChange={e => setNetForm(p => ({ ...p, description: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900" placeholder="Ankiety i oferty CPA" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-slate-600">Publisher ID</Label><Input value={netForm.publisher_id} onChange={e => setNetForm(p => ({ ...p, publisher_id: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900" /></div>
-              <div><Label className="text-slate-600">Mnożnik punktów</Label><Input type="number" step="0.1" value={netForm.points_multiplier} onChange={e => setNetForm(p => ({ ...p, points_multiplier: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900" /></div>
+              <div><Label className="text-slate-600">Mnożnik netpunktów</Label><Input type="number" step="0.1" value={netForm.points_multiplier} onChange={e => setNetForm(p => ({ ...p, points_multiplier: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900" /></div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-slate-600"><Key className="w-3 h-3 inline mr-1" />API Key</Label><Input value={netForm.api_key} onChange={e => setNetForm(p => ({ ...p, api_key: e.target.value }))} className="bg-slate-100 border-emerald-500/30 text-slate-900 font-mono text-xs" /></div>
@@ -522,7 +522,7 @@ export default function AdminOfferwall() {
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <div><Label className="text-slate-600">Punkty</Label><Input type="number" value={offerForm.points_reward} onChange={e => setOfferForm(p => ({ ...p, points_reward: e.target.value }))} className="bg-slate-100 border-cyan-200 text-slate-900" /></div>
+              <div><Label className="text-slate-600">Netpunkty</Label><Input type="number" value={offerForm.points_reward} onChange={e => setOfferForm(p => ({ ...p, points_reward: e.target.value }))} className="bg-slate-100 border-cyan-200 text-slate-900" /></div>
               <div><Label className="text-slate-600">Payout (USD)</Label><Input type="number" step="0.01" value={offerForm.payout_usd} onChange={e => setOfferForm(p => ({ ...p, payout_usd: e.target.value }))} className="bg-slate-100 border-cyan-200 text-slate-900" /></div>
               <div><Label className="text-slate-600">Minuty</Label><Input type="number" value={offerForm.estimated_minutes} onChange={e => setOfferForm(p => ({ ...p, estimated_minutes: e.target.value }))} className="bg-slate-100 border-cyan-200 text-slate-900" /></div>
             </div>

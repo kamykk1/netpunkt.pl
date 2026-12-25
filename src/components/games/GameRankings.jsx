@@ -25,12 +25,12 @@ const GAME_LABELS = {
 };
 
 const SCORE_LABELS = {
-  quiz: (s) => `${s.score} pkt`,
+  quiz: (s) => `${s.score} netpunktów`,
   memory: (s) => { try { const e = JSON.parse(s.extra||'{}'); return `${s.score} par, ${e.moves||'?'} ruchów`; } catch { return `${s.score}`; } },
   minesweeper: (s) => { try { const e = JSON.parse(s.extra||'{}'); return `✓ ${e.time||'?'}s`; } catch { return `${s.score}`; } },
-  snake: (s) => `${s.score} pkt`,
-  scratch: (s) => `${s.score} pkt`,
-  wheel: (s) => `${s.score} pkt`,
+  snake: (s) => `${s.score} netpunktów`,
+  scratch: (s) => `${s.score} netpunktów`,
+  wheel: (s) => `${s.score} netpunktów`,
   battleship: (s) => `${s.score} wygranych`,
   tictactoe: (s) => `${s.score} wygranych`,
   connect4: (s) => `${s.score} wygranych`,

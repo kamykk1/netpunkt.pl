@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const PAYMENT_METHODS = [
   { value: 'paypal', label: 'PayPal', icon: '💳' },
@@ -98,7 +99,7 @@ export default function Payments() {
     }
 
     if (amount < minWithdrawal) {
-      setError(`Minimalna wypłata to ${minWithdrawal} punktów`);
+      setError(`Minimalna wypłata to ${minWithdrawal} netpunktów`);
       return;
     }
 
@@ -159,7 +160,7 @@ export default function Payments() {
                       <p className="text-emerald-600">≈ {cashValue.toFixed(2)} zł</p>
                     </div>
                   </div>
-                  <p className="text-slate-500 text-sm mt-2">1 pkt = {pointRate} zł</p>
+                  <p className="text-slate-500 text-sm mt-2">1 netpunktów = {pointRate} zł</p>
                 </div>
                 <Button
                   onClick={() => setShowWithdrawModal(true)}
@@ -173,7 +174,7 @@ export default function Payments() {
               </div>
               {(user?.points_balance || 0) < minWithdrawal && (
                 <p className="text-amber-600 text-sm mt-4">
-                  Minimalna wypłata: {minWithdrawal} pkt ({(minWithdrawal * pointRate).toFixed(2)} zł)
+                  Minimalna wypłata: {minWithdrawal} netpunktów ({(minWithdrawal * pointRate).toFixed(2)} zł)
                 </p>
               )}
             </CardContent>
@@ -212,7 +213,7 @@ export default function Payments() {
                         </div>
                         <div>
                           <p className="text-slate-900 font-medium">
-                            {payment.amount.toLocaleString()} pkt
+                            <NetPunktAmount value={payment.amount} />
                             <span className="text-emerald-600 ml-2">
                               ({(payment.amount * pointRate).toFixed(2)} zł)
                             </span>
@@ -246,7 +247,7 @@ export default function Payments() {
           <DialogHeader>
             <DialogTitle className="text-slate-900">Wypłać środki</DialogTitle>
             <DialogDescription className="text-slate-500">
-              Dostępne: {(user?.points_balance || 0).toLocaleString()} pkt ({cashValue.toFixed(2)} zł)
+              Dostępne: {(user?.points_balance || 0).toLocaleString()} netpunktów ({cashValue.toFixed(2)} zł)
             </DialogDescription>
           </DialogHeader>
 
@@ -259,7 +260,7 @@ export default function Payments() {
             )}
 
             <div className="space-y-2">
-              <Label className="text-slate-600">Ilość punktów</Label>
+              <Label className="text-slate-600">Ilość netpunktów</Label>
               <Input
                 type="number"
                 min={minWithdrawal}

@@ -41,7 +41,7 @@ export default function OfferwallProgramPanel({ network, user, onBack, children 
       return;
     }
     openExternalUrl(entryUrl);
-    toast.info('Program otwarty w nowej karcie. Punkty po potwierdzeniu przez postback.');
+    toast.info('Program otwarty w nowej karcie. Netpunkty po potwierdzeniu przez postback.');
   };
 
   return (

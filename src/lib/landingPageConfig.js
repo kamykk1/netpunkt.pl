@@ -81,7 +81,7 @@ export const DEFAULT_EARN_ITEMS = [
   {
     iconKey: 'target',
     title: 'Misje Dzienne',
-    desc: 'Wykonuj codzienne wyzwania i odbieraj nagrody. Im więcej misji, tym więcej punktów.',
+    desc: 'Wykonuj codzienne wyzwania i odbieraj nagrody. Im więcej misji, tym więcej netpunktów.',
   },
   {
     iconKey: 'trophy',
@@ -149,7 +149,7 @@ export function buildDefaultLandingPageConfig(legacy = {}) {
           'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
         ctaPrimary: 'Zacznij za darmo',
         ctaSecondary: 'Zobacz ranking',
-        trustItems: ['Darmowa rejestracja', 'Wypłata min. 1 000 pkt', 'Bezpieczna platforma'],
+        trustItems: ['Darmowa rejestracja', 'Wypłata min. 1 000 netpunktów', 'Bezpieczna platforma'],
       },
       how_it_works: {
         title: 'Jak to działa?',

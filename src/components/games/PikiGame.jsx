@@ -100,8 +100,8 @@ export default function PikiGame({ room, currentUser, onGameEnd }) {
 function MotionScoreRow({ team0, team1, tricks }) {
   return (
     <MotionWrap>
-      <Badge className="bg-indigo-100 text-indigo-800">Para A: {team0} pkt · lewy: {tricks?.[0] ?? 0}</Badge>
-      <Badge className="bg-rose-100 text-rose-800">Para B: {team1} pkt · lewy: {tricks?.[1] ?? 0}</Badge>
+      <Badge className="bg-indigo-100 text-indigo-800">Para A: {team0} netpunktów · lewy: {tricks?.[0] ?? 0}</Badge>
+      <Badge className="bg-rose-100 text-rose-800">Para B: {team1} netpunktów · lewy: {tricks?.[1] ?? 0}</Badge>
     </MotionWrap>
   );
 }

@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import { ExternalLink, Clock, Play, ShieldCheck, Sparkles } from 'lucide-react';
 import { fetchPregameAffiliateOffer, completePregameAffiliate, trackPregameClick } from '@/api/pregameAffiliate';
 import { openExternalUrl, sanitizeExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
+import { marketingCookiesAllowed } from '@/components/CookieConsentBanner.jsx';
 
 function usesAffiliateApi(source) {
   return ['admitad', 'mylead', 'affiliate'].includes(source);
@@ -40,7 +41,8 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
   const modeEnabled = mode === 'multi' ? preAdMaster && preAdMulti : preAdMaster;
   const adSource = getSetting('games_pre_ad_source', 'admitad');
   const adsenseOn = getSetting('adsense_enabled', 'false') === 'true';
-  const adEnabled = modeEnabled && (adSource !== 'adsense' || adsenseOn);
+  const marketingOk = marketingCookiesAllowed();
+  const adEnabled = modeEnabled && (adSource !== 'adsense' || (adsenseOn && marketingOk));
 
   const { data: banners = [] } = useQuery({
     queryKey: ['gameBanners'],
@@ -94,7 +96,7 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
   }, [phase, remaining]);
 
   useEffect(() => {
-    if (adSource !== 'adsense' || phase !== 'watching' || !adsenseClient || !adsenseSlot) return;
+    if (!marketingCookiesAllowed() || adSource !== 'adsense' || phase !== 'watching' || !adsenseClient || !adsenseSlot) return;
     if (adsenseLoadedRef.current) return;
     const tryLoad = () => {
       if (!adContainerRef.current) return false;

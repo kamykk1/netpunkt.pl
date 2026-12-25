@@ -70,7 +70,7 @@ export async function fetchFinancialCatalogFromDb() {
       partner: rule.partner_slug === 'comperialead' ? 'comperialead' : rule.partner_slug,
       description:
         rule.description ||
-        `Zdobądź do ${rule.points_awarded} pkt po potwierdzeniu przez partnera.`,
+        `Zdobądź do ${rule.points_awarded} netpunktów po potwierdzeniu przez partnera.`,
       product_type: rule.action_type,
       points_hint: rule.points_awarded,
       is_catalog_placeholder: true,

@@ -175,7 +175,7 @@ export default function Profile() {
                 </div>
               </div>
               <div className="flex flex-col gap-2 text-right text-sm">
-                <div className="flex items-center gap-2 text-yellow-600"><Coins className="w-4 h-4" /><span className="font-bold text-slate-900">{(user?.points_balance || 0).toLocaleString()} pkt</span></div>
+                <div className="flex items-center gap-2 text-yellow-600"><Coins className="w-4 h-4" /><span className="font-bold text-slate-900">{(user?.points_balance || 0).toLocaleString()} netpunktów</span></div>
                 <div className="flex items-center gap-2 text-emerald-600"><Trophy className="w-4 h-4" /><span className="text-slate-900">{user?.games_won || 0} wygranych</span></div>
               </div>
             </div>
@@ -338,7 +338,7 @@ export default function Profile() {
                             </div>
                             <div className="text-right">
                               <Badge className={won ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'}>{won ? '🏆 Wygrana' : '❌ Przegrana'}</Badge>
-                              {room.bet_points > 0 && <p className={`text-xs mt-1 ${won ? 'text-emerald-600' : 'text-red-500'}`}>{won ? '+' : '-'}{room.bet_points} pkt</p>}
+                              {room.bet_points > 0 && <p className={`text-xs mt-1 ${won ? 'text-emerald-600' : 'text-red-500'}`}>{won ? '+' : '-'}{room.bet_points} netpunktów</p>}
                             </div>
                           </div>
                         );
@@ -349,7 +349,7 @@ export default function Profile() {
               </Card>
 
               <Card className="bg-slate-200/500 border-purple-200">
-                <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Coins className="w-5 h-5 text-yellow-600" /> Historia punktów</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Coins className="w-5 h-5 text-yellow-600" /> Historia netpunktów</CardTitle></CardHeader>
                 <CardContent>
                   {pointsHistory.length === 0 ? (
                     <div className="text-center py-8 text-slate-500"><Coins className="w-10 h-10 mx-auto mb-2 opacity-30" /><p>Brak historii</p></div>
@@ -362,7 +362,7 @@ export default function Profile() {
                             <p className="text-slate-500 text-xs">{item.created_date ? format(new Date(item.created_date), 'dd.MM.yyyy HH:mm') : ''}</p>
                           </div>
                           <span className={`font-bold ${(item.amount || 0) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                            {(item.amount || 0) >= 0 ? '+' : ''}{item.amount} pkt
+                            {(item.amount || 0) >= 0 ? '+' : ''}{item.amount} netpunktów
                           </span>
                         </div>
                       ))}
@@ -412,7 +412,7 @@ export default function Profile() {
                 {[
                   { label: 'Wypłaty i płatności', icon: CreditCard, page: 'Payments', color: 'text-emerald-600' },
                   { label: 'Program poleceń', icon: Users, page: 'Referrals', color: 'text-cyan-600' },
-                  { label: 'Historia punktów', icon: Coins, page: 'PointsHistory', color: 'text-yellow-600' },
+                  { label: 'Historia netpunktów', icon: Coins, page: 'PointsHistory', color: 'text-yellow-600' },
                   { label: 'Gry', icon: Gamepad2, page: 'Games', color: 'text-purple-600' },
                 ].map(item => (
                   <Link key={item.page} to={createPageUrl(item.page)}>

@@ -11,6 +11,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { computeHybridSplit, getShopPaymentOptions } from '@/lib/shopPricing';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 export default function ShopPurchaseDialog({ product, user, pointRate, open, onOpenChange }) {
   const queryClient = useQueryClient();
@@ -84,7 +85,7 @@ export default function ShopPurchaseDialog({ product, user, pointRate, open, onO
           <AlertDialogDescription asChild>
             <div className="space-y-4 text-left">
               <p className="text-slate-600 text-sm">
-                Wybierz sposób płatności. Kurs: 1 pkt = {pointRate} zł.
+                Wybierz sposób płatności. Kurs: 1 netpunktów = {pointRate} zł.
               </p>
               <div className="flex flex-wrap gap-2">
                 {opts.allowsPoints && (
@@ -96,7 +97,7 @@ export default function ShopPurchaseDialog({ product, user, pointRate, open, onO
                     disabled={balance < opts.pointsPrice}
                   >
                     <Coins className="w-3.5 h-3.5 mr-1" />
-                    {opts.pointsPrice.toLocaleString()} pkt
+                    <NetPunktAmount value={opts.pointsPrice} />
                   </Button>
                 )}
                 {opts.allowsCash && (

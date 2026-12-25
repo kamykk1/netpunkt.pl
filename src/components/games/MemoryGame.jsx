@@ -100,7 +100,7 @@ export default function MemoryGame({ user, onClose }) {
       qc.invalidateQueries({ queryKey: ['gameScores'] });
       qc.invalidateQueries({ queryKey: ['currentUser'] });
     } catch {
-      toast.error('Nie udało się naliczyć punktów.');
+      toast.error('Nie udało się naliczyć netpunktów.');
     }
     setSaving(false);
   };
@@ -112,7 +112,7 @@ export default function MemoryGame({ user, onClose }) {
       <div className="text-6xl">🃏</div>
       <div>
         <h3 className="text-2xl font-bold text-slate-900 mb-2">Memory — Pary kart</h3>
-        <p className="text-slate-500">{PAIRS_COUNT} par • Nagroda: 25 pkt za ukończenie</p>
+        <p className="text-slate-500">{PAIRS_COUNT} par • Nagroda: 25 netpunktów za ukończenie</p>
       </div>
       <div className="flex gap-3 justify-center">
         <Button variant="outline" onClick={onClose} className="border-slate-300 text-slate-600 bg-transparent">Wróć</Button>
@@ -127,7 +127,7 @@ export default function MemoryGame({ user, onClose }) {
       <div>
         <h3 className="text-2xl font-bold text-slate-900 mb-2">Gratulacje!</h3>
         <p className="text-slate-500">Czas: <span className="text-cyan-600 font-bold">{fmtTime(time)}</span> • Ruchy: <span className="text-purple-600 font-bold">{moves}</span></p>
-        {saving ? <p className="text-slate-500 mt-1">Naliczanie punktów...</p> : <p className="text-yellow-600 font-bold mt-1">+25 punktów!</p>}
+        {saving ? <p className="text-slate-500 mt-1">Naliczanie netpunktów...</p> : <p className="text-yellow-600 font-bold mt-1">+25 netpunktów!</p>}
       </div>
       <div className="flex gap-3 justify-center">
         <Button variant="outline" onClick={onClose} className="border-slate-300 text-slate-600 bg-transparent">Wróć</Button>

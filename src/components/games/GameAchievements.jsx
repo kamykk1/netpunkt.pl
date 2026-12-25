@@ -13,12 +13,12 @@ const ACHIEVEMENTS = [
   { id: 'played_10', icon: Zap, color: 'text-amber-600', bg: 'bg-amber-100 border-amber-500/30', label: 'Aktywny gracz', desc: 'Rozegraj 10 partii', req: (u) => (u.games_played || 0) >= 10, pts: 25 },
   { id: 'played_50', icon: Dices, color: 'text-pink-600', bg: 'bg-pink-100 border-pink-500/30', label: 'Zapalony gracz', desc: 'Rozegraj 50 partii', req: (u) => (u.games_played || 0) >= 50, pts: 100 },
   // Quiz
-  { id: 'quiz_perfect', icon: Brain, color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/30', label: 'Geniusz', desc: 'Zdobądź 50 pkt w quizie (5/5)', req: (u) => (u.quiz_best_score || 0) >= 50, pts: 50 },
+  { id: 'quiz_perfect', icon: Brain, color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/30', label: 'Geniusz', desc: 'Zdobądź 50 netpunktów w quizie (5/5)', req: (u) => (u.quiz_best_score || 0) >= 50, pts: 50 },
   { id: 'quiz_played_5', icon: Brain, color: 'text-blue-600', bg: 'bg-blue-100 border-blue-500/30', label: 'Miłośnik quizów', desc: 'Zagraj w quiz 5 razy', req: (u) => (u.quiz_games_played || 0) >= 5, pts: 20 },
   // Memory
   { id: 'memory_quick', icon: Puzzle, color: 'text-emerald-600', bg: 'bg-emerald-100 border-emerald-500/30', label: 'Błyskawiczna pamięć', desc: 'Ukończ Memory w mniej niż 20 ruchach', req: (u) => (u.memory_best_moves || 999) <= 20, pts: 50 },
   // Snake
-  { id: 'snake_100', icon: Zap, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/30', label: 'Wąż tytus', desc: 'Zdobądź 100 pkt w Snake', req: (u) => (u.snake_best_score || 0) >= 100, pts: 60 },
+  { id: 'snake_100', icon: Zap, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/30', label: 'Wąż tytus', desc: 'Zdobądź 100 netpunktów w Snake', req: (u) => (u.snake_best_score || 0) >= 100, pts: 60 },
   // Wheel
   { id: 'wheel_jackpot', icon: Gift, color: 'text-pink-600', bg: 'bg-pink-100 border-pink-500/30', label: 'Szczęściarz!', desc: 'Traf jackpot na kole fortuny', req: (u) => (u.wheel_jackpot_hits || 0) >= 1, pts: 100 },
   // Multiplayer
@@ -39,7 +39,7 @@ export default function GameAchievements({ user }) {
           <Trophy className="w-5 h-5 text-purple-600" /> Osiągnięcia
           <div className="ml-auto flex items-center gap-2">
             <Badge className="bg-purple-100 text-purple-600">{unlocked.length}/{ACHIEVEMENTS.length}</Badge>
-            <Badge className="bg-yellow-100 text-yellow-600">+{totalPts} pkt</Badge>
+            <Badge className="bg-yellow-100 text-yellow-600">+{totalPts} netpunktów</Badge>
           </div>
         </CardTitle>
       </CardHeader>
@@ -54,8 +54,8 @@ export default function GameAchievements({ user }) {
                 <p className={`text-xs font-medium ${isUnlocked ? 'text-slate-900' : 'text-slate-500'}`}>{a.label}</p>
                 <p className="text-slate-500 text-xs mt-0.5 leading-tight">{a.desc}</p>
                 {isUnlocked
-                  ? <Badge className="bg-emerald-100 text-emerald-600 text-xs mt-1.5 px-1.5">✓ +{a.pts} pkt</Badge>
-                  : <span className="text-slate-600 text-xs mt-1.5 block">+{a.pts} pkt</span>
+                  ? <Badge className="bg-emerald-100 text-emerald-600 text-xs mt-1.5 px-1.5">✓ +{a.pts} netpunktów</Badge>
+                  : <span className="text-slate-600 text-xs mt-1.5 block">+{a.pts} netpunktów</span>
                 }
               </div>
             );

@@ -183,7 +183,7 @@ const DEFAULT_SETTINGS = {
   landing_cta_title: 'Gotowy na świetną zabawę i oszczędności ?',
   landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netpunkty na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
   landing_stat_1: '50 000+|Aktywnych użytkowników',
-  landing_stat_2: '1 200 000+|Wypłaconych punktów',
+  landing_stat_2: '1 200 000+|Wypłaconych netpunktów',
   landing_stat_3: '98%|Zadowolonych użytkowników',
   landing_stat_4: '24/7|Dostępność platformy',
   landing_step_1: 'Zarejestruj się|Załóż bezpłatne konto w 30 sekund.',
@@ -420,7 +420,7 @@ export default function AdminSettingsForm({ settings }) {
         <CardHeader>
           <CardTitle className="text-slate-900 flex items-center gap-2">
             <Coins className="w-5 h-5 text-yellow-600" />
-            Ustawienia punktów
+            Ustawienia netpunktów
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -435,7 +435,7 @@ export default function AdminSettingsForm({ settings }) {
                 onChange={(e) => handleChange('point_rate', e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900"
               />
-              <p className="text-xs text-slate-500">1 pkt = {formData.point_rate} zł</p>
+              <p className="text-xs text-slate-500">1 netpunktów = {formData.point_rate} zł</p>
             </div>
             <div className="space-y-2">
               <Label className="text-slate-600">Min. wypłata (punkty)</Label>
@@ -510,7 +510,7 @@ export default function AdminSettingsForm({ settings }) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-slate-600">Bonus za rejestrację (pkt)</Label>
+              <Label className="text-slate-600">Bonus za rejestrację (netpunktów)</Label>
               <Input
                 type="number"
                 min="0"
@@ -520,7 +520,7 @@ export default function AdminSettingsForm({ settings }) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-slate-600">Punkty za zakupy (pkt/zł)</Label>
+              <Label className="text-slate-600">Netpunkty za zakupy (netpunktów/zł)</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -529,7 +529,7 @@ export default function AdminSettingsForm({ settings }) {
                 onChange={(e) => handleChange('purchase_points_rate', e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900"
               />
-              <p className="text-xs text-slate-500">np. 0.01 = 1 pkt za 100 zł</p>
+              <p className="text-xs text-slate-500">np. 0.01 = 1 netpunktów za 100 zł</p>
             </div>
           </div>
         </CardContent>
@@ -547,7 +547,7 @@ export default function AdminSettingsForm({ settings }) {
           <div className="flex items-center justify-between">
             <div>
               <Label className="text-slate-600">Event aktywny</Label>
-              <p className="text-xs text-slate-500">Włącz specjalny event z mnożnikiem punktów</p>
+              <p className="text-xs text-slate-500">Włącz specjalny event z mnożnikiem netpunktów</p>
             </div>
             <AdminSwitch
               checked={formData.event_active === 'true'}
@@ -566,7 +566,7 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-slate-600">Mnożnik punktów</Label>
+                <Label className="text-slate-600">Mnożnik netpunktów</Label>
                 <Input
                   type="number"
                   step="0.5"
@@ -944,7 +944,7 @@ export default function AdminSettingsForm({ settings }) {
             { key: 'section_profile_enabled', label: 'Profil' },
             { key: 'section_contact_enabled', label: 'Kontakt' },
             { key: 'section_advertiser_enabled', label: 'Panel reklamodawcy' },
-            { key: 'section_pointshistory_enabled', label: 'Historia punktów' },
+            { key: 'section_pointshistory_enabled', label: 'Historia netpunktów' },
           ].map(({ key, label }) => (
             <AdminToggleRow
               key={key}
@@ -1250,7 +1250,7 @@ export default function AdminSettingsForm({ settings }) {
               )}
 
               <div className="pt-3 border-t border-emerald-500/10">
-                <p className="text-sm text-slate-600 mb-3 font-medium">Punkty za potwierdzoną konwersję (wg kategorii)</p>
+                <p className="text-sm text-slate-600 mb-3 font-medium">Netpunkty za potwierdzoną konwersję (wg kategorii)</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="text-slate-500 text-xs">Kredyt gotówkowy</Label>
@@ -1341,7 +1341,7 @@ export default function AdminSettingsForm({ settings }) {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-900 font-medium">Automatyczne oferty Tradedoubler</p>
-              <p className="text-slate-500 text-sm">Śledzenie konwersji i naliczanie punktów przez postback</p>
+              <p className="text-slate-500 text-sm">Śledzenie konwersji i naliczanie netpunktów przez postback</p>
             </div>
             <AdminSwitch
               checked={formData.td_enabled === 'true'}

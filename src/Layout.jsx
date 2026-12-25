@@ -16,6 +16,7 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import NotificationCenter from '@/components/notifications/NotificationCenter.jsx';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { useBrowserNotifications } from '@/hooks/useBrowserNotifications';
 import { useOnlinePresence, useOnlineCount } from '@/hooks/useOnlinePresence';
 
@@ -189,9 +190,11 @@ export default function Layout({ children, currentPageName }) {
                 to={createPageUrl('PointsHistory')}
                 className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-100 to-cyan-100 rounded-full border border-purple-200 hover:border-purple-300 transition-colors"
               >
-                <Coins className="w-4 h-4 text-yellow-500" />
-                <span className="font-bold text-slate-900">{(user?.points_balance || 0).toLocaleString()}</span>
-                <span className="text-slate-500 text-sm">pkt</span>
+                <NetPunktAmount
+                  value={user?.points_balance || 0}
+                  className="font-bold text-slate-900"
+                  wordClassName="text-slate-500 text-sm font-normal"
+                />
               </Link>
 
               {/* Notifications */}
@@ -235,8 +238,12 @@ export default function Layout({ children, currentPageName }) {
                     <p className="font-medium text-sm text-slate-900 hover:text-purple-700 transition-colors">{user?.full_name}</p>
                     <p className="text-xs text-slate-500">{user?.email}</p>
                     <div className="flex items-center gap-1.5 mt-1">
-                      <Coins className="w-3.5 h-3.5 text-yellow-500" />
-                      <span className="text-yellow-600 text-xs font-bold">{(user?.points_balance || 0).toLocaleString()} pkt</span>
+                      <NetPunktAmount
+                        value={user?.points_balance || 0}
+                        className="text-yellow-600 text-xs font-bold"
+                        iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
+                        wordClassName="text-yellow-600 text-xs font-bold"
+                      />
                       <Badge className={`${badge.color} text-slate-900 text-xs py-0 px-1.5 ml-1`}>
                         <Crown className="w-2.5 h-2.5 mr-0.5" />{badge.name}
                       </Badge>

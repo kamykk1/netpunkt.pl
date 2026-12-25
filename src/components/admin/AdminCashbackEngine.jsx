@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { AdminSwitch } from '@/components/admin/AdminToggle';
 import AdminCashbackPageEditor from '@/components/admin/AdminCashbackPageEditor.jsx';
 import { navigateAdminTab } from '@/lib/adminPanelNav';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const emptyStore = {
   name: '', slug: '', logo_url: '', description: '', category: 'inne',
@@ -298,7 +299,7 @@ function AutoSyncPanel() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="pt-1 space-y-3">
-          <TextField label="Kurs wartości punktów (1 zł cashbacku = X punktów; np. 100)" settingKey="cashback_point_rate" type="number" />
+          <TextField label="Kurs wartości punktów (1 zł cashbacku = X netpunktów; np. 100)" settingKey="cashback_point_rate" type="number" />
           <p className="text-xs text-slate-500 -mt-1">Zatwierdzone transakcje przeliczają się tym kursem na punkty i automatycznie trafiają na konta użytkowników.</p>
           <TextField
             label="Udział użytkownika w prowizji sieci (%, np. 45)"
@@ -620,7 +621,7 @@ export default function AdminCashbackEngine() {
                 {payoutReqs.map((p) => (
                   <TableRow key={p.id} className="border-slate-200">
                     <TableCell className="text-slate-900 text-xs">{p.user_id?.slice(0, 8)}…</TableCell>
-                    <TableCell className="text-slate-900 font-bold">{p.amount.toLocaleString()} pkt</TableCell>
+                    <TableCell className="text-slate-900 font-bold"><NetPunktAmount value={p.amount} /></TableCell>
                     <TableCell className="text-slate-600 text-xs">{p.payment_method}</TableCell>
                     <TableCell className="text-slate-500 text-xs max-w-[160px] truncate">{p.payment_details || '—'}</TableCell>
                     <TableCell><Badge className={p.status === 'requested' ? 'bg-amber-100 text-amber-700' : p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}>{p.status}</Badge></TableCell>

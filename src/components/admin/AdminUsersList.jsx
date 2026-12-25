@@ -95,7 +95,7 @@ export default function AdminUsersList({ users, updateUserMutation, title, showA
   const submitAward = async () => {
     const amt = parseInt(awardAmount);
     if (!amt || amt === 0) {
-      toast.error('Wpisz niezerową liczbę punktów.');
+      toast.error('Wpisz niezerową liczbę netpunktów.');
       return;
     }
     setAwarding(true);
@@ -107,7 +107,7 @@ export default function AdminUsersList({ users, updateUserMutation, title, showA
         token: session?.session?.access_token,
         body: { user_id: awardUser.id, amount: amt, reason: awardReason || null },
       });
-      toast.success(`${amt > 0 ? 'Dodano' : 'Odjęto'} ${Math.abs(amt)} pkt użytkownikowi ${awardUser.email || awardUser.display_name}`);
+      toast.success(`${amt > 0 ? 'Dodano' : 'Odjęto'} ${Math.abs(amt)} netpunktów użytkownikowi ${awardUser.email || awardUser.display_name}`);
       setAwardUser(null);
       setAwardAmount('');
       setAwardReason('');
@@ -146,7 +146,7 @@ export default function AdminUsersList({ users, updateUserMutation, title, showA
                   <TableHead className="text-slate-500">Login</TableHead>
                   <TableHead className="text-slate-500">Imię</TableHead>
                   <TableHead className="text-slate-500">Email</TableHead>
-                  <TableHead className="text-slate-500">Punkty</TableHead>
+                  <TableHead className="text-slate-500">Netpunkty</TableHead>
                   <TableHead className="text-slate-500">Poziom</TableHead>
                   {showAdvertiserBadge && <TableHead className="text-slate-500">Reklamy</TableHead>}
                   <TableHead className="text-slate-500">Fraud</TableHead>
@@ -303,7 +303,7 @@ export default function AdminUsersList({ users, updateUserMutation, title, showA
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-slate-600">Saldo punktów</Label>
+              <Label className="text-slate-600">Saldo netpunktów</Label>
               <Input
                 type="number"
                 value={editData.points_balance || 0}
@@ -347,7 +347,7 @@ export default function AdminUsersList({ users, updateUserMutation, title, showA
               Przyznaj punkty
             </DialogTitle>
             <DialogDescription className="text-slate-500">
-              {awardUser?.email || awardUser?.display_name} — saldo: <span className="text-yellow-600 font-bold">{(awardUser?.points_balance || 0).toLocaleString()} pkt</span>
+              {awardUser?.email || awardUser?.display_name} — saldo: <span className="text-yellow-600 font-bold">{(awardUser?.points_balance || 0).toLocaleString()} netpunktów</span>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">

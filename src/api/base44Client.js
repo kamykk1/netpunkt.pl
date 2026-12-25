@@ -159,7 +159,7 @@ async function assertEntityRead(table, mode, filters = {}, limit) {
   }
 
   if (table === 'points_history' && !mod) {
-    if (mode === 'list') throw new Error('Historia punktów wymaga filtra user_id.');
+    if (mode === 'list') throw new Error('Historia netpunktów wymaga filtra user_id.');
     if (filters.user_id !== uid) {
       throw new Error('Brak dostępu do historii innego użytkownika.');
     }
