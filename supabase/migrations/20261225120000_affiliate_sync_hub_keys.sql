@@ -1,5 +1,5 @@
 -- Klucze dla huba synchronizacji (WebPartners, Afin — przygotowanie pod API).
-INSERT INTO site_settings (setting_key, setting_value, value_type, category, description)
+INSERT INTO public.site_settings (setting_key, setting_value, setting_type, category, description)
 VALUES
   ('cashback_sync_webepartners', 'false', 'boolean', 'cashback', 'Import cashback z WebPartners (gdy API gotowe)'),
   ('affiliate_sync_webepartners', 'false', 'boolean', 'affiliate', 'Import sklepu z WebPartners'),
