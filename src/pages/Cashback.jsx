@@ -124,7 +124,7 @@ export default function Cashback() {
   usePageSeo({
     title: 'Cashback i kupony',
     description: 'Zwrot części ceny zakupów w setkach sklepów. Aktywuj cashback jednym kliknięciem, kopiuj kody rabatowe i wypłacaj punkty na NetPunkt.',
-    canonicalPath: '/#/Cashback',
+    canonicalPath: '/Cashback',
   });
 
   const [payoutOpen, setPayoutOpen] = useState(false);

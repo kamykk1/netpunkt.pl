@@ -318,6 +318,10 @@ export default function Layout({ children, currentPageName }) {
               <Link to={createPageUrl('FinancialCenter')} className="hover:text-slate-800 transition-colors">Centrum finansowe</Link>
               <Link to={createPageUrl('Ranking')} className="hover:text-slate-800 transition-colors">Ranking</Link>
               <Link to={createPageUrl('Contact')} className="hover:text-slate-800 transition-colors">Kontakt</Link>
+              <Link to={createPageUrl('About')} className="hover:text-slate-800 transition-colors">O nas</Link>
+              <Link to={createPageUrl('GameRulesHub')} className="hover:text-slate-800 transition-colors">Zasady gier</Link>
+              <Link to={createPageUrl('PrivacyPolicy')} className="hover:text-slate-800 transition-colors">Prywatność</Link>
+              <Link to={createPageUrl('TermsOfService')} className="hover:text-slate-800 transition-colors">Regulamin</Link>
             </div>
             <p className="text-sm text-slate-500">© 2026 <Zap className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" aria-hidden="true" />netpunkt.pl. Wszelkie prawa zastrzeżone.</p>
           </div>

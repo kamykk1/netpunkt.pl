@@ -71,6 +71,22 @@ export const PAGE_META = {
     title: `Logowanie — ${SITE}`,
     description: 'Zaloguj się do konta netpunkt.pl.',
   },
+  About: {
+    title: `O nas — ${SITE}`,
+    description: 'Kim jesteśmy, jak działa program punktowy, gry i przejrzysty model reklam oraz afiliacji.',
+  },
+  PrivacyPolicy: {
+    title: `Polityka prywatności — ${SITE}`,
+    description: 'RODO, cookies, reklamy Google i partnerzy — jak przetwarzamy dane na netpunkt.pl.',
+  },
+  TermsOfService: {
+    title: `Regulamin — ${SITE}`,
+    description: 'Warunki korzystania z konta, punktów, gier i ofert partnerskich.',
+  },
+  GameRulesHub: {
+    title: `Zasady gier — ${SITE}`,
+    description: 'Instrukcje gier solo i multiplayer dostępnych po rejestracji.',
+  },
 };
 
 function setMeta(nameOrProp, content, isProperty = false) {

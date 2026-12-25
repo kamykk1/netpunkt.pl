@@ -1,0 +1,67 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { usePageSeo } from '@/hooks/usePageSeo';
+import { GAME_RULES } from '@/lib/gameRulesContent';
+import {
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+
+/** Publiczny katalog zasad gier — treść edukacyjna widoczna bez logowania (AdSense / SEO). */
+export default function GameRulesHub() {
+  usePageSeo({
+    title: 'Zasady gier online — netpunkt.pl',
+    description:
+      'Instrukcje gier solo i multiplayer na netpunkt.pl: szachy, literaki, pasjanse, warcaby i inne. Dowiedz się zasady przed rejestracją.',
+    canonicalPath: '/GameRulesHub',
+  });
+
+  const entries = Object.entries(GAME_RULES);
+  const [open, setOpen] = useState(entries[0]?.[0] ?? '');
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-10 px-4">
+      <div className="max-w-3xl mx-auto">
+        <header className="mb-8 text-center sm:text-left">
+          <p className="text-xs uppercase tracking-wide text-purple-600 font-semibold">netpunkt.pl</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Zasady gier</h1>
+          <p className="text-slate-600 mt-3 leading-relaxed">
+            Poniżej znajdziesz opisy i instrukcje gier dostępnych po zalogowaniu. Serwis oferuje tryb solo oraz pokoje multiplayer z rankingiem.
+            Żeby grać, załóż bezpłatne konto — reklamy (np. Google AdSense) mogą pojawić się krótko przed startem partii.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild className="bg-purple-600 hover:bg-purple-700">
+              <Link to={createPageUrl('Login')}>Zaloguj się / załóż konto</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={createPageUrl('About')}>O nas</Link>
+            </Button>
+          </div>
+        </header>
+
+        <Accordion type="single" collapsible value={open} onValueChange={setOpen} className="bg-white border border-slate-200 rounded-2xl px-4 sm:px-6">
+          {entries.map(([key, game]) => (
+            <AccordionItem key={key} value={key}>
+              <AccordionTrigger className="text-left text-slate-900">{game.title}</AccordionTrigger>
+              <AccordionContent className="text-slate-600 space-y-4 pb-4">
+                <p className="font-medium text-slate-800">{game.summary}</p>
+                {(game.sections || []).map((sec) => (
+                  <div key={sec.heading}>
+                    <h3 className="text-sm font-semibold text-slate-900">{sec.heading}</h3>
+                    <p className="text-sm mt-1 leading-relaxed">{sec.body}</p>
+                  </div>
+                ))}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+
+        <p className="text-xs text-slate-500 mt-8 text-center">
+          Pełna rozgrywka wymaga konta. Masz pytania?{' '}
+          <Link to={createPageUrl('Contact')} className="text-purple-700 underline">Kontakt</Link>.
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -19,7 +19,7 @@ const LANDING_DEFAULTS = {
   landing_hero_top: 'Poznawaj nowych ludzi :)',
   landing_hero_main: 'Graj w gry, oglądaj reklamy, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
   landing_hero_bottom: 'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
-  landing_hero_badge: 'Ciągle się rozwijamy. Jesteśmy nr 1. Lepszych nie znajdziesz :)',
+  landing_hero_badge: 'Gry online, punkty i przejrzyste zasady — dołącz za darmo',
   landing_cta_title: 'Gotowy na świetną zabawę i oszczędności ?',
   landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netpunkty na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
   landing_step_1: 'Zarejestruj się|Załóż bezpłatne konto w 30 sekund.',
@@ -186,6 +186,10 @@ export default function LandingPage() {
             <Link to={createPageUrl('FinancialCenter')} className="hover:text-slate-800 transition-colors">Centrum finansowe</Link>
             <Link to={createPageUrl('Ranking')} className="hover:text-slate-800 transition-colors">Ranking</Link>
             <Link to={createPageUrl('Contact')} className="hover:text-slate-800 transition-colors">Kontakt</Link>
+            <Link to={createPageUrl('About')} className="hover:text-slate-800 transition-colors">O nas</Link>
+            <Link to={createPageUrl('GameRulesHub')} className="hover:text-slate-800 transition-colors">Zasady gier</Link>
+            <Link to={createPageUrl('PrivacyPolicy')} className="hover:text-slate-800 transition-colors">Prywatność</Link>
+            <Link to={createPageUrl('TermsOfService')} className="hover:text-slate-800 transition-colors">Regulamin</Link>
           </div>
           <p className="text-sm text-slate-500">© 2026 <Zap className="inline-block w-3.5 h-3.5 align-text-bottom text-purple-600" aria-hidden="true" />netpunkt.pl. Wszelkie prawa zastrzeżone.</p>
         </div>
