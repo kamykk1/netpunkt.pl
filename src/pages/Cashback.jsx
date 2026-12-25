@@ -1,17 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import {
   Gift, Coins, Clock, CheckCircle, XCircle, ShoppingBag, Loader2,
-  Users, Search, Sparkles, Percent, Star, ChevronRight,
+  Sparkles, Star, ChevronRight,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
@@ -26,6 +23,7 @@ import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbac
 import { isCashbackFeaturedTopEnabled, parseCashbackStoreIds } from '@/lib/cashbackPageStores';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import CashbackHeroBanner from '@/components/cashback/CashbackHeroBanner.jsx';
 
 const statusConfig = {
   pending: { color: 'bg-amber-100 text-amber-700', icon: Clock, label: 'Oczekuje' },
@@ -48,8 +46,9 @@ export default function Cashback() {
   });
 
   const [category, setCategory] = useState('all');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const initialQ = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') : '';
+  const [searchInput, setSearchInput] = useState(initialQ || '');
+  const [search, setSearch] = useState((initialQ || '').trim());
   const [sortBy, setSortBy] = useState('featured');
   const [azLetter, setAzLetter] = useState(null);
 
@@ -57,6 +56,14 @@ export default function Cashback() {
     setSearch(searchInput.trim());
     if (searchInput.trim()) setAzLetter(null);
   };
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q');
+    if (q && q.trim()) {
+      setSearchInput(q);
+      setSearch(q.trim());
+    }
+  }, []);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -237,39 +244,6 @@ export default function Cashback() {
   const pointRate = Number(pointRateSetting) || 100;
   const pendingPoints = Math.floor(pendingPln * pointRate);
 
-  const heroPendingWallet = (
-    <div className="rounded-xl bg-emerald-800/50 border border-emerald-300/40 p-2.5 sm:p-3 shadow-md shadow-emerald-900/25 w-full sm:max-w-[19rem] sm:flex-1 sm:min-w-[12rem]">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-emerald-50/95 text-[11px] sm:text-xs font-medium">{copy.wallet_pending_label}</p>
-          <div className="mt-1">
-            <NetPunktAmount
-              value={pendingPoints}
-              numberClassName="text-lg sm:text-xl font-bold text-white"
-              wordClassName="text-emerald-50 text-sm font-semibold"
-              iconClassName="w-4 h-4 text-amber-300 shrink-0"
-            />
-          </div>
-          {copy.wallet_pending_hint ? (
-            <p className="text-emerald-50/80 text-[10px] sm:text-[11px] leading-snug mt-2">{copy.wallet_pending_hint}</p>
-          ) : null}
-          {copy.wallet_approved_hint ? (
-            <p className="text-emerald-50/90 text-[10px] sm:text-[11px] leading-snug mt-1 font-medium">{copy.wallet_approved_hint}</p>
-          ) : null}
-        </div>
-        <Clock className="w-5 h-5 text-amber-200 shrink-0 mt-0.5" aria-hidden />
-      </div>
-    </div>
-  );
-
-  const statsLine = (
-    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] sm:text-xs text-emerald-50/95">
-      <span className="inline-flex items-center gap-1.5"><ShoppingBag className="w-3.5 h-3.5 shrink-0" />{stores.length} aktywnych sklepów</span>
-      <span className="inline-flex items-center gap-1.5"><Percent className="w-3.5 h-3.5 shrink-0" />Stawki aktualizowane automatycznie</span>
-      <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 shrink-0" />Kupony + cashback w jednym miejscu</span>
-    </div>
-  );
-
   const previewGrid = (list, { featured: isFeat }) => (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {list.slice(0, 3).map((store, i) => (
@@ -318,9 +292,12 @@ export default function Cashback() {
         {(copy.steps || []).map((item) => (
           <Card key={item.step} className="bg-white border-slate-200">
             <CardContent className="p-5">
-              <span className="inline-flex w-8 h-8 items-center justify-center rounded-full bg-emerald-600 text-white text-sm font-bold">{item.step}</span>
-              <h3 className="text-base font-semibold text-slate-900 mt-3">{item.title}</h3>
-              <p className="text-slate-600 text-sm mt-1.5 leading-relaxed">{item.body}</p>
+              <h3 className="text-base font-semibold text-slate-900">
+                <span className="text-emerald-700 tabular-nums">{item.step}</span>
+                {' '}
+                {item.title}
+              </h3>
+              <p className="text-slate-600 text-sm mt-3 leading-relaxed">{item.body}</p>
             </CardContent>
           </Card>
         ))}
@@ -471,62 +448,16 @@ export default function Cashback() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <section className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight">{copy.hero_title}</h1>
-              <p className="text-emerald-50/90 text-xs sm:text-sm leading-snug mt-1">{copy.hero_subtitle}</p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-stretch gap-3 sm:gap-4">
-              {heroPendingWallet}
-              {profile?.referral_code && (
-                <div className="rounded-xl bg-emerald-500/90 border border-emerald-300/50 p-2.5 shadow-md shadow-emerald-900/20 w-full sm:max-w-[19rem] sm:flex-1 sm:min-w-[12rem]">
-                  <h3 className="text-xs sm:text-sm font-semibold flex items-center gap-1 text-white leading-tight">
-                    <Users className="w-3.5 h-3.5 shrink-0" />{copy.referral_title}
-                  </h3>
-                  <p className="text-emerald-50 text-[11px] sm:text-xs mt-0.5 leading-snug line-clamp-2">{copy.referral_body}</p>
-                  <div className="mt-1.5 flex gap-1.5">
-                    <Input readOnly value={referralLink} className="h-7 text-[10px] bg-white/95 border-0 text-slate-800 px-2" />
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-7 px-2 text-xs shrink-0 bg-white text-emerald-800 hover:bg-emerald-50"
-                      onClick={() => { navigator.clipboard.writeText(referralLink); toast.success('Link skopiowany'); }}
-                    >
-                      Kopiuj
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex gap-2 min-w-0">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-700/70" />
-                <Input
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
-                  placeholder={copy.hero_search_placeholder || 'Szukaj sklepu (np. moda, elektronika)…'}
-                  className="pl-10 h-10 bg-white text-slate-900 border-0 shadow-md shadow-emerald-900/15 rounded-lg text-sm"
-                />
-              </div>
-              <Button
-                type="button"
-                onClick={applySearch}
-                className="h-10 px-3 bg-white text-emerald-800 hover:bg-emerald-50 shadow-md shadow-emerald-900/15 rounded-lg shrink-0 text-sm"
-              >
-                <Search className="w-4 h-4 sm:mr-1" />
-                <span className="hidden sm:inline">Szukaj</span>
-              </Button>
-            </div>
-
-            {statsLine}
-          </motion.div>
-        </div>
-      </section>
+      <CashbackHeroBanner
+        copy={copy}
+        pendingPoints={pendingPoints}
+        referralLink={referralLink}
+        showReferral={!!profile?.referral_code}
+        storeCount={stores.length}
+        searchInput={searchInput}
+        onSearchInputChange={setSearchInput}
+        onSearchSubmit={applySearch}
+      />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
         {pageConfig.sectionOrder.filter((id) => id !== 'wallet').map((id) => sectionBlocks[id]).filter(Boolean)}

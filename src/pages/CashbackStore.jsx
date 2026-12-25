@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
@@ -19,11 +19,16 @@ import {
 import { parseUserSharePercent } from '@/lib/cashbackHelpers';
 import { formatCashbackNetworkLine } from '@/lib/affiliateNetworks';
 import { usePolishDisplayText } from '@/hooks/usePolishDisplayText';
+import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
+import CashbackHeroBanner from '@/components/cashback/CashbackHeroBanner.jsx';
 
 const COUPON_HINT =
   'Kody rabatowe skopiuj przed wejściem do sklepu. Cashback naliczamy tylko po przejściu przez przycisk aktywacji na tej stronie.';
 
 export default function CashbackStore() {
+  const navigate = useNavigate();
+  const [searchInput, setSearchInput] = useState('');
+  const hero = useCashbackHeroBanner();
   const params = new URLSearchParams(window.location.search);
   const storeId = params.get('id');
   const storeSlug = params.get('slug');
@@ -104,8 +109,24 @@ export default function CashbackStore() {
     );
   }
 
+  const goCashbackSearch = () => {
+    const q = searchInput.trim();
+    const target = createPageUrl('Cashback') + (q ? `?q=${encodeURIComponent(q)}` : '');
+    navigate(target);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 pb-24 sm:pb-8">
+      <CashbackHeroBanner
+        copy={hero.copy}
+        pendingPoints={hero.pendingPoints}
+        referralLink={hero.referralLink}
+        showReferral={hero.showReferral}
+        storeCount={hero.storeCount}
+        searchInput={searchInput}
+        onSearchInputChange={setSearchInput}
+        onSearchSubmit={goCashbackSearch}
+      />
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
         <Button asChild variant="ghost" className="mb-6 text-slate-600 hover:text-slate-900 -ml-2">
           <Link to={createPageUrl('Cashback')}>

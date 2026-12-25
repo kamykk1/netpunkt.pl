@@ -2,7 +2,7 @@ import React from 'react';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { netpunktWord } from '@/lib/netpunktLabels';
 
-/** Nazwa waluty z obrysową błyskawicą: netPunkt / netPunktów */
+/** Nazwa waluty z obrysową błyskawicą: netPunkt / netPunkty / netPunktów (wg count). */
 export default function NetPunktWord({
   count = 2,
   className = 'inline-flex items-center gap-0.5 align-middle',
