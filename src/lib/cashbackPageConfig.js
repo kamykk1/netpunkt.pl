@@ -15,7 +15,7 @@ export const DEFAULT_CASHBACK_SECTION_ORDER = [
 ];
 
 export const CASHBACK_SECTION_LABELS = {
-  wallet: 'Portfel (4 kafelki)',
+  wallet: 'Portfel (2 kafelki)',
   disclosure: 'Informacja o linkach partnerskich (AdSense/afiliacja)',
   featured: 'Najwyższy cashback',
   how_it_works: 'Jak to działa (3 kroki)',
@@ -40,10 +40,13 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
     'Za każdego poleconego znajomego dostajesz 10% wartości jego zatwierdzonego cashbacku — na bieżąco, automatycznie.',
   wallet_approved_label: 'Zatwierdzony cashback',
   wallet_pending_label: 'Oczekujący cashback',
+  wallet_pending_hint: 'Przeliczone automatycznie z oczekujących transakcji (po zatwierdzeniu przez sklep).',
+  wallet_approved_hint: 'netPynkty zatwierdzane są automatycznie.',
+  /** @deprecated — zachowane dla starych zapisów admina */
   wallet_pending_points_label: 'Oczekujące netPunktów',
   wallet_pending_points_hint: 'Z transakcji oczekujących na zatwierdzenie',
   wallet_approved_points_label: 'netPunktów zatwierdzone',
-  wallet_approved_points_hint: 'netPunkt zatwierdzane są automatycznie na Twoim koncie',
+  wallet_approved_points_hint: 'netPynkty zatwierdzane są automatycznie.',
   payout_button: 'Wypłać punkty',
   steps: [
     { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
@@ -74,8 +77,19 @@ export function parseCashbackPageConfig(raw) {
       order.splice(fe, 0, 'how_it_works');
     }
     const content = { ...DEFAULT_CASHBACK_PAGE_CONTENT, ...(parsed.content || {}) };
-    if (content.wallet_approved_points_hint === 'Operacje zatwierdzone automatycznie są na Twoim koncie') {
+    if (!content.wallet_approved_hint) {
+      const legacy = content.wallet_approved_points_hint || '';
+      content.wallet_approved_hint = legacy.includes('na Twoim koncie')
+        ? DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_hint
+        : (legacy || DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_hint);
+    }
+    if (!content.wallet_pending_hint) {
+      content.wallet_pending_hint = content.wallet_pending_points_hint || DEFAULT_CASHBACK_PAGE_CONTENT.wallet_pending_hint;
+    }
+    if (content.wallet_approved_points_hint === 'Operacje zatwierdzone automatycznie są na Twoim koncie'
+      || content.wallet_approved_points_hint === 'netPunkt zatwierdzane są automatycznie na Twoim koncie') {
       content.wallet_approved_points_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_points_hint;
+      content.wallet_approved_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_hint;
     }
     if (Array.isArray(parsed.content?.steps) && parsed.content.steps.length === 3) {
       content.steps = parsed.content.steps;
