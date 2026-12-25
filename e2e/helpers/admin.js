@@ -23,5 +23,15 @@ export async function ensureAdminPanel(page) {
  */
 export async function openAdminSidebarTab(page, buttonLabel) {
   const nav = page.getByRole('navigation', { name: 'Nawigacja panelu administracyjnego' });
-  await nav.getByRole('button', { name: buttonLabel, exact: true }).click();
+  const tab = nav.getByRole('button', { name: buttonLabel, exact: true });
+  await tab.scrollIntoViewIfNeeded();
+  await tab.click();
+}
+
+/** Treść zakładki ustawień (aktualizator VPS + formularz). */
+export async function expectAdminSettingsTabContent(page) {
+  await expect(page.getByRole('heading', { name: 'Ustawienia strony' })).toBeVisible({ timeout: 35_000 });
+  await expect(page.getByRole('heading', { name: 'Aktualizacja aplikacji (VPS)' })).toBeVisible({
+    timeout: 15_000,
+  });
 }

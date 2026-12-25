@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { testAccountCreds } from './helpers/auth.js';
-import { ensureAdminPanel } from './helpers/admin.js';
+import { ensureAdminPanel, openAdminSidebarTab, expectAdminSettingsTabContent } from './helpers/admin.js';
 
 const creds = testAccountCreds();
 const describeExt = creds ? test.describe : test.describe.skip;
@@ -80,9 +80,7 @@ describeExt('VPS — scenariusze rozszerzone', () => {
   test('Admin — widok ustawień z aktualizatorem VPS', async ({ page }) => {
     const ok = await ensureAdminPanel(page);
     test.skip(!ok, 'Brak panelu admina');
-    await page.getByRole('navigation', { name: 'Nawigacja panelu administracyjnego' })
-      .getByRole('button', { name: 'Ustawienia', exact: true })
-      .click();
-    await expect(page.getByText('Aktualizacja aplikacji (VPS)')).toBeVisible({ timeout: 20_000 });
+    await openAdminSidebarTab(page, 'Ustawienia');
+    await expectAdminSettingsTabContent(page);
   });
 });
