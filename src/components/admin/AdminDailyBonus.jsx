@@ -20,7 +20,7 @@ export default function AdminDailyBonus({ settings }) {
   const [enabled, setEnabled] = useState(getVal('daily_bonus_enabled', 'true') === 'true');
   const [streakLength, setStreakLength] = useState(parseInt(getVal('daily_bonus_streak_length', '7'), 10) || 7);
   const [days, setDays] = useState(
-    Array.from({ length: 7 }, (_, i) => parseInt(getVal(`daily_bonus_day_${i + 1}`, '50'), 10) || 0)
+    Array.from({ length: 7 }, (_, i) => parseInt(getVal(`daily_bonus_day_${i + 1}`, String([15, 20, 25, 30, 35, 40, 50][i])), 10) || 0)
   );
 
   const saveMutation = useMutation({

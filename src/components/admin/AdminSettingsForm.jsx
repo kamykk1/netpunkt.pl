@@ -29,17 +29,18 @@ import { Textarea } from "@/components/ui/textarea";
 import AdminLandingBannerEditor from '@/components/admin/AdminLandingBannerEditor';
 
 const DEFAULT_SETTINGS = {
-  point_rate: '0.10',
-  min_withdrawal_points: '1000',
-  referral_bonus_percent: '10',
-  referral_bonus_level2: '5',
-  referral_bonus_level3: '2',
-  registration_bonus: '100',
+  point_rate: '0.01',
+  min_withdrawal_points: '3000',
+  referral_bonus_percent: '5',
+  referral_bonus_level2: '2',
+  referral_bonus_level3: '0',
+  registration_bonus: '50',
   purchase_points_rate: '0.01',
   event_multiplier: '1',
   event_active: 'false',
   event_name: '',
-  max_daily_ads: '50',
+  max_daily_ads: '15',
+  offerwall_points_per_usd: '200',
   invoices_enabled: 'true',
   vat_rate: '23',
   company_name: 'Zapunktowani.eu',
@@ -457,6 +458,20 @@ export default function AdminSettingsForm({ settings }) {
                 onChange={(e) => handleChange('max_daily_ads', e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900"
               />
+            </div>
+            <div className="space-y-2 md:col-span-3">
+              <Label className="text-slate-600">Offerwall — netpunkty za 1 USD payout (bez pola points w postbacku)</Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.offerwall_points_per_usd || ''}
+                onChange={(e) => handleChange('offerwall_points_per_usd', e.target.value)}
+                className="bg-slate-100 border-purple-200 text-slate-900 max-w-xs"
+              />
+              <p className="text-xs text-slate-500">
+                Przy kursie {formData.point_rate || '0.01'} PLN/netpunkt: 1 USD ≈{' '}
+                {(200 * parseFloat(formData.point_rate || '0.01') * 4).toFixed(2)} PLN zobowiązania za każde 200 pkt (przy kursie ~4 PLN/USD).
+              </p>
             </div>
           </div>
         </CardContent>
