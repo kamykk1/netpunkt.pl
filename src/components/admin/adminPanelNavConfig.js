@@ -119,7 +119,7 @@ export const ADMIN_NAV_GROUPS = [
         label: 'Synchronizacja sieci',
         shortLabel: 'Sync sieci',
         icon: RefreshCw,
-        keywords: 'admitad mylead tradedoubler awin webpartners afin cashback import synchronizacja',
+        keywords: 'admitad mylead tradedoubler awin webpartners webepartners cashback import synchronizacja',
         description: 'Jedno miejsce: cashback, sklep partnerski, klucze API sieci afiliacyjnych',
       },
       {

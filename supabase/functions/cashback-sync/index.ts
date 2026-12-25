@@ -299,6 +299,75 @@ async function myLeadOffers(apiKey: string, campaignId: string) {
   return offers;
 }
 
+// ── WebPartners (webePartners API v3) ───────────────────────────────────
+// Auth: Basic — login = e-mail konta, hasło = klucz API (panel → API).
+const WEBEP_API = "https://api2.webepartners.pl";
+const WEBEP_RELATION_ACCEPTED = 4;
+
+function webepBasicAuth(email: string, apiKey: string): string {
+  return `Basic ${btoa(`${email.trim()}:${apiKey.trim()}`)}`;
+}
+
+async function webepartnersFetch<T>(email: string, apiKey: string, path: string): Promise<T | null> {
+  const res = await fetch(`${WEBEP_API}${path}`, {
+    headers: {
+      Authorization: webepBasicAuth(email, apiKey),
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!res.ok) {
+    console.error(`webepartners ${path}:`, res.status, await res.text());
+    return null;
+  }
+  return await res.json() as T;
+}
+
+interface WebepProgram {
+  programId?: number;
+  programName?: string | null;
+  programLogoUrl?: string | null;
+  programUrl?: string | null;
+  affiliateTrackingProgramUrl?: string | null;
+  cpsCommission?: number;
+  cpcCommission?: number;
+  leadCommission?: number;
+  relationId?: number;
+  categoryName?: string | null;
+}
+
+interface WebepVoucher {
+  voucherId?: string;
+  voucherName?: string | null;
+  voucherCode?: string | null;
+  voucherText?: string | null;
+  programId?: number;
+  voucherTrackingUrl?: string | null;
+  voucherUrl?: string | null;
+  dateTo?: string;
+  relationId?: number | null;
+}
+
+async function webepartnersPrograms(email: string, apiKey: string): Promise<WebepProgram[]> {
+  const data = await webepartnersFetch<WebepProgram[]>(email, apiKey, "/Wydawca/GetPrograms");
+  return Array.isArray(data) ? data : [];
+}
+
+async function webepartnersVouchers(email: string, apiKey: string): Promise<WebepVoucher[]> {
+  const data = await webepartnersFetch<WebepVoucher[]>(email, apiKey, "/Wydawca/GetVouchers");
+  return Array.isArray(data) ? data : [];
+}
+
+function webepCommissionLabel(p: WebepProgram): string | null {
+  const cps = p.cpsCommission;
+  if (cps != null && Number.isFinite(cps) && cps > 0) return `${cps}%`;
+  const lead = p.leadCommission;
+  if (lead != null && Number.isFinite(lead) && lead > 0) return `${lead} PLN (lead)`;
+  const cpc = p.cpcCommission;
+  if (cpc != null && Number.isFinite(cpc) && cpc > 0) return `${cpc} PLN (CPC)`;
+  return null;
+}
+
 // ── Upserts ──────────────────────────────────────────────────────────────
 
 interface StoreUpsert {
@@ -588,7 +657,7 @@ Deno.serve(async (req: Request) => {
     const { data: settings } = await admin
       .from("site_settings")
       .select("setting_key, setting_value")
-      .or("setting_key.like.cashback_%,setting_key.in.(admitad_client_id,admitad_client_secret,admitad_website_id,awin_api_token,tradedoubler_api_token,tradedoubler_vouchers_token,mylead_api_key,mylead_campaign_id,awin_publisher_id,tradedoubler_site_id)");
+      .or("setting_key.like.cashback_%,setting_key.in.(admitad_client_id,admitad_client_secret,admitad_website_id,awin_api_token,tradedoubler_api_token,tradedoubler_vouchers_token,mylead_api_key,mylead_campaign_id,awin_publisher_id,tradedoubler_site_id,webepartners_api_email,webepartners_api_key)");
 
     const get = (key: string, def = "") =>
       settings?.find(s => s.setting_key === key)?.setting_value ?? def;
@@ -932,14 +1001,95 @@ Deno.serve(async (req: Request) => {
 
     };
 
+    const runWebepartners = async () => {
+      if (get("cashback_sync_webepartners", "false") !== "true") return;
+      const email = get("webepartners_api_email");
+      const apiKey = get("webepartners_api_key");
+      const manualIds = get("cashback_sync_program_ids_webepartners")
+        .split(",").map((s) => s.trim()).filter(Boolean);
+      if (!email || !apiKey) {
+        summary.push({
+          network: "webepartners",
+          status: "not_configured",
+          hint: "wpisz webepartners_api_email (e-mail konta) i webepartners_api_key (klucz z panelu WebPartners → API)",
+        });
+        return;
+      }
+      try {
+        const programmes = await webepartnersPrograms(email, apiKey);
+        const accepted = programmes.filter((p) => p.relationId === WEBEP_RELATION_ACCEPTED);
+        const filtered = manualIds.length
+          ? accepted.filter((p) => manualIds.includes(String(p.programId ?? "")))
+          : accepted;
+        const stores: StoreUpsert[] = [];
+        for (const p of filtered) {
+          const externalId = String(p.programId ?? "");
+          if (!externalId) continue;
+          const tracking = p.affiliateTrackingProgramUrl || p.programUrl || "";
+          if (!tracking) continue;
+          const comm = webepCommissionLabel(p);
+          const cps = p.cpsCommission;
+          stores.push({
+            network: "webepartners",
+            externalId,
+            name: p.programName || `WebPartners ${externalId}`,
+            logoUrl: p.programLogoUrl ?? null,
+            category: p.categoryName ? guessCategory(p.categoryName) : guessCategory(String(p.programName ?? "")),
+            affiliateUrl: tracking,
+            rateType: cps != null && cps > 0 ? "percent" : "fixed",
+            rateValue: cps != null && cps > 0 ? cps : (p.leadCommission ?? p.cpcCommission ?? 0),
+            networkProgramId: externalId,
+            networkCommission: comm,
+          });
+        }
+        const vouchers = outOfTime() ? [] : await webepartnersVouchers(email, apiKey);
+        const cpons: CouponUpsert[] = [];
+        for (const v of vouchers) {
+          if (v.relationId != null && v.relationId !== WEBEP_RELATION_ACCEPTED) continue;
+          const pid = String(v.programId ?? "");
+          if (!pid) continue;
+          if (manualIds.length && !manualIds.includes(pid)) continue;
+          const target = v.voucherTrackingUrl || v.voucherUrl || "";
+          if (!target) continue;
+          cpons.push({
+            network: "webepartners",
+            storeExternalId: pid,
+            externalId: String(v.voucherId ?? `${pid}-${v.voucherCode ?? v.voucherName ?? ""}`.slice(0, 80)),
+            code: v.voucherCode ?? null,
+            title: v.voucherName || v.voucherCode || "Kod WebPartners",
+            description: v.voucherText ?? null,
+            targetUrl: target,
+            expiresAt: v.dateTo ?? null,
+          });
+        }
+        const r = await syncNetworkStoresCoupons(admin, "webepartners", stores, cpons, autoCreate, shareRatio, translatePl, outOfTime);
+        summary.push({
+          network: "webepartners",
+          status: "ok",
+          programmes: filtered.length,
+          programmesTotal: programmes.length,
+          ...r,
+        });
+      } catch (err) {
+        console.error("webepartners sync:", err);
+        summary.push({ network: "webepartners", status: "error", message: String(err) });
+      }
+    };
+
     // Sieci pominięte w poprzednim syncu (limicie czasu) idą pierwsze —
     // dzięki rotacji każda sieć odświeża się cyklicznie mimo budżetu 150 s.
-    let order = ["mylead", "awin", "tradedoubler", "admitad"];
+    let order = ["mylead", "awin", "tradedoubler", "webepartners", "admitad"];
     try {
       const prio = JSON.parse(get("cashback_sync_priority", "[]"));
       if (Array.isArray(prio)) order = [...prio.filter((n: string) => order.includes(n)), ...order.filter((n: string) => !prio.includes(n))];
     } catch { /* domyślna kolejność */ }
-    const runners: Record<string, () => Promise<void>> = { mylead: runMylead, awin: runAwin, tradedoubler: runTd, admitad: runAdmitad };
+    const runners: Record<string, () => Promise<void>> = {
+      mylead: runMylead,
+      awin: runAwin,
+      tradedoubler: runTd,
+      webepartners: runWebepartners,
+      admitad: runAdmitad,
+    };
     for (const n of order) {
       if (outOfTime()) {
         // Sieć nie zdążyła w tym syncu — dostaje priorytet w następnym.

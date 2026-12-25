@@ -47,24 +47,12 @@ export const AFFILIATE_NETWORKS = [
   {
     id: 'webepartners',
     label: 'WebPartners',
-    description: 'Integracja API w przygotowaniu — ręczny import sklepów w panelu cashback.',
+    description: 'API v3 api2.webepartners.pl — programy, kody rabatowe i linki (Basic: e-mail konta + klucz API).',
     cashbackToggleKey: 'cashback_sync_webepartners',
-    shopToggleKey: 'affiliate_sync_webepartners',
     shopUses: false,
-    credentialKeys: ['webepartners_api_key'],
+    credentialKeys: ['webepartners_api_email', 'webepartners_api_key'],
     programIdsKey: 'cashback_sync_program_ids_webepartners',
-    implemented: false,
-  },
-  {
-    id: 'afin',
-    label: 'Afin',
-    description: 'Sieć partnerska — integracja w przygotowaniu.',
-    cashbackToggleKey: 'cashback_sync_afin',
-    shopToggleKey: 'affiliate_sync_afin',
-    shopUses: false,
-    credentialKeys: ['afin_api_key'],
-    programIdsKey: 'cashback_sync_program_ids_afin',
-    implemented: false,
+    implemented: true,
   },
 ];
 

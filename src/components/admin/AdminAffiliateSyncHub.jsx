@@ -31,12 +31,12 @@ const SYNC_KEYS = [
   'mylead_api_key', 'mylead_campaign_id', 'awin_publisher_id', 'tradedoubler_site_id',
   'tradedoubler_vouchers_token', 'cashback_point_rate', 'cashback_user_share_percent',
   'cashback_translate_to_pl', 'affiliate_translate_to_pl',
-  'webepartners_api_key', 'afin_api_key',
+  'webepartners_api_email', 'webepartners_api_key',
 ];
 
 const SECRET_KEYS = new Set([
   'admitad_client_id', 'admitad_client_secret', 'awin_api_token', 'tradedoubler_api_token',
-  'tradedoubler_vouchers_token', 'mylead_api_key', 'webepartners_api_key', 'afin_api_key',
+  'tradedoubler_vouchers_token', 'mylead_api_key', 'webepartners_api_email', 'webepartners_api_key',
 ]);
 
 function credentialsOk(network, getVal) {
@@ -249,6 +249,37 @@ export default function AdminAffiliateSyncHub() {
         </Card>
       </div>
 
+      <Card className="border-emerald-200 bg-emerald-50/40">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base text-slate-900">WebPartners (API v3)</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm text-slate-600">
+          <p className="text-xs leading-relaxed">
+            Dokumentacja:{' '}
+            <a
+              href="https://api2.webepartners.pl/swagger/index.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-emerald-800 underline"
+            >
+              api2.webepartners.pl/swagger
+            </a>
+            . Autoryzacja <strong>Basic</strong>: login = e-mail konta w panelu webepartners.pl, hasło = klucz API (menu API).
+            Po wpisaniu pól kliknij poza pole lub Tab — wartość zapisuje się automatycznie. Włącz przełącznik „Cashback — import programów” poniżej.
+          </p>
+          <div className="grid md:grid-cols-2 gap-x-4 bg-white rounded-lg border border-emerald-100 p-3">
+            <TextField label="WebPartners — e-mail konta (login API)" settingKey="webepartners_api_email" />
+            <TextField label="WebPartners — klucz API (hasło Basic)" settingKey="webepartners_api_key" type="password" />
+            <div className="md:col-span-2">
+              <TextField
+                label="WebPartners — ID programów (puste = wszystkie zaakceptowane, relationId=4)"
+                settingKey="cashback_sync_program_ids_webepartners"
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       <Card className="border-slate-200">
         <CardHeader>
           <CardTitle className="text-slate-900 text-base">Sieci partnerskie</CardTitle>
@@ -306,8 +337,6 @@ export default function AdminAffiliateSyncHub() {
             <TextField label="TradeDoubler vouchers token" settingKey="tradedoubler_vouchers_token" type="password" />
             <TextField label="TradeDoubler site ID" settingKey="tradedoubler_site_id" />
             <TextField label="TradeDoubler feed IDs" settingKey="cashback_sync_program_ids_tradedoubler" />
-            <TextField label="WebPartners API (planowane)" settingKey="webepartners_api_key" type="password" />
-            <TextField label="Afin API (planowane)" settingKey="afin_api_key" type="password" />
           </div>
           <Button type="button" variant="link" className="px-0 text-emerald-700" onClick={() => navigateAdminTab('settings')}>
             Pełna lista kluczy w Ustawieniach strony →
