@@ -19,12 +19,15 @@ import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
 import StoreCard from '@/components/cashback/StoreCard.jsx';
+import CashbackAffiliateDisclosure from '@/components/cashback/CashbackAffiliateDisclosure.jsx';
+import CashbackAzStrip, { firstLetter } from '@/components/cashback/CashbackAzStrip.jsx';
 import {
   CASHBACK_FAQ,
   effectiveCashbackRate,
   parseUserSharePercent,
 } from '@/lib/cashbackHelpers';
 import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbackPageConfig';
+import { AFFILIATE_NETWORKS } from '@/lib/affiliateNetworks';
 import { usePageSeo } from '@/hooks/usePageSeo';
 
 const statusConfig = {
@@ -129,8 +132,12 @@ export default function Cashback() {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('featured');
+  const [azLetter, setAzLetter] = useState(null);
 
-  const applySearch = () => setSearch(searchInput.trim());
+  const applySearch = () => {
+    setSearch(searchInput.trim());
+    if (searchInput.trim()) setAzLetter(null);
+  };
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -248,7 +255,8 @@ export default function Cashback() {
       const matchesSearch = !q
         || s.name.toLowerCase().includes(q)
         || (s.category && s.category.toLowerCase().includes(q));
-      return matchesCategory && matchesSearch;
+      const matchesAz = !azLetter || firstLetter(s.name) === azLetter;
+      return matchesCategory && matchesSearch && matchesAz;
     });
 
     const sorted = [...list];
@@ -260,9 +268,14 @@ export default function Cashback() {
       sorted.sort((a, b) => (couponCounts[b.id] || 0) - (couponCounts[a.id] || 0));
     }
     return sorted;
-  }, [stores, category, search, sortBy, couponCounts, userSharePercent]);
+  }, [stores, category, search, sortBy, couponCounts, userSharePercent, azLetter]);
 
-  const showStoresByCategory = category === 'all' && !search.trim() && categoryList.length > 1;
+  const showStoresByCategory = category === 'all' && !search.trim() && !azLetter && categoryList.length > 1;
+
+  const activeNetworks = useMemo(() => {
+    const fromStores = new Set(stores.map((s) => s.network).filter(Boolean));
+    return AFFILIATE_NETWORKS.filter((n) => fromStores.has(n.id) || n.implemented);
+  }, [stores]);
 
   const featuredStores = useMemo(() => {
     const byRate = [...stores].sort(
@@ -347,7 +360,30 @@ export default function Cashback() {
   );
 
   const sectionBlocks = {
-    featured: !storesLoading && featuredStores.length > 0 && !search && category === 'all' ? (
+    disclosure: (
+      <CashbackAffiliateDisclosure
+        key="disclosure"
+        className="mb-8"
+        title={copy.disclosure_title || undefined}
+        body={copy.disclosure_body || undefined}
+      />
+    ),
+    networks: (
+      <div key="networks" className="mb-8">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500 mb-2">Sieci partnerskie w katalogu</p>
+        <div className="flex flex-wrap gap-2">
+          {activeNetworks.map((n) => (
+            <span
+              key={n.id}
+              className="inline-flex items-center rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700"
+            >
+              {n.label}
+            </span>
+          ))}
+        </div>
+      </div>
+    ),
+    featured: !storesLoading && featuredStores.length > 0 && !search && category === 'all' && !azLetter ? (
       <div key="featured" className="mb-8">
         <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-amber-500" /> Najwyższy cashback teraz
@@ -396,6 +432,19 @@ export default function Cashback() {
                 </button>
               ))}
             </div>
+            <CashbackAzStrip
+              stores={stores}
+              activeLetter={azLetter}
+              onSelectLetter={(letter) => {
+                setAzLetter(letter);
+                if (letter) {
+                  setCategory('all');
+                  setSearch('');
+                  setSearchInput('');
+                }
+              }}
+              className="mb-3"
+            />
             <div className="flex flex-wrap gap-2">
               {SORT_OPTIONS.map((opt) => (
                 <button
@@ -570,7 +619,7 @@ export default function Cashback() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
-                  placeholder="Szukaj sklepu (np. moda, elektronika)…"
+                  placeholder={copy.hero_search_placeholder || 'Szukaj sklepu (np. moda, elektronika)…'}
                   className="pl-10 h-10 bg-white text-slate-900 border-0 shadow-md shadow-emerald-900/15 rounded-lg text-sm"
                 />
               </div>

@@ -18,6 +18,7 @@ import {
   Target,
   Zap,
   Store,
+  RefreshCw,
   BookOpen,
   Building2,
   Crown,
@@ -113,6 +114,14 @@ export const ADMIN_NAV_GROUPS = [
     id: 'partners',
     label: 'Partnerzy i sklep',
     items: [
+      {
+        value: 'affiliate-sync-hub',
+        label: 'Synchronizacja sieci',
+        shortLabel: 'Sync sieci',
+        icon: RefreshCw,
+        keywords: 'admitad mylead tradedoubler awin webpartners afin cashback import synchronizacja',
+        description: 'Jedno miejsce: cashback, sklep partnerski, klucze API sieci afiliacyjnych',
+      },
       {
         value: 'settings',
         label: 'Ustawienia strony',
