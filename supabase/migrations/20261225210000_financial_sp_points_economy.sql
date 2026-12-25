@@ -17,7 +17,7 @@ ON CONFLICT (setting_key) DO UPDATE SET
 -- Reguły partnerów (partner_product_rules): ogranicz do 20k i podnieś zbyt niskie (stary kurs 0,10)
 UPDATE public.partner_product_rules
    SET points_awarded = LEAST(20000, GREATEST(points_awarded, 500)),
-       updated_date = now()
+       updated_at = now()
  WHERE is_active = true
    AND points_awarded < 500;
 
