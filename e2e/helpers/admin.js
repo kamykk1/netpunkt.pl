@@ -31,7 +31,7 @@ export async function openAdminSidebarTab(page, buttonLabel) {
 /** Treść zakładki ustawień (aktualizator VPS + formularz). */
 export async function expectAdminSettingsTabContent(page) {
   await expect(page.getByRole('heading', { name: 'Ustawienia strony' })).toBeVisible({ timeout: 35_000 });
-  await expect(page.getByRole('heading', { name: 'Aktualizacja aplikacji (VPS)' })).toBeVisible({
-    timeout: 15_000,
-  });
+  // CardTitle renderuje się jako <div>, nie jako heading — szukamy po tekście.
+  await expect(page.getByText('Aktualizacja aplikacji (VPS)')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /Zapisz ustawienia/i })).toBeVisible({ timeout: 20_000 });
 }
