@@ -65,7 +65,7 @@ export default function SnakeGame({ user, onClose }) {
         qc.invalidateQueries({ queryKey: ['gameScores'] });
         qc.invalidateQueries({ queryKey: ['currentUser'] });
       })
-      .catch(() => toast.error('Nie udało się naliczyć punktów.'));
+      .catch(() => toast.error('Nie udało się naliczyć netpunktów.'));
   }, [qc]);
 
   useEffect(() => {
@@ -137,7 +137,7 @@ export default function SnakeGame({ user, onClose }) {
       <div className="text-6xl">🐍</div>
       <div>
         <h3 className="text-2xl font-bold text-slate-900 mb-2">Snake</h3>
-        <p className="text-slate-500">Użyj strzałek • 10 pkt za jedzenie • nagroda punktowa = wynik÷5</p>
+        <p className="text-slate-500">Użyj strzałek • 10 netpunktów za jedzenie • nagroda punktowa = wynik÷5</p>
       </div>
       <div className="flex gap-3 justify-center">
         <Button variant="outline" onClick={onClose} className="border-slate-300 text-slate-600 bg-transparent">Wróć</Button>
@@ -152,7 +152,7 @@ export default function SnakeGame({ user, onClose }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <Badge className="bg-emerald-100 text-emerald-600">🍎 {score}</Badge>
-        {isOver && <span className={`font-bold text-sm ${phase === 'won' ? 'text-emerald-600' : 'text-red-500'}`}>{phase === 'won' ? 'Wygrana!' : 'Koniec!'} +{Math.floor(score/5)} pkt</span>}
+        {isOver && <span className={`font-bold text-sm ${phase === 'won' ? 'text-emerald-600' : 'text-red-500'}`}>{phase === 'won' ? 'Wygrana!' : 'Koniec!'} +{Math.floor(score/5)} netpunktów</span>}
         <Badge className="bg-purple-100 text-purple-600">Długość: {snake.length}</Badge>
       </div>
       <div className="overflow-x-auto flex justify-center">

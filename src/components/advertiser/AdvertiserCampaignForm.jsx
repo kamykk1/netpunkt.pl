@@ -242,7 +242,7 @@ export default function AdvertiserCampaignForm({ isOpen, onClose, editingCampaig
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-slate-600">Nagroda (pkt)</Label>
+              <Label className="text-slate-600">Nagroda (netpunktów)</Label>
               <Input
                 type="number"
                 min="1"

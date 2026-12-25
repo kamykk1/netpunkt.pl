@@ -98,7 +98,7 @@ export default function AdminAchievements() {
                         {!a.is_visible && <Badge className="bg-slate-600/50 text-slate-500"><EyeOff className="w-3 h-3 mr-1" />Ukryte</Badge>}
                       </div>
                       <p className="text-slate-500 text-sm mt-0.5">{a.description}</p>
-                      <p className="text-slate-500 text-xs">Wymaganie: {REQ_TYPES.find(r=>r.value===a.requirement_type)?.label} ≥ {a.requirement_value} | Nagroda: {a.reward_type === 'points' ? `${a.reward_value} pkt` : a.reward_description || '—'}</p>
+                      <p className="text-slate-500 text-xs">Wymaganie: {REQ_TYPES.find(r=>r.value===a.requirement_type)?.label} ≥ {a.requirement_value} | Nagroda: {a.reward_type === 'points' ? `${a.reward_value} netpunktów` : a.reward_description || '—'}</p>
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <button title="Widoczność" onClick={() => toggleMutation.mutate({ id: a.id, field: 'is_visible', val: !a.is_visible })} className="p-1.5 rounded text-slate-500 hover:text-slate-900">
@@ -174,7 +174,7 @@ export default function AdminAchievements() {
                   <Select value={form.reward_type} onValueChange={v => sf('reward_type', v)}>
                     <SelectTrigger className="bg-slate-100 border-purple-200 text-slate-900"><SelectValue /></SelectTrigger>
                     <SelectContent className="bg-white border-purple-200 text-slate-900">
-                      <SelectItem value="points" className="text-slate-900">Punkty</SelectItem>
+                      <SelectItem value="points" className="text-slate-900">Netpunkty</SelectItem>
                       <SelectItem value="badge" className="text-slate-900">Odznaka</SelectItem>
                       <SelectItem value="feature" className="text-slate-900">Funkcja</SelectItem>
                     </SelectContent>
@@ -187,7 +187,7 @@ export default function AdminAchievements() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-slate-600">Opis nagrody</Label>
-                <Input value={form.reward_description} onChange={f('reward_description')} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="np. +50 pkt, odblokowanie funkcji XYZ" />
+                <Input value={form.reward_description} onChange={f('reward_description')} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="np. +50 netpunktów, odblokowanie funkcji XYZ" />
               </div>
               <div className="flex gap-4">
                 <label className="flex items-center gap-2 cursor-pointer"><Switch checked={!!form.is_active} onCheckedChange={v => sf('is_active', v)} /><span className="text-slate-600 text-sm">Aktywne</span></label>

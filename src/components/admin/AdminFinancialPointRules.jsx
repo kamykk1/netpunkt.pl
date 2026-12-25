@@ -170,10 +170,10 @@ export default function AdminFinancialPointRules() {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
               <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
-                <Calculator className="w-5 h-5 text-cyan-600" /> Reguły punktów za produkty finansowe
+                <Calculator className="w-5 h-5 text-cyan-600" /> Reguły netpunktów za produkty finansowe
               </CardTitle>
               <CardDescription className="text-slate-500 text-sm mt-1">
-                Punkty naliczane automatycznie po potwierdzeniu umowy (status „confirmed"). Bazowe + bonus za kwotę.
+                Netpunkty naliczane automatycznie po potwierdzeniu umowy (status „confirmed"). Bazowe + bonus za kwotę.
               </CardDescription>
             </div>
             <Button onClick={openCreate} className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white">
@@ -185,7 +185,7 @@ export default function AdminFinancialPointRules() {
           {isLoading ? (
             <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-cyan-600" /></div>
           ) : rules.length === 0 ? (
-            <p className="text-slate-500 text-center py-8">Brak reguł. Utwórz pierwszą regułę punktów!</p>
+            <p className="text-slate-500 text-center py-8">Brak reguł. Utwórz pierwszą regułę netpunktów!</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -256,7 +256,7 @@ export default function AdminFinancialPointRules() {
               <div className="flex gap-2 flex-wrap">
                 {rules.filter(r => r.is_active).map(r => (
                   <Badge key={r.id} className="bg-slate-100 text-slate-600 border border-cyan-200">
-                    {r.label || r.product_type}: <span className="text-yellow-600 font-bold ml-1">{previewPoints(r, previewAmount)} pkt</span>
+                    {r.label || r.product_type}: <span className="text-yellow-600 font-bold ml-1">{previewPoints(r, previewAmount)} netpunktów</span>
                   </Badge>
                 ))}
               </div>
@@ -323,9 +323,9 @@ export default function AdminFinancialPointRules() {
       <Dialog open={showForm} onOpenChange={() => setShowForm(false)}>
         <DialogContent className="bg-white border-cyan-200 max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-slate-900">{editing ? 'Edytuj regułę' : 'Nowa reguła punktów'}</DialogTitle>
+            <DialogTitle className="text-slate-900">{editing ? 'Edytuj regułę' : 'Nowa reguła netpunktów'}</DialogTitle>
             <DialogDescription className="text-slate-500">
-              Skonfiguruj naliczanie punktów za produkt finansowy w zależności od kwoty umowy.
+              Skonfiguruj naliczanie netpunktów za produkt finansowy w zależności od kwoty umowy.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
@@ -353,16 +353,16 @@ export default function AdminFinancialPointRules() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-600">Punkty bazowe</Label>
+                <Label className="text-slate-600">Netpunkty bazowe</Label>
                 <Input type="number" value={formData.base_points} onChange={numField('base_points')}
                   className="bg-slate-100 border-cyan-200 text-slate-900" />
-                <p className="text-slate-500 text-xs mt-1">Punkty za samą akcję</p>
+                <p className="text-slate-500 text-xs mt-1">Netpunkty za samą akcję</p>
               </div>
               <div>
                 <Label className="text-slate-600">Min. kwota (zł)</Label>
                 <Input type="number" value={formData.min_amount_pln} onChange={numField('min_amount_pln')}
                   className="bg-slate-100 border-cyan-200 text-slate-900" placeholder="Brak" />
-                <p className="text-slate-500 text-xs mt-1">Poniżej = 0 pkt</p>
+                <p className="text-slate-500 text-xs mt-1">Poniżej = 0 netpunktów</p>
               </div>
             </div>
 
@@ -393,8 +393,8 @@ export default function AdminFinancialPointRules() {
                   className="bg-slate-100 border-cyan-200 text-slate-900" placeholder="∞" />
               </div>
               <p className="text-slate-500 text-xs mt-2 leading-relaxed">
-                Przykład: bazowe 200, próg 1000 zł, krok 500 zł, pkt/krok 350 →
-                pożyczka 2000 zł = 200 + ⌊(2000−1000)/500⌋×350 = 200 + 2×350 = <span className="text-yellow-600 font-bold">900 pkt</span>
+                Przykład: bazowe 200, próg 1000 zł, krok 500 zł, netpunktów/krok 350 →
+                pożyczka 2000 zł = 200 + ⌊(2000−1000)/500⌋×350 = 200 + 2×350 = <span className="text-yellow-600 font-bold">900 netpunktów</span>
               </p>
             </div>
 

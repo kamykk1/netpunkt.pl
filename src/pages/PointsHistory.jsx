@@ -7,6 +7,7 @@ import {
   ShoppingBag, CreditCard, Mail, Loader2, TrendingUp, TrendingDown, Trophy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const TYPE_CONFIG = {
   ad_view: { icon: Eye, color: 'text-cyan-600', bg: 'bg-cyan-100', label: 'Reklama' },
@@ -83,7 +84,7 @@ export default function PointsHistory() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-slate-900">Historia punktów</h1>
+          <h1 className="text-3xl font-bold text-slate-900">Historia netpunktów</h1>
           <p className="text-slate-500 mt-1">Pełna historia Twoich transakcji punktowych</p>
         </motion.div>
 
@@ -182,7 +183,7 @@ export default function PointsHistory() {
                       </div>
                       <div className="text-right">
                         <p className={`font-bold text-lg ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
-                          {isPositive ? '+' : ''}{entry.amount.toLocaleString()} pkt
+                          {isPositive ? '+' : ''}<NetPunktAmount value={entry.amount} />
                         </p>
                         <p className="text-slate-500 text-xs">
                           Saldo: {entry.balance_after != null ? entry.balance_after.toLocaleString() : '—'}
@@ -195,7 +196,7 @@ export default function PointsHistory() {
             ) : (
               <div className="text-center py-8 text-slate-500">
                 <Coins className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>Brak historii punktów</p>
+                <p>Brak historii netpunktów</p>
               </div>
             )}
           </CardContent>

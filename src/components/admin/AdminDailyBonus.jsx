@@ -109,7 +109,7 @@ export default function AdminDailyBonus({ settings }) {
           <p className="text-slate-500 text-xs">Łączna pula nagród za pełny cykl:</p>
           <p className="text-slate-900 font-bold text-lg flex items-center gap-1.5">
             <Zap className="w-4 h-4 text-yellow-600" />
-            {days.reduce((s, c) => s + c, 0)} pkt
+            {days.reduce((s, c) => s + c, 0)} netpunktów
           </p>
         </div>
       </div>

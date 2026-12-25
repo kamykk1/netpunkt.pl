@@ -198,8 +198,8 @@ export default function AdViewer() {
             <Zap className="w-12 h-12 text-yellow-600" />
           </motion.div>
           <h1 className="text-3xl font-bold mb-2">Gratulacje!</h1>
-          <p className="text-4xl text-yellow-600 font-bold mb-2">+{finalPoints} pkt</p>
-          <p className="text-slate-500 mb-6">Punkty zostały dodane do Twojego salda.</p>
+          <p className="text-4xl text-yellow-600 font-bold mb-2">+{finalPoints} netpunktów</p>
+          <p className="text-slate-500 mb-6">Netpunkty zostały dodane do Twojego salda.</p>
           <Button 
             onClick={() => window.close()} 
             className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
@@ -230,7 +230,7 @@ export default function AdViewer() {
               <p className="text-slate-500 text-sm">Nagroda za obejrzenie</p>
               <p className="text-3xl font-bold text-slate-900 flex items-center gap-2">
                 <Coins className="w-8 h-8 text-yellow-600" />
-                {finalPoints} pkt
+                {finalPoints} netpunktów
               </p>
               {multiplier > 1 && (
                 <p className="text-yellow-600 text-sm">🔥 Mnożnik x{multiplier}</p>
@@ -304,7 +304,7 @@ export default function AdViewer() {
                 ) : (
                   <CheckCircle className="w-5 h-5 mr-2" />
                 )}
-                Odbierz {finalPoints} pkt
+                Odbierz {finalPoints} netpunktów
               </Button>
             </div>
           )}

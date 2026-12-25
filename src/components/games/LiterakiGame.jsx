@@ -100,7 +100,7 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
       try {
         const res = await gameAction(room.id, 'move', { literakiAction: 'place', placements: next });
         setLive(res.room);
-        if (res.score) toast.success(`+${res.score} pkt za słowa: ${(res.words || []).join(', ')}`);
+        if (res.score) toast.success(`+${res.score} netpunktów za słowa: ${(res.words || []).join(', ')}`);
       } catch (e) {
         toast.error(e.message);
         setPendingCells([]);
@@ -134,7 +134,7 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
           <UserAvatar user={currentUser} size="sm" />
           <div>
             <p className="text-slate-900 text-sm font-medium">{playerName(currentUser)}</p>
-            <p className="text-amber-700 text-xs font-bold">{myScore} pkt</p>
+            <p className="text-amber-700 text-xs font-bold">{myScore} netpunktów</p>
           </div>
           {myTurn && !finished && !inReview && <Badge className="bg-purple-500 text-white text-xs">Twój ruch</Badge>}
         </div>
@@ -146,7 +146,7 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
           <UserAvatar user={opponent} size="sm" />
           <div className="text-right">
             <p className="text-slate-900 text-sm font-medium">{playerName(opponent)}</p>
-            <p className="text-cyan-700 text-xs font-bold">{oppScore} pkt</p>
+            <p className="text-cyan-700 text-xs font-bold">{oppScore} netpunktów</p>
           </div>
         </div>
       </div>

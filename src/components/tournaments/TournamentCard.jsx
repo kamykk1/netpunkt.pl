@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Coins, Trophy, Users, Clock, CheckCircle, Loader2, Sparkles, Building2 } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const GAME_LABELS = {
   battleship: 'Okręty',
@@ -78,14 +79,14 @@ export default function TournamentCard({ tournament, user, isJoined, onJoin, onL
             <Coins className="w-4 h-4 text-yellow-600 flex-shrink-0" />
             <div>
               <p className="text-slate-500 text-xs">Wpisowe</p>
-              <p className="text-slate-900 text-sm font-medium">{tournament.entry_fee} pkt</p>
+              <p className="text-slate-900 text-sm font-medium">{tournament.entry_fee} netpunktów</p>
             </div>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-100/80">
             <Trophy className="w-4 h-4 text-yellow-600 flex-shrink-0" />
             <div>
               <p className="text-slate-500 text-xs">Pula nagród</p>
-              <p className="text-yellow-600 text-sm font-bold">{tournament.prize_pool.toLocaleString()} pkt</p>
+              <p className="text-yellow-600 text-sm font-bold"><NetPunktAmount value={tournament.prize_pool} /></p>
             </div>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-100/80">

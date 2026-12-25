@@ -41,7 +41,7 @@ export default function QuizGame({ user, onClose }) {
       qc.invalidateQueries({ queryKey: ['gameScores'] });
       qc.invalidateQueries({ queryKey: ['currentUser'] });
     } catch {
-      toast.error('Nie udało się naliczyć punktów.');
+      toast.error('Nie udało się naliczyć netpunktów.');
     }
     setSaving(false);
   }, [qc]);
@@ -100,7 +100,7 @@ export default function QuizGame({ user, onClose }) {
       <div className="text-6xl">🧠</div>
       <div>
         <h3 className="text-2xl font-bold text-slate-900 mb-2">Quiz wiedzy</h3>
-        <p className="text-slate-500">5 pytań • {TIME_PER_QUESTION}s na pytanie • 10 pkt za odpowiedź</p>
+        <p className="text-slate-500">5 pytań • {TIME_PER_QUESTION}s na pytanie • 10 netpunktów za odpowiedź</p>
       </div>
       <div className="flex gap-3 justify-center">
         <Button variant="outline" onClick={onClose} className="border-slate-300 text-slate-600 bg-transparent">Wróć</Button>
@@ -114,7 +114,7 @@ export default function QuizGame({ user, onClose }) {
       <div className="text-6xl">{score >= 4 ? '🏆' : score >= 2 ? '😊' : '😅'}</div>
       <div>
         <h3 className="text-2xl font-bold text-slate-900 mb-2">Wynik: {score}/{totalQuestions}</h3>
-        <p className="text-slate-500">Zdobyłeś <span className="text-yellow-600 font-bold">{Math.min(50, score * 10)}</span> punktów</p>
+        <p className="text-slate-500">Zdobyłeś <span className="text-yellow-600 font-bold">{Math.min(50, score * 10)}</span> netpunktów</p>
       </div>
       {saving && <Loader2 className="w-5 h-5 animate-spin text-purple-600 mx-auto" />}
       <div className="flex gap-3 justify-center">

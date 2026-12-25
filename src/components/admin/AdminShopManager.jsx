@@ -412,7 +412,7 @@ export default function AdminShopManager() {
                   </div>
                   <p className="text-slate-500 text-xs truncate">{product.description || '—'}</p>
                   <div className="flex flex-wrap gap-3 mt-1.5 text-xs">
-                    <span className="text-yellow-600 font-semibold">{Number(product.points_price).toLocaleString()} pkt</span>
+                    <span className="text-yellow-600 font-semibold">{Number(product.points_price).toLocaleString()} netpunktów</span>
                     {product.cash_price > 0 && <span className="text-slate-500">{(product.cash_price / 100).toFixed(2)} zł</span>}
                     {product.stock !== null && <span className="text-slate-500">Magazyn: {product.stock}</span>}
                     {product.vip_days && <span className="text-yellow-300">{product.vip_days} dni VIP</span>}

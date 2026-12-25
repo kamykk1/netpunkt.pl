@@ -10,12 +10,12 @@ import { sanitizeExternalUrl } from '@/lib/safeUrl';
 import { Ticket, Clock, Coins, Trophy, RefreshCw, Eye, Loader2, Lock, CheckCircle2, ChevronLeft, History } from 'lucide-react';
 
 const PRIZES = [
-  { label: '5 pkt',        points: 5,   prob: 0.35, color: 'from-slate-500 to-slate-600',   glow: '#64748b' },
-  { label: '10 pkt',       points: 10,  prob: 0.28, color: 'from-blue-500 to-blue-700',      glow: '#3b82f6' },
-  { label: '25 pkt',       points: 25,  prob: 0.18, color: 'from-violet-500 to-purple-700',  glow: '#8b5cf6' },
-  { label: '50 pkt',       points: 50,  prob: 0.10, color: 'from-amber-400 to-orange-600',   glow: '#f59e0b' },
-  { label: '100 pkt',      points: 100, prob: 0.07, color: 'from-emerald-400 to-green-700',  glow: '#10b981' },
-  { label: '500 pkt 💎',   points: 500, prob: 0.02, color: 'from-pink-500 to-rose-700',      glow: '#ec4899' },
+  { label: '5 netpunktów',        points: 5,   prob: 0.35, color: 'from-slate-500 to-slate-600',   glow: '#64748b' },
+  { label: '10 netpunktów',       points: 10,  prob: 0.28, color: 'from-blue-500 to-blue-700',      glow: '#3b82f6' },
+  { label: '25 netpunktów',       points: 25,  prob: 0.18, color: 'from-violet-500 to-purple-700',  glow: '#8b5cf6' },
+  { label: '50 netpunktów',       points: 50,  prob: 0.10, color: 'from-amber-400 to-orange-600',   glow: '#f59e0b' },
+  { label: '100 netpunktów',      points: 100, prob: 0.07, color: 'from-emerald-400 to-green-700',  glow: '#10b981' },
+  { label: '500 netpunktów 💎',   points: 500, prob: 0.02, color: 'from-pink-500 to-rose-700',      glow: '#ec4899' },
 ];
 
 function enrichCellsFromServer(rawCells) {
@@ -450,7 +450,7 @@ export default function ScratchCard({ user, onClose }) {
               {prize && (
                 <div className="flex items-center justify-center gap-2 mt-2">
                   <Coins className="w-5 h-5 text-yellow-600" />
-                  <span className="text-yellow-600 font-bold text-lg">+{prize.points} punktów</span>
+                  <span className="text-yellow-600 font-bold text-lg">+{prize.points} netpunktów</span>
                   {saving && <Loader2 className="w-4 h-4 animate-spin text-slate-500" />}
                   {!saving && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                 </div>
@@ -514,7 +514,7 @@ export default function ScratchCard({ user, onClose }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className={`text-xs font-semibold truncate ${isWin ? 'text-slate-900' : 'text-slate-500'}`}>
-                      {isWin ? `+${entry.amount} pkt` : 'Brak wygranej'}
+                      {isWin ? `+${entry.amount} netpunktów` : 'Brak wygranej'}
                     </p>
                     <p className="text-[10px] text-slate-600">
                       {new Date(entry.created_date).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}

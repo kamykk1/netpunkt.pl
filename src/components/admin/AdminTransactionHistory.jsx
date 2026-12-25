@@ -99,8 +99,8 @@ export default function AdminTransactionHistory() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Punkty wydane', value: stats.totalIn, color: 'text-emerald-600', icon: ArrowUpRight },
-          { label: 'Punkty wypłacone', value: stats.totalOut, color: 'text-red-500', icon: ArrowDownLeft },
+          { label: 'Netpunkty wydane', value: stats.totalIn, color: 'text-emerald-600', icon: ArrowUpRight },
+          { label: 'Netpunkty wypłacone', value: stats.totalOut, color: 'text-red-500', icon: ArrowDownLeft },
           { label: 'Transakcji', value: stats.count, color: 'text-cyan-600', icon: Coins },
           { label: 'Śr. dziennie', value: stats.avgPerDay, color: 'text-purple-600', icon: TrendingUp },
         ].map((stat, i) => (
@@ -122,7 +122,7 @@ export default function AdminTransactionHistory() {
       <Card className="bg-slate-200/500 border-purple-200">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-slate-900">Przepływ punktów</CardTitle>
+            <CardTitle className="text-slate-900">Przepływ netpunktów</CardTitle>
             <div className="flex gap-2">
               {['week', 'month'].map((range) => (
                 <Button

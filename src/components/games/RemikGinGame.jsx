@@ -75,8 +75,8 @@ export default function RemikGinGame({ room, currentUser, opponent, onGameEnd })
 function MotionScoreRow({ st, currentUser, oppId }) {
   return (
     <div className="flex flex-wrap justify-center gap-2">
-      <Badge className="bg-teal-100 text-teal-800">Ty: {st.scores?.[currentUser?.id] ?? 0} pkt</Badge>
-      <Badge className="bg-slate-100 text-slate-800">Rywal: {st.scores?.[oppId] ?? 0} pkt</Badge>
+      <Badge className="bg-teal-100 text-teal-800">Ty: {st.scores?.[currentUser?.id] ?? 0} netpunktów</Badge>
+      <Badge className="bg-slate-100 text-slate-800">Rywal: {st.scores?.[oppId] ?? 0} netpunktów</Badge>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { wrapNetpunktEmailBody } from './emailLayout.js';
 function plWelcomeInner() {
   return `<p>Otrzymałeś konto na <strong>netpunkt.pl</strong>. Zbieraj punkty, graj online i wymieniaj nagrody.</p>
   <p>Twój kod polecający: <strong>{{referral_code}}</strong></p>
-  <p>Bonus powitalny: <strong>{{bonus_points}}</strong> pkt.</p>
+  <p>Bonus powitalny: <strong>{{bonus_points}}</strong> netpunktów.</p>
   <p style="text-align:center;margin:24px 0">
     <a href="{{site_url}}" style="${'display:inline-block;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600'}">Wejdź na netpunkt.pl</a>
   </p>
@@ -84,8 +84,8 @@ const INNER = {
   },
   referral_bonus: {
     pl: `<p>Otrzymałeś bonus za polecenie użytkownika <strong>{{referred_user}}</strong>.</p>
-<p>Kwota bonusu: <strong>{{bonus_amount}}</strong> pkt.</p>
-<p>Punkty zostały dodane do salda <strong>{{points_balance}}</strong>.</p>`,
+<p>Kwota bonusu: <strong>{{bonus_amount}}</strong> netpunktów.</p>
+<p>Netpunkty zostały dodane do salda <strong>{{points_balance}}</strong>.</p>`,
     en: `<p>You earned a referral bonus for <strong>{{referred_user}}</strong>.</p>
 <p>Bonus amount: <strong>{{bonus_amount}}</strong> pts.</p>
 <p>Points were added to your balance <strong>{{points_balance}}</strong>.</p>`,

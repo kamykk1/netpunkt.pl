@@ -29,6 +29,7 @@ import {
 import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbackPageConfig';
 import { AFFILIATE_NETWORKS } from '@/lib/affiliateNetworks';
 import { usePageSeo } from '@/hooks/usePageSeo';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const statusConfig = {
   pending: { color: 'bg-amber-100 text-amber-700', icon: Clock, label: 'Oczekuje' },
@@ -55,7 +56,7 @@ function PayoutDialog({ open, onClose, balance }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cashbackWallet'] });
       queryClient.invalidateQueries({ queryKey: ['cashbackPayouts'] });
-      toast.success('Wniosek o wypłatę złożony. Punkty zostały zablokowane do czasu decyzji administratora.');
+      toast.success('Wniosek o wypłatę złożony. Netpunkty zostały zablokowane do czasu decyzji administratora.');
       onClose();
       setAmount('');
       setDetails('');
@@ -71,7 +72,7 @@ function PayoutDialog({ open, onClose, balance }) {
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label className="text-slate-700">Kwota (dostępne: {balance.toLocaleString()} pkt)</Label>
+            <Label className="text-slate-700">Kwota (dostępne: <NetPunktAmount value={balance} />)</Label>
             <Input
               type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)}
               placeholder="np. 500" className="mt-1.5 border-slate-300"
@@ -83,7 +84,7 @@ function PayoutDialog({ open, onClose, balance }) {
               value={method} onChange={(e) => setMethod(e.target.value)}
               className="mt-1.5 w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900"
             >
-              <option value="points">Punkty systemowe</option>
+              <option value="points">Netpunkty</option>
               <option value="bank_transfer">Przelew bankowy</option>
               <option value="paypal">PayPal</option>
               <option value="crypto">Kryptowaluta</option>
@@ -334,14 +335,14 @@ export default function Cashback() {
       <Card className="bg-white border-amber-200 shadow-md">
         <CardContent className="p-3 sm:p-4">
           <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_points_label}</p>
-          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPoints.toLocaleString()} pkt</p>
+          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5"><NetPunktAmount value={pendingPoints} /></p>
           <p className="text-slate-400 text-[10px] leading-snug line-clamp-2 mt-0.5">{copy.wallet_pending_points_hint}</p>
         </CardContent>
       </Card>
       <Card className="bg-white border-emerald-200 shadow-md">
         <CardContent className="p-3 sm:p-4 flex flex-col h-full">
           <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_points_label}</p>
-          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPoints.toLocaleString()} pkt</p>
+          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5"><NetPunktAmount value={approvedPoints} /></p>
           <p className="text-slate-400 text-[10px] leading-snug line-clamp-3 mt-0.5 flex-1">{copy.wallet_approved_points_hint}</p>
           <Button onClick={() => setPayoutOpen(true)} size="sm" className="w-full mt-2 h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
             <Wallet className="w-3.5 h-3.5 mr-1" />{copy.payout_button}
@@ -563,7 +564,7 @@ export default function Cashback() {
                 return (
                   <div key={p.id} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div>
-                      <p className="text-slate-900 font-bold">{p.amount.toLocaleString()} pkt</p>
+                      <p className="text-slate-900 font-bold"><NetPunktAmount value={p.amount} /></p>
                       <p className="text-slate-500 text-xs">{p.created_at ? new Date(p.created_at).toLocaleDateString('pl-PL') : ''}</p>
                     </div>
                     <Badge className={cfg.color}>{cfg.label}</Badge>

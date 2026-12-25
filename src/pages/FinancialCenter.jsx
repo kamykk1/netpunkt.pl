@@ -26,6 +26,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
+import FinancialEditorialSection from '@/components/financial/FinancialEditorialSection.jsx';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 function productOutboundUrl(product) {
   return sanitizeExternalUrl(product?.lead_url || product?.tracking_url);
@@ -132,11 +134,12 @@ function ProductCard({ product, category, onClick, isClicking, onDetails, isBest
             )}
           </div>
           <div className="text-right">
-            <div className="flex items-center gap-1 justify-end">
-              <Zap className="w-3.5 h-3.5 text-yellow-600" />
-              <span className="text-lg font-black text-yellow-600">{points}</span>
-            </div>
-            <span className="text-slate-500 text-xs">punktów</span>
+            <NetPunktAmount
+              value={points}
+              className="justify-end text-yellow-600 font-black text-lg"
+              numberClassName="text-lg font-black text-yellow-600"
+              wordClassName="text-slate-500 text-xs font-normal"
+            />
           </div>
         </div>
 
@@ -245,11 +248,12 @@ function ProductDetailModal({ product, category, user, onClose, onApply, isClick
               <DialogDescription className="text-slate-500">{product.bank_name}</DialogDescription>
             </div>
             <div className="text-right flex-shrink-0">
-              <div className="flex items-center gap-1 justify-end">
-                <Zap className="w-4 h-4 text-yellow-600" />
-                <span className="text-xl font-black text-yellow-600">{points}</span>
-              </div>
-              <span className="text-slate-500 text-xs">pkt</span>
+              <NetPunktAmount
+                value={points}
+                className="justify-end text-yellow-600"
+                numberClassName="text-xl font-black text-yellow-600"
+                wordClassName="text-slate-500 text-xs font-normal"
+              />
             </div>
           </div>
         </DialogHeader>
@@ -348,7 +352,12 @@ function ProductDetailModal({ product, category, user, onClose, onApply, isClick
               <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Otwieranie...</>
             ) : (
               <span className="flex items-center gap-2 justify-center">
-                Złóż wniosek{user ? ` i zdobądź ${points} pkt` : ''}
+                Złóż wniosek{user ? (
+                  <>
+                    {' i zdobądź '}
+                    <NetPunktAmount value={points} className="inline-flex" />
+                  </>
+                ) : null}
                 <ExternalLink className="w-4 h-4" />
               </span>
             )}
@@ -467,7 +476,7 @@ export default function FinancialCenter() {
     if (!openExternalUrl(safeLead)) {
       toast.error('Nieprawidłowy adres oferty.');
     } else {
-      toast.info('Otwarto wniosek u partnera. Punkty zostaną naliczone po potwierdzeniu.', { duration: 5000 });
+      toast.info('Otwarto wniosek u partnera. Netpunkty zostaną naliczone po potwierdzeniu.', { duration: 5000 });
     }
     setClicking(null);
   };
@@ -489,7 +498,7 @@ export default function FinancialCenter() {
     if (!openExternalUrl(safeTrack)) {
       toast.error('Nieprawidłowy adres oferty.');
     } else {
-      toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu konwersji.', { duration: 5000 });
+      toast.info('Otwarto stronę partnera. Netpunkty zostaną naliczone po potwierdzeniu konwersji.', { duration: 5000 });
     }
     setClicking(null);
   };
@@ -518,7 +527,7 @@ export default function FinancialCenter() {
       if (!openExternalUrl(openUrl)) {
         toast.error('Nieprawidłowy adres oferty.');
       } else {
-        toast.info('Otwarto ofertę ComperiaLead. Punkty po potwierdzeniu wniosku.', { duration: 5000 });
+        toast.info('Otwarto ofertę ComperiaLead. Netpunkty po potwierdzeniu wniosku.', { duration: 5000 });
       }
     } catch {
       toast.error('Nie udało się otworzyć oferty ComperiaLead.');
@@ -546,7 +555,7 @@ export default function FinancialCenter() {
     if (!openExternalUrl(trackingUrl)) {
       toast.error('Nieprawidłowy adres oferty.');
     } else {
-      toast.info('Otwarto stronę partnera. Punkty zostaną naliczone po potwierdzeniu transakcji.', { duration: 5000 });
+      toast.info('Otwarto stronę partnera. Netpunkty zostaną naliczone po potwierdzeniu transakcji.', { duration: 5000 });
     }
     setClicking(null);
   };
@@ -622,25 +631,27 @@ export default function FinancialCenter() {
                 <span className="text-cyan-700 text-sm font-semibold uppercase tracking-widest">Centrum Finansowe</span>
               </div>
               <h1 className="text-3xl md:text-4xl font-black text-slate-900 mb-3 leading-tight">
-                Zarabiaj punkty na<br />
+                Zarabiaj netpunkty na<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 to-blue-600">produktach finansowych</span>
               </h1>
               <p className="text-slate-600 text-base max-w-lg">
                 Porównaj realne oferty bankowe z <strong className="text-slate-900">SystemPartnerski.pl</strong> —
-                kredyty, konta, lokaty i kredyty hipoteczne. Złóż wniosek i otrzymaj punkty automatycznie po potwierdzeniu.
+                kredyty, konta, lokaty i kredyty hipoteczne. Złóż wniosek i otrzymaj netpunkty automatycznie po potwierdzeniu.
               </p>
             </div>
             {user ? (
               <div className="flex flex-col items-center justify-center bg-white/80 border border-cyan-200 rounded-2xl p-6 min-w-[160px] text-center flex-shrink-0">
                 <Coins className="w-8 h-8 text-yellow-600 mb-2" />
                 <p className="text-3xl font-black text-slate-900">{confirmedPts.toLocaleString()}</p>
-                <p className="text-slate-500 text-xs mt-1">zdobytych punktów</p>
+                <p className="text-slate-500 text-xs mt-1">zdobytych netpunktów</p>
                 {pendingPts > 0 && <p className="text-amber-600 text-xs mt-2">+{pendingPts} oczekuje</p>}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center bg-white/80 border border-amber-300 rounded-2xl p-6 min-w-[220px] max-w-[280px] text-center flex-shrink-0">
                 <UserPlus className="w-8 h-8 text-amber-600 mb-2" />
-                <p className="text-slate-900 text-sm font-semibold">Będąc zarejestrowanym użytkownikiem możesz otrzymać również punkty które wymienisz na nagrody</p>
+                <p className="text-slate-900 text-sm font-semibold">
+                  Będąc zarejestrowanym użytkownikiem możesz otrzymać netpunkty, które wymienisz na nagrody
+                </p>
                 <Link to="/login" className="mt-3 w-full">
                   <Button className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-900 font-bold">
                     ZAREJESTRUJ SIĘ
@@ -657,10 +668,12 @@ export default function FinancialCenter() {
           <div>
             <span className="text-slate-900 font-medium">Jak to działa? </span>
             Wybierz produkt → złóż wniosek na stronie banku → po zatwierdzeniu wniosku przez bank
-            punkty zostaną <strong className="text-slate-900">automatycznie</strong> dodane do Twojego konta.
+            netpunkty zostaną <strong className="text-slate-900">automatycznie</strong> dodane do Twojego konta.
             Czas weryfikacji: 1–14 dni roboczych.
           </div>
         </div>
+
+        <FinancialEditorialSection />
 
         {/* Neon contests banner */}
         {contestsBannerEnabled && (
@@ -888,11 +901,12 @@ export default function FinancialCenter() {
                                   <Icon className="w-6 h-6 text-purple-600" />
                                 </div>
                                 <div className="text-right">
-                                  <div className="flex items-center gap-1 justify-end">
-                                    <Zap className="w-3.5 h-3.5 text-yellow-600" />
-                                    <span className="text-xl font-black text-yellow-600">{rule.points_awarded}</span>
-                                  </div>
-                                  <span className="text-slate-500 text-xs">punktów</span>
+                                  <NetPunktAmount
+                                    value={rule.points_awarded}
+                                    className="justify-end text-yellow-600"
+                                    numberClassName="text-xl font-black text-yellow-600"
+                                    wordClassName="text-slate-500 text-xs font-normal"
+                                  />
                                 </div>
                               </div>
                               <h3 className="text-slate-900 font-bold text-lg mb-1">{rule.action_label}</h3>
@@ -904,7 +918,14 @@ export default function FinancialCenter() {
                               </div>
                               <div className="mt-auto">
                                 <Button onClick={() => handleOtherProductClick(rule)} disabled={isClicking || !prog?.is_enabled} className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-semibold">
-                                  {isClicking ? 'Otwieranie...' : <span className="flex items-center gap-2">Zdobądź {rule.points_awarded} pkt <ExternalLink className="w-3.5 h-3.5" /></span>}
+                                  {isClicking ? (
+                                    'Otwieranie...'
+                                  ) : (
+                                    <span className="flex items-center justify-center gap-2 flex-wrap">
+                                      Zdobądź <NetPunktAmount value={rule.points_awarded} />
+                                      <ExternalLink className="w-3.5 h-3.5" />
+                                    </span>
+                                  )}
                                 </Button>
                               </div>
                             </CardContent>
@@ -947,7 +968,7 @@ export default function FinancialCenter() {
                 <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
                   <CardContent className="p-4">
                     <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-                    <p className="text-slate-500 text-xs">{s.label} pkt</p>
+                    <p className="text-slate-500 text-xs">{s.label} netpunktów</p>
                   </CardContent>
                 </Card>
               ))}
@@ -973,7 +994,7 @@ export default function FinancialCenter() {
                         <p className="text-slate-500 text-xs">{new Date(tx.created_date).toLocaleDateString('pl-PL', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-emerald-600 font-bold">+{tx.points_earned} pkt</p>
+                        <p className="text-emerald-600 font-bold">+{tx.points_earned} netpunktów</p>
                         <Badge className={`text-xs ${cfg.color}`}><Icon className="w-3 h-3 mr-1" />{cfg.label}</Badge>
                       </div>
                     </motion.div>

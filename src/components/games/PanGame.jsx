@@ -56,7 +56,7 @@ export default function PanGame({ room, currentUser, onGameEnd }) {
       <MotionScoreRow st={st} />
       <p className="text-center text-xs text-slate-600">
         Atut: <strong>{SUIT_SYM[st.trump] ?? st.trump}</strong>
-        {' · '}Rozdanie {st.round} — 1 pkt za lewę, wygrywa najmniej punktów (do 50 pkt przegrywa)
+        {' · '}Rozdanie {st.round} — 1 netpunktów za lewę, wygrywa najmniej punktów (do 50 netpunktów przegrywa)
       </p>
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && !finished && <Badge className="bg-purple-500 text-white w-fit mx-auto">Twoja kolej</Badge>}
@@ -75,7 +75,7 @@ function MotionScoreRow({ st }) {
     <MotionWrap>
       {(st.players || []).map((p) => (
         <Badge key={p.id} className="bg-slate-100 text-slate-800">
-          {p.name}: {st.scores?.[p.id] ?? 0} pkt · lewy: {st.trickCounts?.[p.id] ?? 0}
+          {p.name}: {st.scores?.[p.id] ?? 0} netpunktów · lewy: {st.trickCounts?.[p.id] ?? 0}
         </Badge>
       ))}
     </MotionWrap>

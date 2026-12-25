@@ -32,7 +32,7 @@ export const PAGE_META = {
     description: 'Sklepy partnerskie z cashbackiem — kliknij i odbierz punkty po zakupie.',
   },
   Shop: {
-    title: `Sklep punktów — ${SITE}`,
+    title: `Sklep netpunktów — ${SITE}`,
     description: 'Wymieniaj punkty na boosty, vouchery i przedmioty w sklepie netpunkt.',
   },
   RewardsCatalog: {

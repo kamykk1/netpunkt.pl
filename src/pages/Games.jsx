@@ -77,10 +77,10 @@ const MULTI_SECTION_META = {
 
 // ── Solo game definitions with subcategory ────────────────────────────────
 const SOLO_GAMES = [
-  { key: 'quiz',        name: 'Quiz',        icon: '🧠', color: 'from-violet-600 to-purple-700', desc: '5 pytań • 10 pkt/odpowiedź',      setting: 'quiz_enabled',        subcategory: 'umyslowe' },
-  { key: 'memory',      name: 'Memory',      icon: '🃏', color: 'from-cyan-600 to-blue-700',     desc: '8 par kart • 25 pkt za ukończenie', setting: 'memory_enabled',     subcategory: 'umyslowe' },
-  { key: 'minesweeper', name: 'Saper',       icon: '💣', color: 'from-red-600 to-orange-700',    desc: '9×9 • 10 min • 40 pkt za win',   setting: 'minesweeper_enabled',  subcategory: 'umyslowe' },
-  { key: 'snake',       name: 'Snake',       icon: '🐍', color: 'from-emerald-600 to-green-700', desc: 'Klasyczny snake • wynik÷5 pkt',   setting: 'snake_enabled',        subcategory: 'zrecznosciowe' },
+  { key: 'quiz',        name: 'Quiz',        icon: '🧠', color: 'from-violet-600 to-purple-700', desc: '5 pytań • 10 netpunktów/odpowiedź',      setting: 'quiz_enabled',        subcategory: 'umyslowe' },
+  { key: 'memory',      name: 'Memory',      icon: '🃏', color: 'from-cyan-600 to-blue-700',     desc: '8 par kart • 25 netpunktów za ukończenie', setting: 'memory_enabled',     subcategory: 'umyslowe' },
+  { key: 'minesweeper', name: 'Saper',       icon: '💣', color: 'from-red-600 to-orange-700',    desc: '9×9 • 10 min • 40 netpunktów za win',   setting: 'minesweeper_enabled',  subcategory: 'umyslowe' },
+  { key: 'snake',       name: 'Snake',       icon: '🐍', color: 'from-emerald-600 to-green-700', desc: 'Klasyczny snake • wynik÷5 netpunktów',   setting: 'snake_enabled',        subcategory: 'zrecznosciowe' },
   { key: 'pasjans',     name: 'Pasjans',     icon: '🂡', color: 'from-indigo-600 to-blue-800',     desc: 'Klondike solo — 52 karty na stosy, nagroda za wygraną', setting: 'pasjans_enabled', subcategory: 'umyslowe' },
 ];
 
@@ -387,7 +387,7 @@ export default function Games() {
         userId: invitedFriendId,
         type: 'game_invite',
         title: '🎮 Zaproszenie do gry!',
-        message: `${user.login || user.full_name || user.email} zaprasza Cię do gry w ${MULTIPLAYER_TYPES[form.game_type]?.name || form.game_type} (stawka: ${form.bet_points} pkt).`,
+        message: `${user.login || user.full_name || user.email} zaprasza Cię do gry w ${MULTIPLAYER_TYPES[form.game_type]?.name || form.game_type} (stawka: ${form.bet_points} netpunktów).`,
         referenceId: room.id,
         referenceType: 'game_room',
       });
@@ -569,9 +569,9 @@ export default function Games() {
       pointsDelta = Number(settled?.points_delta ?? (isDraw ? 0 : (won ? bet : -bet)));
       // Game achievements (first win, wins count...) unlock and pay out here.
       const achievementPts = Number(await base44.rpc('sync_game_achievements') || 0);
-      if (achievementPts > 0) toast.success(`🏅 Nowe osiągnięcie! +${achievementPts} pkt`);
+      if (achievementPts > 0) toast.success(`🏅 Nowe osiągnięcie! +${achievementPts} netpunktów`);
       if (isDraw && bet > 0) toast.info('Remis! Stawki zostają zwrócone.');
-      else if (!isDraw && bet > 0 && won) toast.success(`🏆 Wygrałeś ${bet} punktów!`);
+      else if (!isDraw && bet > 0 && won) toast.success(`🏆 Wygrałeś ${bet} netpunktów!`);
     } catch (settleErr) {
       // A settled room is fine — someone (e.g. the opponent) got there first.
       if (settleErr?.message?.includes('already settled') || settleErr?.message?.includes('already_settled')) {
@@ -713,8 +713,8 @@ export default function Games() {
                 <h1 className="text-xl font-bold text-slate-900">{gt.name}</h1>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {activeRoom.game_mode === 'ranked'     && <Badge className="bg-cyan-100 text-cyan-600 text-xs">🏆 Rankingowa</Badge>}
-                  {activeRoom.game_mode === 'point_duel' && <Badge className="bg-yellow-100 text-yellow-600 text-xs">⚔️ Pojedynek{activeRoom.point_limit ? ` • cel: ${activeRoom.point_limit}pkt` : ''}</Badge>}
-                  {activeRoom.bet_points > 0             && <Badge className="bg-yellow-100 text-yellow-600 text-xs"><Coins className="w-3 h-3 mr-1" /> Stawka: {activeRoom.bet_points} pkt</Badge>}
+                  {activeRoom.game_mode === 'point_duel' && <Badge className="bg-yellow-100 text-yellow-600 text-xs">⚔️ Pojedynek{activeRoom.point_limit ? ` • cel: ${activeRoom.point_limit} netpunktów` : ''}</Badge>}
+                  {activeRoom.bet_points > 0             && <Badge className="bg-yellow-100 text-yellow-600 text-xs"><Coins className="w-3 h-3 mr-1" /> Stawka: {activeRoom.bet_points} netpunktów</Badge>}
                   {activeRoom.time_per_move > 0          && <Badge className="bg-white text-slate-900 border border-slate-200 text-xs"><Clock className="w-3 h-3 mr-1" />{Math.round(activeRoom.time_per_move / 60)} min/ruch</Badge>}
                 </div>
               </div>
@@ -834,7 +834,7 @@ export default function Games() {
           </div>
           <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-yellow-100 border border-yellow-500/30 rounded-full">
             <Coins className="w-4 h-4 text-yellow-600" />
-            <span className="text-slate-900 font-bold">{(user?.points_balance || 0).toLocaleString()} pkt</span>
+            <span className="text-slate-900 font-bold">{(user?.points_balance || 0).toLocaleString()} netpunktów</span>
           </div>
         </motion.div>
 
@@ -983,7 +983,7 @@ export default function Games() {
                                         <p className="text-slate-900 font-medium">{room.player1_login || room.player1_name || room.player1_email?.split('@')[0]}</p>
                                       </div>
                                       {modeBadge && <Badge className={`text-xs ${modeBadge.cls}`}>{modeBadge.label}</Badge>}
-                                      {room.bet_points > 0 && <Badge className="bg-yellow-100 text-yellow-600 text-xs"><Coins className="w-3 h-3 mr-1" />{room.bet_points} pkt</Badge>}
+                                      {room.bet_points > 0 && <Badge className="bg-yellow-100 text-yellow-600 text-xs"><Coins className="w-3 h-3 mr-1" />{room.bet_points} netpunktów</Badge>}
                                       {room.time_per_move > 0 && <Badge className="bg-white text-slate-900 border border-slate-200 text-xs"><Clock className="w-3 h-3 mr-1" />{Math.round(room.time_per_move / 60)} min</Badge>}
                                     </div>
                                     {!isOwn ? (
@@ -1053,7 +1053,7 @@ export default function Games() {
                             {[
                               { icon: '🖱️', text: 'Kliknij przycisk ZAKRĘĆ' },
                               { icon: '🎯', text: 'Wskazówka zatrzymuje się losowo' },
-                              { icon: '🏆', text: 'Punkty dodawane automatycznie' },
+                              { icon: '🏆', text: 'Netpunkty dodawane automatycznie' },
                               { icon: '⏰', text: 'Jedno kręcenie co 24 godziny' },
                             ].map((step, i) => (
                               <div key={i} className="flex items-start gap-2">
