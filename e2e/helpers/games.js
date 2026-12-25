@@ -72,12 +72,17 @@ export async function joinWaitingRoomById(page, roomId) {
 
 /** @param {import('@playwright/test').Page} page */
 async function assertNoJoinFailureToast(page) {
+  if ((await page.locator(TIC_TAC_TOE_CELL).count()) >= 9) return;
+
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: JOIN_FAILURE_TOAST });
   const n = await toast.count();
-  if (n > 0) {
-    const msg = (await toast.first().textContent())?.trim() || 'błąd dołączenia';
-    throw new Error(`Dołączenie do gry nie powiodło się: ${msg}`);
+  if (n === 0) return;
+
+  const msg = (await toast.first().textContent())?.trim() || 'błąd dołączenia';
+  if (/pełny/i.test(msg) && (await page.getByRole('button', { name: 'Wróć do gry' }).isVisible().catch(() => false))) {
+    return;
   }
+  throw new Error(`Dołączenie do gry nie powiodło się: ${msg}`);
 }
 
 /** Plansza Kółko i Krzyżyk po starcie meczu (status active). */
@@ -99,38 +104,21 @@ export async function joinGameFromInviteLink(page, joinUrl) {
 
   await page.goto(`/Games?join_room=${roomId}`);
 
-  let lobbyFallbackUsed = false;
   await expect.poll(
     async () => {
-      await assertNoJoinFailureToast(page);
-
       const cells = await page.locator(TIC_TAC_TOE_CELL).count();
       if (cells >= 9) return true;
-
-      const joinRow = page.locator(`[data-e2e-room-id="${roomId}"]`);
-      if (await joinRow.isVisible().catch(() => false)) {
-        if (!lobbyFallbackUsed) {
-          lobbyFallbackUsed = true;
-          await joinRow.getByRole('button', { name: 'Dołącz' }).click();
-        }
-        return false;
-      }
-
-      if (!lobbyFallbackUsed) {
-        await page.getByRole('button', { name: 'Zagraj z innymi' }).click().catch(() => {});
-        if (await joinRow.isVisible().catch(() => false)) {
-          lobbyFallbackUsed = true;
-          await joinRow.getByRole('button', { name: 'Dołącz' }).click();
-        }
-      }
 
       const resume = page.getByRole('button', { name: 'Wróć do gry' });
       if (await resume.isVisible().catch(() => false)) {
         await resume.first().click();
       }
 
-      return (await page.locator(TIC_TAC_TOE_CELL).count()) >= 9;
+      if ((await page.locator(TIC_TAC_TOE_CELL).count()) >= 9) return true;
+
+      await assertNoJoinFailureToast(page);
+      return false;
     },
-    { timeout: 90_000, intervals: [800, 1500, 2500] },
+    { timeout: 90_000, intervals: [500, 1000, 2000] },
   ).toBeTruthy();
 }

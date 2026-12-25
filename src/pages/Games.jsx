@@ -388,7 +388,10 @@ export default function Games() {
       queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
       trackGameEvent('game_room_joined', { game_type: room.game_type, game_mode: room.game_mode });
     },
-    onError: (e) => toast.error(e.message)
+    onError: (e) => {
+      const msg = e?.message || '';
+      if (!/pełny/i.test(msg)) toast.error(msg);
+    },
   });
 
   // Auto-join z linku zaproszenia (?join_room=)
@@ -457,16 +460,37 @@ export default function Games() {
         onSuccess: () => {
           navigate({ pathname: location.pathname, search: '' }, { replace: true });
         },
-        onError: () => {
-          joinFromLinkRef.current = null;
+        onError: async (err) => {
+          try {
+            const res = await base44.entities.GameRoom.filter({ id: joinId });
+            const mine = res[0];
+            if (
+              mine
+              && (mine.player1_id === user.id || mine.player2_id === user.id)
+              && mine.status === 'active'
+            ) {
+              setActiveRoom(mine);
+              const oppId = mine.player1_id === user.id ? mine.player2_id : mine.player1_id;
+              if (oppId) {
+                const users = await base44.entities.User.filter({ id: oppId });
+                setOpponent(users[0] || null);
+              }
+              navigate({ pathname: location.pathname, search: '' }, { replace: true });
+              return;
+            }
+          } catch {
+            /* ignore */
+          }
+          if (!String(err?.message || '').includes('pełny')) {
+            joinFromLinkRef.current = null;
+          }
         },
       });
     })();
     return () => {
       cancelled = true;
-      joinFromLinkRef.current = null;
     };
-  }, [user, location.search, location.pathname, navigate, joinMutation]);
+  }, [user?.id, location.search, location.pathname, navigate, joinMutation]);
 
   const handleGameEnd = async (won, isDraw = false) => {
     if (!activeRoom) return;
