@@ -1,3 +1,4 @@
 {
-  "supabaseUrl": "https://netpunkt.pl"
+  "supabaseUrl": "",
+  "hint": "Uzupełniane przy buildzie (VPS: update-vps.sh, Publish: NETPUNKT_SUPABASE_URL). Podgląd nie ma domyślnego API produkcyjnego."
 }

@@ -53,6 +53,8 @@ echo "  sudo bash ${SRC_DIR}/deploy/update-vps.sh"
 echo "  sudo bash ${SRC_DIR}/deploy/verify-vps-health.sh"
 if [[ ! -f "${SRC_DIR}/deploy/stack/.env" ]]; then
   echo ""
-  echo "Pierwsza instalacja (brak deploy/stack/.env):"
-  echo "  sudo bash ${SRC_DIR}/deploy/install-vps.sh netpunkt.pl"
+  echo "Pierwsza instalacja (brak deploy/stack/.env) — jedna komenda:"
+  echo "  curl -fsSL \"https://raw.githubusercontent.com/kamykk1/netpunkt.pl/main/deploy/install-fresh-vps.sh\" | sudo bash -s -- twoja-domena.pl"
+  echo "Albo z już pobranego repo:"
+  echo "  sudo bash ${SRC_DIR}/deploy/install-hostinger.sh twoja-domena.pl"
 fi

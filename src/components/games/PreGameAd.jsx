@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { motion } from 'framer-motion';
-import { ExternalLink, X, Clock } from 'lucide-react';
+import { ExternalLink, Clock } from 'lucide-react';
 import { openExternalUrl, sanitizeExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
 
 // Tradedoubler partner program ID — admin can override via site settings

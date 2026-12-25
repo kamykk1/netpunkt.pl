@@ -4,6 +4,7 @@ import { useAuth } from './AuthContext';
 import { base44 } from '@/api/base44Client';
 import { pagesConfig } from '@/pages.config';
 import { applyPageSeo } from '@/lib/pageSeo';
+import { recordSiteVisit } from '@/lib/siteVisitTracker';
 
 export default function NavigationTracker() {
     const location = useLocation();
@@ -37,6 +38,8 @@ export default function NavigationTracker() {
         } else {
             applyPageSeo(null);
         }
+
+        recordSiteVisit(pathname || '/');
 
         if (isAuthenticated && pageName) {
             base44.appLogs.logUserInApp(pageName).catch(() => {

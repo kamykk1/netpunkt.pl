@@ -7,11 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  Search, Loader2, Download, ArrowUpRight, ArrowDownLeft,
-  Filter, Calendar, Coins, TrendingUp
+  Search, Loader2, Download, ArrowUpRight, ArrowDownLeft, Coins, TrendingUp
 } from 'lucide-react';
-import { 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, 
+import { XAxis, YAxis, CartesianGrid, 
   Tooltip, ResponsiveContainer, BarChart, Bar 
 } from 'recharts';
 

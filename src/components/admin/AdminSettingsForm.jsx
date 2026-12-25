@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
-import { supabase, getSupabaseUrl, getAnonKey } from '@/lib/supabase';
+import { getSupabaseUrl, getAnonKey } from '@/lib/supabase';
 import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -14,18 +13,19 @@ import {
   AFFILIATE_SETTING_KEYS,
   AFFILIATE_SECRET_KEYS,
   SP_SECRET_KEYS,
+  TD_SECRET_KEYS,
   SETTINGS_FORM_PROTECTED_KEYS,
   pickSiteSettingsSlice,
   applySpTokenFallbackToSlice,
-  upsertSiteSetting,
 } from '@/lib/siteSettingsSave';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { AdminSwitch, AdminToggleRow } from '@/components/admin/AdminToggle';
 import { Loader2, Save, Coins, Users, Percent, Zap, CreditCard, Shield, Gamepad2, ExternalLink, Landmark, Globe, ShoppingBag } from 'lucide-react';
 import { Textarea } from "@/components/ui/textarea";
+import AdminLandingBannerEditor from '@/components/admin/AdminLandingBannerEditor';
 
 const DEFAULT_SETTINGS = {
   point_rate: '0.10',
@@ -81,7 +81,11 @@ const DEFAULT_SETTINGS = {
   section_missions_enabled: 'true',
   section_financial_center_enabled: 'true',
   section_shop_enabled: 'true',
+  section_partner_shop_enabled: 'true',
   section_paidshop_enabled: 'true',
+  partner_shop_title: 'Sklep partnerski',
+  partner_shop_aliexpress_enabled: 'true',
+  partner_shop_allegro_enabled: 'true',
   section_ranking_enabled: 'true',
   section_cashback_enabled: 'true',
   section_battlepass_enabled: 'true',
@@ -214,6 +218,14 @@ export default function AdminSettingsForm({ settings }) {
     onError: (err) => toast.error(err?.message || 'Nie udało się wczytać kluczy Admitad/MyLead.'),
   });
 
+  const { data: tdSecrets } = useQuery({
+    queryKey: ['adminTdSecrets'],
+    queryFn: () => loadAdminSiteSettings(TD_SECRET_KEYS),
+    staleTime: 60_000,
+    retry: 2,
+    onError: (err) => toast.error(err?.message || 'Nie udało się wczytać tokenów TradeDoubler.'),
+  });
+
   useEffect(() => {
     if (spSecrets) setFormData((prev) => ({ ...prev, ...spSecrets }));
   }, [spSecrets]);
@@ -225,6 +237,10 @@ export default function AdminSettingsForm({ settings }) {
   useEffect(() => {
     if (affiliateSecrets) setFormData((prev) => ({ ...prev, ...affiliateSecrets }));
   }, [affiliateSecrets]);
+
+  useEffect(() => {
+    if (tdSecrets) setFormData((prev) => ({ ...prev, ...tdSecrets }));
+  }, [tdSecrets]);
 
   useEffect(() => {
     const data = { ...DEFAULT_SETTINGS };
@@ -254,6 +270,7 @@ export default function AdminSettingsForm({ settings }) {
       queryClient.invalidateQueries({ queryKey: ['adminAffiliateSecrets'] });
       queryClient.invalidateQueries({ queryKey: ['adminSpSecrets'] });
       queryClient.invalidateQueries({ queryKey: ['adminClSecrets'] });
+      queryClient.invalidateQueries({ queryKey: ['adminTdSecrets'] });
       toast.success('Ustawienia zostały zapisane!');
     },
     onError: (err) => toast.error(err?.message || 'Nie udało się zapisać ustawień.'),
@@ -355,13 +372,18 @@ export default function AdminSettingsForm({ settings }) {
       return { count, categories: data?.categories?.length ?? 0, meta: data?.meta || {} };
     },
     onSuccess: ({ count, categories, meta }) => {
-      const keysInfo = meta.sp_keys_configured != null
-        ? ` Klucze SP w bazie: ${meta.sp_keys_configured}/7${meta.sp_master_token_set ? ', jest wspólny token' : ''}.`
+      const dedicated = meta.sp_keys_dedicated ?? meta.sp_keys_configured;
+      const keysInfo = dedicated != null
+        ? ` Osobne klucze w bazie: ${dedicated}/7${meta.sp_master_token_set ? ', jest też sp_api_token' : ''}.`
         : '';
       const domainInfo = meta.publisher_domain ? ` Domena wydawcy: ${meta.publisher_domain}.` : '';
+      const failed = (meta.sp_category_status || []).filter((s) => s.error || s.skipped_no_key);
+      const failInfo = failed.length
+        ? ` Nie załadowano: ${failed.map((s) => `${s.label} (${s.error || 'błąd'})`).join('; ')}.`
+        : '';
       if (count > 0 && (meta.sp_products > 0 || !meta.used_catalog_fallback)) {
-        const msg = `SP OK: ${meta.sp_products ?? count} ofert SP, łącznie ${count} w ${categories} kategoriach.${keysInfo}`;
-        setSpTestResult({ status: 'ok', message: msg });
+        const msg = `SP OK: ${meta.sp_products ?? count} ofert SP, łącznie ${count} kategorii z produktami (${meta.sp_categories_with_products ?? categories}/7).${keysInfo}${failInfo}`;
+        setSpTestResult({ status: failed.length ? 'warn' : 'ok', message: msg });
         toast.success(msg);
       } else if (count > 0 && meta.used_catalog_fallback) {
         const msg = `API działa, ale SP nie zwrócił ofert — zapas z bazy (${count} poz.).${keysInfo}${domainInfo} Zapisz klucze i domenę.`;
@@ -521,7 +543,7 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-600">Event aktywny</Label>
               <p className="text-xs text-slate-500">Włącz specjalny event z mnożnikiem punktów</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.event_active === 'true'}
               onCheckedChange={(checked) => handleChange('event_active', String(checked))}
             />
@@ -563,49 +585,23 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">🏦 Przelew bankowy</span>
-              <Switch
-                checked={formData.bank_transfer_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('bank_transfer_enabled', String(checked))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {[
+              { key: 'bank_transfer_enabled', label: '🏦 Przelew bankowy' },
+              { key: 'paypal_enabled', label: '💳 PayPal' },
+              { key: 'stripe_enabled', label: '💎 Stripe' },
+              { key: 'tpay_enabled', label: '💰 TPay' },
+              { key: 'faucetpay_enabled', label: '🪙 FaucetPay' },
+              { key: 'crypto_enabled', label: '₿ Krypto' },
+            ].map(({ key, label }) => (
+              <AdminToggleRow
+                key={key}
+                accent="purple"
+                label={label}
+                checked={formData[key] === 'true'}
+                onCheckedChange={(checked) => handleChange(key, String(checked))}
               />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">💳 PayPal</span>
-              <Switch
-                checked={formData.paypal_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('paypal_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">💎 Stripe</span>
-              <Switch
-                checked={formData.stripe_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('stripe_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">💰 TPay</span>
-              <Switch
-                checked={formData.tpay_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('tpay_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">🪙 FaucetPay</span>
-              <Switch
-                checked={formData.faucetpay_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('faucetpay_enabled', String(checked))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">₿ Krypto</span>
-              <Switch
-                checked={formData.crypto_enabled === 'true'}
-                onCheckedChange={(checked) => handleChange('crypto_enabled', String(checked))}
-              />
-            </div>
+            ))}
           </div>
           <div className="p-4 rounded-lg bg-purple-100 border border-purple-200">
             <div className="flex items-center justify-between">
@@ -643,7 +639,7 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-600">Faktury włączone</Label>
               <p className="text-xs text-slate-500">Generuj faktury dla użytkowników</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.invoices_enabled === 'true'}
               onCheckedChange={(checked) => handleChange('invoices_enabled', String(checked))}
             />
@@ -712,7 +708,7 @@ export default function AdminSettingsForm({ settings }) {
           ].map(({ key, label }) => (
             <div key={key} className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
               <span className="text-slate-600">{label}</span>
-              <Switch
+              <AdminSwitch
                 checked={formData[key] === 'true'}
                 onCheckedChange={(checked) => handleChange(key, String(checked))}
               />
@@ -777,7 +773,7 @@ export default function AdminSettingsForm({ settings }) {
                     <p className="text-xs text-slate-500">ID jednostki reklamowej utworzonej w AdSense</p>
                   </div>
                   <div className="flex items-center gap-2 pt-1">
-                    <Switch checked={formData.adsense_enabled === 'true'} onCheckedChange={v => handleChange('adsense_enabled', String(v))} />
+                    <AdminSwitch checked={formData.adsense_enabled === 'true'} onCheckedChange={v => handleChange('adsense_enabled', String(v))} />
                     <Label className="text-slate-600 text-sm">Włącz AdSense na stronie</Label>
                   </div>
                 </div>
@@ -855,26 +851,10 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-slate-500 text-sm">
-            Edytuj teksty widoczne na publicznej stronie głównej (dla niezalogowanych). Puste pole = domyślny tekst.
-            Statystyki i kroje zapisz w formacie „tytuł|opis", np. „98%|Zadowolonych użytkowników".
+          <AdminLandingBannerEditor />
+          <p className="text-slate-500 text-sm border-t border-purple-100 pt-4">
+            Poniżej: sekcja CTA na dole strony. Baner i karuzela metod zarobku — zapis osobnym przyciskiem w sekcji powyżej.
           </p>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Nagłówek górny (mały)</Label>
-            <Input value={formData.landing_hero_top || ''} onChange={(e) => handleChange('landing_hero_top', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Poznawaj nowych ludzi :)" />
-          </div>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Nagłówek główny (kolorowany)</Label>
-            <Textarea rows={3} value={formData.landing_hero_main || ''} onChange={(e) => handleChange('landing_hero_main', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Graj w gry, oglądaj reklamy..." />
-          </div>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Nagłówek dolny (mały)</Label>
-            <Textarea rows={2} value={formData.landing_hero_bottom || ''} onChange={(e) => handleChange('landing_hero_bottom', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="i zbieraj netpunkty..." />
-          </div>
-          <div className="space-y-2">
-            <Label className="text-slate-600">Odznaka nad nagłówkiem</Label>
-            <Input value={formData.landing_hero_badge || ''} onChange={(e) => handleChange('landing_hero_badge', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" placeholder="Ciągle się rozwijamy..." />
-          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-slate-600">Sekcja CTA — tytuł</Label>
@@ -884,34 +864,6 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-600">Sekcja CTA — opis</Label>
               <Textarea rows={3} value={formData.landing_cta_text || ''} onChange={(e) => handleChange('landing_cta_text', e.target.value)} className="bg-slate-100 border-purple-200 text-slate-900" />
             </div>
-          </div>
-          <div className="space-y-2 p-4 rounded-xl bg-cyan-500/5 border border-cyan-200">
-            <Label className="text-slate-600 text-sm font-semibold">Statystyki (4 sztuki, format „liczba|opis")</Label>
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="flex items-center gap-2">
-                <span className="text-slate-400 text-xs w-8">#{n}</span>
-                <Input
-                  value={formData[`landing_stat_${n}`] || ''}
-                  onChange={(e) => handleChange(`landing_stat_${n}`, e.target.value)}
-                  className="bg-slate-100 border-cyan-200 text-slate-900"
-                  placeholder="50 000+|Aktywnych użytkowników"
-                />
-              </div>
-            ))}
-          </div>
-          <div className="space-y-2 p-4 rounded-xl bg-emerald-500/5 border border-emerald-200">
-            <Label className="text-slate-600 text-sm font-semibold">Kroje „Jak to działa?" (3 sztuki, format „tytuł|opis")</Label>
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="flex items-center gap-2">
-                <span className="text-slate-400 text-xs w-8">#{n}</span>
-                <Input
-                  value={formData[`landing_step_${n}`] || ''}
-                  onChange={(e) => handleChange(`landing_step_${n}`, e.target.value)}
-                  className="bg-slate-100 border-emerald-200 text-slate-900"
-                  placeholder="Zarejestruj się|Załóż bezpłatne konto w 30 sekund."
-                />
-              </div>
-            ))}
           </div>
         </CardContent>
       </Card>
@@ -932,7 +884,8 @@ export default function AdminSettingsForm({ settings }) {
             { key: 'section_missions_enabled', label: 'Misje' },
             { key: 'section_financial_center_enabled', label: 'Centrum finansowe' },
             { key: 'section_shop_enabled', label: 'Katalog nagród' },
-            { key: 'section_paidshop_enabled', label: 'Sklep płatny' },
+            { key: 'section_partner_shop_enabled', label: 'Sklep partnerski (AliExpress / Allegro)' },
+            { key: 'section_paidshop_enabled', label: 'Sklep płatny (PLN / Stripe)' },
             { key: 'section_ranking_enabled', label: 'Ranking' },
             { key: 'section_cashback_enabled', label: 'Cashback' },
             { key: 'section_battlepass_enabled', label: 'Battle Pass' },
@@ -946,24 +899,21 @@ export default function AdminSettingsForm({ settings }) {
             { key: 'section_advertiser_enabled', label: 'Panel reklamodawcy' },
             { key: 'section_pointshistory_enabled', label: 'Historia punktów' },
           ].map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-              <span className="text-slate-600">{label}</span>
-              <Switch
-                checked={formData[key] === 'true'}
-                onCheckedChange={(checked) => handleChange(key, String(checked))}
-              />
-            </div>
-          ))}
-          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
-            <div>
-              <span className="text-slate-600">Moderacja czatu przez AI</span>
-              <p className="text-slate-500 text-xs">Automatyczna cenzura przekleństw i obraźliwych wiadomości w czacie gier</p>
-            </div>
-            <Switch
-              checked={formData.games_chat_ai_moderation !== 'false'}
-              onCheckedChange={(checked) => handleChange('games_chat_ai_moderation', String(checked))}
+            <AdminToggleRow
+              key={key}
+              accent="purple"
+              label={label}
+              checked={formData[key] === 'true'}
+              onCheckedChange={(checked) => handleChange(key, String(checked))}
             />
-          </div>
+          ))}
+          <AdminToggleRow
+            accent="purple"
+            label="Moderacja czatu w grach"
+            description="Serwerowa cenzura przekleństw, linków i spamu w czacie multiplayer (bez zewnętrznego AI)"
+            checked={formData.games_chat_ai_moderation !== 'false'}
+            onCheckedChange={(checked) => handleChange('games_chat_ai_moderation', String(checked))}
+          />
         </CardContent>
       </Card>
 
@@ -976,16 +926,13 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-lg bg-sky-500/5 border border-sky-200">
-            <div>
-              <Label className="text-slate-900 font-medium">Integracja włączona</Label>
-              <p className="text-slate-500 text-sm">Oferty z API ComperiaLead w Centrum finansowym (nagłówek X-Auth-Token)</p>
-            </div>
-            <Switch
-              checked={formData.cl_enabled === 'true'}
-              onCheckedChange={(checked) => handleChange('cl_enabled', String(checked))}
-            />
-          </div>
+          <AdminToggleRow
+            accent="sky"
+            label="Integracja ComperiaLead włączona"
+            description="Oferty z API w Centrum finansowym (nagłówek X-Auth-Token)"
+            checked={formData.cl_enabled === 'true'}
+            onCheckedChange={(checked) => handleChange('cl_enabled', String(checked))}
+          />
           {formData.cl_enabled === 'true' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between p-3 rounded-lg bg-sky-500/5 border border-sky-200">
@@ -1124,7 +1071,7 @@ export default function AdminSettingsForm({ settings }) {
               <Label className="text-slate-900 font-medium">Integracja włączona</Label>
               <p className="text-slate-500 text-sm">Pobiera realne oferty finansowe z API SystemPartnerski.pl</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.sp_enabled === 'true'}
               onCheckedChange={(checked) => handleChange('sp_enabled', String(checked))}
             />
@@ -1147,7 +1094,7 @@ export default function AdminSettingsForm({ settings }) {
                   <Label className="text-slate-900 font-medium text-sm">Automatyczna synchronizacja ofert</Label>
                   <p className="text-slate-500 text-xs">Pobieraj oferty z API SystemPartnerski.pl automatycznie</p>
                 </div>
-                <Switch
+                <AdminSwitch
                   checked={formData.sp_auto_sync_enabled === 'true'}
                   onCheckedChange={(checked) => handleChange('sp_auto_sync_enabled', String(checked))}
                 />
@@ -1349,7 +1296,7 @@ export default function AdminSettingsForm({ settings }) {
               <p className="text-slate-900 font-medium">Automatyczne oferty Tradedoubler</p>
               <p className="text-slate-500 text-sm">Śledzenie konwersji i naliczanie punktów przez postback</p>
             </div>
-            <Switch
+            <AdminSwitch
               checked={formData.td_enabled === 'true'}
               onCheckedChange={(checked) => handleChange('td_enabled', String(checked))}
             />
@@ -1389,7 +1336,9 @@ export default function AdminSettingsForm({ settings }) {
                   placeholder="Sekret do weryfikacji postbacków"
                 />
                 <p className="text-xs text-slate-500">
-                  URL postback w Tradedoubler: <code className="text-cyan-600">https://TWOJA-DOMENA/functions/v1/partner-postback?partner=tradedoubler</code>
+                  Używany gdy w <strong>Programy partnerskie → TradeDoubler</strong> pole API Secret jest puste. Nagłówek{' '}
+                  <code className="text-cyan-600">X-Postback-Secret</code> lub POST body. URL:{' '}
+                  <code className="text-cyan-600">…/partner-postback?partner=tradedoubler</code>
                 </p>
               </div>
               <div className="pt-3 border-t border-purple-500/10">
@@ -1504,8 +1453,34 @@ export default function AdminSettingsForm({ settings }) {
             <p className="text-xs text-slate-500">
               Import promocji i linków z Admitad, MyLead i TradeDoubler (AliExpress + Allegro). Nowe pozycje trafiają do kolejki
               w panelu „Sklep partnerski”, a po akceptacji do katalogu punktowego. Zamówienia użytkowników
-              zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia).
+              zatwierdzasz ręcznie i składasz przez link śledzący (subid = id zamówienia). Użytkownik płaci
+              <strong> wyłącznie punktami</strong> (strona /PartnerShop). Sklep płatny (/PaidShop) to osobna ścieżka — tylko PLN.
             </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1 md:col-span-2">
+              <Label className="text-slate-500 text-xs">Tytuł strony sklepu partnerskiego</Label>
+              <Input
+                value={formData.partner_shop_title || 'Sklep partnerski'}
+                onChange={(e) => handleChange('partner_shop_title', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900"
+              />
+            </div>
+            <AdminToggleRow
+              accent="orange"
+              label="Widoczny AliExpress"
+              description="Sekcja na stronie /PartnerShop"
+              checked={formData.partner_shop_aliexpress_enabled !== 'false'}
+              onCheckedChange={(v) => handleChange('partner_shop_aliexpress_enabled', String(v))}
+            />
+            <AdminToggleRow
+              accent="orange"
+              label="Widoczny Allegro"
+              description="Sekcja na stronie /PartnerShop"
+              checked={formData.partner_shop_allegro_enabled !== 'false'}
+              onCheckedChange={(v) => handleChange('partner_shop_allegro_enabled', String(v))}
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1533,36 +1508,28 @@ export default function AdminSettingsForm({ settings }) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
-              <div>
-                <Label className="text-slate-600 text-sm">Automatyczna synchronizacja</Label>
-                <p className="text-xs text-slate-500">Pobieraj oferty cyklicznie</p>
-              </div>
-              <Switch
-                checked={formData.affiliate_sync_enabled === 'true'}
-                onCheckedChange={(v) => handleChange('affiliate_sync_enabled', String(v))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20">
-              <div>
-                <Label className="text-slate-600 text-sm">Publikuj nowe od razu</Label>
-                <p className="text-xs text-slate-500">Wyłączone = kolejka „Do akceptacji” (zalecane)</p>
-              </div>
-              <Switch
-                checked={formData.affiliate_auto_import_enabled === 'true'}
-                onCheckedChange={(v) => handleChange('affiliate_auto_import_enabled', String(v))}
-              />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-orange-500/20 md:col-span-2">
-              <div>
-                <Label className="text-slate-600 text-sm">Import TradeDoubler do sklepu</Label>
-                <p className="text-xs text-slate-500">Kupony TD dla programów Allegro / AliExpress (token VOUCHERS + site ID jak w Cashback)</p>
-              </div>
-              <Switch
-                checked={formData.affiliate_sync_tradedoubler !== 'false'}
-                onCheckedChange={(v) => handleChange('affiliate_sync_tradedoubler', String(v))}
-              />
-            </div>
+            <AdminToggleRow
+              accent="orange"
+              label="Automatyczna synchronizacja"
+              description="Pobieraj oferty cyklicznie"
+              checked={formData.affiliate_sync_enabled === 'true'}
+              onCheckedChange={(v) => handleChange('affiliate_sync_enabled', String(v))}
+            />
+            <AdminToggleRow
+              accent="orange"
+              label="Publikuj nowe od razu"
+              description="Wyłączone = kolejka „Do akceptacji” (zalecane)"
+              checked={formData.affiliate_auto_import_enabled === 'true'}
+              onCheckedChange={(v) => handleChange('affiliate_auto_import_enabled', String(v))}
+            />
+            <AdminToggleRow
+              accent="orange"
+              className="md:col-span-2"
+              label="Import TradeDoubler do sklepu"
+              description="Kupony TD dla programów Allegro / AliExpress (token VOUCHERS + site ID jak w Cashback)"
+              checked={formData.affiliate_sync_tradedoubler !== 'false'}
+              onCheckedChange={(v) => handleChange('affiliate_sync_tradedoubler', String(v))}
+            />
           </div>
 
           {/* Admitad credentials */}
@@ -1690,11 +1657,12 @@ export default function AdminSettingsForm({ settings }) {
 
           <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/10">
             <p className="text-xs text-slate-500">
-              URL postback musi zawierać ten sam sekret co w ustawieniach (np. <code className="text-orange-300">&amp;secret=TWÓJ_SEKRET</code>).<br />
-              Admitad nie wymaga osobnego pola „base64_header” — aplikacja sama wysyła nagłówek{' '}
-              <code className="text-orange-300">Authorization: Basic …</code> z Client ID i Client Secret.<br />
-              Admitad: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=admitad&amp;secret=…</code><br />
-              MyLead: <code className="text-orange-300">https://TWOJA-DOMENA/functions/v1/affiliate-postback?network=mylead&amp;secret=…</code>
+              Sekret weryfikacji: nagłówek <code className="text-orange-600">X-Postback-Secret</code> lub pole w POST body
+              (min. 16 znaków). Wartości z tego formularza są używane przez edge, chyba że na VPS ustawiono{' '}
+              <code className="text-orange-600">AFFILIATE_POSTBACK_SECRET</code> (ma pierwszeństwo).<br />
+              Admitad: <code className="text-orange-600">…/affiliate-postback?network=admitad</code> ·
+              MyLead: <code className="text-orange-600">…/affiliate-postback?network=mylead</code><br />
+              Import produktów używa osobno Client ID/Secret Admitad i klucza MyLead (powyżej).
             </p>
           </div>
 

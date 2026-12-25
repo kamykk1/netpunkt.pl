@@ -74,6 +74,7 @@ function comperiaApiBaseAllowed(raw: string): boolean {
   } catch {
     return false;
   }
+}
 
 function resolveApiBase(getSetting: (key: string, def?: string) => string): string {
   const configured = getSetting("cl_api_base_url", "").trim();

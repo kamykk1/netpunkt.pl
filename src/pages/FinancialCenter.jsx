@@ -8,17 +8,17 @@ import {
 } from '@/lib/fetchFinancialOffers';
 import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   Landmark, CreditCard, PiggyBank, Shield, Home, TrendingUp,
-  Coins, CheckCircle2, Clock, XCircle, ExternalLink, ChevronRight,
+  Coins, CheckCircle2, Clock, XCircle, ExternalLink,
   AlertCircle, Info, Star, Zap, Loader2, Building2, Banknote,
-  Wallet, ArrowRight, Filter, X, Award, TrendingDown, FileText,
+  Wallet, Filter, Award, TrendingDown, FileText,
   Percent, DollarSign, Calendar, ShieldCheck, Briefcase, ArrowDownUp,
   Ticket, UserPlus,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -543,6 +543,12 @@ export default function FinancialCenter() {
     products: (c.products || []).map((p) => ({ ...p, lead_url: p.lead_url || p.tracking_url })),
   }));
   const offersError = offersPayload?.error || null;
+  const spDiagnostics = offersPayload?.diagnostics;
+  const spFailedCategories = useMemo(() => {
+    const status = spDiagnostics?.sp_category_status;
+    if (!Array.isArray(status)) return [];
+    return status.filter((s) => s.error || s.skipped_no_key);
+  }, [spDiagnostics]);
 
   const { data: contestsBannerSetting = [] } = useQuery({
     queryKey: ['financialContestsBannerSetting'],
@@ -662,6 +668,19 @@ export default function FinancialCenter() {
               </div>
             )}
 
+            {!offersLoading && spFailedCategories.length > 0 && allCategories.length > 0 && (
+              <div className="flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-xl p-4 mb-6 text-sm text-slate-800">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-700" />
+                <div>
+                  <span className="font-medium">
+                    Część kategorii SystemPartnerski nie załadowała się ({spFailedCategories.length}/7):
+                  </span>{' '}
+                  {spFailedCategories.map((s) => s.label).join(', ')}. Sprawdź klucze API i{' '}
+                  <code className="text-xs">sp_publisher_domain</code> w panelu administracyjnym.
+                </div>
+              </div>
+            )}
+
             {!offersLoading && allCategories.length > 0 && offersPayload?.usedClientCatalog && (
               <div className="flex items-start gap-3 bg-cyan-50 border border-cyan-200 rounded-xl p-4 mb-6 text-sm text-slate-700">
                 <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-cyan-700" />
@@ -695,7 +714,8 @@ export default function FinancialCenter() {
             {offersLoading && (
               <div className="flex flex-col items-center py-20">
                 <Loader2 className="w-10 h-10 animate-spin text-cyan-500 mb-4" />
-                <p className="text-slate-500 text-sm">Pobieranie ofert...</p>
+                <p className="text-slate-500 text-sm">Pobieranie ofert z partnerów (do 7 kategorii SystemPartnerski)…</p>
+                <p className="text-slate-400 text-xs mt-1">Pierwsze ładowanie może potrwać ok. 10–30 s.</p>
               </div>
             )}
 

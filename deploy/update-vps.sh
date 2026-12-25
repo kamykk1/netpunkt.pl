@@ -58,6 +58,10 @@ if [[ ! -f "$STACK/.env" ]]; then
   exit 1
 fi
 
+if [[ -f "$SRC_DIR/deploy/merge-allowed-origins.py" ]]; then
+  python3 "$SRC_DIR/deploy/merge-allowed-origins.py" "$STACK/.env" | tee -a "$LOG" || true
+fi
+
 set -a
 # shellcheck disable=SC1090
 source "$STACK/.env"
@@ -121,7 +125,12 @@ if [[ "$LEGACY_WWW" != "$APP_DIR" ]] && { [[ -d "$LEGACY_WWW" ]] || nginx -T 2>/
 fi
 
 if command -v nginx >/dev/null 2>&1; then
-  nginx -t && systemctl reload nginx
+  if [[ -x "$SRC_DIR/deploy/fix-vps-nginx-api-proxy.sh" ]]; then
+    info "Sprawdzam proxy nginx /functions/v1/ → bramka API."
+    bash "$SRC_DIR/deploy/fix-vps-nginx-api-proxy.sh" | tee -a "$LOG" || true
+  else
+    nginx -t && systemctl reload nginx
+  fi
 fi
 
 DEPLOY_SHA="$(git -C "$SRC_DIR" rev-parse HEAD)"

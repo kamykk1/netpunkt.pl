@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { 
   MessageSquare, Send, Megaphone, HelpCircle, AlertTriangle, 
-  ShoppingBag, Loader2, Bot, CheckCircle
+  ShoppingBag, Loader2, Bot
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

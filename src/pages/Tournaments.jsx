@@ -1,14 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { Trophy, Loader2, Plus, Coins, Crown } from 'lucide-react';
-import { Button } from "@/components/ui/button";
+import { Trophy, Loader2, Coins } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TournamentCard from '@/components/tournaments/TournamentCard.jsx';
-import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
 
 export default function Tournaments() {
   const queryClient = useQueryClient();

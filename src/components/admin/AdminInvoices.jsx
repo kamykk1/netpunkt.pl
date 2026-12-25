@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 import { 
-  FileText, Search, Plus, Download, Eye, Loader2,
-  Calendar, DollarSign, Building, User, CheckCircle,
-  XCircle, Clock, Send
+  FileText, Search, Plus, Download, Loader2,
+  Calendar, DollarSign, CheckCircle,
+  XCircle, Send
 } from 'lucide-react';
 
 export default function AdminInvoices() {
@@ -36,7 +37,7 @@ export default function AdminInvoices() {
 
   const { data: users = [] } = useQuery({
     queryKey: ['allUsersForInvoice'],
-    queryFn: () => base44.entities.User.list('-created_date', 100)
+    queryFn: () => fetchAdminUserProfiles(500),
   });
 
   const createInvoiceMutation = useMutation({
@@ -44,13 +45,16 @@ export default function AdminInvoices() {
       const invoiceNumber = `FV/${new Date().getFullYear()}/${String(invoices.length + 1).padStart(5, '0')}`;
       const user = users.find(u => u.email === data.user_email);
       
+      const total = Number(data.total) || 0;
+      const vat = Number(data.vat_amount) || 0;
       return base44.entities.Invoice.create({
-        ...data,
         invoice_number: invoiceNumber,
         user_id: user?.id,
+        amount: total + vat,
+        tax: vat,
         status: 'issued',
-        issue_date: new Date().toISOString().split('T')[0],
-        due_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+        issued_date: new Date().toISOString().split('T')[0],
+        due_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       });
     },
     onSuccess: () => {
@@ -79,10 +83,12 @@ export default function AdminInvoices() {
     });
   };
 
+  const emailForUser = (userId) => users.find((u) => u.id === userId)?.email || '';
+
   const filteredInvoices = invoices.filter(inv => {
     const matchesSearch = !searchQuery || 
       inv.invoice_number?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      inv.user_email?.toLowerCase().includes(searchQuery.toLowerCase());
+      emailForUser(inv.user_id)?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === 'all' || inv.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -91,7 +97,7 @@ export default function AdminInvoices() {
     total: invoices.length,
     issued: invoices.filter(i => i.status === 'issued').length,
     paid: invoices.filter(i => i.status === 'paid').length,
-    totalValue: invoices.reduce((sum, i) => sum + (i.total || 0), 0)
+    totalValue: invoices.reduce((sum, i) => sum + Number(i.amount || i.total || 0), 0)
   };
 
   const statusConfig = {
@@ -196,21 +202,19 @@ export default function AdminInvoices() {
                         <div>
                           <p className="text-slate-900 font-semibold">{invoice.invoice_number || 'FV/---'}</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-slate-500 text-sm">{invoice.user_email}</span>
-                            <Badge className={invoice.invoice_type === 'b2b' ? 'bg-blue-100 text-blue-600' : 'bg-slate-500/20 text-slate-500'}>
-                              {invoice.invoice_type === 'b2b' ? <Building className="w-3 h-3 mr-1" /> : <User className="w-3 h-3 mr-1" />}
-                              {invoice.invoice_type?.toUpperCase()}
-                            </Badge>
+                            <span className="text-slate-500 text-sm">{emailForUser(invoice.user_id) || '—'}</span>
                           </div>
                         </div>
                       </div>
                       
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <p className="text-xl font-bold text-slate-900">{((invoice.total || 0) / 100).toFixed(2)} zł</p>
+                          <p className="text-xl font-bold text-slate-900">
+                            {Number(invoice.amount ?? invoice.total ?? 0).toFixed(2)} zł
+                          </p>
                           <p className="text-slate-500 text-xs">
                             <Calendar className="w-3 h-3 inline mr-1" />
-                            {invoice.issue_date || 'Brak daty'}
+                            {invoice.issued_date || invoice.issue_date || 'Brak daty'}
                           </p>
                         </div>
                         

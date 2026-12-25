@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  Code, Plus, Trash2, Copy, CheckCircle, Eye,
+  Code, Plus, Trash2, Copy, CheckCircle,
   Loader2, Activity, Settings
 } from 'lucide-react';
 

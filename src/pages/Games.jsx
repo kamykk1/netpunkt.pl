@@ -1,19 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import {
-  Ship, Grid3X3, Circle, Plus, Users, Trophy, Coins,
-  Loader2, Play, Clock, X, Copy, Swords, ChevronRight,
-  Crown, CircleDot, Dices, Gamepad2, Brain, Layers, ChevronDown,
-  Sparkles, Zap, Star, Type, Square, Spade, BookOpen
+import { Plus, Users, Coins,
+  Loader2, Play, Clock, X, Copy, ChevronRight, Gamepad2, Brain, Zap, BookOpen
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import CreateRoomDialog from '@/components/games/CreateRoomDialog.jsx';
-import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
 import { trackGameEvent, recordGameSession } from '@/components/games/gameAnalytics.jsx';
 import GameChat from '@/components/games/GameChat.jsx';
@@ -27,7 +24,10 @@ import LudoGame from '@/components/games/LudoGame.jsx';
 import LiterakiGame from '@/components/games/LiterakiGame.jsx';
 import DominoGame from '@/components/games/DominoGame.jsx';
 import TysiacGame from '@/components/games/TysiacGame.jsx';
+import GomokuGame from '@/components/games/GomokuGame.jsx';
+import ReversiGame from '@/components/games/ReversiGame.jsx';
 import GameRulesDialog from '@/components/games/GameRulesDialog.jsx';
+import { usePageSeo } from '@/hooks/usePageSeo';
 import { gameAction } from '@/api/gameActions';
 import GameRankings from '@/components/games/GameRankings.jsx';
 import PostGameSummary from '@/components/games/PostGameSummary.jsx';
@@ -40,8 +40,6 @@ import SnakeGame from '@/components/games/SnakeGame.jsx';
 import ScratchCard from '@/components/games/ScratchCard.jsx';
 import FortuneWheel from '@/components/games/FortuneWheel.jsx';
 import PreGameBanner from '@/components/games/PreGameBanner.jsx';
-import GomokuGame from '@/components/games/GomokuGame.jsx';
-import ReversiGame from '@/components/games/ReversiGame.jsx';
 import DurenGame from '@/components/games/DurenGame.jsx';
 import MakaoGame from '@/components/games/MakaoGame.jsx';
 import KierkiGame from '@/components/games/KierkiGame.jsx';
@@ -220,7 +218,18 @@ function SectionHeader({ icon, label, count }) {
 }
 
 export default function Games() {
+  usePageSeo({
+    title: 'Gry online — szachy, literaki, domino | netpunkt.pl',
+    description:
+      'Graj z innymi w szachy, warcaby, literaki, tysiąc, gomoku, reversi i więcej. Ranking, stawki punktowe i gry solo.',
+    path: '/Games',
+  });
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const joinFromLinkRef = useRef(null);
+  const joinLinkInFlightRef = useRef(null);
+  const joinMutationRef = useRef(null);
   const [mainTab, setMainTab] = useState('multi');
   const [soloSub, setSoloSub]     = useState('all');
   const [multiSub, setMultiSub]   = useState('all');
@@ -300,41 +309,6 @@ export default function Games() {
 
   const getSetting = (key, fallback = 'true') => (settings[key] ?? fallback) !== 'false';
 
-  // Auto-join from invite link
-  useEffect(() => {
-    if (!user) return;
-    const params = new URLSearchParams(window.location.search);
-    const joinId = params.get('join_room');
-    if (!joinId) return;
-    (async () => {
-      let room;
-      try {
-        const joined = await base44.rpc('get_game_room_for_join', { p_room_id: joinId });
-        room = joined?.[0];
-      } catch {
-        room = null;
-      }
-      if (!room) {
-        const res = await base44.entities.GameRoom.filter({ id: joinId });
-        room = res[0];
-      }
-      if (!room) return;
-      const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
-      if (room.status === 'active' && isParticipant) {
-        // Already joined (e.g. opened the invite link twice) — reopen the room.
-        setActiveRoom(room);
-        const oppId = room.player1_id === user.id ? room.player2_id : room.player1_id;
-        if (oppId) {
-          const users = await base44.entities.User.filter({ id: oppId });
-          setOpponent(users[0] || null);
-        }
-        return;
-      }
-      if (room.status !== 'waiting' || room.player1_id === user.id) return;
-      joinMutation.mutate(room);
-    })();
-  }, [user]);
-
   // Subscribe to room updates
   useEffect(() => {
     if (!activeRoom?.id) return;
@@ -350,6 +324,42 @@ export default function Games() {
     });
     return unsub;
   }, [activeRoom?.id]);
+
+  // Self-hosted VPS często bez działającego Realtime — host odświeża pokój w oczekiwaniu.
+  useEffect(() => {
+    if (!activeRoom?.id || activeRoom.status !== 'waiting') return;
+    let cancelled = false;
+    const syncWaitingRoom = async () => {
+      try {
+        const pickRow = (data) => (Array.isArray(data) ? data[0] : data) ?? null;
+        let fresh = null;
+        try {
+          fresh = pickRow(await base44.rpc('get_game_room_if_participant', { p_room_id: activeRoom.id }));
+        } catch {
+          fresh = null;
+        }
+        if (!fresh) {
+          const res = await base44.entities.GameRoom.filter({ id: activeRoom.id });
+          fresh = res[0];
+        }
+        if (cancelled || !fresh) return;
+        if (fresh.status === 'waiting' && !fresh.player2_id) return;
+        setActiveRoom(fresh);
+        if (fresh.player2_id) {
+          const users = await base44.entities.User.filter({ id: fresh.player2_id });
+          setOpponent(users[0] || null);
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+    syncWaitingRoom();
+    const timer = setInterval(syncWaitingRoom, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [activeRoom?.id, activeRoom?.status]);
 
   const createRoom = async (form, invitedFriendId) => {
     if (form.bet_points > 0 && (user.points_balance || 0) < form.bet_points) throw new Error('Niewystarczające punkty');
@@ -391,10 +401,24 @@ export default function Games() {
     mutationFn: async (room) => {
       if (room.bet_points > 0 && (user.points_balance || 0) < room.bet_points) throw new Error('Niewystarczające punkty');
       const { room: updated } = await gameAction(room.id, 'join');
-      const p1users = await base44.entities.User.filter({ id: room.player1_id });
-      const p1 = p1users[0] || null;
-      setOpponent(p1);
-      if (p1) await sendNotification({ userId: p1.id, userEmail: p1.email, type: 'status_update', title: 'Gracz dołączył!', message: `${user.full_name || user.email} dołączył do Twojej gry.`, referenceId: room.id, referenceType: 'other' });
+      try {
+        const p1users = await base44.entities.User.filter({ id: room.player1_id });
+        const p1 = p1users[0] || null;
+        setOpponent(p1);
+        if (p1) {
+          await sendNotification({
+            userId: p1.id,
+            userEmail: p1.email,
+            type: 'status_update',
+            title: 'Gracz dołączył!',
+            message: `${user.full_name || user.email} dołączył do Twojej gry.`,
+            referenceId: room.id,
+            referenceType: 'other',
+          });
+        }
+      } catch {
+        // Powiadomienie nie może cofnąć udanego join (np. RLS na notifications).
+      }
       return updated;
     },
     onSuccess: (room) => {
@@ -402,8 +426,124 @@ export default function Games() {
       queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
       trackGameEvent('game_room_joined', { game_type: room.game_type, game_mode: room.game_mode });
     },
-    onError: (e) => toast.error(e.message)
+    onError: (e) => {
+      const msg = e?.message || '';
+      if (!/pełny/i.test(msg)) toast.error(msg);
+    },
   });
+  joinMutationRef.current = joinMutation;
+
+  // Auto-join z linku zaproszenia (?join_room=)
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(location.search);
+    const joinId = params.get('join_room');
+    if (!joinId) {
+      joinFromLinkRef.current = null;
+      joinLinkInFlightRef.current = null;
+      return;
+    }
+    if (joinFromLinkRef.current === joinId) return;
+    if (joinLinkInFlightRef.current === joinId) return;
+    joinLinkInFlightRef.current = joinId;
+
+    let cancelled = false;
+    (async () => {
+      const pickRoomRow = (data) => (Array.isArray(data) ? data[0] : data) ?? null;
+
+      let room;
+      try {
+        const joined = await base44.rpc('get_game_room_for_join', { p_room_id: joinId });
+        room = pickRoomRow(joined);
+      } catch {
+        room = null;
+      }
+      if (!room) {
+        try {
+          const res = await base44.entities.GameRoom.filter({ id: joinId });
+          const mine = res[0];
+          if (
+            mine
+            && (mine.player1_id === user.id || mine.player2_id === user.id)
+            && mine.status === 'active'
+          ) {
+            room = mine;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      if (!room) {
+        if (!cancelled) {
+          joinFromLinkRef.current = null;
+          joinLinkInFlightRef.current = null;
+          toast.error('Nie znaleziono pokoju lub zaproszenie wygasło.');
+          navigate({ pathname: location.pathname, search: '' }, { replace: true });
+        }
+        return;
+      }
+      if (cancelled) return;
+      const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
+      if (room.status === 'active' && isParticipant) {
+        setActiveRoom(room);
+        const oppId = room.player1_id === user.id ? room.player2_id : room.player1_id;
+        if (oppId) {
+          const users = await base44.entities.User.filter({ id: oppId });
+          setOpponent(users[0] || null);
+        }
+        joinFromLinkRef.current = joinId;
+        joinLinkInFlightRef.current = null;
+        navigate({ pathname: location.pathname, search: '' }, { replace: true });
+        return;
+      }
+      if (room.status !== 'waiting' || room.player1_id === user.id) {
+        joinFromLinkRef.current = null;
+        joinLinkInFlightRef.current = null;
+        return;
+      }
+      joinMutationRef.current?.mutate(room, {
+        onSuccess: () => {
+          joinFromLinkRef.current = joinId;
+          joinLinkInFlightRef.current = null;
+          navigate({ pathname: location.pathname, search: '' }, { replace: true });
+        },
+        onError: async (err) => {
+          try {
+            const res = await base44.entities.GameRoom.filter({ id: joinId });
+            const mine = res[0];
+            if (
+              mine
+              && (mine.player1_id === user.id || mine.player2_id === user.id)
+              && mine.status === 'active'
+            ) {
+              setActiveRoom(mine);
+              const oppId = mine.player1_id === user.id ? mine.player2_id : mine.player1_id;
+              if (oppId) {
+                const users = await base44.entities.User.filter({ id: oppId });
+                setOpponent(users[0] || null);
+              }
+              joinFromLinkRef.current = joinId;
+              joinLinkInFlightRef.current = null;
+              navigate({ pathname: location.pathname, search: '' }, { replace: true });
+              return;
+            }
+          } catch {
+            /* ignore */
+          }
+          joinLinkInFlightRef.current = null;
+          if (!String(err?.message || '').includes('pełny')) {
+            joinFromLinkRef.current = null;
+          }
+        },
+      });
+    })();
+    return () => {
+      cancelled = true;
+      if (joinLinkInFlightRef.current === joinId) {
+        joinLinkInFlightRef.current = null;
+      }
+    };
+  }, [user?.id, location.search, location.pathname, navigate]);
 
   const handleGameEnd = async (won, isDraw = false) => {
     if (!activeRoom) return;
@@ -822,7 +962,7 @@ export default function Games() {
                                 const isOwn = room.player1_id === user?.id;
                                 const modeBadge = { classic: null, point_duel: { label: '⚔️ Punkty', cls: 'bg-yellow-100 text-yellow-600' }, ranked: { label: '🏆 ELO', cls: 'bg-cyan-100 text-cyan-600' } }[room.game_mode || 'classic'];
                                 return (
-                                  <div key={room.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-purple-500/10">
+                                  <div key={room.id} data-e2e-room-id={room.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-purple-500/10">
                                     <div className="flex items-center gap-3 flex-wrap">
                                       <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${meta.color} flex items-center justify-center`}>
                                         <meta.icon className="w-4 h-4 text-slate-900" />

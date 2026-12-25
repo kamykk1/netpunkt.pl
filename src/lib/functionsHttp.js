@@ -22,11 +22,17 @@ export async function ensureFunctionsApiBase() {
 
   if (typeof window !== 'undefined') {
     try {
-      if (new URL(base).origin === window.location.origin) {
-        const ok = await probeFunctionsJsonBase(base);
-        if (!ok) {
-          const fallback = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
-          if (fallback && fallback !== base) base = fallback.replace(/\/$/, '');
+      const samePageOrigin = new URL(base).origin === window.location.origin;
+      const ok = await probeFunctionsJsonBase(base);
+      if (!ok) {
+        const fallback = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
+        if (fallback && fallback.replace(/\/$/, '') !== base) {
+          base = fallback.replace(/\/$/, '');
+        } else if (samePageOrigin && import.meta.env.PROD) {
+          throw new Error(
+            'API /functions/v1/ nie odpowiada JSON-em (nginx prawdopodobnie serwuje SPA). '
+              + 'Na VPS: sudo bash deploy/fix-vps-nginx-api-proxy.sh && sudo bash deploy/fix-vps-edge-functions.sh',
+          );
         }
       }
     } catch {
@@ -69,8 +75,8 @@ export async function readFunctionsJson(res) {
   if (HTML_MARKERS.test(trimmed)) {
     const base = typeof getFunctionsBaseUrl === 'function' ? getFunctionsBaseUrl() : '';
     const hint = base
-      ? `Wywołanie trafiło w front SPA zamiast w API (${base}). Sprawdź netpunkt-client-config.json / NETPUNKT_SUPABASE_URL.`
-      : 'Serwer zwrócił stronę HTML zamiast JSON — sprawdź nginx (location /functions/v1/) lub adres API (NETPUNKT_SUPABASE_URL / netpunkt-client-config.json).';
+      ? `Wywołanie trafiło w front SPA zamiast w API (${base}). Na VPS uruchom: sudo bash deploy/fix-vps-nginx-api-proxy.sh (location /functions/v1/ → 127.0.0.1:8000), potem fix-vps-edge-functions.sh.`
+      : 'Serwer zwrócił stronę HTML zamiast JSON — nginx musi mieć location /functions/v1/ → bramka API (deploy/fix-vps-nginx-api-proxy.sh).';
     return { data: {}, parseError: hint };
   }
   try {

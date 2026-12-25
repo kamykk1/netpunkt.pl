@@ -16,16 +16,46 @@ fi
 
 if grep -q 'location /functions/v1/' "$SITE"; then
   echo "OK: w $SITE jest już location /functions/v1/"
+  if ! grep -q 'proxy_read_timeout 300s' "$SITE"; then
+    echo "Uzupełniam proxy_read_timeout 300s (import afiliacji / długie edge)…"
+    cp -a "$SITE" "${SITE}.bak.timeout.$(date +%Y%m%d%H%M%S)"
+    python3 - "$SITE" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+needle = "        proxy_read_timeout 300s;"
+if needle in text:
+    sys.exit(0)
+insert = (
+    "        proxy_read_timeout 300s;\n"
+    "        proxy_connect_timeout 30s;\n"
+    "        proxy_send_timeout 300s;\n"
+)
+marker = "    location /functions/v1/ {"
+idx = text.find(marker)
+if idx < 0:
+    sys.exit(0)
+prox = text.find("proxy_pass", idx)
+if prox < 0:
+    sys.exit(0)
+line_end = text.find("\n", prox)
+text = text[: line_end + 1] + insert + text[line_end + 1 :]
+open(path, "w", encoding="utf-8").write(text)
+PY
+  fi
 else
   echo "Dodaję location /functions/v1/ do $SITE"
   cp -a "$SITE" "${SITE}.bak.$(date +%Y%m%d%H%M%S)"
   python3 - "$SITE" "$GATEWAY" <<'PY'
 import sys
 path, port = sys.argv[1], sys.argv[2]
-block = f"""
+  block = f"""
     location /functions/v1/ {{
         proxy_pass http://127.0.0.1:{port};
         proxy_http_version 1.1;
+        proxy_read_timeout 300s;
+        proxy_connect_timeout 30s;
+        proxy_send_timeout 300s;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -60,16 +90,15 @@ if [[ -f /opt/netpunkt-src/deploy/stack/.env ]]; then
   echo "=== Test API (powinien być JSON, nie HTML) ==="
   ORIGIN="${SITE_URL:-https://netpunkt.pl}"
   ORIGIN="${ORIGIN%/}"
-  CODE=$(curl -sS -o /tmp/np-offers.json -w '%{http_code}' \
+  CODE=$(curl -sS -o /tmp/np-api-test.json -w '%{http_code}' \
     "https://netpunkt.pl/functions/v1/public-financial-offers" \
     -H "Origin: ${ORIGIN}" \
     -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" || true)
-  HEAD=$(head -c 80 /tmp/np-offers.json 2>/dev/null || true)
-  if [[ "$CODE" == "200" && "$HEAD" == *"categories"* ]]; then
-    echo "OK: public-financial-offers HTTP $CODE (JSON)"
-  else
-    echo "UWAGA: HTTP $CODE, początek: $HEAD"
-    echo "Jeśli nadal <!doctype html> — sprawdź certbot/duplikat server{} w nginx -T"
-    echo "Jeśli nginx 404 z Server: nginx na :8000 — uruchom: bash deploy/fix-vps-edge-functions.sh"
+  HEAD=$(head -c 80 /tmp/np-api-test.json 2>/dev/null || true)
+  if [[ "$HEAD" == "<!"* || "$HEAD" == "<html"* ]]; then
+    echo "BŁĄD: /functions/v1/* zwraca HTML (SPA) — brak lub zła location w nginx"
+    echo "  HTTP $CODE, początek: $HEAD"
+    exit 1
   fi
+  echo "OK: public-financial-offers HTTP $CODE (JSON/API, nie SPA)"
 fi

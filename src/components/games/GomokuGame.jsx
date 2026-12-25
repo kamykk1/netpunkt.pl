@@ -99,14 +99,14 @@ function PlayerHeader({ user, stone, label, turn, reverse }) {
       <UserAvatar user={user} size="sm" />
       <div>
         <p className="text-slate-900 text-sm font-medium">{label}</p>
-        <motionStone stone={stone} />
+        <MotionStone stone={stone} />
         {turn && <Badge className="mt-1 bg-emerald-600 text-white text-xs">Twój ruch</Badge>}
       </div>
     </div>
   );
 }
 
-function motionStone({ stone }) {
+function MotionStone({ stone }) {
   return (
     <span
       className={`inline-block mt-1 w-4 h-4 rounded-full ${stone === 'black' ? 'bg-black' : 'bg-white border border-slate-300'}`}

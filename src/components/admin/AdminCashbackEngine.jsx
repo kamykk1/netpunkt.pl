@@ -13,7 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
+import { AdminSwitch } from '@/components/admin/AdminToggle';
+import AdminCashbackPageEditor from '@/components/admin/AdminCashbackPageEditor.jsx';
 
 const emptyStore = {
   name: '', slug: '', logo_url: '', description: '', category: 'inne',
@@ -258,7 +259,7 @@ function AutoSyncPanel() {
         <p className="text-sm text-slate-900">{label}</p>
         {hint && <p className="text-xs text-slate-500">{hint}</p>}
       </div>
-      <Switch
+      <AdminSwitch
         checked={isOn(settingKey)}
         onCheckedChange={(v) => saveSetting.mutate({ key: settingKey, value: v ? 'true' : 'false' })}
       />
@@ -583,6 +584,7 @@ export default function AdminCashbackEngine() {
 
   return (
     <div className="space-y-6">
+      <AdminCashbackPageEditor />
       <AutoSyncPanel />
 
       {/* Payout approvals */}

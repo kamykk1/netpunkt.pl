@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { Loader2, Gift, Clock, Zap, Star, History, Trophy } from 'lucide-react';
+import { Loader2, Clock, Zap, Star, History, Trophy } from 'lucide-react';
 
 const DEFAULT_SEGMENTS = [
   { label: '10 pkt',  points: 10,  color: '#8b5cf6' },

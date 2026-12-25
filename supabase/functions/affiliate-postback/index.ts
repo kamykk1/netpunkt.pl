@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
     return postbackJson({ error: "Method not allowed" }, 405);
   }
 
-  const rateFail = enforcePostbackRateLimit(req, "affiliate");
+  const rateFail = await enforcePostbackRateLimit(req, "affiliate");
   if (rateFail) return rateFail;
 
   try {

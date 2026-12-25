@@ -1,8 +1,28 @@
 /**
  * Adres API (VPS) dla frontu Publish i SPA — funkcje edge nigdy na hoście podglądu.
+ * Domyślna produkcja tylko gdy strona jest serwowana z netpunkt.pl (nie z podglądu Publish).
  */
 
 export const DEFAULT_VPS_API_BASE = 'https://netpunkt.pl';
+
+function isDefaultProductionSiteHost(hostname = '') {
+  const h = String(hostname || '').toLowerCase();
+  return h === 'netpunkt.pl' || h === 'www.netpunkt.pl';
+}
+
+/** Jawny fallback na produkcję — nigdy na hostach podglądu (privacy). */
+export function productionApiFallback(hostname = '') {
+  if (typeof window !== 'undefined' && isLikelyPublishSpaHost(window.location.hostname)) {
+    return '';
+  }
+  if (hostname && isLikelyPublishSpaHost(hostname)) {
+    return '';
+  }
+  if (hostname && !isDefaultProductionSiteHost(hostname)) {
+    return '';
+  }
+  return DEFAULT_VPS_API_BASE;
+}
 
 const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
 
@@ -54,8 +74,10 @@ export async function loadSameOriginClientConfig() {
 export async function probeFunctionsJsonBase(baseUrl) {
   const base = String(baseUrl || '').replace(/\/$/, '');
   if (!base) return false;
+  // public-client-config bywa plikiem statycznym na bramce — nie dowodzi, że edge działa.
+  const probePath = `${base}/functions/v1/public-financial-offers`;
   try {
-    const res = await fetch(`${base}/functions/v1/public-client-config`, {
+    const res = await fetch(probePath, {
       method: 'GET',
       credentials: 'omit',
       cache: 'no-store',
@@ -63,8 +85,13 @@ export async function probeFunctionsJsonBase(baseUrl) {
     });
     const raw = (await res.text()).trim();
     if (HTML_MARKERS.test(raw)) return false;
-    JSON.parse(raw);
-    return res.ok;
+    try {
+      JSON.parse(raw);
+      return true;
+    } catch {
+      // 401/403 z JSON-em edge = trasa API działa (brak apikey w probe).
+      return res.status === 401 || res.status === 403 || res.status === 405;
+    }
   } catch {
     return false;
   }
@@ -76,26 +103,34 @@ export async function probeFunctionsJsonBase(baseUrl) {
 export async function resolveApiBaseUrl(viteUrl = '') {
   const fromOrigin = await loadSameOriginClientConfig();
   const fromVite = String(viteUrl || '').trim();
+  const pageHost = typeof window !== 'undefined' ? window.location.hostname : '';
+  const onPreviewHost = isLikelyPublishSpaHost(pageHost);
+
   let base = (fromOrigin?.url || fromVite || '').trim();
-  if (!base && import.meta.env.PROD) {
-    base = DEFAULT_VPS_API_BASE;
+  if (!base && import.meta.env.PROD && !onPreviewHost) {
+    base = productionApiFallback(pageHost);
   }
-  if (!base || typeof window === 'undefined') return base;
+  if (!base || typeof window === 'undefined') return base.replace(/\/$/, '');
 
   try {
-    const pageHost = window.location.hostname;
     const apiHost = new URL(base).hostname;
     const sameOrigin = new URL(base).origin === window.location.origin;
-    if (sameOrigin || (isLikelyPublishSpaHost(pageHost) && apiHost === pageHost)) {
+    if (sameOrigin || (onPreviewHost && apiHost === pageHost)) {
       const ok = await probeFunctionsJsonBase(base);
       if (!ok) {
-        const fallback = (fromVite && new URL(fromVite).origin !== window.location.origin
-          ? fromVite
-          : DEFAULT_VPS_API_BASE).replace(/\/$/, '');
-        if (fallback && fallback !== base) {
-          const fallbackOk = await probeFunctionsJsonBase(fallback);
-          if (fallbackOk) return fallback;
+        const fallbackCandidates = [];
+        if (fromVite && new URL(fromVite).origin !== window.location.origin) {
+          fallbackCandidates.push(fromVite);
         }
+        const prodFallback = productionApiFallback(pageHost);
+        if (prodFallback) fallbackCandidates.push(prodFallback);
+        for (const candidate of fallbackCandidates) {
+          const fallback = String(candidate || '').replace(/\/$/, '');
+          if (fallback && fallback !== base && (await probeFunctionsJsonBase(fallback))) {
+            return fallback;
+          }
+        }
+        if (onPreviewHost) return '';
       }
     }
   } catch {

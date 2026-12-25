@@ -1,14 +1,15 @@
-import { rateLimit, clientIp } from "./rateLimit.ts";
+import { clientIp } from "./rateLimit.ts";
+import { distributedRateLimit } from "./distributedRateLimit.ts";
 import { postbackJson } from "./postbackResponse.ts";
 
 /** Limit żądań postbacku z jednego IP (ochrona przed floodem). */
-export function enforcePostbackRateLimit(
+export async function enforcePostbackRateLimit(
   req: Request,
   routeKey: string,
   maxPerMinute = 120,
-): Response | null {
+): Promise<Response | null> {
   const ip = clientIp(req);
-  const rl = rateLimit(`postback:${routeKey}:${ip}`, maxPerMinute, 60_000);
+  const rl = await distributedRateLimit(`postback:${routeKey}:${ip}`, maxPerMinute, 60_000);
   if (!rl.allowed) {
     return postbackJson({ error: "Too many requests" }, 429);
   }
