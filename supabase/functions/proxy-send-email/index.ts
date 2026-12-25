@@ -4,6 +4,9 @@ import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { sendCampaignEmail } from "../_shared/sendCampaignEmail.ts";
 import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
+import { requireAdminUser, serviceClientFromEnv } from "../_shared/requireAdminUser.ts";
+import { maySendToRecipient, NETPUNKT_SITE_INBOXES } from "../_shared/outboundEmailRecipients.ts";
+import { sanitizeCampaignEmailHtml } from "../_shared/sanitizeEmailHtml.ts";
 
 const methods = "POST, OPTIONS";
 const MAX_BODY = 120_000;
@@ -35,10 +38,9 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Unauthorized" }, 401, methods);
   }
 
-  const rl = await distributedRateLimit(`send-email:${user.id}`, 20, 60 * 60_000);
-  if (!rl.allowed) {
-    return jsonCors(req, { error: "Rate limit" }, 429, methods);
-  }
+  const service = serviceClientFromEnv();
+  const staff = await requireAdminUser(service, user.id);
+  const isStaff = staff.ok;
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -54,7 +56,27 @@ Deno.serve(async (req: Request) => {
       return jsonCors(req, { error: "Invalid email" }, 400, methods);
     }
 
-    const mail = await sendCampaignEmail(to, subject, html);
+    if (!maySendToRecipient({ isStaff, callerEmail: user.email, to })) {
+      return jsonCors(req, { error: "Forbidden recipient" }, 403, methods);
+    }
+
+    const rlKey = isStaff ? `send-email:staff:${user.id}` : `send-email:user:${user.id}`;
+    const rlLimit = isStaff ? 20 : 10;
+    const rl = await distributedRateLimit(rlKey, rlLimit, 60 * 60_000);
+    if (!rl.allowed) {
+      return jsonCors(req, { error: "Rate limit" }, 429, methods);
+    }
+
+    if (!isStaff && NETPUNKT_SITE_INBOXES.has(to)) {
+      const contactRl = await distributedRateLimit(`send-email:contact:${user.id}`, 5, 60 * 60_000);
+      if (!contactRl.allowed) {
+        return jsonCors(req, { error: "Rate limit" }, 429, methods);
+      }
+    }
+
+    const outboundHtml = isStaff ? html : sanitizeCampaignEmailHtml(html);
+
+    const mail = await sendCampaignEmail(to, subject, outboundHtml);
     if (!mail.ok) {
       return jsonCors(req, {
         success: false,

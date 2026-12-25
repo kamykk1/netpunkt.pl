@@ -3,6 +3,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { invokeLlm, resolveLlmConfig } from "../_shared/llm.ts";
+import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
+import { requireAdminUser, serviceClientFromEnv } from "../_shared/requireAdminUser.ts";
 
 const methods = "POST, OPTIONS";
 
@@ -28,10 +30,16 @@ Deno.serve(async (req: Request) => {
       return jsonCors(req, { error: "Unauthorized" }, 401, methods);
     }
 
-    const service = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const service = serviceClientFromEnv();
+
+    const staff = await requireAdminUser(service, user.id);
+    const isStaff = staff.ok;
+
+    const llmRlLimit = isStaff ? 120 : 24;
+    const llmRl = await distributedRateLimit(`invoke-llm:${user.id}`, llmRlLimit, 60 * 60_000);
+    if (!llmRl.allowed) {
+      return jsonCors(req, { error: "Rate limit" }, 429, methods);
+    }
 
     const body = await req.json().catch(() => ({}));
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
@@ -42,15 +50,8 @@ Deno.serve(async (req: Request) => {
     const response_json_schema = body.response_json_schema ?? null;
     const adminOnly = body.admin_only === true;
 
-    if (adminOnly) {
-      const { data: profile } = await service
-        .from("user_profiles")
-        .select("is_moderator")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (!profile?.is_moderator) {
-        return jsonCors(req, { error: "Admin only" }, 403, methods);
-      }
+    if (adminOnly && !isStaff) {
+      return jsonCors(req, { error: "Admin only" }, 403, methods);
     }
 
     const llm = await resolveLlmConfig(service);
