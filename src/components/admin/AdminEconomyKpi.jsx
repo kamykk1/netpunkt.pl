@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, Coins, Landmark, Megaphone, AlertTriangle, Wallet } from 'lucide-react';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { netpunktyToPln } from '@/lib/netpunktEconomy.js';
+import { formatNp } from '@/lib/netpunktLabels';
 
 function KpiCard({ title, description, children, icon: Icon, accent = 'text-purple-600' }) {
   return (

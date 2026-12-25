@@ -60,12 +60,12 @@ export function networkLabel(id) {
   return AFFILIATE_NETWORKS.find((n) => n.id === id)?.label ?? id;
 }
 
-/** Publiczny skrót: identyfikator sieci + 2 pierwsze litery nazwy (np. admitad · AD). */
+/** Publiczny skrót na stronie oferty: „ID - ” + 2 pierwsze litery nazwy sieci (np. ID - AD). */
 export function formatCashbackNetworkLine(networkId) {
   if (!networkId) return '';
   const id = String(networkId).trim();
   const label = networkLabel(id);
   const letters = label.replace(/[^a-zA-ZąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, '');
   const two = (letters.slice(0, 2) || id.slice(0, 2)).toUpperCase();
-  return `${id} · ${two}`;
+  return `ID - ${two}`;
 }

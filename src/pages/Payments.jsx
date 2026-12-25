@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import { formatNp } from '@/lib/netpunktLabels';
 
 const PAYMENT_METHODS = [
   { value: 'paypal', label: 'PayPal', icon: '💳' },
@@ -99,7 +100,7 @@ export default function Payments() {
     }
 
     if (amount < minWithdrawal) {
-      setError(`Minimalna wypłata to ${minWithdrawal} netPunktów`);
+      setError(`Minimalna wypłata to ${formatNp(minWithdrawal)}`);
       return;
     }
 
@@ -160,7 +161,7 @@ export default function Payments() {
                       <p className="text-emerald-600">≈ {cashValue.toFixed(2)} zł</p>
                     </div>
                   </div>
-                  <p className="text-slate-500 text-sm mt-2">1 netPunktów = {pointRate} zł</p>
+                  <p className="text-slate-500 text-sm mt-2">{formatNp(1)} = {pointRate} zł</p>
                 </div>
                 <Button
                   onClick={() => setShowWithdrawModal(true)}
@@ -174,7 +175,7 @@ export default function Payments() {
               </div>
               {(user?.points_balance || 0) < minWithdrawal && (
                 <p className="text-amber-600 text-sm mt-4">
-                  Minimalna wypłata: {minWithdrawal} netPunktów ({(minWithdrawal * pointRate).toFixed(2)} zł)
+                  Minimalna wypłata: {formatNp(minWithdrawal)} ({(minWithdrawal * pointRate).toFixed(2)} zł)
                 </p>
               )}
             </CardContent>
@@ -247,7 +248,7 @@ export default function Payments() {
           <DialogHeader>
             <DialogTitle className="text-slate-900">Wypłać środki</DialogTitle>
             <DialogDescription className="text-slate-500">
-              Dostępne: {(user?.points_balance || 0).toLocaleString()} netPunktów ({cashValue.toFixed(2)} zł)
+              Dostępne: {formatNp(user?.points_balance || 0)} ({cashValue.toFixed(2)} zł)
             </DialogDescription>
           </DialogHeader>
 
