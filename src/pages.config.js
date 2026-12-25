@@ -38,6 +38,10 @@ const PaidShop = lazy(() => import('./pages/PaidShop'));
 const FinancialCenter = lazy(() => import('./pages/FinancialCenter'));
 const Offerwall = lazy(() => import('./pages/Offerwall'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const About = lazy(() => import('./pages/About'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const GameRulesHub = lazy(() => import('./pages/GameRulesHub'));
 
 export const PAGES = {
     "AdViewer": AdViewer,
@@ -70,6 +74,10 @@ export const PAGES = {
     "FinancialCenter": FinancialCenter,
     "Offerwall": Offerwall,
     "ResetPassword": ResetPassword,
+    "About": About,
+    "PrivacyPolicy": PrivacyPolicy,
+    "TermsOfService": TermsOfService,
+    "GameRulesHub": GameRulesHub,
 }
 
 export const pagesConfig = {

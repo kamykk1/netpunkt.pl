@@ -68,7 +68,7 @@ export default function CashbackStore() {
     description: store?.description
       ? `${displayName || store.name} — ${String(displayDescription || store.description).slice(0, 140)}`
       : 'Aktywuj cashback w sklepie partnerskim i odbierz zwrot na NetPunkt.',
-    canonicalPath: store?.id ? `/#/CashbackStore?id=${store.id}` : undefined,
+    canonicalPath: store?.id ? `/CashbackStore?id=${store.id}` : undefined,
   });
 
   if (!storeId && !storeSlug) {

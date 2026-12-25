@@ -179,7 +179,7 @@ const DEFAULT_SETTINGS = {
   landing_hero_top: 'Poznawaj nowych ludzi :)',
   landing_hero_main: 'Graj w gry, oglądaj reklady, wykonuj misje, rywalizuj w turniejach, bierz udział w konkursach, kupuj u naszych partnerów',
   landing_hero_bottom: 'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
-  landing_hero_badge: 'Ciągle się rozwijamy. Jesteśmy nr 1. Lepszych nie znajdziesz :)',
+  landing_hero_badge: 'Gry online, punkty i przejrzyste zasady — dołącz za darmo',
   landing_cta_title: 'Gotowy na świetną zabawę i oszczędności ?',
   landing_cta_text: 'Dołącz do naszego grona które każdego dnia zbiera i wymienia zebrane netpunkty na wybraną przez siebie nagrodę. Rejestracja jest całkowicie darmowa i zajmuje ok 30 sekund.',
   landing_stat_1: '50 000+|Aktywnych użytkowników',

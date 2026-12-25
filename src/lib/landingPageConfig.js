@@ -139,7 +139,7 @@ export function buildDefaultLandingPageConfig(legacy = {}) {
     slideOrder: [...LANDING_BANNER_SLIDE_IDS],
     slides: {
       hero: {
-        badge: legacy.landing_hero_badge || 'Ciągle się rozwijamy. Jesteśmy nr 1. Lepszych nie znajdziesz :)',
+        badge: legacy.landing_hero_badge || 'Gry online, punkty i przejrzyste zasady — dołącz za darmo',
         top: legacy.landing_hero_top || 'Poznawaj nowych ludzi :)',
         main:
           legacy.landing_hero_main ||

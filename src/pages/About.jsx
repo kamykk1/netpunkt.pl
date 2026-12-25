@@ -1,0 +1,62 @@
+import React from 'react';
+import { usePageSeo } from '@/hooks/usePageSeo';
+import LegalDocumentLayout from '@/components/legal/LegalDocumentLayout';
+
+export default function About() {
+  usePageSeo({
+    title: 'O nas — netpunkt.pl',
+    description:
+      'Kim jesteśmy: platforma łącząca gry online, program punktowy, cashback i oferty partnerskie. Przejrzysty model monetyzacji.',
+    canonicalPath: '/About',
+  });
+
+  return (
+    <LegalDocumentLayout
+      title="O nas"
+      lead="NetPunkt to polska platforma rozrywkowa i lojalnościowa. Łączymy gry (solo i multiplayer), program punktowy oraz narzędzia pomagające porównać oferty partnerów — bez obietnic szybkiego zysku."
+    >
+      <section>
+        <h2 className="text-lg font-semibold text-slate-900">Czym jest netpunkt.pl</h2>
+        <p>
+          Serwis umożliwia założenie konta, zdobywanie punktów (m.in. za aktywność w grach, misje i — po zalogowaniu — cashback od zakupów u partnerów)
+          oraz wymianę punktów na nagrody w sklepie, zgodnie z regulaminem. Część funkcji wymaga rejestracji ze względu na saldo, ranking i bezpieczeństwo kont.
+        </p>
+      </section>
+      <section>
+        <h2 className="text-lg font-semibold text-slate-900">Jak zarabiamy</h2>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>Reklamy Google AdSense</strong> — mogą być wyświetlane przed startem gry solo lub multiplayer (oznaczone jako reklama, oddzielone od przycisków gry).
+          </li>
+          <li>
+            <strong>Programy afiliacyjne</strong> — linki do sklepów i ofert finansowych; prowizja od partnera, część przekazywana użytkownikowi jako cashback lub punkty.
+          </li>
+          <li>
+            <strong>Kampanie reklamowe</strong> dla firm w sekcjach B2B (za zgodą administratora).
+          </li>
+        </ul>
+        <p className="mt-2 text-slate-600">
+          Nie jesteśmy bankiem, pośrednikiem kredytowym ani doradcą inwestycyjnym. Oferty w Centrum finansowym pochodzą od podmiotów trzecich — szczegóły na kartach ofert.
+        </p>
+      </section>
+      <section>
+        <h2 className="text-lg font-semibold text-slate-900">Dla kogo</h2>
+        <p>
+          Dla osób pełnoletnich (18+) mieszkających w Polsce, które chcą spędzać czas w grach planszowych i logicznych online
+          oraz korzystać z programu punktowego. Zasady poszczególnych gier publikujemy na stronie{' '}
+          <strong>Zasady gier</strong>.
+        </p>
+      </section>
+      <section>
+        <h2 className="text-lg font-semibold text-slate-900">Kontakt i operator</h2>
+        <p>
+          Pytania o serwis:{' '}
+          <a href="mailto:kontakt@netpunkt.pl" className="text-purple-700 underline">kontakt@netpunkt.pl</a>
+          . Reklamacje:{' '}
+          <a href="mailto:reklamacje@netpunkt.pl" className="text-purple-700 underline">reklamacje@netpunkt.pl</a>.
+          {' '}Dane rejestrowe administratora (NIP, adres siedziby) podajemy na żądanie oraz w umowach B2B — uzupełniamy je też w regulaminie po finalizacji danych firmy.
+        </p>
+      </section>
+    </LegalDocumentLayout>
+  );
+}

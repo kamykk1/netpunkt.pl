@@ -1,5 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
+import { createPageUrl } from '@/utils';
 
 /**
  * Jawne oznaczenie linków afiliacyjnych — zgodnie z wytycznymi Google dla wydawców
@@ -27,7 +29,12 @@ export default function CashbackAffiliateDisclosure({
       <p className={`mt-2 leading-relaxed ${compact ? 'text-[11px]' : ''}`}>{body || defaultBody}</p>
       {!compact && (
         <p className="mt-3 text-xs text-slate-500">
-          Szczegóły znajdziesz w regulaminie i polityce prywatności opublikowanych na netpunkt.pl.
+          Szczegóły:{' '}
+          <Link to={createPageUrl('TermsOfService')} className="text-emerald-700 underline">regulamin</Link>
+          {' · '}
+          <Link to={createPageUrl('PrivacyPolicy')} className="text-emerald-700 underline">polityka prywatności</Link>
+          {' · '}
+          <Link to={createPageUrl('About')} className="text-emerald-700 underline">o nas</Link>.
         </p>
       )}
     </aside>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { Button } from '@/components/ui/button';
@@ -211,8 +212,21 @@ export default function LoginPage() {
                       onChange={(e) => setPrivacyConsent(e.target.checked)}
                     />
                     <span>
-                      Wyrażam zgodę na przetwarzanie moich danych osobowych w celu założenia konta zgodnie z regulaminem
-                      {isSupabaseConfigured ? ' i polityką prywatności netpunkt.pl' : ''}.
+                      Wyrażam zgodę na przetwarzanie moich danych osobowych w celu założenia konta zgodnie z{' '}
+                      <Link to={createPageUrl('TermsOfService')} className="text-purple-700 underline" target="_blank" rel="noopener noreferrer">
+                        regulaminem
+                      </Link>
+                      {isSupabaseConfigured ? (
+                        <>
+                          {' '}i{' '}
+                          <Link to={createPageUrl('PrivacyPolicy')} className="text-purple-700 underline" target="_blank" rel="noopener noreferrer">
+                            polityką prywatności
+                          </Link>
+                        </>
+                      ) : (
+                        ''
+                      )}
+                      .
                     </span>
                   </label>
                 </>
