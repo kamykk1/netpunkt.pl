@@ -8,6 +8,7 @@ import {
   leaveActiveRoom,
   joinGameFromInviteLink,
   expectTicTacToeBoard,
+  expectHostMatchStarted,
 } from './helpers/games.js';
 import fs from 'node:fs';
 
@@ -46,9 +47,10 @@ describeMp('VPS — multiplayer', () => {
       const joinUrl = await copyJoinLink(host);
       expect(joinUrl).toMatch(/join_room=/);
 
+      await leaveActiveRoom(guest);
       await joinGameFromInviteLink(guest, joinUrl);
       await expectTicTacToeBoard(guest, 30_000);
-      await expectTicTacToeBoard(host);
+      await expectHostMatchStarted(host);
     } finally {
       await leaveActiveRoom(host).catch(() => {});
       await leaveActiveRoom(guest).catch(() => {});

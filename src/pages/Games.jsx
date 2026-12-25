@@ -343,7 +343,7 @@ export default function Games() {
       }
     };
     syncWaitingRoom();
-    const timer = setInterval(syncWaitingRoom, 2000);
+    const timer = setInterval(syncWaitingRoom, 1000);
     return () => {
       cancelled = true;
       clearInterval(timer);
