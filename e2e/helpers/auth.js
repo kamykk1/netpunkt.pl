@@ -17,3 +17,11 @@ export function testAccountCreds() {
   if (!email || !password) return null;
   return { email, password };
 }
+
+/** Drugie konto (multiplayer) — opcjonalne. */
+export function testAccount2Creds() {
+  const email = process.env.E2E_TEST_EMAIL_2?.trim();
+  const password = process.env.E2E_TEST_PASSWORD_2;
+  if (!email || !password) return null;
+  return { email, password };
+}
