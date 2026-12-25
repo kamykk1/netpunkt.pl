@@ -26,9 +26,9 @@ export default function TermsOfService() {
         </p>
       </section>
       <section>
-        <h2 className="text-lg font-semibold">§3. Punkty i nagrody</h2>
+        <h2 className="text-lg font-semibold">§3. netPunkt i nagrody</h2>
         <p>
-          Punkty mają charakter lojalnościowy w ramach serwisu; nie są walutą ani instrumentem finansowym.
+          netPunkt mają charakter lojalnościowy w ramach serwisu; nie są walutą ani instrumentem finansowym.
           Wymiana na nagrody odbywa się według aktualnego cennika w sklepie. Administrator może korygować saldo przy błędach technicznych lub cofnięciu transakcji przez partnera.
         </p>
       </section>

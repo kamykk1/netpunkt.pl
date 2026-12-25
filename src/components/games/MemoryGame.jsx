@@ -96,7 +96,7 @@ export default function MemoryGame({ user, onClose }) {
       });
       if (error) throw error;
       const pts = data?.points || 0;
-      if (pts > 0) toast.success(`+${pts} punktów za Memory!`);
+      if (pts > 0) toast.success(`+${pts} netPunktów za Memory!`);
       qc.invalidateQueries({ queryKey: ['gameScores'] });
       qc.invalidateQueries({ queryKey: ['currentUser'] });
     } catch {

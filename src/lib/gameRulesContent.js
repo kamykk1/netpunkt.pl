@@ -10,7 +10,7 @@ export const GAME_RULES = {
       { heading: 'Cel gry', body: 'Przenieś wszystkie karty na cztery stosy według barw (kier, karo, trefl, pik), rosnąco od asa do króla.' },
       { heading: 'Układ', body: 'Siedem kolumn — w każdej widać tylko wierzchnie karty (zakryte pod spodem). Reszta talii leży w stosie. Dobierasz po jednej karcie na odpad.' },
       { heading: 'Ruchy na kolumnach', body: 'Możesz położyć kartę na przeciwnym kolorze i o jeden stopień niższą. Puste miejsce przyjmuje tylko króla.' },
-      { heading: 'Punkty netPunkt', body: 'Wygrana w solo kończy się nagrodą punktową — im mniej ruchów, tym wyższa premia (w granicach ustawień serwera).' },
+      { heading: 'Nagroda netPunkt', body: 'Wygrana w solo kończy się naliczeniem netPunkt — im mniej ruchów, tym wyższa premia (w granicach ustawień serwera).' },
     ],
   },
   pasjans_wyscigowy: {
@@ -20,7 +20,7 @@ export const GAME_RULES = {
       { heading: 'Zasada wyścigu', body: '2–4 graczy w jednym pokoju. Po starcie każdy otrzymuje pełne rozdanie Klondike. Gramy równolegle — nie ma „nie twojej tury”.' },
       { heading: 'Pasek postępu', body: 'Liczba kart na stosach (0–52) jest widoczna u wszystkich. Śledź, ile brakuje rywalom do mety.' },
       { heading: 'Dozwolone akcje', body: 'Dobierz z talii, przenieś kartę z odpadu lub wierzchu kolumny na stos albo na inną kolumnę (jak w pasjansie solo).' },
-      { heading: 'Zwycięstwo', body: 'Pierwszy gracz, który ułoży wszystkie cztery stosy (52 karty), wygrywa mecz i rozliczenie punktów / ELO w pokoju.' },
+      { heading: 'Zwycięstwo', body: 'Pierwszy gracz, który ułoży wszystkie cztery stosy (52 karty), wygrywa mecz i rozliczenie netPunkt (stawka) lub ELO w pokoju.' },
     ],
   },
   literaki: {
@@ -316,7 +316,7 @@ export const GAME_RULES = {
     summary: 'Quiz — zasady zgodne z silnikiem netPunkt.',
     sections: [
       { heading: 'Zasady', body: 'Odpowiadasz na pytania wielokrotnego wyboru w limicie czasu.' },
-      { heading: 'Punkty', body: 'Każda poprawna odpowiedź daje punkty netPunkt według ustawień administratora.' },
+      { heading: 'Nagroda netPunkt', body: 'Każda poprawna odpowiedź może dać netPunkt na konto według ustawień administratora.' },
     ],
   },
   memory: {
@@ -343,7 +343,7 @@ export const GAME_RULES = {
     sections: [
       { heading: 'Sterowanie', body: 'Prowadzisz węża po planszy — zbierasz jedzenie i rośniesz.' },
       { heading: 'Przegrana', body: 'Uderzenie w ścianę lub własny ogon kończy grę.' },
-      { heading: 'Punkty', body: 'Wynik podzielony przez 5 to przybliżona liczba punktów netPunkt.' },
+      { heading: 'Nagroda netPunkt', body: 'Wynik podzielony przez 5 to przybliżona liczba netPunkt na konto.' },
     ],
   },
   slownoku: {

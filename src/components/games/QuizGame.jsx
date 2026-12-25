@@ -37,7 +37,7 @@ export default function QuizGame({ user, onClose }) {
       const pts = data?.points || 0;
       const correct = data?.correct ?? 0;
       setScore(correct);
-      if (pts > 0) toast.success(`+${pts} punktów za quiz!`);
+      if (pts > 0) toast.success(`+${pts} netPunktów za quiz!`);
       qc.invalidateQueries({ queryKey: ['gameScores'] });
       qc.invalidateQueries({ queryKey: ['currentUser'] });
     } catch {

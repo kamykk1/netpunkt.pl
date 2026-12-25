@@ -972,7 +972,7 @@ export default function Games() {
                             <div className="space-y-3">
                               {gameRooms.map(room => {
                                 const isOwn = room.player1_id === user?.id;
-                                const modeBadge = { classic: null, point_duel: { label: '⚔️ Punkty', cls: 'bg-yellow-100 text-yellow-600' }, ranked: { label: '🏆 ELO', cls: 'bg-cyan-100 text-cyan-600' } }[room.game_mode || 'classic'];
+                                const modeBadge = { classic: null, point_duel: { label: '⚔️ netPunkt', cls: 'bg-yellow-100 text-yellow-600' }, ranked: { label: '🏆 ELO', cls: 'bg-cyan-100 text-cyan-600' } }[room.game_mode || 'classic'];
                                 return (
                                   <div key={room.id} data-e2e-room-id={room.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-purple-500/10">
                                     <div className="flex items-center gap-3 flex-wrap">

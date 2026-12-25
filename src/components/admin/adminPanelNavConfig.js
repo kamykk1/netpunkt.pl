@@ -91,6 +91,12 @@ export const ADMIN_NAV_GROUPS = [
         keywords: 'historia punkty ledger',
       },
       {
+        value: 'economy-kpi',
+        label: 'KPI ekonomii',
+        icon: BarChart3,
+        keywords: 'ekonomia zobowiązanie cashback liability kpi',
+      },
+      {
         value: 'invoices',
         label: 'Faktury',
         icon: FileText,

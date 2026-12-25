@@ -58,7 +58,7 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
               <Coins className="w-4 h-4" />
               <span>{Number(product.points_price).toLocaleString()}</span>
             </div>
-            <p className="text-slate-500 text-xs">punktów</p>
+            <p className="text-slate-500 text-xs">netPunktów</p>
           </div>
           <Button onClick={() => onBuy(product)} disabled={!affordable || alreadyOwned}
             size="sm" className={`${affordable && !alreadyOwned ? `bg-gradient-to-r ${config.color}` : 'bg-slate-200'} text-slate-900 min-w-24`}>
@@ -194,7 +194,7 @@ export default function RewardsCatalog() {
                   <Sparkles className="w-6 h-6 text-yellow-600" />
                   <h1 className="text-3xl font-bold text-slate-900">{catalogTitle}</h1>
                 </div>
-                <p className="text-slate-500">Punkty, złotówki lub hybryda — według ceny produktu w sklepie</p>
+                <p className="text-slate-500">netPunkt, złotówki lub hybryda — według ceny produktu w sklepie</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="px-5 py-3 bg-gradient-to-r from-yellow-500/20 to-amber-500/20 rounded-2xl border border-yellow-500/30">

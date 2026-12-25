@@ -19,7 +19,7 @@ const META_FOOTER = `<p style="color:#94a3b8;font-size:13px;margin:16px 0 0">Two
 export function buildEmailBrandHeader({ showBolt = true, logoUrl = NETPUNKT_EMAIL_LOGO_URL } = {}) {
   const boltCell = showBolt
     ? `<td style="vertical-align:middle;padding-right:10px">
-        <img src="${NETPUNKT_BOLT_LOGO_URL}" alt="Punkty netPunkt" width="36" height="36" style="display:block;border:0"/>
+        <img src="${NETPUNKT_BOLT_LOGO_URL}" alt="Saldo netPunkt" width="36" height="36" style="display:block;border:0"/>
       </td>`
     : '';
   const logoSrc = logoUrl || NETPUNKT_EMAIL_LOGO_URL;

@@ -18,8 +18,8 @@ export default function About() {
       <section>
         <h2 className="text-lg font-semibold text-slate-900">Czym jest netpunkt.pl</h2>
         <p>
-          Serwis umożliwia założenie konta, zdobywanie punktów (m.in. za aktywność w grach, misje i — po zalogowaniu — cashback od zakupów u partnerów)
-          oraz wymianę punktów na nagrody w sklepie, zgodnie z regulaminem. Część funkcji wymaga rejestracji ze względu na saldo, ranking i bezpieczeństwo kont.
+          Serwis umożliwia założenie konta, zdobywanie netPunkt (m.in. za aktywność w grach, misje i — po zalogowaniu — cashback od zakupów u partnerów)
+          oraz wymianę netPunkt na nagrody w sklepie, zgodnie z regulaminem. Część funkcji wymaga rejestracji ze względu na saldo, ranking i bezpieczeństwo kont.
         </p>
       </section>
       <section>

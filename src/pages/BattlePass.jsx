@@ -42,7 +42,7 @@ export default function BattlePass() {
       
       const price = currentBP.premium_price_points || 5000;
       if ((user?.points_balance || 0) < price) {
-        throw new Error('Niewystarczająca ilość punktów');
+        throw new Error('Niewystarczająca ilość netPunktów');
       }
 
       if (userBattlePass) {

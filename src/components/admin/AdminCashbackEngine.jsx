@@ -137,7 +137,7 @@ function TxStatusControls({ tx }) {
     },
     onSuccess: (_, status) => {
       queryClient.invalidateQueries({ queryKey: ['adminCashbackTx'] });
-      toast.success(status === 'approved' ? 'Zatwierdzono — punkty przyznane.' : 'Odrzucono transakcję.');
+      toast.success(status === 'approved' ? 'Zatwierdzono — netPunkt przyznane.' : 'Odrzucono transakcję.');
     },
     onError: (err) => toast.error(err?.message || 'Błąd zmiany statusu.'),
   });
@@ -459,7 +459,7 @@ export default function AdminCashbackEngine() {
     },
     onSuccess: (_, { decision }) => {
       queryClient.invalidateQueries({ queryKey: ['adminCashbackPayouts'] });
-      toast.success(decision === 'paid' ? 'Wypłata oznaczona jako zrealizowana.' : 'Wypłata odrzucona — punkty zwrócone użytkownikowi.');
+      toast.success(decision === 'paid' ? 'Wypłata oznaczona jako zrealizowana.' : 'Wypłata odrzucona — netPunkt zwrócone użytkownikowi.');
     },
     onError: (err) => toast.error(err?.message || 'Błąd decyzji.'),
   });

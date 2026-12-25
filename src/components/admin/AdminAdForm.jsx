@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +44,19 @@ const AFFILIATE_NETWORKS = [
 ];
 
 export default function AdminAdForm({ isOpen, onClose, onSubmit, editingAd, isLoading }) {
+  const { data: settingsRows } = useQuery({
+    queryKey: ['site-settings-ads-limits'],
+    queryFn: () => base44.entities.SiteSetting.list(),
+    staleTime: 120_000,
+  });
+  const adsDefaults = React.useMemo(() => {
+    const map = Object.fromEntries((settingsRows || []).map((r) => [r.setting_key, r.setting_value]));
+    return {
+      defaultReward: parseInt(map.ads_default_points_reward, 10) || 25,
+      maxReward: parseInt(map.ads_max_points_reward, 10) || 150,
+    };
+  }, [settingsRows]);
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -84,7 +99,7 @@ export default function AdminAdForm({ isOpen, onClose, onSubmit, editingAd, isLo
         url: '',
         image_url: '',
         ad_type: 'ptc',
-        points_reward: '',
+        points_reward: String(adsDefaults.defaultReward),
         view_duration: 30,
         max_views: 100,
         category: 'general',
@@ -95,7 +110,7 @@ export default function AdminAdForm({ isOpen, onClose, onSubmit, editingAd, isLo
         event_multiplier: 1,
       });
     }
-  }, [editingAd, isOpen]);
+  }, [editingAd, isOpen, adsDefaults.defaultReward]);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -103,9 +118,14 @@ export default function AdminAdForm({ isOpen, onClose, onSubmit, editingAd, isLo
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const reward = parseInt(formData.points_reward, 10) || 0;
+    if (reward < 1 || reward > adsDefaults.maxReward) {
+      window.alert(`Nagroda musi być od 1 do ${adsDefaults.maxReward} netPunktów.`);
+      return;
+    }
     onSubmit({
       ...formData,
-      points_reward: parseInt(formData.points_reward) || 0,
+      points_reward: reward,
       view_duration: parseInt(formData.view_duration) || 30,
       max_views: parseInt(formData.max_views) || 100,
       priority: parseInt(formData.priority) || 1,
@@ -176,15 +196,17 @@ export default function AdminAdForm({ isOpen, onClose, onSubmit, editingAd, isLo
 
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label className="text-slate-600">Punkty *</Label>
+              <Label className="text-slate-600">netPunktów *</Label>
               <Input
                 type="number"
                 min="1"
+                max={adsDefaults.maxReward}
                 value={formData.points_reward}
                 onChange={(e) => handleChange('points_reward', e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900"
                 required
               />
+              <p className="text-xs text-slate-500">Maks. {adsDefaults.maxReward} (ustawienie ads_max_points_reward)</p>
             </div>
             <div className="space-y-2">
               <Label className="text-slate-600">Czas (s)</Label>
