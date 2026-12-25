@@ -128,12 +128,10 @@ export default function AdminCashbackPageEditor() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
-            ['wallet_approved_label', 'Etykieta: zatwierdzony cashback'],
-            ['wallet_pending_label', 'Etykieta: oczekujący cashback'],
-            ['wallet_pending_points_label', 'Etykieta: oczekujące punkty'],
-            ['wallet_approved_points_label', 'Etykieta: punkty zatwierdzone'],
-            ['wallet_approved_points_hint', 'Podpis pod punktami zatwierdzonymi'],
-            ['payout_button', 'Przycisk wypłaty'],
+            ['wallet_approved_label', 'Etykieta: zatwierdzony cashback (netPunkt)'],
+            ['wallet_approved_hint', 'Podpis pod zatwierdzonym cashbackiem'],
+            ['wallet_pending_label', 'Etykieta: oczekujący cashback (netPunkt)'],
+            ['wallet_pending_hint', 'Podpis pod oczekującym cashbackiem'],
           ].map(([key, label]) => (
             <div key={key}>
               <Label>{label}</Label>

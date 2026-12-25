@@ -1,20 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Gift, Coins, Clock, CheckCircle, XCircle, ShoppingBag, Loader2,
-  Wallet, ArrowUpRight, Users, Search, Sparkles, Percent,
+  ArrowUpRight, Users, Search, Sparkles, Percent,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
@@ -37,83 +34,6 @@ const statusConfig = {
   declined: { color: 'bg-red-100 text-red-600', icon: XCircle, label: 'Odrzucone' },
 };
 
-function PayoutDialog({ open, onClose, balance }) {
-  const queryClient = useQueryClient();
-  const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState('points');
-  const [details, setDetails] = useState('');
-
-  const requestMutation = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc('cashback_request_payout', {
-        p_amount: Number(amount),
-        p_method: method,
-        p_details: details || null,
-      });
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cashbackWallet'] });
-      queryClient.invalidateQueries({ queryKey: ['cashbackPayouts'] });
-      toast.success('Wniosek o wypłatę złożony. netPunktów zostały zablokowane do czasu decyzji administratora.');
-      onClose();
-      setAmount('');
-      setDetails('');
-    },
-    onError: (err) => toast.error(err?.message?.replace(/^.*?: /, '') || 'Nie udało się złożyć wniosku.'),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="bg-white border-slate-200 sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-slate-900">Wypłać punkty</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div>
-            <Label className="text-slate-700">Kwota (dostępne: <NetPunktAmount value={balance} />)</Label>
-            <Input
-              type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)}
-              placeholder="np. 500" className="mt-1.5 border-slate-300"
-            />
-          </div>
-          <div>
-            <Label className="text-slate-700">Metoda</Label>
-            <select
-              value={method} onChange={(e) => setMethod(e.target.value)}
-              className="mt-1.5 w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900"
-            >
-              <option value="points">netPunktów</option>
-              <option value="bank_transfer">Przelew bankowy</option>
-              <option value="paypal">PayPal</option>
-              <option value="crypto">Kryptowaluta</option>
-            </select>
-          </div>
-          <div>
-            <Label className="text-slate-700">Dane do wypłaty (nr konta, e-mail PayPal itp.)</Label>
-            <Textarea
-              value={details} onChange={(e) => setDetails(e.target.value)}
-              placeholder="Uzupełnij, jeśli metoda wymaga danych" className="mt-1.5 border-slate-300" rows={2}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} className="border-slate-300 text-slate-700">Anuluj</Button>
-          <Button
-            onClick={() => requestMutation.mutate()}
-            disabled={requestMutation.isPending || !amount || Number(amount) <= 0 || Number(amount) > balance}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
-          >
-            {requestMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Wallet className="w-4 h-4 mr-2" />}
-            Złóż wniosek
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 const SORT_OPTIONS = [
   { id: 'featured', label: 'Polecane' },
   { id: 'rate', label: 'Najwyższy %' },
@@ -124,11 +44,10 @@ const SORT_OPTIONS = [
 export default function Cashback() {
   usePageSeo({
     title: 'Cashback i kupony',
-    description: 'Zwrot części ceny zakupów w setkach sklepów. Aktywuj cashback jednym kliknięciem, kopiuj kody rabatowe i wypłacaj punkty na netPunkt.',
+    description: 'Zwrot części ceny zakupów w setkach sklepów. Aktywuj cashback jednym kliknięciem, kopiuj kody rabatowe — nagroda w netPunkt na koncie.',
     canonicalPath: '/Cashback',
   });
 
-  const [payoutOpen, setPayoutOpen] = useState(false);
   const [category, setCategory] = useState('all');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -317,36 +236,33 @@ export default function Cashback() {
   const approvedPoints = Math.floor(approvedPln * pointRate);
 
   const walletGrid = (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-6">
-      <Card className="bg-emerald-50 border-emerald-200 shadow-md">
-        <CardContent className="p-3 sm:p-4">
-          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_label}</p>
-          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{approvedPln.toFixed(2)} zł</p>
-          <CheckCircle className="w-5 h-5 text-emerald-600 mt-1" />
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 items-start">
+      <Card className="bg-emerald-50 border-emerald-200 shadow-md h-auto">
+        <CardContent className="p-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-slate-600 text-xs font-medium">{copy.wallet_approved_label}</p>
+            <div className="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900">
+              <NetPunktAmount value={approvedPoints} numberClassName="text-xl sm:text-2xl font-bold text-emerald-800" />
+            </div>
+            {copy.wallet_approved_hint ? (
+              <p className="text-slate-500 text-[11px] leading-snug mt-2">{copy.wallet_approved_hint}</p>
+            ) : null}
+          </div>
+          <CheckCircle className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden />
         </CardContent>
       </Card>
-      <Card className="bg-amber-50 border-amber-200 shadow-md">
-        <CardContent className="p-3 sm:p-4">
-          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_label}</p>
-          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">{pendingPln.toFixed(2)} zł</p>
-          <Clock className="w-5 h-5 text-amber-600 mt-1" />
-        </CardContent>
-      </Card>
-      <Card className="bg-white border-amber-200 shadow-md">
-        <CardContent className="p-3 sm:p-4">
-          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_pending_points_label}</p>
-          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5"><NetPunktAmount value={pendingPoints} /></p>
-          <p className="text-slate-400 text-[10px] leading-snug line-clamp-2 mt-0.5">{copy.wallet_pending_points_hint}</p>
-        </CardContent>
-      </Card>
-      <Card className="bg-white border-emerald-200 shadow-md">
-        <CardContent className="p-3 sm:p-4 flex flex-col h-full">
-          <p className="text-slate-500 text-[11px] sm:text-xs leading-tight line-clamp-2">{copy.wallet_approved_points_label}</p>
-          <p className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5"><NetPunktAmount value={approvedPoints} /></p>
-          <p className="text-slate-400 text-[10px] leading-snug line-clamp-3 mt-0.5 flex-1">{copy.wallet_approved_points_hint}</p>
-          <Button onClick={() => setPayoutOpen(true)} size="sm" className="w-full mt-2 h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
-            <Wallet className="w-3.5 h-3.5 mr-1" />{copy.payout_button}
-          </Button>
+      <Card className="bg-amber-50 border-amber-200 shadow-md h-auto">
+        <CardContent className="p-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-slate-600 text-xs font-medium">{copy.wallet_pending_label}</p>
+            <div className="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900">
+              <NetPunktAmount value={pendingPoints} numberClassName="text-xl sm:text-2xl font-bold text-amber-900" />
+            </div>
+            {copy.wallet_pending_hint ? (
+              <p className="text-slate-500 text-[11px] leading-snug mt-2">{copy.wallet_pending_hint}</p>
+            ) : null}
+          </div>
+          <Clock className="w-6 h-6 text-amber-600 shrink-0" aria-hidden />
         </CardContent>
       </Card>
     </div>
@@ -536,7 +452,9 @@ export default function Cashback() {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-emerald-700 font-bold">+{Number(tx.cashback_amount).toFixed(2)} zł</p>
+                      <p className="text-emerald-700 font-bold flex justify-end">
+                        +<NetPunktAmount value={Math.floor(Number(tx.cashback_amount || 0) * pointRate)} />
+                      </p>
                       <Badge className={cfg.color}>{cfg.label}</Badge>
                     </div>
                   </div>
@@ -644,7 +562,6 @@ export default function Cashback() {
         {pageConfig.sectionOrder.filter((id) => id !== 'wallet').map((id) => sectionBlocks[id]).filter(Boolean)}
       </div>
 
-      <PayoutDialog open={payoutOpen} onClose={() => setPayoutOpen(false)} balance={profile?.points_balance ?? 0} />
     </div>
   );
 }
