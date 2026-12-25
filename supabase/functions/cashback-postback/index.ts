@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { isPostbackSecretStrong, timingSafeEqual } from "../_shared/postbackSecret.ts";
 import { enforcePostbackRateLimit } from "../_shared/postbackRateLimit.ts";
 import { postbackJson } from "../_shared/postbackResponse.ts";
+import { userCashbackFromCommission } from "../_shared/cashbackUserShare.ts";
 
 // Per-network param normalizers for the new cashback engine postback.
 function normalize(network: string, url: URL, body: Record<string, unknown>) {
@@ -118,7 +119,15 @@ Deno.serve(async (req: Request) => {
       return postbackJson( { error: "Invalid amounts" }, 400);
     }
 
-    const cashbackAmount = payload.commissionAmount > 0 ? payload.commissionAmount : 0;
+    const { data: shareRow } = await admin
+      .from("site_settings")
+      .select("setting_value")
+      .eq("setting_key", "cashback_user_share_percent")
+      .maybeSingle();
+    const cashbackAmount = userCashbackFromCommission(
+      payload.commissionAmount,
+      shareRow?.setting_value,
+    );
     const status = mapStatus(payload.status);
 
     const { data: txId, error } = await admin.rpc("cashback_record_tx", {

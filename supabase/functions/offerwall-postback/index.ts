@@ -126,13 +126,19 @@ Deno.serve(async (req: Request) => {
     return postbackJson({ ok: true, duplicate: true });
   }
 
+  const { data: ptsPerUsdRow } = await supabase
+    .from("site_settings")
+    .select("setting_value")
+    .eq("setting_key", "offerwall_points_per_usd")
+    .maybeSingle();
+  const ptsPerUsd = Math.max(1, parseFloat(String(ptsPerUsdRow?.setting_value ?? "200")) || 200);
+
   // Calculate points: use explicit points from postback, or estimate from payout
   let points = 0;
   if (pointsStr && Number(pointsStr) > 0) {
     points = Math.round(Number(pointsStr) * (Number(network.points_multiplier) || 1));
   } else if (payoutUsd > 0) {
-    // Approximate: $1 USD payout ≈ 500 points (site operator keeps the spread)
-    points = Math.round(payoutUsd * 500 * (Number(network.points_multiplier) || 1));
+    points = Math.round(payoutUsd * ptsPerUsd * (Number(network.points_multiplier) || 1));
   }
 
   if (points <= 0) {

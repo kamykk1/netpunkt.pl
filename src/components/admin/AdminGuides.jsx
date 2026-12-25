@@ -205,7 +205,7 @@ const GUIDES = [
             <p>System rozpoznaje statusy: <code>approved/confirmed/1/true</code> → zatwierdzona, <code>declined/rejected/0/false</code> → odrzucona, wszystko inne → <em>oczekująca</em>.</p>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>1 PLN cashbacku = 100 netpunktów</strong> — naliczane automatycznie przy zatwierdzeniu transakcji.</li>
-              <li>Polecający użytkownika dostaje automatycznie <strong>10% prowizji</strong> (jeśli miał kod polecającego).</li>
+              <li>Polecający dostaje <strong>referral_bonus_percent</strong>% netpunktów od zatwierdzonego cashbacku poleconego (jeśli był kod).</li>
               <li>Transakcje są zabezpieczone przed dublowaniem (ten sam numer transakcji nie naliczy się dwa razy).</li>
               <li>Statusy możesz też zmieniać ręcznie w zakładce <strong>Cashback</strong> w panelu.</li>
             </ul>
@@ -244,7 +244,7 @@ const GUIDES = [
             ['cashback_confirmed', 'zatwierdzone środki — dostępne do wypłaty'],
             ['cashback_pending', 'transakcje oczekujące na zatwierdzenie przez sieć'],
             ['total_withdrawn', 'suma historycznych wypłat'],
-            ['referral_earnings', 'zebrane 10% prowizji od poleconych'],
+            ['referral_earnings', 'zebrane netpunkty z poleceń (cashback + MLM)'],
           ]} />
         ),
       },
@@ -461,7 +461,7 @@ const GUIDES = [
     title: 'Program poleceń i prowizje',
     icon: Users,
     color: 'text-pink-600',
-    summary: 'Link polecającego, 10% prowizji od cashbacku, bonus za polecenie.',
+    summary: 'Link polecającego, prowizja od cashbacku (ustawienie %), bonus za polecenie.',
     steps: [
       {
         title: 'Link polecającego',
@@ -474,9 +474,9 @@ const GUIDES = [
         ),
       },
       {
-        title: 'Prowizja od cashbacku (10%)',
+        title: 'Prowizja od cashbacku (referral_bonus_percent)',
         children: (
-          <p>Przy każdym zatwierdzeniu transakcji cashback polecający dostaje automatycznie <strong>10%</strong> wartości cashbacku w punktach. Kwota dopisuje się do salda <code>referral_earnings</code> i historii netpunktów. Procent jest wbudowany w silnik cashback.</p>
+          <p>Przy zatwierdzeniu cashbacku polecający dostaje <strong>referral_bonus_percent</strong>% netpunktów naliczonych poleconemu. Kwota trafia do <code>referral_earnings</code> i historii netpunktów (SQL: <code>cashback_set_tx_status</code>).</p>
         ),
       },
       {

@@ -149,7 +149,7 @@ export function buildDefaultLandingPageConfig(legacy = {}) {
           'i zbieraj netpunkty które wymienisz na zakupy, nagrody lub też przelew bankowy.',
         ctaPrimary: 'Zacznij za darmo',
         ctaSecondary: 'Zobacz ranking',
-        trustItems: ['Darmowa rejestracja', 'Wypłata min. 1 000 netpunktów', 'Bezpieczna platforma'],
+        trustItems: ['Darmowa rejestracja', 'Wypłata od 3 000 netpunktów (30 zł)', 'Bezpieczna platforma'],
       },
       how_it_works: {
         title: 'Jak to działa?',
