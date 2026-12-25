@@ -35,7 +35,7 @@ export default function TermsOfService() {
       <section>
         <h2 className="text-lg font-semibold">§4. Cashback i linki partnerskie</h2>
         <p>
-          Cashback i prowizje zależą od regulaminów sklepów i sieci afiliacyjnych. NetPunkt nie gwarantuje przyznania prowizji —
+          Cashback i prowizje zależą od regulaminów sklepów i sieci afiliacyjnych. netPunkt nie gwarantuje przyznania prowizji —
           rozliczenia następują po zatwierdzeniu przez partnera. Linki są oznaczone jako partnerskie; ceny produktów w sklepach ustala wyłącznie sprzedawca.
         </p>
       </section>

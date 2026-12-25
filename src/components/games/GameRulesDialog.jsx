@@ -16,7 +16,7 @@ export default function GameRulesDialog({ open, onClose, gameKey, onPlay, catalo
         <DialogHeader>
           <DialogTitle className="text-slate-900">{rules.title}</DialogTitle>
           <DialogDescription className="text-left text-slate-500 text-sm">
-            Skrót zasad obowiązujących na serwerze NetPunkt — szczegóły weryfikuje silnik gry.
+            Skrót zasad obowiązujących na serwerze netPunkt — szczegóły weryfikuje silnik gry.
           </DialogDescription>
         </DialogHeader>
         {rules.summary && (

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { BookOpen, ShieldCheck, Scale } from 'lucide-react';
-import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+import NetPunktWord from '@/components/NetPunktWord.jsx';
 
 /** Treść redakcyjna pod wymagania AdSense — wartość poza samą listą ofert afiliacyjnych. */
 export default function FinancialEditorialSection() {
@@ -14,10 +14,8 @@ export default function FinancialEditorialSection() {
           Jak korzystać z Centrum Finansowego
         </h2>
         <p className="text-slate-600 text-sm mt-2 leading-relaxed max-w-3xl">
-          Ta sekcja porównuje oferty partnerskie (kredyty, konta, lokaty) i informuje o nagrodzie w walucie serwisu —
-          <span className="inline-flex items-center gap-0.5 font-medium text-slate-800 mx-1">
-            <NetPunktIcon className="w-3.5 h-3.5 text-amber-500 inline" /> netpunktach
-          </span>
+          Ta sekcja porównuje oferty partnerskie (kredyty, konta, lokaty) i informuje o nagrodzie w{' '}
+          <NetPunktWord count={5} iconClassName="w-3.5 h-3.5 text-amber-500" wordClassName="font-medium text-slate-800" />{' '}
           po zatwierdzeniu wniosku. Nie zastępuje konsultacji z doradcą finansowym ani oficjalnych tabelek banku.
         </p>
       </header>
@@ -34,10 +32,10 @@ export default function FinancialEditorialSection() {
         </article>
         <article className="rounded-xl bg-slate-50 border border-slate-100 p-4">
           <h3 className="font-semibold text-slate-900 flex items-center gap-2 mb-2">
-            <NetPunktIcon className="w-4 h-4 text-amber-500" /> Netpunkty za wniosek
+            <NetPunktWord count={5} iconClassName="w-4 h-4 text-amber-500" wordClassName="font-semibold" /> za wniosek
           </h3>
           <p className="text-slate-600 leading-relaxed">
-            Po kliknięciu „Złóż wniosek” przechodzisz na stronę partnera. Netpunkty trafiają na konto dopiero po potwierdzeniu
+            Po kliknięciu „Złóż wniosek” przechodzisz na stronę partnera. netPunktów trafiają na konto dopiero po potwierdzeniu
             konwersji przez sieć afiliacyjną (zwykle 1–14 dni roboczych). Wymagane jest{' '}
             <Link to={createPageUrl('Login')} className="text-cyan-700 underline">konto użytkownika</Link>.
           </p>
@@ -48,7 +46,7 @@ export default function FinancialEditorialSection() {
           </h3>
           <p className="text-slate-600 leading-relaxed">
             netpunkt.pl nie jest bankiem, pośrednikiem kredytowym ani doradcą inwestycyjnym. Linki partnerskie mogą generować
-            przychód serwisu — część przekazujemy jako netpunkty. Szczegóły w{' '}
+            przychód serwisu — część przekazujemy jako netPunktów. Szczegóły w{' '}
             <Link to={createPageUrl('About')} className="text-cyan-700 underline">O nas</Link> i{' '}
             <Link to={createPageUrl('TermsOfService')} className="text-cyan-700 underline">regulaminie</Link>.
           </p>

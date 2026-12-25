@@ -118,7 +118,7 @@ const GUIDES = [
               ['subid_template', 'Gdy sieć wymaga kliku w konkretnym miejscu URL: wklej adres z placeholderem {CLICK_ID} i system podstawi tam identyfikator kliknięcia.'],
             ]} />
             <CopyBlock label="Przykład — Admitad (parametr w query)" value={`${guideApiBase().replace('.supabase.co', '')} — sklep: https://sklep.pl/?ref=XXX  +  subid_param: subid`} mono={false} />
-            <CopyBlock label="Przykład — szablon w URL" value="https://sklep.pl/rejestracja?source=netpunkt&sid={CLICK_ID}" mono={false} />
+            <CopyBlock label="Przykład — szablon w URL" value="https://sklep.pl/rejestracja?source=netPunkt&sid={CLICK_ID}" mono={false} />
           </>
         ),
       },
@@ -199,13 +199,13 @@ const GUIDES = [
         ),
       },
       {
-        title: 'Statusy i naliczanie netpunktów',
+        title: 'Statusy i naliczanie netPunktów',
         children: (
           <>
             <p>System rozpoznaje statusy: <code>approved/confirmed/1/true</code> → zatwierdzona, <code>declined/rejected/0/false</code> → odrzucona, wszystko inne → <em>oczekująca</em>.</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong>1 PLN cashbacku = 100 netpunktów</strong> — naliczane automatycznie przy zatwierdzeniu transakcji.</li>
-              <li>Polecający dostaje <strong>referral_bonus_percent</strong>% netpunktów od zatwierdzonego cashbacku poleconego (jeśli był kod).</li>
+              <li><strong>1 PLN cashbacku = 100 netPunktów</strong> — naliczane automatycznie przy zatwierdzeniu transakcji.</li>
+              <li>Polecający dostaje <strong>referral_bonus_percent</strong>% netPunktów od zatwierdzonego cashbacku poleconego (jeśli był kod).</li>
               <li>Transakcje są zabezpieczone przed dublowaniem (ten sam numer transakcji nie naliczy się dwa razy).</li>
               <li>Statusy możesz też zmieniać ręcznie w zakładce <strong>Cashback</strong> w panelu.</li>
             </ul>
@@ -224,7 +224,7 @@ const GUIDES = [
       {
         title: 'Jak użytkownik wypłaca cashback',
         children: (
-          <p>Na stronie <strong>Cashback</strong> użytkownik klika „Wypłać", podaje kwotę (nie większą niż zatwierdzone środki), metodę i dane do wypłaty. Netpunkty są <strong>natychmiast blokowane</strong> — nie da się wypłacić dwa razy tej samej kwoty.</p>
+          <p>Na stronie <strong>Cashback</strong> użytkownik klika „Wypłać", podaje kwotę (nie większą niż zatwierdzone środki), metodę i dane do wypłaty. netPunktów są <strong>natychmiast blokowane</strong> — nie da się wypłacić dwa razy tej samej kwoty.</p>
         ),
       },
       {
@@ -244,7 +244,7 @@ const GUIDES = [
             ['cashback_confirmed', 'zatwierdzone środki — dostępne do wypłaty'],
             ['cashback_pending', 'transakcje oczekujące na zatwierdzenie przez sieć'],
             ['total_withdrawn', 'suma historycznych wypłat'],
-            ['referral_earnings', 'zebrane netpunkty z poleceń (cashback + MLM)'],
+            ['referral_earnings', 'zebrane netPunktów z poleceń (cashback + MLM)'],
           ]} />
         ),
       },
@@ -282,7 +282,7 @@ const GUIDES = [
         ),
       },
       {
-        title: 'Netpunkty za akcje (wniosek / sprzedaż)',
+        title: 'netPunktów za akcje (wniosek / sprzedaż)',
         children: (
           <>
             <p>Liczbę punktów za daną akcję ustawiasz kluczami <code>sp_points_&lt;akcja&gt;</code> w Ustawieniach, np. <code>sp_points_loan</code> (wniosek kredytowy), <code>sp_points_account</code> (założenie konta), <code>sp_points_investment</code> (lokata/inwestycja), <code>sp_points_mortgage</code> (hipoteka). Alternatywnie możesz ustawić punkty per produkt w regułach produktów (zakładka <strong>Reguły finansowe</strong>).</p>
@@ -384,7 +384,7 @@ const GUIDES = [
       {
         title: 'Dodaj sieć offerwall',
         children: (
-          <p>Zakładka <strong>Offerwall</strong> w panelu → dodaj sieć: <strong>slug</strong> (np. <code>mylead</code>, <code>cpagrip</code>), <strong>sekret postbacku</strong> (dowolny wygenerowany, np. 40 znaków; musi być identyczny jak w panelu sieci) oraz <strong>mnożnik netpunktów</strong> (1 = standardowo). Włącz sieć (<em>aktywna</em>).</p>
+          <p>Zakładka <strong>Offerwall</strong> w panelu → dodaj sieć: <strong>slug</strong> (np. <code>mylead</code>, <code>cpagrip</code>), <strong>sekret postbacku</strong> (dowolny wygenerowany, np. 40 znaków; musi być identyczny jak w panelu sieci) oraz <strong>mnożnik netPunktów</strong> (1 = standardowo). Włącz sieć (<em>aktywna</em>).</p>
         ),
       },
       {
@@ -411,7 +411,7 @@ const GUIDES = [
         children: (
           <ul className="list-disc pl-5 space-y-1">
             <li>Postback bez poprawnego sekretu jest odrzucany (401) — sieć musi wysyłać sekret.</li>
-            <li>Netpunkty przyznaje wyłącznie serwer; przeglądarka użytkownika nie ma wpływu na kwotę.</li>
+            <li>netPunktów przyznaje wyłącznie serwer; przeglądarka użytkownika nie ma wpływu na kwotę.</li>
             <li>Ta sama transakcja (ten sam transaction_id) nie naliczy punktów drugi raz.</li>
           </ul>
         ),
@@ -428,7 +428,7 @@ const GUIDES = [
       {
         title: 'Utwórz program partnerski',
         children: (
-          <p>Zakładka <strong>Programy partnerskie</strong> → dodaj program: <strong>slug</strong> (identyfikator używany w URL postbacku), <strong>sekret API</strong> (OBOWIĄZKOWY — program bez sekretu odrzuca wszystkie postbacki), <strong>prowizja</strong> (typ i wartość), <strong>mnożnik netpunktów</strong>, <strong>domyślne netpunkty za akcję</strong>. Włącz program.</p>
+          <p>Zakładka <strong>Programy partnerskie</strong> → dodaj program: <strong>slug</strong> (identyfikator używany w URL postbacku), <strong>sekret API</strong> (OBOWIĄZKOWY — program bez sekretu odrzuca wszystkie postbacki), <strong>prowizja</strong> (typ i wartość), <strong>mnożnik netPunktów</strong>, <strong>domyślne netPunktów za akcję</strong>. Włącz program.</p>
         ),
       },
       {
@@ -449,9 +449,9 @@ const GUIDES = [
         ),
       },
       {
-        title: 'Netpunkty za akcje',
+        title: 'netPunktów za akcje',
         children: (
-          <p>Kolejność ustalania netpunktów: (1) klucz <code>sp_points_&lt;akcja&gt;</code> dla systempartnerski, (2) reguła produktu w <strong>partner_product_rules</strong>, (3) domyślne netpunkty programu. Wszystko mnożone przez mnożnik programu. Limit bezpieczeństwa: maksymalnie 20 000 punktów na jeden postback.</p>
+          <p>Kolejność ustalania netPunktów: (1) klucz <code>sp_points_&lt;akcja&gt;</code> dla systempartnerski, (2) reguła produktu w <strong>partner_product_rules</strong>, (3) domyślne netPunktów programu. Wszystko mnożone przez mnożnik programu. Limit bezpieczeństwa: maksymalnie 20 000 punktów na jeden postback.</p>
         ),
       },
     ],
@@ -476,7 +476,7 @@ const GUIDES = [
       {
         title: 'Prowizja od cashbacku (referral_bonus_percent)',
         children: (
-          <p>Przy zatwierdzeniu cashbacku polecający dostaje <strong>referral_bonus_percent</strong>% netpunktów naliczonych poleconemu. Kwota trafia do <code>referral_earnings</code> i historii netpunktów (SQL: <code>cashback_set_tx_status</code>).</p>
+          <p>Przy zatwierdzeniu cashbacku polecający dostaje <strong>referral_bonus_percent</strong>% netPunktów naliczonych poleconemu. Kwota trafia do <code>referral_earnings</code> i historii netPunktów (SQL: <code>cashback_set_tx_status</code>).</p>
         ),
       },
       {
@@ -492,7 +492,7 @@ const GUIDES = [
     title: 'Bezpieczeństwo — jak chroniony jest system',
     icon: ShieldCheck,
     color: 'text-red-500',
-    summary: 'Sekrety, uprawnienia i zabezpieczenia przed nadużyciami netpunktów.',
+    summary: 'Sekrety, uprawnienia i zabezpieczenia przed nadużyciami netPunktów.',
     steps: [
       {
         title: 'Sekrety i klucze',
@@ -519,7 +519,7 @@ const GUIDES = [
           <ul className="list-disc pl-5 space-y-1">
             <li>Transakcje są <strong>idempotentne</strong> — ten sam numer transakcji nie naliczy punktów dwa razy.</li>
             <li>Wypłata cashbacku atomowo blokuje punkty — nie da się wypłacić środków dwa razy.</li>
-            <li>Netpunkty przyznawane są dopiero przy statusie <em>zatwierdzona</em>; domyślnie każda nowa transakcja jest <em>oczekująca</em>.</li>
+            <li>netPunktów przyznawane są dopiero przy statusie <em>zatwierdzona</em>; domyślnie każda nowa transakcja jest <em>oczekująca</em>.</li>
             <li>Gra multiplayer rozliczana jest przez serwer — ruchy i wyniki nie pochodzą z przeglądarki.</li>
           </ul>
         ),

@@ -62,7 +62,7 @@ export default function Game358Game({ room, currentUser, onGameEnd }) {
       <div className="flex flex-wrap justify-center gap-2">
         {(st.players || []).map((p) => (
           <Badge key={p.id} className="bg-slate-100 text-slate-800">
-            {p.name}: {st.scores?.[p.id] ?? 0} netpunktów · {st.tricksWon?.[p.id] ?? 0}/{st.contracts?.[p.id]} lew
+            {p.name}: {st.scores?.[p.id] ?? 0} netPunktów · {st.tricksWon?.[p.id] ?? 0}/{st.contracts?.[p.id]} lew
           </Badge>
         ))}
       </div>

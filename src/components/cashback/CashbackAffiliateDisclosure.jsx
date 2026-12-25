@@ -14,7 +14,7 @@ export default function CashbackAffiliateDisclosure({
   compact = false,
 }) {
   const defaultBody =
-    'NetPunkt może otrzymać prowizję od sklepów, gdy kupujesz po wejściu przez nasz link. Część tej prowizji oddajemy Ci jako cashback w punktach. '
+    'netPunkt może otrzymać prowizję od sklepów, gdy kupujesz po wejściu przez nasz link. Część tej prowizji oddajemy Ci jako cashback w punktach. '
     + 'To nie podnosi ceny produktu w sklepie. Reklamy Google (jeśli są wyświetlane) są oddzielone od listy sklepów i nie zastępują treści redakcyjnej.';
 
   return (

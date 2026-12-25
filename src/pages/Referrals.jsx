@@ -182,8 +182,8 @@ export default function Referrals() {
         {/* Dashboard stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           {[
-            { label: 'Łączne zarobki', value: totalEarnings.toLocaleString() + ' netpunktów', icon: Gift, color: 'text-purple-600', bg: 'from-purple-600/20 to-purple-900/20 border-purple-200' },
-            { label: `Zarobki (${PERIOD_OPTIONS.find(o=>o.value===period)?.label || ''})`, value: periodEarnings.toLocaleString() + ' netpunktów', icon: TrendingUp, color: 'text-emerald-600', bg: 'from-emerald-600/10 to-emerald-900/10 border-emerald-500/20' },
+            { label: 'Łączne zarobki', value: totalEarnings.toLocaleString() + ' netPunktów', icon: Gift, color: 'text-purple-600', bg: 'from-purple-600/20 to-purple-900/20 border-purple-200' },
+            { label: `Zarobki (${PERIOD_OPTIONS.find(o=>o.value===period)?.label || ''})`, value: periodEarnings.toLocaleString() + ' netPunktów', icon: TrendingUp, color: 'text-emerald-600', bg: 'from-emerald-600/10 to-emerald-900/10 border-emerald-500/20' },
             { label: 'Poleceni łącznie', value: referredUsers.length + level2Users.length + level3Users.length, icon: Users, color: 'text-cyan-600', bg: 'bg-slate-200/500 border-purple-200' },
             { label: 'Aktywni poleceni', value: activeReferreds.length, icon: Zap, color: 'text-yellow-600', bg: 'bg-slate-200/500 border-purple-200' },
           ].map((s, i) => (
@@ -329,7 +329,7 @@ export default function Referrals() {
                             <p className="text-slate-500 text-xs">{bonus.created_date ? format(new Date(bonus.created_date), 'dd.MM.yyyy') : ''}</p>
                           </div>
                         </div>
-                        <span className="text-yellow-600 font-bold">+{bonus.bonus_amount} netpunktów</span>
+                        <span className="text-yellow-600 font-bold">+{bonus.bonus_amount} netPunktów</span>
                       </div>
                     ))}
                   </div>

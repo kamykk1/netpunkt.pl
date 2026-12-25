@@ -299,9 +299,9 @@ function AutoSyncPanel() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="pt-1 space-y-3">
-          <TextField label="Kurs wartości punktów (1 zł cashbacku = X netpunktów; np. 100)" settingKey="cashback_point_rate" type="number" />
+          <TextField label="Kurs wartości punktów (1 zł cashbacku = X netPunktów; np. 100)" settingKey="cashback_point_rate" type="number" />
           <p className="text-xs text-slate-500 -mt-1">
-            Zatwierdzone transakcje: netpunkty = udział użytkownika w prowizji (%) × kwota prowizji × ten kurs.
+            Zatwierdzone transakcje: netPunktów = udział użytkownika w prowizji (%) × kwota prowizji × ten kurs.
             Postback zapisuje już tylko ułamek prowizji (cashback_user_share_percent).
           </p>
           <TextField

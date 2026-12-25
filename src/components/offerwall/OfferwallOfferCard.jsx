@@ -56,7 +56,7 @@ export default function OfferwallOfferCard({ offer, categoryLabels, onStart }) {
             <span className="text-yellow-600 font-bold text-lg">
               {Number(offer.points_reward || 0).toLocaleString('pl-PL')}
             </span>
-            <span className="text-slate-500 text-xs">netpunktów</span>
+            <span className="text-slate-500 text-xs">netPunktów</span>
           </div>
           <Button
             onClick={() => onStart(offer)}

@@ -226,7 +226,7 @@ export default function AdminSponsoredTournaments() {
             <p className="font-medium">Baza sponsorów niedostępna w bazie danych.</p>
             <p className="mt-1 text-xs">
               Po wdrożeniu PR #25 uruchom na VPS:{' '}
-              <code className="bg-white/80 px-1 rounded">sudo bash /opt/netpunkt-src/deploy/update-vps.sh</code>
+              <code className="bg-white/80 px-1 rounded">sudo bash /opt/netPunkt-src/deploy/update-vps.sh</code>
               {' '}(migracja <code>tournament_sponsors</code>). Odśwież panel (Ctrl+F5).
             </p>
             <p className="mt-1 text-xs opacity-80">{sponsorsError.message}</p>

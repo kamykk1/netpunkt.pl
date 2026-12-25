@@ -110,7 +110,7 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
             <div className="flex items-center gap-1.5 text-yellow-600">
               <Coins className="w-5 h-5" />
               <span className="font-bold text-xl">{Number(product.points_price).toLocaleString()}</span>
-              <span className="text-slate-500 text-sm">netpunktów</span>
+              <span className="text-slate-500 text-sm">netPunktów</span>
             </div>
             {product.cash_price > 0 && (
               <span className="text-slate-500 text-xs">lub {(product.cash_price / 100).toFixed(2)} zł</span>
@@ -120,7 +120,7 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
           <Button onClick={() => onBuy(product)} disabled={!affordable || alreadyOwned}
             className={`w-full ${affordable && !alreadyOwned ? `bg-gradient-to-r ${config.color} hover:opacity-90` : 'bg-slate-200 cursor-not-allowed'} text-slate-900`}>
             {alreadyOwned ? <><Check className="w-4 h-4 mr-2" /> Już posiadasz</> :
-              affordable ? <><ShoppingCart className="w-4 h-4 mr-2" /> Wymień punkty</> : <><Lock className="w-4 h-4 mr-2" /> Brak netpunktów</>}
+              affordable ? <><ShoppingCart className="w-4 h-4 mr-2" /> Wymień punkty</> : <><Lock className="w-4 h-4 mr-2" /> Brak netPunktów</>}
           </Button>
 
           {product.aliexpress_url && (
@@ -201,7 +201,7 @@ export default function RewardsCatalog() {
                   <div className="flex items-center gap-2">
                     <Coins className="w-5 h-5 text-yellow-600" />
                     <span className="font-bold text-slate-900 text-xl">{(user?.points_balance || 0).toLocaleString()}</span>
-                    <span className="text-slate-500">netpunktów</span>
+                    <span className="text-slate-500">netPunktów</span>
                   </div>
                   <p className="text-slate-500 text-xs text-center mt-0.5">Twoje saldo</p>
                 </div>

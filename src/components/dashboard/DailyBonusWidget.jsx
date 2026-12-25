@@ -25,7 +25,7 @@ export default function DailyBonusWidget() {
       const { data, error } = await supabase.rpc('claim_daily_login_bonus');
       if (error) throw error;
       if (data?.success) {
-        toast.success(`Otrzymano ${data.points_awarded} netpunktów! Dzień ${data.cur_streak_day}`);
+        toast.success(`Otrzymano ${data.points_awarded} netPunktów! Dzień ${data.cur_streak_day}`);
         queryClient.invalidateQueries({ queryKey: ['dailyBonusStatus'] });
         queryClient.invalidateQueries({ queryKey: ['currentUser'] });
         queryClient.invalidateQueries({ queryKey: ['pointsHistory'] });

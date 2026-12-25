@@ -15,7 +15,7 @@ export async function ensureFunctionsApiBase() {
   }
   if (!base) {
     throw new Error(
-      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json i nginx /functions/v1/.',
+      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL; na VPS sprawdź netPunkt-client-config.json i nginx /functions/v1/.',
     );
   }
   base = base.replace(/\/$/, '');

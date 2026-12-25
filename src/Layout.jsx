@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Shield, Coins, LogOut,
   Target, Trophy, Zap, Mail, CreditCard, Users, TrendingUp, Ticket,
-  Gift, Crown, Gamepad2, User, Image, UserPlus, Landmark, ClipboardList, Store
+  Gift, Crown, Gamepad2, User, Image, UserPlus, Landmark, ClipboardList, Store, ShoppingBag,
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -172,6 +172,19 @@ export default function Layout({ children, currentPageName }) {
               >
                 <Landmark className="w-3.5 h-3.5" />
                 Centrum finansowe
+              </Link>
+              )}
+              {sectionEnabled('cashback') && (
+              <Link
+                to={createPageUrl('Cashback')}
+                className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                  currentPageName === 'Cashback'
+                    ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
+                    : 'border-emerald-200 text-emerald-600 hover:border-emerald-400 hover:bg-emerald-50'
+                }`}
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                Centrum CashBack
               </Link>
               )}
             </div>

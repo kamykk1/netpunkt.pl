@@ -58,7 +58,7 @@ export default function KosciGame({ room, currentUser, onGameEnd }) {
     <div className="space-y-4">
       <MotionScoreRow st={st} players={st.players} />
       <p className="text-center text-xs text-slate-600">
-        Tura: {st.turnScore ?? 0} netpunktów · rzuty w turze: {st.rollsLeft ?? 3} · cel: 10 000
+        Tura: {st.turnScore ?? 0} netPunktów · rzuty w turze: {st.rollsLeft ?? 3} · cel: 10 000
       </p>
       {dice?.length > 0 && (
         <div className="flex justify-center gap-2">
@@ -87,7 +87,7 @@ function MotionScoreRow({ st, players }) {
     <div className="flex flex-wrap justify-center gap-2">
       {(players || []).map((p) => (
         <Badge key={p.id} className="bg-orange-100 text-orange-900">
-          {p.name}: {(st.scores?.[p.id] ?? 0).toLocaleString()} netpunktów
+          {p.name}: {(st.scores?.[p.id] ?? 0).toLocaleString()} netPunktów
         </Badge>
       ))}
     </div>

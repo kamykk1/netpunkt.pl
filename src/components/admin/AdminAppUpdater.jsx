@@ -167,7 +167,7 @@ export default function AdminAppUpdater() {
         </CardTitle>
         <CardDescription className="text-slate-600">
           Jedno kliknięcie dodaje żądanie do bazy; usługa systemowa{' '}
-          <code className="text-xs">netpunkt-deployment-watcher</code> na VPS (nie ta karta) co ~20 s sprawdza kolejkę i
+          <code className="text-xs">netPunkt-deployment-watcher</code> na VPS (nie ta karta) co ~20 s sprawdza kolejkę i
           uruchamia <strong>update-vps.sh</strong>. Przeglądarka odświeża status tylko przez kilkadziesiąt sekund po
           kliknięciu lub podczas żywego wdrożenia — nie „cały czas w tle”.
         </CardDescription>
@@ -178,7 +178,7 @@ export default function AdminAppUpdater() {
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               Brak zapisanego SHA wdrożenia — uruchom na VPS usługę{' '}
-              <code className="text-xs">netpunkt-deployment-watcher</code> i jednorazowo{' '}
+              <code className="text-xs">netPunkt-deployment-watcher</code> i jednorazowo{' '}
               <code className="text-xs">bash deploy/update-vps.sh</code>.
             </span>
           </div>

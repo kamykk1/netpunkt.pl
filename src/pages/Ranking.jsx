@@ -290,7 +290,7 @@ export default function Ranking() {
                             <ChevronUp className="w-4 h-4" />
                             {u.elo_rating || 1000}
                           </p>
-                          <p className="text-yellow-600 text-xs">{(u.total_points_earned || 0).toLocaleString()} netpunktów</p>
+                          <p className="text-yellow-600 text-xs">{(u.total_points_earned || 0).toLocaleString()} netPunktów</p>
                         </div>
                       </motion.div>
                     );
@@ -313,7 +313,7 @@ export default function Ranking() {
                       <span className="text-xl block">{league.icon}</span>
                       <p className="text-slate-900 text-xs font-bold">{league.name}</p>
                       <p className="text-yellow-600 text-xs mt-1">
-                        {league.key === 'bronze' ? 'Liga startowa' : `+${[0, 100, 250, 500, 1000][LEAGUES.findIndex(l => l.key === league.key) - 1]} netpunktów za awans`}
+                        {league.key === 'bronze' ? 'Liga startowa' : `+${[0, 100, 250, 500, 1000][LEAGUES.findIndex(l => l.key === league.key) - 1]} netPunktów za awans`}
                       </p>
                     </div>
                   ))}

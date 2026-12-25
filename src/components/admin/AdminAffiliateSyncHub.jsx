@@ -318,11 +318,11 @@ export default function AdminAffiliateSyncHub() {
       <Card className="border-slate-200">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Settings2 className="w-4 h-4" /> Kurs netpunktów i klucze API
+            <Settings2 className="w-4 h-4" /> Kurs netPunktów i klucze API
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <TextField label="1 zł cashbacku = X netpunktów" settingKey="cashback_point_rate" type="number" />
+          <TextField label="1 zł cashbacku = X netPunktów" settingKey="cashback_point_rate" type="number" />
           <TextField label="Udział użytkownika w prowizji (%)" settingKey="cashback_user_share_percent" type="number" />
           <div className="pt-2 border-t border-slate-100 grid md:grid-cols-2 gap-x-4">
             <TextField label="Admitad Client ID" settingKey="admitad_client_id" />

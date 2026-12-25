@@ -151,7 +151,7 @@ export default function GameStatsSection({ userId }) {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-yellow-600 font-bold text-sm">{s.best} netpunktów</p>
+                      <p className="text-yellow-600 font-bold text-sm">{s.best} netPunktów</p>
                       <p className="text-slate-500 text-xs">najlepszy wynik</p>
                     </div>
                   </div>

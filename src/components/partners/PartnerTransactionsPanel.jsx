@@ -165,7 +165,7 @@ export default function PartnerTransactionsPanel({ userId }) {
                       </div>
                       
                       <div className="text-right">
-                        <p className="text-xl font-bold text-emerald-600">+{tx.points_earned} netpunktów</p>
+                        <p className="text-xl font-bold text-emerald-600">+{tx.points_earned} netPunktów</p>
                         <Badge className={config.color}>
                           <Icon className="w-3 h-3 mr-1" />
                           {config.label}
@@ -180,7 +180,7 @@ export default function PartnerTransactionsPanel({ userId }) {
             <div className="text-center py-8 text-slate-500">
               <Coins className="w-12 h-12 mx-auto mb-3 opacity-50" />
               <p>Brak transakcji</p>
-              <p className="text-sm">Netpunkty zostaną naliczone automatycznie po potwierdzeniu przez partnera</p>
+              <p className="text-sm">netPunktów zostaną naliczone automatycznie po potwierdzeniu przez partnera</p>
             </div>
           )}
         </CardContent>

@@ -106,7 +106,7 @@ export default function PartnerShop() {
           </h1>
           <p className="text-slate-500 mt-2 max-w-2xl">
             Wyszukaj oferty z importu Admitad / MyLead / TradeDoubler. Po kliknięciu „Kup na…” otworzysz
-            oficjalną stronę AliExpress lub Allegro — tam płacisz normalnie, a netpunkt dostaje prowizję
+            oficjalną stronę AliExpress lub Allegro — tam płacisz normalnie, a netPunkt dostaje prowizję
             partnerską z Twojego przejścia.
           </p>
         </motion.div>

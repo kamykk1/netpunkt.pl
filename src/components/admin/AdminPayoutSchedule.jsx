@@ -41,7 +41,7 @@ export default function AdminPayoutSchedule({ paymentRequests, users }) {
             <h2>Twoja wypłata została zrealizowana!</h2>
             <p>Szczegóły:</p>
             <ul>
-              <li>Kwota: ${payout.amount} netpunktów</li>
+              <li>Kwota: ${payout.amount} netPunktów</li>
               <li>Metoda: ${payout.payment_method}</li>
               <li>Data przelewu: ${transferDate}</li>
             </ul>
@@ -76,7 +76,7 @@ export default function AdminPayoutSchedule({ paymentRequests, users }) {
             subject: 'Wypłata zrealizowana - Zapunktowani.eu',
             body: `
               <h2>Twoja wypłata została zrealizowana!</h2>
-              <p>Kwota: ${payout.amount} netpunktów</p>
+              <p>Kwota: ${payout.amount} netPunktów</p>
               <p>Data przelewu: ${transferDate}</p>
             `
           });
@@ -165,7 +165,7 @@ export default function AdminPayoutSchedule({ paymentRequests, users }) {
                 <TableRow className="border-purple-200">
                   <TableHead className="w-10"></TableHead>
                   <TableHead className="text-slate-500">Użytkownik</TableHead>
-                  <TableHead className="text-slate-500">Netpunkty</TableHead>
+                  <TableHead className="text-slate-500">netPunktów</TableHead>
                   <TableHead className="text-slate-500">Metoda</TableHead>
                   <TableHead className="text-slate-500">Dane do przelewu</TableHead>
                   <TableHead className="text-slate-500">Data wniosku</TableHead>
@@ -237,7 +237,7 @@ export default function AdminPayoutSchedule({ paymentRequests, users }) {
             <TableHeader>
               <TableRow className="border-purple-200">
                 <TableHead className="text-slate-500">Użytkownik</TableHead>
-                <TableHead className="text-slate-500">Netpunkty</TableHead>
+                <TableHead className="text-slate-500">netPunktów</TableHead>
                 <TableHead className="text-slate-500">Metoda</TableHead>
                 <TableHead className="text-slate-500">Status</TableHead>
                 <TableHead className="text-slate-500">Data przelewu</TableHead>
@@ -314,7 +314,7 @@ export default function AdminPayoutSchedule({ paymentRequests, users }) {
             <div className="p-4 rounded-lg bg-purple-100 border border-purple-200">
               <p className="text-slate-900 font-medium">{selectedPayouts.length} wypłat</p>
               <p className="text-slate-500 text-sm">
-                Łącznie: {pendingPayouts.filter(p => selectedPayouts.includes(p.id)).reduce((sum, p) => sum + p.amount, 0).toLocaleString()} netpunktów
+                Łącznie: {pendingPayouts.filter(p => selectedPayouts.includes(p.id)).reduce((sum, p) => sum + p.amount, 0).toLocaleString()} netPunktów
               </p>
             </div>
             <div className="space-y-2">

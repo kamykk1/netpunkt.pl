@@ -58,7 +58,7 @@ export async function loadSameOriginClientConfig() {
   if (typeof window === 'undefined') return null;
   const origin = window.location.origin;
   const candidates = [
-    `${origin}/netpunkt-client-config.json`,
+    `${origin}/netPunkt-client-config.json`,
     `${origin}/edge-api-on-vps.json`,
   ];
   for (const url of candidates) {

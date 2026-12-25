@@ -205,7 +205,7 @@ export default function EarnAds() {
                         <div className="flex items-center gap-4 mb-4 text-sm">
                           <div className="flex items-center gap-1.5 text-yellow-600">
                             <Coins className="w-4 h-4" />
-                            <span className="font-bold">{pointsWithEvent} netpunktów</span>
+                            <span className="font-bold">{pointsWithEvent} netPunktów</span>
                             {eventMultiplier > 1 && (
                               <span className="text-xs text-orange-600">(x{eventMultiplier})</span>
                             )}

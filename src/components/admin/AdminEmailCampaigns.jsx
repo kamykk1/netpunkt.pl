@@ -178,7 +178,7 @@ export default function AdminEmailCampaigns() {
                 <TableHeader>
                   <TableRow className="border-purple-200">
                     <TableHead className="text-slate-500">Tytuł</TableHead>
-                    <TableHead className="text-slate-500">Netpunkty</TableHead>
+                    <TableHead className="text-slate-500">netPunktów</TableHead>
                     <TableHead className="text-slate-500">Wysłano</TableHead>
                     <TableHead className="text-slate-500">Otwarte</TableHead>
                     <TableHead className="text-slate-500">Kliknięcia</TableHead>
@@ -190,7 +190,7 @@ export default function AdminEmailCampaigns() {
                   {campaigns.map((campaign) => (
                     <TableRow key={campaign.id} className="border-purple-200">
                       <TableCell className="text-slate-900 font-medium">{campaign.name || campaign.title}</TableCell>
-                      <TableCell className="text-yellow-600">{campaign.points_reward ?? 0} netpunktów</TableCell>
+                      <TableCell className="text-yellow-600">{campaign.points_reward ?? 0} netPunktów</TableCell>
                       <TableCell className="text-slate-600">{campaign.sent_count || 0}</TableCell>
                       <TableCell className="text-slate-600">
                         <span className="flex items-center gap-1">

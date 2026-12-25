@@ -56,7 +56,7 @@ function PayoutDialog({ open, onClose, balance }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cashbackWallet'] });
       queryClient.invalidateQueries({ queryKey: ['cashbackPayouts'] });
-      toast.success('Wniosek o wypłatę złożony. Netpunkty zostały zablokowane do czasu decyzji administratora.');
+      toast.success('Wniosek o wypłatę złożony. netPunktów zostały zablokowane do czasu decyzji administratora.');
       onClose();
       setAmount('');
       setDetails('');
@@ -84,7 +84,7 @@ function PayoutDialog({ open, onClose, balance }) {
               value={method} onChange={(e) => setMethod(e.target.value)}
               className="mt-1.5 w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900"
             >
-              <option value="points">Netpunkty</option>
+              <option value="points">netPunktów</option>
               <option value="bank_transfer">Przelew bankowy</option>
               <option value="paypal">PayPal</option>
               <option value="crypto">Kryptowaluta</option>
@@ -124,7 +124,7 @@ const SORT_OPTIONS = [
 export default function Cashback() {
   usePageSeo({
     title: 'Cashback i kupony',
-    description: 'Zwrot części ceny zakupów w setkach sklepów. Aktywuj cashback jednym kliknięciem, kopiuj kody rabatowe i wypłacaj punkty na NetPunkt.',
+    description: 'Zwrot części ceny zakupów w setkach sklepów. Aktywuj cashback jednym kliknięciem, kopiuj kody rabatowe i wypłacaj punkty na netPunkt.',
     canonicalPath: '/Cashback',
   });
 

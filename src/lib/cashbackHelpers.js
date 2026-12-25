@@ -45,7 +45,7 @@ export function effectiveCashbackRate(store, sharePercent = CASHBACK_USER_SHARE_
 export const CASHBACK_FAQ = [
   {
     q: 'Czy cashback kosztuje dodatkowe pieniądze?',
-    a: 'Nie. Sklep honoruje zamówienie w tej samej cenie — część prowizji partnerskiej trafia do Ciebie jako zwrot na konto NetPunkt.',
+    a: 'Nie. Sklep honoruje zamówienie w tej samej cenie — część prowizji partnerskiej trafia do Ciebie jako zwrot na konto netPunkt.',
   },
   {
     q: 'Skąd biorą się procenty cashbacku?',

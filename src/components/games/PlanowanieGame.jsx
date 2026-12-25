@@ -66,7 +66,7 @@ export default function PlanowanieGame({ room, currentUser, onGameEnd }) {
         <MotionActions busy={busy} onGather={(r) => call('gather', { resource: r })} onBuild={() => call('build')} onEnd={() => call('end_turn')} />
       )}
       <p className="text-xs text-center text-slate-500">
-        Start tury +1 każdego surowca · Zbierz +2 wybranego · Budowa (2/1/1) = 3 netpunktów · Cel 20 netpunktów
+        Start tury +1 każdego surowca · Zbierz +2 wybranego · Budowa (2/1/1) = 3 netPunktów · Cel 20 netPunktów
       </p>
     </div>
   );
@@ -77,7 +77,7 @@ function MotionPoints({ st, players, uid }) {
     <div className="flex flex-wrap justify-center gap-2">
       {(players || []).map((p) => (
         <Badge key={p.id} className={p.id === uid ? 'bg-cyan-200 text-cyan-900' : 'bg-slate-100 text-slate-800'}>
-          {p.name}: {st.points?.[p.id] ?? 0} netpunktów
+          {p.name}: {st.points?.[p.id] ?? 0} netPunktów
         </Badge>
       ))}
     </div>

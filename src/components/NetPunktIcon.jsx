@@ -2,7 +2,7 @@ import React from 'react';
 import { Zap } from 'lucide-react';
 
 /**
- * Błyskawica po obrysie (bez wypełnienia) — symbol netpunktów i marki netpunkt.pl.
+ * Błyskawica po obrysie (bez wypełnienia) — symbol netPunktów i marki netpunkt.pl.
  */
 export default function NetPunktIcon({
   className = '',

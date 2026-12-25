@@ -11,13 +11,13 @@ import { Plus, Trash2, Save, Gift } from 'lucide-react';
 import { toast } from 'sonner';
 
 const DEFAULT_SEGMENTS = [
-  { label: '10 netpunktów', points: 10, color: '#8b5cf6' },
-  { label: '25 netpunktów', points: 25, color: '#06b6d4' },
-  { label: '5 netpunktów', points: 5, color: '#ec4899' },
-  { label: '50 netpunktów', points: 50, color: '#f59e0b' },
-  { label: '0 netpunktów', points: 0, color: '#475569' },
-  { label: '100 netpunktów', points: 100, color: '#10b981' },
-  { label: '15 netpunktów', points: 15, color: '#3b82f6' },
+  { label: '10 netPunktów', points: 10, color: '#8b5cf6' },
+  { label: '25 netPunktów', points: 25, color: '#06b6d4' },
+  { label: '5 netPunktów', points: 5, color: '#ec4899' },
+  { label: '50 netPunktów', points: 50, color: '#f59e0b' },
+  { label: '0 netPunktów', points: 0, color: '#475569' },
+  { label: '100 netPunktów', points: 100, color: '#10b981' },
+  { label: '15 netPunktów', points: 15, color: '#3b82f6' },
   { label: '💎 500', points: 500, color: '#f43f5e' },
 ];
 
@@ -149,8 +149,8 @@ export default function AdminFortuneWheel({ settings }) {
             </div>
             <div className="p-3 rounded-lg bg-slate-100/50 border border-slate-300 space-y-1">
               <p className="text-slate-500 text-xs">Łączna pula nagród:</p>
-              <p className="text-slate-900 font-bold text-lg">{segments.reduce((s,c)=>s+c.points,0)} netpunktów</p>
-              <p className="text-slate-500 text-xs">Śr. nagroda: {Math.round(segments.reduce((s,c)=>s+c.points,0)/segments.length)} netpunktów</p>
+              <p className="text-slate-900 font-bold text-lg">{segments.reduce((s,c)=>s+c.points,0)} netPunktów</p>
+              <p className="text-slate-500 text-xs">Śr. nagroda: {Math.round(segments.reduce((s,c)=>s+c.points,0)/segments.length)} netPunktów</p>
             </div>
           </CardContent>
         </Card>
@@ -171,7 +171,7 @@ export default function AdminFortuneWheel({ settings }) {
                   placeholder="Etykieta" className="bg-white border-slate-300 text-slate-900 text-sm flex-1" />
                 <Input type="number" value={seg.points} onChange={e=>updateSegment(i,'points',e.target.value)}
                   className="bg-white border-slate-300 text-slate-900 text-sm w-24" min="0" />
-                <span className="text-slate-500 text-xs">netpunktów</span>
+                <span className="text-slate-500 text-xs">netPunktów</span>
                 <Button size="sm" variant="outline" onClick={()=>removeSegment(i)}
                   className="border-red-500/30 text-red-500 bg-transparent h-7 w-7 p-0">
                   <Trash2 className="w-3 h-3" />
@@ -185,7 +185,7 @@ export default function AdminFortuneWheel({ settings }) {
             <input type="color" value={newSeg.color} onChange={e=>setNewSeg(p=>({...p,color:e.target.value}))}
               className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
             <Input value={newSeg.label} onChange={e=>setNewSeg(p=>({...p,label:e.target.value}))}
-              placeholder="Etykieta (np. 50 netpunktów)" className="bg-white border-slate-300 text-slate-900 text-sm flex-1" />
+              placeholder="Etykieta (np. 50 netPunktów)" className="bg-white border-slate-300 text-slate-900 text-sm flex-1" />
             <Input type="number" value={newSeg.points} onChange={e=>setNewSeg(p=>({...p,points:e.target.value}))}
               className="bg-white border-slate-300 text-slate-900 text-sm w-24" min="0" placeholder="0" />
             <Button size="sm" onClick={addSegment} className="bg-purple-600 hover:bg-purple-700">

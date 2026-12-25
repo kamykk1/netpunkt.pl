@@ -84,7 +84,7 @@ export default function PointsHistory() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-slate-900">Historia netpunktów</h1>
+          <h1 className="text-3xl font-bold text-slate-900">Historia netPunktów</h1>
           <p className="text-slate-500 mt-1">Pełna historia Twoich transakcji punktowych</p>
         </motion.div>
 
@@ -196,7 +196,7 @@ export default function PointsHistory() {
             ) : (
               <div className="text-center py-8 text-slate-500">
                 <Coins className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>Brak historii netpunktów</p>
+                <p>Brak historii netPunktów</p>
               </div>
             )}
           </CardContent>

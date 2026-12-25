@@ -199,7 +199,7 @@ Użyj nagłówka z ikoną punktów (piorun) ${emailShowBolt ? NETPUNKT_BOLT_LOGO
       body_pl: defaults.body_pl,
       body_en: defaults.body_en,
     }));
-    toast.success('Wstawiono standardowy szablon Netpunkt (logo + znaczniki).');
+    toast.success('Wstawiono standardowy szablon netPunkt (logo + znaczniki).');
   };
 
   const handleSubmit = (e) => {
@@ -406,7 +406,7 @@ Użyj nagłówka z ikoną punktów (piorun) ${emailShowBolt ? NETPUNKT_BOLT_LOGO
                 className="border-cyan-300 text-cyan-800"
               >
                 <Mail className="w-4 h-4 mr-2" />
-                Wstaw szablon Netpunkt
+                Wstaw szablon netPunkt
               </Button>
               <Button
                 type="button"

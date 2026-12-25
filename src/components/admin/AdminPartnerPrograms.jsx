@@ -17,15 +17,15 @@ import {
 /** Gdzie w panelu są klucze API / oferty (nie duplikujemy ich tutaj). */
 const INTEGRATION_HINTS = {
   systempartnerski: 'API i oferty: Administracja → Ustawienia → SystemPartnerski (sp_*). Tutaj: postback i punkty po konwersji.',
-  comperialead: 'API i oferty: Ustawienia → ComperiaLead (cl_*). Tutaj: postback i reguły netpunktów.',
+  comperialead: 'API i oferty: Ustawienia → ComperiaLead (cl_*). Tutaj: postback i reguły netPunktów.',
   money2money: 'API: edge proxy-money2money / klucze m2m_* (brak formularza). Program wyłączony w CF.',
   tradedoubler: 'Oferty finansów: Ustawienia → TradeDoubler (td_*). Vouchery/cashback: Cashback Engine (tradedoubler_*).',
   awin: 'Postback + reguły; ewentualne API w polu URL programu poniżej.',
   admitad: 'Sklep AliExpress/Allegro: Ustawienia → sekcja Afiliacja (admitad_*) + zakładka Afiliacja. Postback sklepu: affiliate-postback?network=admitad.',
   mylead: 'Sklep: Ustawienia → Afiliacja (mylead_*). Postback: affiliate-postback?network=mylead.',
-  vivnetwork: 'Postback uniwersalny partner-postback + reguły netpunktów.',
-  superpartners: 'Postback partner-postback + reguły netpunktów.',
-  temu: 'Postback partner-postback + reguły netpunktów.',
+  vivnetwork: 'Postback uniwersalny partner-postback + reguły netPunktów.',
+  superpartners: 'Postback partner-postback + reguły netPunktów.',
+  temu: 'Postback partner-postback + reguły netPunktów.',
   aliexpress: 'Sklep partnerski — tor afiliacyjny (Admitad/MyLead), nie osobne API tutaj.',
 };
 
@@ -371,7 +371,7 @@ export default function AdminPartnerPrograms() {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
               <Landmark className="w-5 h-5 text-cyan-600" />
-              Reguły netpunktów — {PARTNER_PROGRAMS.find(p => p.slug === rulesPartner)?.name ?? rulesPartner}
+              Reguły netPunktów — {PARTNER_PROGRAMS.find(p => p.slug === rulesPartner)?.name ?? rulesPartner}
             </CardTitle>
             <div className="flex items-center gap-2">
               <Button
@@ -493,11 +493,11 @@ export default function AdminPartnerPrograms() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-slate-600">Mnożnik netpunktów</Label>
+                <Label className="text-slate-600">Mnożnik netPunktów</Label>
                 <Input type="number" step="0.1" min="0.1" value={formData.points_multiplier || 1} onChange={(e) => setFormData(p => ({ ...p, points_multiplier: parseFloat(e.target.value) }))} className="bg-slate-100 border-purple-200 text-slate-900" />
               </div>
               <div className="space-y-2">
-                <Label className="text-slate-600">Domyślne netpunktów/akcję</Label>
+                <Label className="text-slate-600">Domyślne netPunktów/akcję</Label>
                 <Input type="number" min="1" value={formData.default_points_per_action || 100} onChange={(e) => setFormData(p => ({ ...p, default_points_per_action: parseInt(e.target.value) }))} className="bg-slate-100 border-purple-200 text-slate-900" />
               </div>
             </div>
@@ -519,7 +519,7 @@ export default function AdminPartnerPrograms() {
       <Dialog open={showRuleForm} onOpenChange={setShowRuleForm}>
         <DialogContent className="sm:max-w-md bg-white border-purple-200 text-slate-900">
           <DialogHeader>
-            <DialogTitle>{editingRule ? 'Edytuj regułę' : 'Nowa reguła netpunktów'}</DialogTitle>
+            <DialogTitle>{editingRule ? 'Edytuj regułę' : 'Nowa reguła netPunktów'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveRule} className="space-y-4 py-2">
             <div className="space-y-2">
@@ -547,7 +547,7 @@ export default function AdminPartnerPrograms() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-slate-600">Netpunkty za akcję</Label>
+                <Label className="text-slate-600">netPunktów za akcję</Label>
                 <Input type="number" min="1" value={ruleForm.points_awarded} onChange={(e) => setRuleForm(p => ({ ...p, points_awarded: parseInt(e.target.value) }))} className="bg-slate-100 border-purple-200 text-slate-900" required />
               </div>
               <div className="space-y-2">

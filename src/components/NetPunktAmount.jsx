@@ -3,7 +3,7 @@ import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { netpunktWord } from '@/lib/netpunktLabels';
 
 /**
- * Wyświetla saldo w walucie serwisu: ikona błyskawicy + liczba + netpunkt/netpunkty/netpunktów.
+ * Wyświetla saldo: ikona błyskawicy + liczba + netPunkt / netPunktów.
  */
 export default function NetPunktAmount({
   value,
