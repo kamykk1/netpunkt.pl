@@ -57,9 +57,9 @@ const STATUS_CFG = {
 };
 
 const CATEGORY_POINTS = {
-  kredyt_gotowkowy: 500, kredyt_konsolidacyjny: 600,
-  konto_osobiste: 200, konto_firmowe: 300,
-  konto_oszczednosciowe: 150, lokata: 250, kredyt_hipoteczny: 1000,
+  kredyt_gotowkowy: 2000, kredyt_konsolidacyjny: 2400,
+  konto_osobiste: 800, konto_firmowe: 1200,
+  konto_oszczednosciowe: 600, lokata: 1000, kredyt_hipoteczny: 6000,
 };
 
 const TD_CATEGORY_POINTS = {

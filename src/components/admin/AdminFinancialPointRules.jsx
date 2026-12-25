@@ -18,6 +18,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
+import { netpunktyToPln } from '@/lib/netpunktEconomy';
 
 const PRODUCT_TYPES = [
   { value: 'loan', label: 'Pożyczka' },
@@ -256,7 +257,13 @@ export default function AdminFinancialPointRules() {
               <div className="flex gap-2 flex-wrap">
                 {rules.filter(r => r.is_active).map(r => (
                   <Badge key={r.id} className="bg-slate-100 text-slate-600 border border-cyan-200">
-                    {r.label || r.product_type}: <span className="text-yellow-600 font-bold ml-1">{previewPoints(r, previewAmount)} netpunktów</span>
+                    {r.label || r.product_type}:{' '}
+                    <span className="text-yellow-600 font-bold ml-1">
+                      {previewPoints(r, previewAmount)} netpunktów
+                      <span className="text-slate-500 font-normal">
+                        {' '}(≈ {netpunktyToPln(previewPoints(r, previewAmount))} PLN przy kursie 0,01)
+                      </span>
+                    </span>
                   </Badge>
                 ))}
               </div>
