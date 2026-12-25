@@ -402,7 +402,15 @@ export default function Games() {
         const res = await base44.entities.GameRoom.filter({ id: joinId });
         room = res[0];
       }
-      if (!room || cancelled) return;
+      if (!room) {
+        if (!cancelled) {
+          joinFromLinkRef.current = null;
+          toast.error('Nie znaleziono pokoju lub zaproszenie wygasło.');
+          navigate({ pathname: location.pathname, search: '' }, { replace: true });
+        }
+        return;
+      }
+      if (cancelled) return;
       const isParticipant = room.player1_id === user.id || room.player2_id === user.id;
       if (room.status === 'active' && isParticipant) {
         setActiveRoom(room);
@@ -414,10 +422,16 @@ export default function Games() {
         navigate({ pathname: location.pathname, search: '' }, { replace: true });
         return;
       }
-      if (room.status !== 'waiting' || room.player1_id === user.id) return;
+      if (room.status !== 'waiting' || room.player1_id === user.id) {
+        joinFromLinkRef.current = null;
+        return;
+      }
       joinMutation.mutate(room, {
         onSuccess: () => {
           navigate({ pathname: location.pathname, search: '' }, { replace: true });
+        },
+        onError: () => {
+          joinFromLinkRef.current = null;
         },
       });
     })();
@@ -841,7 +855,7 @@ export default function Games() {
                                 const isOwn = room.player1_id === user?.id;
                                 const modeBadge = { classic: null, point_duel: { label: '⚔️ Punkty', cls: 'bg-yellow-100 text-yellow-600' }, ranked: { label: '🏆 ELO', cls: 'bg-cyan-100 text-cyan-600' } }[room.game_mode || 'classic'];
                                 return (
-                                  <div key={room.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-purple-500/10">
+                                  <div key={room.id} data-e2e-room-id={room.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-purple-500/10">
                                     <div className="flex items-center gap-3 flex-wrap">
                                       <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${meta.color} flex items-center justify-center`}>
                                         <meta.icon className="w-4 h-4 text-slate-900" />

@@ -4,6 +4,9 @@ import { expect } from '@playwright/test';
 /** Selektor planszy Kółko i Krzyżyk (9 pól) — nie mylić z kartą gry w lobby (h3). */
 const TIC_TAC_TOE_CELL = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
 
+const JOIN_FAILURE_TOAST =
+  /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|Nie możesz dołączyć|Zaloguj się/i;
+
 /**
  * Lobby multiplayer → wybór gry → (opcjonalnie pre-game) → dialog tworzenia.
  * @param {import('@playwright/test').Page} page
@@ -54,12 +57,27 @@ export async function leaveActiveRoom(page) {
   }
 }
 
-/** @param {import('@playwright/test').Page} page */
-async function joinFirstOpenRoomFromLobby(page) {
+/**
+ * Dołączenie do konkretnego pokoju z listy lobby (bez „pierwszego” Dołącz).
+ * @param {import('@playwright/test').Page} page
+ * @param {string} roomId
+ */
+export async function joinWaitingRoomById(page, roomId) {
   await page.goto('/Games');
   await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
-  const joinBtn = page.getByRole('button', { name: 'Dołącz' }).first();
-  await joinBtn.click({ timeout: 30_000 });
+  const row = page.locator(`[data-e2e-room-id="${roomId}"]`);
+  await expect(row).toBeVisible({ timeout: 45_000 });
+  await row.getByRole('button', { name: 'Dołącz' }).click();
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertNoJoinFailureToast(page) {
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: JOIN_FAILURE_TOAST });
+  const n = await toast.count();
+  if (n > 0) {
+    const msg = (await toast.first().textContent())?.trim() || 'błąd dołączenia';
+    throw new Error(`Dołączenie do gry nie powiodło się: ${msg}`);
+  }
 }
 
 /** Plansza Kółko i Krzyżyk po starcie meczu (status active). */
@@ -78,26 +96,36 @@ export async function joinGameFromInviteLink(page, joinUrl) {
   const url = new URL(joinUrl);
   const roomId = url.searchParams.get('join_room');
   expect(roomId).toBeTruthy();
+
   await page.goto(`/Games?join_room=${roomId}`);
 
-  await expect.poll(async () => {
-    const cells = await page.locator(TIC_TAC_TOE_CELL).count();
-    if (cells >= 9) return true;
+  let lobbyFallbackUsed = false;
+  await expect.poll(
+    async () => {
+      await assertNoJoinFailureToast(page);
 
-    const waitingInRoom = await page
-      .getByRole('heading', { level: 1, name: 'Kółko i Krzyżyk' })
-      .isVisible()
-      .then(async (h1) => h1 && (await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false)))
-      .catch(() => false);
+      const cells = await page.locator(TIC_TAC_TOE_CELL).count();
+      if (cells >= 9) return true;
 
-    const lobbyOnly = await page
-      .getByRole('heading', { level: 3, name: 'Kółko i Krzyżyk' })
-      .isVisible()
-      .catch(() => false);
+      const joinRow = page.locator(`[data-e2e-room-id="${roomId}"]`);
+      if (await joinRow.isVisible().catch(() => false)) {
+        if (!lobbyFallbackUsed) {
+          lobbyFallbackUsed = true;
+          await joinRow.getByRole('button', { name: 'Dołącz' }).click();
+        }
+        return false;
+      }
 
-    if (waitingInRoom || lobbyOnly || cells === 0) {
-      await joinFirstOpenRoomFromLobby(page).catch(() => {});
-    }
-    return (await page.locator(TIC_TAC_TOE_CELL).count()) >= 9;
-  }, { timeout: 90_000 }).toBeTruthy();
+      if (!lobbyFallbackUsed) {
+        await page.getByRole('button', { name: 'Zagraj z innymi' }).click().catch(() => {});
+        if (await joinRow.isVisible().catch(() => false)) {
+          lobbyFallbackUsed = true;
+          await joinRow.getByRole('button', { name: 'Dołącz' }).click();
+        }
+      }
+
+      return (await page.locator(TIC_TAC_TOE_CELL).count()) >= 9;
+    },
+    { timeout: 90_000, intervals: [800, 1500, 2500] },
+  ).toBeTruthy();
 }
