@@ -222,10 +222,15 @@ export default function Dashboard() {
                   )}
                 </div>
                 <Progress value={Math.min(progressToNext, 100)} className="h-3 bg-slate-200" />
-                <p className="text-slate-500 text-sm mt-2">
-                  {nextLevel 
-                    ? `${(user?.total_points_earned || 0).toLocaleString()} / $<NetPunktAmount value={nextLevel.min_points_earned} />`
-                    : 'Maksymalny poziom osiągnięty!'}
+                <p className="text-slate-500 text-sm mt-2 inline-flex flex-wrap items-center gap-1">
+                  {nextLevel ? (
+                    <>
+                      <span>{(user?.total_points_earned || 0).toLocaleString()} /</span>
+                      <NetPunktAmount value={nextLevel.min_points_earned} />
+                    </>
+                  ) : (
+                    'Maksymalny poziom osiągnięty!'
+                  )}
                 </p>
               </CardContent>
             </Card>

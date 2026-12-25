@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { BookOpen, ShieldCheck, Scale, Zap } from 'lucide-react';
+import { BookOpen, ShieldCheck, Scale } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 
 /** Treść redakcyjna pod wymagania AdSense — wartość poza samą listą ofert afiliacyjnych. */
 export default function FinancialEditorialSection() {
@@ -15,7 +16,7 @@ export default function FinancialEditorialSection() {
         <p className="text-slate-600 text-sm mt-2 leading-relaxed max-w-3xl">
           Ta sekcja porównuje oferty partnerskie (kredyty, konta, lokaty) i informuje o nagrodzie w walucie serwisu —
           <span className="inline-flex items-center gap-0.5 font-medium text-slate-800 mx-1">
-            <Zap className="w-3.5 h-3.5 text-amber-500 inline" aria-hidden /> netpunktach
+            <NetPunktIcon className="w-3.5 h-3.5 text-amber-500 inline" /> netpunktach
           </span>
           po zatwierdzeniu wniosku. Nie zastępuje konsultacji z doradcą finansowym ani oficjalnych tabelek banku.
         </p>
@@ -33,7 +34,7 @@ export default function FinancialEditorialSection() {
         </article>
         <article className="rounded-xl bg-slate-50 border border-slate-100 p-4">
           <h3 className="font-semibold text-slate-900 flex items-center gap-2 mb-2">
-            <Zap className="w-4 h-4 text-amber-500" /> Netpunkty za wniosek
+            <NetPunktIcon className="w-4 h-4 text-amber-500" /> Netpunkty za wniosek
           </h3>
           <p className="text-slate-600 leading-relaxed">
             Po kliknięciu „Złóż wniosek” przechodzisz na stronę partnera. Netpunkty trafiają na konto dopiero po potwierdzeniu

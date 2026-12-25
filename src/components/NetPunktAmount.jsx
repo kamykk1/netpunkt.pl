@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap } from 'lucide-react';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { netpunktWord } from '@/lib/netpunktLabels';
 
 /**
@@ -18,7 +18,7 @@ export default function NetPunktAmount({
   const prefix = signed && n > 0 ? '+' : '';
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`}>
-      {showIcon && <Zap className={iconClassName} aria-hidden />}
+      {showIcon && <NetPunktIcon className={iconClassName} />}
       <span className={numberClassName}>{prefix}{n.toLocaleString('pl-PL')}</span>
       <span className={wordClassName}>{netpunktWord(n)}</span>
     </span>
