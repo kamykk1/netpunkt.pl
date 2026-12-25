@@ -4,8 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { 
-  Users, Coins, Gift, Copy, Check, Share2, Link, Bell,
-  Loader2, TrendingUp, UserPlus, Award, Layers, Search,
+  Users, Coins, Gift, Copy, Check, Link, Bell, TrendingUp, UserPlus, Layers, Search,
   ArrowUpDown, Filter, Zap, Hash
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -43,21 +42,21 @@ export default function Referrals() {
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
   const { data: referredUsers = [], isLoading } = useQuery({
-    queryKey: ['referredUsers', user?.id],
-    queryFn: () => base44.entities.User.filter({ referred_by: user?.id }),
-    enabled: !!user?.id
+    queryKey: ['referredUsers', user?.referral_code],
+    queryFn: () => base44.entities.User.filter({ referred_by: user?.referral_code }),
+    enabled: !!user?.referral_code,
   });
 
   const { data: level2Users = [] } = useQuery({
-    queryKey: ['level2Users', user?.id],
-    queryFn: () => base44.entities.User.filter({ referred_by_level2: user?.id }),
-    enabled: !!user?.id
+    queryKey: ['level2Users', user?.referral_code],
+    queryFn: () => base44.entities.User.filter({ referred_by_level2: user?.referral_code }),
+    enabled: !!user?.referral_code,
   });
 
   const { data: level3Users = [] } = useQuery({
-    queryKey: ['level3Users', user?.id],
-    queryFn: () => base44.entities.User.filter({ referred_by_level3: user?.id }),
-    enabled: !!user?.id
+    queryKey: ['level3Users', user?.referral_code],
+    queryFn: () => base44.entities.User.filter({ referred_by_level3: user?.referral_code }),
+    enabled: !!user?.referral_code,
   });
 
   const { data: referralBonuses = [] } = useQuery({

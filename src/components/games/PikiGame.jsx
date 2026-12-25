@@ -58,7 +58,7 @@ export default function PikiGame({ room, currentUser, onGameEnd }) {
 
   return (
     <div className="space-y-4">
-      <motionScoreRow team0={st.teamScores?.[0] ?? 0} team1={st.teamScores?.[1] ?? 0} tricks={st.teamTricks} />
+      <MotionScoreRow team0={st.teamScores?.[0] ?? 0} team1={st.teamScores?.[1] ?? 0} tricks={st.teamTricks} />
       {live.status === 'active' && <TurnClock room={live} />}
       {bidding && (
         <p className="text-center text-sm text-slate-600">
@@ -97,15 +97,15 @@ export default function PikiGame({ room, currentUser, onGameEnd }) {
   );
 }
 
-function motionScoreRow({ team0, team1, tricks }) {
+function MotionScoreRow({ team0, team1, tricks }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       <Badge className="bg-indigo-100 text-indigo-800">Para A: {team0} pkt · lewy: {tricks?.[0] ?? 0}</Badge>
       <Badge className="bg-rose-100 text-rose-800">Para B: {team1} pkt · lewy: {tricks?.[1] ?? 0}</Badge>
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionWrap({ children }) {
+function MotionWrap({ children }) {
   return <div className="flex flex-wrap justify-center gap-2">{children}</div>;
 }

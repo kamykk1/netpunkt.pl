@@ -27,3 +27,9 @@ deploy/stack/credentials.txt
 *.tar.gz
 netpunkt-deploy.tar.gz
 deploy/stack/public-client-config.json
+
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

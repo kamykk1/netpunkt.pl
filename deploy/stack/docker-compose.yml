@@ -118,9 +118,20 @@ services:
       SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:5432/postgres
       VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT:-true}"
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      PUBLISH_APP_ORIGINS: ${PUBLISH_APP_ORIGINS:-}
       SITE_URL: ${SITE_URL}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Sufiksy CORS usunięte z edge — tylko jawna lista ALLOWED_ORIGINS / PUBLISH_APP_ORIGINS.
       DENO_ENV: production
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_API_BASE: ${GEMINI_API_BASE:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
     volumes:
       # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki
       # nie mogą być nadpisane — router jest montowany obok.

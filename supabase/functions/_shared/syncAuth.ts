@@ -38,13 +38,10 @@ export async function authorizePrivilegedSync(req: Request): Promise<SyncAuthRes
   }
 
   const serviceClient = createClient(supabaseUrl, serviceKey);
-  const { data: profile } = await serviceClient
-    .from("user_profiles")
-    .select("is_moderator")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!profile?.is_moderator) {
+  const { data: isAdmin, error: adminErr } = await serviceClient.rpc("user_is_admin_by_id", {
+    p_user_id: user.id,
+  });
+  if (adminErr || isAdmin !== true) {
     return { authorized: false, status: 403, error: "Forbidden" };
   }
 

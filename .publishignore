@@ -6,9 +6,14 @@
 deploy/
 supabase/
 src/
-public/
 scripts/
 .git/
 node_modules/
 .cursor/
 **/*.sql
+**/.env
+**/.env.*
+**/tailwind.config.js
+**/tsconfig*.json
+**/vite.config.js
+public/

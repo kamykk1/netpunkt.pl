@@ -3,8 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import {
-  Landmark, Plus, Pencil, Trash2, Loader2, Calculator,
+import { Plus, Pencil, Trash2, Loader2, Calculator,
   TrendingUp, Save, X, Coins, Info,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
+import { AdminSwitch } from '@/components/admin/AdminToggle';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -401,7 +400,7 @@ export default function AdminFinancialPointRules() {
 
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80">
               <Label className="text-slate-600">Reguła aktywna</Label>
-              <Switch checked={formData.is_active} onCheckedChange={v => setFormData(p => ({ ...p, is_active: v }))} />
+              <AdminSwitch checked={formData.is_active} onCheckedChange={v => setFormData(p => ({ ...p, is_active: v }))} />
             </div>
           </div>
 

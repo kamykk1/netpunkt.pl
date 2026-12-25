@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-  ShoppingBag, Search, Plus, Loader2, ExternalLink, 
-  Sparkles, Image, Tag, Star, Package
+  ShoppingBag, Search, Loader2, 
+  Sparkles, Star, Package
 } from 'lucide-react';
 
 // Symulowane produkty - w produkcji pobierane z API

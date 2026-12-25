@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Zap, Mail, ArrowLeft } from 'lucide-react';
 import { validateRegistrationMinimal } from '@/lib/personal-data';
-const FORGOT_COOLDOWN_MS = 90_000;
+const FORGOT_COOLDOWN_MS = 5 * 60_000;
 
 const EMPTY_NAME = {
   first_name: '',
@@ -14,6 +16,7 @@ const EMPTY_NAME = {
 };
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,6 +29,16 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    let active = true;
+  (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (active && data?.session) navigate('/Dashboard', { replace: true });
+    })();
+    return () => { active = false; };
+  }, [navigate]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -40,6 +53,7 @@ export default function LoginPage() {
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        navigate('/Dashboard', { replace: true });
       } else if (mode === 'register') {
         if (!privacyConsent) {
           throw new Error('Zaakceptuj informację o przetwarzaniu danych osobowych.');
@@ -86,13 +100,22 @@ export default function LoginPage() {
         if (Date.now() - last < FORGOT_COOLDOWN_MS) {
           throw new Error('Odczekaj chwilę przed ponownym wysłaniem linku resetu.');
         }
-        const redirectTo = `${window.location.origin}/reset-password`;
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-        if (resetError) {
-          throw new Error(resetError.message || 'Nie udało się wysłać linku resetu.');
-        }
+        const url = await buildFunctionsUrl('/functions/v1/send-password-reset');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { ...supabaseAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: email.trim(),
+            redirect_origin: window.location.origin,
+          }),
+        });
+        const { data, parseError } = await readFunctionsJson(res);
+        if (parseError) throw new Error(parseError);
+        if (!res.ok && data?.error) throw new Error(data.error);
         sessionStorage.setItem('netpunkt_forgot_at', String(Date.now()));
-        setSuccess('Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.');
+        setSuccess(
+          data?.message || 'Sprawdź swoją skrzynkę email — wysłaliśmy instrukcję resetu hasła.',
+        );
       }
     } catch (err) {
       setError(err.message || 'Wystąpił błąd. Spróbuj ponownie.');
@@ -189,7 +212,7 @@ export default function LoginPage() {
                     />
                     <span>
                       Wyrażam zgodę na przetwarzanie moich danych osobowych w celu założenia konta zgodnie z regulaminem
-                      {getSupabaseUrl() ? ' i polityką prywatności netpunkt.pl' : ''}.
+                      {isSupabaseConfigured ? ' i polityką prywatności netpunkt.pl' : ''}.
                     </span>
                   </label>
                 </>

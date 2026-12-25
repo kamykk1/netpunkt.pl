@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, X, Loader2 } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 const statusConfig = {
   pending: 'bg-amber-100 text-amber-700',
@@ -58,7 +58,7 @@ export default function PaymentRequestsTable({ requests, onApprove, onReject, on
               <TableCell className="max-w-[200px] truncate">{request.payment_details}</TableCell>
               <TableCell>{format(new Date(request.created_date), 'dd.MM.yyyy')}</TableCell>
               <TableCell>
-                <Badge className={statusConfig[request.status]}>{statusLabels[request.status] ?? request.status}
+                <Badge className={statusConfig[request.status]}>{statusLabels[request.status] ?? request.status}</Badge>
               </TableCell>
               <TableCell>
                 <div className="flex gap-2">

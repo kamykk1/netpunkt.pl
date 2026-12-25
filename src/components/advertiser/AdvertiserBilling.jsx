@@ -11,8 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { 
-  CreditCard, Plus, FileText, Download, Loader2, 
-  CheckCircle, Clock, XCircle, BarChart3
+  CreditCard, Plus, FileText, Download, Loader2, BarChart3
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import BillingReports from './BillingReports.jsx';

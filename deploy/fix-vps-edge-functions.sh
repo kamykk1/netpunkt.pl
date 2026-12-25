@@ -22,45 +22,7 @@ if ! grep -q '^FUNCTIONS_VERIFY_JWT=' "$ENV_FILE"; then
 fi
 
 # Po certbocie często SITE_URL=https, a ALLOWED_ORIGINS zostaje na http:// — edge wtedy zwraca 403.
-python3 - "$ENV_FILE" <<'PY'
-import sys
-path = sys.argv[1]
-lines = open(path, encoding="utf-8").read().splitlines()
-kv = {}
-for line in lines:
-    if "=" in line and not line.strip().startswith("#"):
-        k, v = line.split("=", 1)
-        kv[k] = v
-
-def norm(s):
-    return (s or "").strip().rstrip("/")
-
-def merge_allowed():
-    base = kv.get("ALLOWED_ORIGINS", "")
-    parts = [norm(p) for p in base.split(",") if norm(p)]
-    seen = set(parts)
-    for key in ("SITE_URL", "PUBLIC_ORIGIN", "API_EXTERNAL_URL"):
-        o = norm(kv.get(key, ""))
-        if o and o not in seen:
-            parts.append(o)
-            seen.add(o)
-    preview = "https://netpunkt-podglad.apps.grok.bot"
-    if preview not in seen:
-        parts.append(preview)
-    return ",".join(parts)
-
-merged = merge_allowed()
-kv["ALLOWED_ORIGINS"] = merged
-out = []
-for line in lines:
-    if "=" in line and not line.strip().startswith("#"):
-        k = line.split("=", 1)[0]
-        out.append(f"{k}={kv[k]}")
-    else:
-        out.append(line)
-open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
-print("ALLOWED_ORIGINS zaktualizowane:", merged)
-PY
+python3 "$SRC/deploy/merge-allowed-origins.py" "$ENV_FILE"
 
 set -a
 # shellcheck disable=SC1091

@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { sanitizeExternalUrl } from '@/lib/safeUrl';
-import { Ticket, Play, Clock, Coins, Trophy, RefreshCw, Eye, Loader2, Lock, CheckCircle2, ChevronLeft, History } from 'lucide-react';
+import { Ticket, Clock, Coins, Trophy, RefreshCw, Eye, Loader2, Lock, CheckCircle2, ChevronLeft, History } from 'lucide-react';
 
 const PRIZES = [
   { label: '5 pkt',        points: 5,   prob: 0.35, color: 'from-slate-500 to-slate-600',   glow: '#64748b' },

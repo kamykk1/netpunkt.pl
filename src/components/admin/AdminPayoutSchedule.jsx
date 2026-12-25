@@ -8,10 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { 
-  CreditCard, Send, Calendar, CheckCircle, Clock, XCircle,
-  Loader2, Banknote, AlertCircle, FileText
+import { AdminCheckbox } from '@/components/admin/AdminToggle';
+import { Send, CheckCircle, Clock, XCircle,
+  Loader2, Banknote, FileText
 } from 'lucide-react';
 
 export default function AdminPayoutSchedule({ paymentRequests, users }) {
@@ -180,7 +179,7 @@ export default function AdminPayoutSchedule({ paymentRequests, users }) {
                   return (
                     <TableRow key={payout.id} className="border-purple-200">
                       <TableCell>
-                        <Checkbox
+                        <AdminCheckbox
                           checked={selectedPayouts.includes(payout.id)}
                           onCheckedChange={() => toggleSelection(payout.id)}
                         />

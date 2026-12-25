@@ -2,7 +2,7 @@ import React from 'react';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Ticket, Trophy, Crown, Gift, Users, Calendar, Sparkles, CheckCircle2, TrendingUp, Dices, Coins } from 'lucide-react';
+import { Ticket, Trophy, Crown, Gift, Users, Calendar, Sparkles, CheckCircle2, TrendingUp, Dices } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 

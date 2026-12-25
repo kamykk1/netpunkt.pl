@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
@@ -50,12 +49,12 @@ export default function MahjongGame({ room, currentUser, onGameEnd }) {
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => call('win')}>Mam!</Button>
         </div>
       )}
-      <motionHand hand={hand} busy={busy} myTurn={myTurn} onDiscard={(t) => call('discard', { suit: t.suit, rank: t.rank })} />
+      <MotionHand hand={hand} busy={busy} myTurn={myTurn} onDiscard={(t) => call('discard', { suit: t.suit, rank: t.rank })} />
     </div>
   );
 }
 
-function motionHand({ hand, busy, myTurn, onDiscard }) {
+function MotionHand({ hand, busy, myTurn, onDiscard }) {
   return (
     <div className="flex flex-wrap gap-2 justify-center">
       {hand.map((t, i) => (

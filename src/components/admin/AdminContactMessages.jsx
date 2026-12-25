@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { 
   MessageSquare, Mail, AlertTriangle, ShoppingBag, Megaphone,
-  Loader2, Reply, CheckCircle, Clock, Eye
+  Loader2, Reply
 } from 'lucide-react';
 import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
 

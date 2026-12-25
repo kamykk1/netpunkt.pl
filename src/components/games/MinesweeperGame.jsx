@@ -53,6 +53,12 @@ export default function MinesweeperGame({ user, onClose }) {
   const [flagCount, setFlagCount] = useState(0);
   const [firstClick, setFirstClick] = useState(true);
   const claimedRef = React.useRef(false);
+  const sessionRef = React.useRef(null);
+  const timeRef = React.useRef(0);
+
+  useEffect(() => {
+    timeRef.current = time;
+  }, [time]);
 
   useEffect(() => {
     if (phase !== 'playing') return;
@@ -60,8 +66,17 @@ export default function MinesweeperGame({ user, onClose }) {
     return () => clearInterval(t);
   }, [phase]);
 
-  const startGame = () => {
+  const startGame = async () => {
     claimedRef.current = false;
+    sessionRef.current = null;
+    try {
+      const { data, error } = await supabase.rpc('start_minesweeper_session');
+      if (error) throw error;
+      sessionRef.current = data?.session_id ?? null;
+    } catch {
+      toast.error('Nie udało się rozpocząć gry (sesja).');
+      return;
+    }
     setBoard(createBoard());
     setTime(0); setFlagCount(0); setFirstClick(true);
     setPhase('playing');
@@ -89,7 +104,14 @@ export default function MinesweeperGame({ user, onClose }) {
     if (unrevealed.length === 0 && !claimedRef.current) {
       claimedRef.current = true;
       setPhase('won');
-      supabase.rpc('claim_solo_game_reward', { p_game_type: 'minesweeper', p_score: 1 })
+      if (!sessionRef.current) {
+        toast.error('Brak sesji gry.');
+        return;
+      }
+      supabase.rpc('complete_minesweeper_session', {
+        p_session_id: sessionRef.current,
+        p_elapsed_sec: timeRef.current,
+      })
         .then(({ data, error }) => {
           if (error) throw error;
           const pts = data?.points || 0;

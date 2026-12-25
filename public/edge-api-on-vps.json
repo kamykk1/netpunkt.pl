@@ -1,1 +1,4 @@
-{"error":"Funkcje edge (/functions/v1/) działają na serwerze API (NETPUNKT_SUPABASE_URL), nie na hoście podglądu frontu."}
+{
+  "apiBaseUrl": "",
+  "hint": "Wywołania /functions/v1/ muszą iść na jawny apiBaseUrl (VPS lub NETPUNKT_SUPABASE_URL przy buildzie), nie na domyślną produkcję."
+}

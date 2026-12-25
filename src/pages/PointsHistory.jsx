@@ -7,7 +7,6 @@ import {
   ShoppingBag, CreditCard, Mail, Loader2, TrendingUp, TrendingDown, Trophy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 
 const TYPE_CONFIG = {
   ad_view: { icon: Eye, color: 'text-cyan-600', bg: 'bg-cyan-100', label: 'Reklama' },

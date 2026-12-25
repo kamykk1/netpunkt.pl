@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { 
-  Coins, Eye, TrendingUp, Users, Gift, Target, Trophy,
+  Coins, Eye, TrendingUp, Users, Gift, Target,
   Zap, ArrowRight, Clock, Star, Crown, Loader2, BarChart3, Globe
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";

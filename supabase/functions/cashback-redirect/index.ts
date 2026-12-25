@@ -2,7 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
-import { rateLimit, clientIp } from "../_shared/rateLimit.ts";
+import { clientIp } from "../_shared/rateLimit.ts";
+import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
 import { sanitizeExternalUrl } from "../_shared/safeUrl.ts";
 
 const methods = "GET, POST, OPTIONS";
@@ -43,7 +44,7 @@ Deno.serve(async (req: Request) => {
   const originFail = requireAllowedOrigin(req, methods);
   if (originFail) return originFail;
 
-  const rl = rateLimit(`cashback-redirect:${clientIp(req)}`, 30, 60_000);
+  const rl = await distributedRateLimit(`cashback-redirect:${clientIp(req)}`, 30, 60_000);
   if (!rl.allowed) {
     return jsonResponse(req, { error: "Too many requests", retry_after: rl.retryAfterSec }, 429);
   }

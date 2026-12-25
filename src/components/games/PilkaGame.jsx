@@ -48,16 +48,16 @@ export default function PilkaGame({ room, currentUser, onGameEnd }) {
       <Badge>Para A {st.score?.[0] ?? 0} : {st.score?.[1] ?? 0} Para B</Badge>
       {live.status === 'active' && <TurnClock room={live} />}
       {shooting && (
-        <motionDirs label="Strzał" busy={busy} onPick={(d) => act('shoot', { shootDir: d })} />
+        <MotionDirs label="Strzał" busy={busy} onPick={(d) => act('shoot', { shootDir: d })} />
       )}
       {saving && (
-        <motionDirs label="Obrona" busy={busy} onPick={(d) => act('save', { saveDir: d })} />
+        <MotionDirs label="Obrona" busy={busy} onPick={(d) => act('save', { saveDir: d })} />
       )}
     </div>
   );
 }
 
-function motionDirs({ label, busy, onPick }) {
+function MotionDirs({ label, busy, onPick }) {
   return (
     <div>
       <p className="text-sm mb-2">{label}</p>

@@ -1,4 +1,5 @@
 import { getAnonKey, getFunctionsBaseUrl, initSupabase } from '@/lib/supabase';
+import { probeFunctionsJsonBase, resolveApiBaseUrl } from '@/lib/publishApiConfig';
 
 const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
 
@@ -8,13 +9,37 @@ const HTML_MARKERS = /^\s*<!doctype|^\s*<html[\s>]/i;
  */
 export async function ensureFunctionsApiBase() {
   await initSupabase();
-  const base = getFunctionsBaseUrl();
+  let base = getFunctionsBaseUrl();
+  if (!base) {
+    base = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
+  }
   if (!base) {
     throw new Error(
-      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL / VITE_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json.',
+      'Brak adresu API — na podglądzie ustaw NETPUNKT_SUPABASE_URL; na VPS sprawdź netpunkt-client-config.json i nginx /functions/v1/.',
     );
   }
-  return base.replace(/\/$/, '');
+  base = base.replace(/\/$/, '');
+
+  if (typeof window !== 'undefined') {
+    try {
+      const samePageOrigin = new URL(base).origin === window.location.origin;
+      const ok = await probeFunctionsJsonBase(base);
+      if (!ok) {
+        const fallback = await resolveApiBaseUrl(import.meta.env.VITE_SUPABASE_URL || '');
+        if (fallback && fallback.replace(/\/$/, '') !== base) {
+          base = fallback.replace(/\/$/, '');
+        } else if (samePageOrigin && import.meta.env.PROD) {
+          throw new Error(
+            'API /functions/v1/ nie odpowiada JSON-em (nginx prawdopodobnie serwuje SPA). '
+              + 'Na VPS: sudo bash deploy/fix-vps-nginx-api-proxy.sh && sudo bash deploy/fix-vps-edge-functions.sh',
+          );
+        }
+      }
+    } catch {
+      /* zostaw base */
+    }
+  }
+  return base;
 }
 
 /** Pełny URL do /functions/v1/ — zawsze przez bazę API (VPS), nigdy przez SPA podglądu. */
@@ -50,8 +75,8 @@ export async function readFunctionsJson(res) {
   if (HTML_MARKERS.test(trimmed)) {
     const base = typeof getFunctionsBaseUrl === 'function' ? getFunctionsBaseUrl() : '';
     const hint = base
-      ? `Wywołanie trafiło w front SPA zamiast w API (${base}). Sprawdź netpunkt-client-config.json / NETPUNKT_SUPABASE_URL.`
-      : 'Serwer zwrócił HTML zamiast JSON — ustaw adres API (NETPUNKT_SUPABASE_URL) i nginx location /functions/v1/.';
+      ? `Wywołanie trafiło w front SPA zamiast w API (${base}). Na VPS uruchom: sudo bash deploy/fix-vps-nginx-api-proxy.sh (location /functions/v1/ → 127.0.0.1:8000), potem fix-vps-edge-functions.sh.`
+      : 'Serwer zwrócił stronę HTML zamiast JSON — nginx musi mieć location /functions/v1/ → bramka API (deploy/fix-vps-nginx-api-proxy.sh).';
     return { data: {}, parseError: hint };
   }
   try {

@@ -1,5 +1,6 @@
 import { supabase, getAnonKey } from '@/lib/supabase';
 import { listMemberSiteSettings } from '@/lib/memberSiteSettings';
+import { buildNotificationInsert } from '@/lib/notificationPayload';
 
 const TABLE_MAP = {
   Achievement: 'achievements',
@@ -60,7 +61,7 @@ function parseSort(sortStr) {
 const DEFAULT_LIST_LIMIT = 100;
 
 const USER_PROFILE_PUBLIC_COLUMNS =
-  'id, display_name, login, email, avatar_emoji, avatar_url, active_frame, games_won, games_played, elo_rating, current_league, season_peak_elo, referral_code, first_name, last_name, is_advertiser, created_date';
+  'id, display_name, login, avatar_emoji, avatar_url, active_frame, games_won, games_played, elo_rating, current_league, season_peak_elo, referral_code, first_name, last_name, is_advertiser, created_date';
 
 const USER_PROFILE_ADMIN_COLUMNS = [
   USER_PROFILE_PUBLIC_COLUMNS,
@@ -70,7 +71,7 @@ const USER_PROFILE_ADMIN_COLUMNS = [
 // Jawne kolumny zamiast select('*') — szczególnie tabele z danymi użytkowników.
 const TABLE_COLUMNS = {
   partner_programs:
-    'id, name, description, commission_rate, commission_type, status, network, tracking_url, created_by, created_date, updated_date, slug, api_url, is_enabled, points_multiplier, default_points_per_action',
+    'id, name, description, commission_rate, commission_type, status, network, tracking_url, created_by, created_date, updated_date, slug, api_url, is_enabled, points_multiplier, default_points_per_action, admin_notes',
   site_settings: 'id, setting_key, setting_value, setting_type, category, description',
   game_rooms:
     'id, game_type, status, game_mode, bet_points, is_private, max_players, player1_id, player2_id, player1_name, player2_name, player1_login, player2_login, player1_elo, player2_elo, winner_id, created_by, created_date, updated_date, current_turn, chat_enabled, time_per_move, point_limit',
@@ -83,7 +84,9 @@ const TABLE_COLUMNS = {
   points_history:
     'id, user_id, amount, type, description, created_date, reference_id, updated_date',
   cashback_transactions:
-    'id, user_id, status, amount, merchant_name, created_date, updated_date, transaction_id',
+    'id, user_id, status, amount, shop_name, order_id, created_date, updated_date',
+  notifications:
+    'id, user_id, title, message, type, is_read, link, reference_id, reference_type, priority, user_email, created_date, updated_date',
 };
 
 let moderatorCache = { value: null, at: 0 };
@@ -116,7 +119,10 @@ async function selectColumnsForTable(table) {
   if (table === 'user_profiles') {
     return (await isModerator()) ? USER_PROFILE_ADMIN_COLUMNS : USER_PROFILE_PUBLIC_COLUMNS;
   }
-  return TABLE_COLUMNS[table] ?? '*';
+  if (TABLE_COLUMNS[table]) {
+    return TABLE_COLUMNS[table];
+  }
+  return '*';
 }
 
 function capLimit(limit, max = DEFAULT_LIST_LIMIT) {
@@ -250,8 +256,22 @@ function buildEntityClient(entityName) {
       const { data: authData } = await supabase.auth.getUser();
       const userId = authData?.user?.id;
       const now = new Date().toISOString();
+      let rowPayload = payload;
+      if (table === 'notifications') {
+        rowPayload = buildNotificationInsert({
+          userId: payload.user_id,
+          userEmail: payload.user_email,
+          type: payload.type,
+          title: payload.title,
+          message: payload.message,
+          referenceId: payload.reference_id,
+          referenceType: payload.reference_type,
+          priority: payload.priority,
+          isRead: payload.is_read,
+        });
+      }
       const row = {
-        ...payload,
+        ...rowPayload,
         created_date: now,
         updated_date: now,
         ...(userId ? { created_by: userId } : {}),
@@ -359,17 +379,39 @@ const auth = {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData?.user) throw new Error('Brak zalogowanego użytkownika.');
 
-    const { data: profile } = await supabase
-      .from('user_profiles')
-      .select('*')
-      .eq('id', authData.user.id)
-      .maybeSingle();
+    const { data: profilePayload, error: profileError } = await supabase.rpc(
+      'get_current_member_profile',
+    );
+
+    let profile = profilePayload && typeof profilePayload === 'object' ? profilePayload : null;
+
+    if (profileError || !profile) {
+      const meProfileColumns = [
+        USER_PROFILE_PUBLIC_COLUMNS,
+        'points_balance, total_points_earned, total_withdrawn, membership_level',
+        'is_moderator, is_blocked, chat_blocked',
+      ].join(', ');
+
+      const { data: row, error: rowError } = await supabase
+        .from('user_profiles')
+        .select(meProfileColumns)
+        .eq('id', authData.user.id)
+        .maybeSingle();
+
+      if (rowError) {
+        console.error('user_profiles read failed:', rowError);
+        throw rowError;
+      }
+      profile = row;
+    }
 
     return {
       id: authData.user.id,
-      email: authData.user.email,
-      full_name: profile?.display_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0],
-      // Role is read from the database profile, NOT from JWT user_metadata (prevents client-side escalation)
+      email: profile?.email || authData.user.email,
+      full_name:
+        profile?.display_name
+        || authData.user.user_metadata?.full_name
+        || authData.user.email?.split('@')[0],
       role: profile?.is_moderator ? 'admin' : 'user',
       ...(profile || {}),
     };
@@ -447,11 +489,21 @@ async function signedUploadUrl(filePath) {
   return data.signedUrl;
 }
 
+const ALLOWED_UPLOAD_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
+
+async function userScopedAvatarPath(file) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.id) throw new Error('Unauthorized');
+  return user.id;
+}
+
 const storage = {
   async uploadFile(file) {
-    const ext = file.name.split('.').pop();
-    const filePath = `uploads/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('netpunkt').upload(filePath, file);
+    const userId = await userScopedAvatarPath(file);
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!ALLOWED_UPLOAD_EXT.has(ext)) throw new Error('Unsupported file type');
+    const filePath = `avatars/${userId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('netpunkt').upload(filePath, file, { upsert: true });
     if (error) throw error;
     return { url: await signedUploadUrl(filePath) };
   },
@@ -460,27 +512,79 @@ const storage = {
 const integrations = {
   Core: {
     async InvokeLLM(params) {
-      console.warn('InvokeLLM: AI integration not configured.');
-      const schema = params?.response_json_schema;
-      if (schema) {
-        const result = {};
-        for (const key of Object.keys(schema?.properties || {})) result[key] = null;
-        return result;
+      const { data: session } = await supabase.auth.getSession();
+      const token = session?.session?.access_token;
+      if (!token) {
+        throw new Error('Zaloguj się, aby użyć generowania AI.');
       }
-      return { text: params?.prompt ? 'AI odpowiedź niedostępna.' : '' };
+      const base = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+      const res = await fetch(`${base}/functions/v1/proxy-invoke-llm`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          apikey: getAnonKey(),
+        },
+        body: JSON.stringify({
+          prompt: params?.prompt ?? '',
+          response_json_schema: params?.response_json_schema ?? null,
+          admin_only: params?.admin_only === true,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error || 'Nie udało się wygenerować treści AI.');
+      }
+      return json.data ?? json;
     },
 
     async SendEmail(params) {
-      console.warn('SendEmail: Email integration not configured.', params?.to);
-      return { success: true, messageId: `mock_${Date.now()}` };
+      const { data: session } = await supabase.auth.getSession();
+      const token = session?.session?.access_token;
+      if (!token) {
+        return { success: false, error: 'Brak sesji — zaloguj się ponownie.' };
+      }
+      const base = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+      const res = await fetch(`${base}/functions/v1/proxy-send-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          apikey: getAnonKey(),
+        },
+        body: JSON.stringify({
+          to: params?.to,
+          subject: params?.subject,
+          body: params?.body,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          success: false,
+          configured: json.configured !== false,
+          error: json.error || 'Nie udało się wysłać wiadomości e-mail.',
+        };
+      }
+      return json;
     },
 
     async UploadFile(params) {
       const file = params?.file;
       if (!file) return { file_url: null };
-      const ext = file.name?.split('.').pop() ?? 'bin';
-      const filePath = `uploads/${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from('netpunkt').upload(filePath, file);
+      let userId;
+      try {
+        userId = await userScopedAvatarPath(file);
+      } catch {
+        return { file_url: null };
+      }
+      const ext = (file.name?.split('.').pop() ?? '').toLowerCase();
+      if (!ALLOWED_UPLOAD_EXT.has(ext)) {
+        console.warn('UploadFile: unsupported extension', ext);
+        return { file_url: null };
+      }
+      const filePath = `avatars/${userId}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('netpunkt').upload(filePath, file, { upsert: true });
       if (error) {
         console.warn('UploadFile error:', error.message);
         return { file_url: null };

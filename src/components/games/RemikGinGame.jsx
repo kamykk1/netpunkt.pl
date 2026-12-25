@@ -57,22 +57,22 @@ export default function RemikGinGame({ room, currentUser, opponent, onGameEnd })
 
   return (
     <div className="space-y-4">
-      <motionScoreRow st={st} currentUser={currentUser} oppId={oppId} />
+      <MotionScoreRow st={st} currentUser={currentUser} oppId={oppId} />
       <p className="text-center text-xs text-slate-500">
         Stos odrzuceń: {topDiscard ? `${topDiscard.rank}${SUIT_SYM[topDiscard.suit]}` : '—'}
         {' · '}Talia: {st.stock?.length ?? 0}
       </p>
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && !finished && (
-        <motionActions busy={busy} onDrawStock={() => call('draw_stock')} onDrawDiscard={() => call('draw_discard')} onKnock={() => call('knock')} onGin={() => call('gin')} />
+        <MotionActions busy={busy} onDrawStock={() => call('draw_stock')} onDrawDiscard={() => call('draw_discard')} onKnock={() => call('knock')} onGin={() => call('gin')} />
       )}
       {!myTurn && !finished && <Badge variant="outline" className="mx-auto block w-fit">Czekaj na turę</Badge>}
-      <motionHand hand={hand} busy={busy} finished={finished} myTurn={myTurn} onDiscard={(c) => call('discard', { suit: c.suit, rank: c.rank })} />
+      <MotionHand hand={hand} busy={busy} finished={finished} myTurn={myTurn} onDiscard={(c) => call('discard', { suit: c.suit, rank: c.rank })} />
     </div>
   );
 }
 
-function motionScoreRow({ st, currentUser, oppId }) {
+function MotionScoreRow({ st, currentUser, oppId }) {
   return (
     <div className="flex flex-wrap justify-center gap-2">
       <Badge className="bg-teal-100 text-teal-800">Ty: {st.scores?.[currentUser?.id] ?? 0} pkt</Badge>
@@ -81,28 +81,28 @@ function motionScoreRow({ st, currentUser, oppId }) {
   );
 }
 
-function motionActions({ busy, onDrawStock, onDrawDiscard, onKnock, onGin }) {
+function MotionActions({ busy, onDrawStock, onDrawDiscard, onKnock, onGin }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       <Button size="sm" disabled={busy} onClick={onDrawStock}>Dobierz z talii</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={onDrawDiscard}>Weź ze stosu</Button>
       <Button size="sm" variant="secondary" disabled={busy} onClick={onKnock}>Knock</Button>
       <Button size="sm" className="bg-emerald-600" disabled={busy} onClick={onGin}>Gin</Button>
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionHand({ hand, busy, finished, myTurn, onDiscard }) {
+function MotionHand({ hand, busy, finished, myTurn, onDiscard }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {hand.map((c, i) => (
         <CardButton key={`${c.suit}-${c.rank}-${i}`} card={c} disabled={busy || finished || !myTurn} onClick={() => onDiscard(c)} />
       ))}
       {myTurn && !finished && <p className="w-full text-center text-[10px] text-slate-400">Po dobraniu: odrzuć kartę lub knock / gin</p>}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionWrap({ children }) {
+function MotionWrap({ children }) {
   return <div className="flex flex-wrap gap-2 justify-center items-center">{children}</div>;
 }

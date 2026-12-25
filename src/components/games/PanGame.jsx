@@ -53,7 +53,7 @@ export default function PanGame({ room, currentUser, onGameEnd }) {
 
   return (
     <div className="space-y-4">
-      <motionScoreRow st={st} />
+      <MotionScoreRow st={st} />
       <p className="text-center text-xs text-slate-600">
         Atut: <strong>{SUIT_SYM[st.trump] ?? st.trump}</strong>
         {' · '}Rozdanie {st.round} — 1 pkt za lewę, wygrywa najmniej punktów (do 50 pkt przegrywa)
@@ -65,33 +65,33 @@ export default function PanGame({ room, currentUser, onGameEnd }) {
           Lewa: {st.trick.plays.map((p) => `${p.card.rank}${SUIT_SYM[p.card.suit]}`).join(' · ')}
         </p>
       )}
-      <motionHand hand={hand} busy={busy} finished={finished} myTurn={myTurn} onPlay={play} />
+      <MotionHand hand={hand} busy={busy} finished={finished} myTurn={myTurn} onPlay={play} />
     </div>
   );
 }
 
-function motionScoreRow({ st }) {
+function MotionScoreRow({ st }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {(st.players || []).map((p) => (
         <Badge key={p.id} className="bg-slate-100 text-slate-800">
           {p.name}: {st.scores?.[p.id] ?? 0} pkt · lewy: {st.trickCounts?.[p.id] ?? 0}
         </Badge>
       ))}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionHand({ hand, busy, finished, myTurn, onPlay }) {
+function MotionHand({ hand, busy, finished, myTurn, onPlay }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {hand.map((c, i) => (
         <CardButton key={`${c.suit}-${c.rank}-${i}`} card={c} disabled={busy || finished || !myTurn} onClick={() => onPlay(c)} />
       ))}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionWrap({ children }) {
+function MotionWrap({ children }) {
   return <div className="flex flex-wrap gap-2 justify-center">{children}</div>;
 }

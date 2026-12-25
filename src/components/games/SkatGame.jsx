@@ -87,7 +87,7 @@ export default function SkatGame({ room, currentUser, onGameEnd }) {
   };
 
   return (
-    <motionShell>
+    <MotionShell>
       <p className="text-center text-xs text-slate-600">
         Faza: {st.phase}
         {st.highBid ? ` · licytacja: ${st.highBid}` : ''}
@@ -95,22 +95,22 @@ export default function SkatGame({ room, currentUser, onGameEnd }) {
       </p>
       {live.status === 'active' && <TurnClock room={live} />}
       {myBidTurn && !finished && (
-        <motionWrap>
+        <MotionWrap>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => call({ pass: true })}>Pas</Button>
           {BIDS.filter((b) => b > (st.highBid || 0)).slice(0, 6).map((b) => (
             <Button key={b} size="sm" disabled={busy} onClick={() => call({ bid: b })}>{b}</Button>
           ))}
-        </motionWrap>
+        </MotionWrap>
       )}
       {take && isDeclarer && !finished && (
-        <motionWrap>
+        <MotionWrap>
           <p className="w-full text-center text-sm text-slate-600">Wybierz 2 karty do skatu, potem atut:</p>
           {TRUMPS.map((t) => (
             <Button key={t.id} size="sm" disabled={busy || buryPick.length !== 2} onClick={() => confirmTake(t.id)}>
               Atut {t.label}
             </Button>
           ))}
-        </motionWrap>
+        </MotionWrap>
       )}
       {!bidding && !take && myTurn && !finished && <Badge className="bg-purple-500 text-white w-fit mx-auto">Twoja kolej</Badge>}
       {st.trick?.plays?.length > 0 && (
@@ -118,7 +118,7 @@ export default function SkatGame({ room, currentUser, onGameEnd }) {
           Lewa: {st.trick.plays.map((p) => `${p.card.rank}${SUIT_SYM[p.card.suit]}`).join(' · ')}
         </p>
       )}
-      <motionHand
+      <MotionHand
         hand={hand}
         buryPick={buryPick}
         take={take && isDeclarer}
@@ -131,17 +131,17 @@ export default function SkatGame({ room, currentUser, onGameEnd }) {
       {skat.length > 0 && take && isDeclarer && (
         <p className="text-xs text-center text-amber-700">Skat ({skat.length} karty w ręce po dobraniu)</p>
       )}
-    </motionShell>
+    </MotionShell>
   );
 }
 
-function motionShell({ children }) {
+function MotionShell({ children }) {
   return <div className="space-y-4">{children}</div>;
 }
 
-function motionHand({ hand, buryPick, take, busy, finished, myTurn, onToggleBury, onPlay }) {
+function MotionHand({ hand, buryPick, take, busy, finished, myTurn, onToggleBury, onPlay }) {
   return (
-    <motionWrap>
+    <MotionWrap>
       {hand.map((c, i) => (
         <CardButton
           key={`${c.suit}-${c.rank}-${i}`}
@@ -154,10 +154,10 @@ function motionHand({ hand, buryPick, take, busy, finished, myTurn, onToggleBury
           }}
         />
       ))}
-    </motionWrap>
+    </MotionWrap>
   );
 }
 
-function motionWrap({ children }) {
+function MotionWrap({ children }) {
   return <div className="flex flex-wrap gap-2 justify-center items-center">{children}</div>;
 }

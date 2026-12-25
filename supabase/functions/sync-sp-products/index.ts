@@ -3,36 +3,13 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
+import {
+  DEFAULT_SP_PUBLISHER_DOMAIN,
+  fetchAllSpProductCategories,
+} from "../_shared/systemPartnerskiOffers.ts";
 
 const methods = "GET, POST, OPTIONS";
 const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
-
-const SP_API_BASE = "https://api.systempartnerski.pl";
-
-const PRODUCT_CATEGORIES = [
-  { key: "kredyt_gotowkowy", settingKey: "sp_api_key_kredyt_gotowkowy" },
-  { key: "kredyt_konsolidacyjny", settingKey: "sp_api_key_kredyt_konsolidacyjny" },
-  { key: "konto_osobiste", settingKey: "sp_api_key_konto_osobiste" },
-  { key: "konto_firmowe", settingKey: "sp_api_key_konto_firmowe" },
-  { key: "konto_oszczednosciowe", settingKey: "sp_api_key_konto_oszczednosciowe" },
-  { key: "lokata", settingKey: "sp_api_key_lokata" },
-  { key: "kredyt_hipoteczny", settingKey: "sp_api_key_kredyt_hipoteczny" },
-];
-
-// Fetch products for a single category
-async function fetchCategory(apiKey: string, publisherDomain: string) {
-  const res = await fetch(`${SP_API_BASE}/publishers/financial-products-api/getdata`, {
-    method: "GET",
-    headers: {
-      "Accept": "application/json",
-      "X-Auth-Token": apiKey,
-      "Plugin-Domain": publisherDomain,
-    },
-  });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return Array.isArray(data) ? data : (data.products ? data.products : []);
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -52,7 +29,6 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Fetch all sp_* settings
     const { data: settings } = await supabase
       .from("site_settings")
       .select("setting_key, setting_value")
@@ -61,33 +37,34 @@ Deno.serve(async (req: Request) => {
     const getSetting = (key: string, def = "") =>
       settings?.find(s => s.setting_key === key)?.setting_value || def;
 
-    const publisherDomain = getSetting("sp_publisher_domain", "https://loginwydawcy.produktyfinansowe.pl");
+    const publisherDomain = getSetting("sp_publisher_domain", DEFAULT_SP_PUBLISHER_DOMAIN);
     const autoSync = getSetting("sp_auto_sync_enabled", "true") !== "false";
+    const spMasterToken = getSetting("sp_api_token");
 
     if (!autoSync) {
       return corsJson(req, { ok: true, message: "Auto-sync disabled" }, 200);
     }
 
-    // Fetch all 7 categories in parallel
-    const results = await Promise.allSettled(
-      PRODUCT_CATEGORIES.map(async (cat) => {
-        const apiKey = getSetting(cat.settingKey);
-        if (!apiKey) return { key: cat.key, count: 0 };
-        const products = await fetchCategory(apiKey, publisherDomain);
-        return { key: cat.key, count: products.length };
-      })
-    );
+    const { categoryResults, meta } = await fetchAllSpProductCategories({
+      getSetting,
+      publisherDomain,
+      masterToken: spMasterToken,
+      useCache: false,
+      extendedMap: false,
+    });
 
-    const summary = results.map((r, i) => ({
-      category: PRODUCT_CATEGORIES[i].key,
-      status: r.status === "fulfilled" ? "ok" : "error",
-      count: r.status === "fulfilled" ? r.value.count : 0,
+    const summary = meta.sp_category_status.map((s) => ({
+      category: s.key,
+      label: s.label,
+      status: s.error && !s.skipped_no_key ? (s.error === "Pusta odpowiedź API" ? "empty" : "error") : "ok",
+      count: s.products,
+      error: s.error,
+      http_status: s.http_status,
     }));
 
-    const totalProducts = summary.reduce((s, c) => s + c.count, 0);
-    const okCount = summary.filter(s => s.status === "ok").length;
+    const totalProducts = categoryResults.reduce((n, c) => n + c.products.length, 0);
+    const okCount = summary.filter((s) => s.count > 0).length;
 
-    // Update last sync timestamp
     await supabase
       .from("site_settings")
       .update({ setting_value: new Date().toISOString(), updated_date: new Date().toISOString() })
@@ -99,7 +76,8 @@ Deno.serve(async (req: Request) => {
       categories: summary,
       total_products: totalProducts,
       categories_ok: okCount,
-      categories_total: PRODUCT_CATEGORIES.length,
+      categories_total: meta.sp_categories_requested,
+      diagnostics: meta,
     }, 200);
   } catch (err) {
     console.error("sync-sp-products error:", err);
