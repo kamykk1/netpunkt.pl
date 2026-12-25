@@ -399,10 +399,6 @@ export default function Games() {
         room = null;
       }
       if (!room) {
-        const res = await base44.entities.GameRoom.filter({ id: joinId });
-        room = res[0];
-      }
-      if (!room) {
         if (!cancelled) {
           joinFromLinkRef.current = null;
           toast.error('Nie znaleziono pokoju lub zaproszenie wygasło.');
