@@ -363,10 +363,24 @@ export default function Games() {
     mutationFn: async (room) => {
       if (room.bet_points > 0 && (user.points_balance || 0) < room.bet_points) throw new Error('Niewystarczające punkty');
       const { room: updated } = await gameAction(room.id, 'join');
-      const p1users = await base44.entities.User.filter({ id: room.player1_id });
-      const p1 = p1users[0] || null;
-      setOpponent(p1);
-      if (p1) await sendNotification({ userId: p1.id, userEmail: p1.email, type: 'status_update', title: 'Gracz dołączył!', message: `${user.full_name || user.email} dołączył do Twojej gry.`, referenceId: room.id, referenceType: 'other' });
+      try {
+        const p1users = await base44.entities.User.filter({ id: room.player1_id });
+        const p1 = p1users[0] || null;
+        setOpponent(p1);
+        if (p1) {
+          await sendNotification({
+            userId: p1.id,
+            userEmail: p1.email,
+            type: 'status_update',
+            title: 'Gracz dołączył!',
+            message: `${user.full_name || user.email} dołączył do Twojej gry.`,
+            referenceId: room.id,
+            referenceType: 'other',
+          });
+        }
+      } catch {
+        // Powiadomienie nie może cofnąć udanego join (np. RLS na notifications).
+      }
       return updated;
     },
     onSuccess: (room) => {
@@ -391,16 +405,29 @@ export default function Games() {
 
     let cancelled = false;
     (async () => {
+      const pickRoomRow = (data) => (Array.isArray(data) ? data[0] : data) ?? null;
+
       let room;
       try {
         const joined = await base44.rpc('get_game_room_for_join', { p_room_id: joinId });
-        room = joined?.[0];
+        room = pickRoomRow(joined);
       } catch {
         room = null;
       }
       if (!room) {
-        const res = await base44.entities.GameRoom.filter({ id: joinId });
-        room = res[0];
+        try {
+          const res = await base44.entities.GameRoom.filter({ id: joinId });
+          const mine = res[0];
+          if (
+            mine
+            && (mine.player1_id === user.id || mine.player2_id === user.id)
+            && mine.status === 'active'
+          ) {
+            room = mine;
+          }
+        } catch {
+          /* ignore */
+        }
       }
       if (!room) {
         if (!cancelled) {
@@ -435,7 +462,10 @@ export default function Games() {
         },
       });
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      joinFromLinkRef.current = null;
+    };
   }, [user, location.search, location.pathname, navigate, joinMutation]);
 
   const handleGameEnd = async (won, isDraw = false) => {
