@@ -323,6 +323,33 @@ export default function Games() {
     return unsub;
   }, [activeRoom?.id]);
 
+  // Self-hosted VPS często bez działającego Realtime — host odświeża pokój w oczekiwaniu.
+  useEffect(() => {
+    if (!activeRoom?.id || activeRoom.status !== 'waiting') return;
+    let cancelled = false;
+    const syncWaitingRoom = async () => {
+      try {
+        const res = await base44.entities.GameRoom.filter({ id: activeRoom.id });
+        const fresh = res[0];
+        if (cancelled || !fresh) return;
+        if (fresh.status === 'waiting' && !fresh.player2_id) return;
+        setActiveRoom(fresh);
+        if (fresh.player2_id) {
+          const users = await base44.entities.User.filter({ id: fresh.player2_id });
+          setOpponent(users[0] || null);
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+    syncWaitingRoom();
+    const timer = setInterval(syncWaitingRoom, 2000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [activeRoom?.id, activeRoom?.status]);
+
   const createRoom = async (form, invitedFriendId) => {
     if (form.bet_points > 0 && (user.points_balance || 0) < form.bet_points) throw new Error('Niewystarczające punkty');
     const room = await base44.entities.GameRoom.create({

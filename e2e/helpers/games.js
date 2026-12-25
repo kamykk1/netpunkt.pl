@@ -1,8 +1,9 @@
 // @ts-check
 import { expect } from '@playwright/test';
 
-/** Plansza TTT — preferuj data-testid z komponentu gry. */
-const TIC_TAC_TOE_CELL = '[data-testid^="tictactoe-cell-"]';
+/** Plansza TTT — data-testid + zapasowy selektor CSS. */
+const TIC_TAC_TOE_CELL =
+  '[data-testid^="tictactoe-cell-"], .max-w-\\[240px\\] .grid.grid-cols-3 button';
 
 const JOIN_FAILURE_TOAST =
   /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|zaproszenie wygasło|Nie możesz dołączyć|Zaloguj się|Wystąpił błąd|zmienił się równocześnie/i;

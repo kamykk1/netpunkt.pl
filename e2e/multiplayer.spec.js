@@ -47,6 +47,7 @@ describeMp('VPS — multiplayer', () => {
       expect(joinUrl).toMatch(/join_room=/);
 
       await joinGameFromInviteLink(guest, joinUrl);
+      await expectTicTacToeBoard(guest, 30_000);
       await expectTicTacToeBoard(host);
     } finally {
       await leaveActiveRoom(host).catch(() => {});
