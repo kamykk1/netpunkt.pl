@@ -93,13 +93,14 @@ function timeLimitExpired(room: Room): boolean {
 
 async function persist(admin: SupabaseClient, room: Room, outcome: Outcome): Promise<Response> {
   const now = new Date().toISOString();
+  const version = Number(room.state_version ?? 0);
   const patch: Record<string, unknown> = {
     ...(outcome.roomPatch ?? {}),
     game_state: JSON.stringify(outcome.state),
     current_turn: outcome.finished ? null : outcome.turnUid,
     turn_started_at: outcome.finished || !outcome.turnUid ? null : now,
     updated_date: now,
-    state_version: room.state_version + 1,
+    state_version: version + 1,
   };
   if (outcome.finished) {
     patch.status = "finished";
@@ -109,7 +110,7 @@ async function persist(admin: SupabaseClient, room: Room, outcome: Outcome): Pro
     .from("game_rooms")
     .update(patch)
     .eq("id", room.id)
-    .eq("state_version", room.state_version)
+    .eq("state_version", version)
     .select("*")
     .maybeSingle();
   if (error) throw error;
@@ -544,7 +545,19 @@ async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: s
   });
 }
 
+async function joinTictactoeRpc(admin: SupabaseClient, room: Room, uid: string): Promise<Response> {
+  const { data, error } = await admin.rpc("join_game_room_tictactoe", {
+    p_room_id: room.id,
+    p_guest_id: uid,
+  });
+  if (error) {
+    throw new GameError(error.message || "Nie udało się dołączyć do gry.");
+  }
+  return json({ ok: true, room: data });
+}
+
 async function join(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
+  if (room.game_type === "tictactoe") return joinTictactoeRpc(admin, room, uid);
   if (room.game_type === "ludo") return joinLudo(admin, room, uid, email);
   if (room.game_type === "tysiac") return joinTysiac(admin, room, uid, email);
   if (room.game_type === "makao") return joinMakao(admin, room, uid, email);
@@ -881,7 +894,13 @@ Deno.serve(async (req: Request) => {
     return await persist(admin, room, result as Outcome);
   } catch (err) {
     if (err instanceof GameError) return json({ error: err.message }, 400);
+    const msg = err instanceof Error ? err.message : String(err);
     console.error("game-action failed:", err);
+    if (
+      /Pokój|profilu|punkty|Nie znaleziono|Nie możesz|zmienił się równocześnie|Aktualizacja pokoju/i.test(msg)
+    ) {
+      return json({ error: msg }, 400);
+    }
     return json({ error: "Wystąpił błąd serwera. Spróbuj ponownie." }, 500);
   }
 });
