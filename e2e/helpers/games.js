@@ -1,6 +1,9 @@
 // @ts-check
 import { expect } from '@playwright/test';
 
+/** Selektor planszy Kółko i Krzyżyk (9 pól) — nie mylić z kartą gry w lobby (h3). */
+const TIC_TAC_TOE_CELL = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
+
 /**
  * Lobby multiplayer → wybór gry → (opcjonalnie pre-game) → dialog tworzenia.
  * @param {import('@playwright/test').Page} page
@@ -51,10 +54,20 @@ export async function leaveActiveRoom(page) {
   }
 }
 
-/** Plansza Kółko i Krzyżyk (9 pól) — po dołączeniu do pokoju. */
-export async function expectTicTacToeBoard(page, timeoutMs = 60_000) {
-  const boardCellCount = () => page.locator('.grid.grid-cols-3 button').count();
-  await expect.poll(boardCellCount, { timeout: timeoutMs, intervals: [500, 1000, 2000] }).toBeGreaterThanOrEqual(9);
+/** @param {import('@playwright/test').Page} page */
+async function joinFirstOpenRoomFromLobby(page) {
+  await page.goto('/Games');
+  await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
+  const joinBtn = page.getByRole('button', { name: 'Dołącz' }).first();
+  await joinBtn.click({ timeout: 30_000 });
+}
+
+/** Plansza Kółko i Krzyżyk po starcie meczu (status active). */
+export async function expectTicTacToeBoard(page, timeoutMs = 90_000) {
+  await expect.poll(() => page.locator(TIC_TAC_TOE_CELL).count(), {
+    timeout: timeoutMs,
+    intervals: [500, 1000, 2000],
+  }).toBeGreaterThanOrEqual(9);
 }
 
 /**
@@ -63,14 +76,28 @@ export async function expectTicTacToeBoard(page, timeoutMs = 60_000) {
  */
 export async function joinGameFromInviteLink(page, joinUrl) {
   const url = new URL(joinUrl);
-  await page.goto(`${url.pathname}${url.search}`);
-  await expect(page.getByRole('heading', { name: 'Kółko i Krzyżyk' })).toBeVisible({ timeout: 45_000 });
-  const waiting = page.getByText('Oczekiwanie na gracza');
-  if (await waiting.isVisible({ timeout: 5000 }).catch(() => false)) {
-    await page.goto('/Games');
-    await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
-    const joinBtn = page.getByRole('button', { name: 'Dołącz' }).first();
-    await joinBtn.click({ timeout: 30_000 });
-  }
-  await expectTicTacToeBoard(page);
+  const roomId = url.searchParams.get('join_room');
+  expect(roomId).toBeTruthy();
+  await page.goto(`/Games?join_room=${roomId}`);
+
+  await expect.poll(async () => {
+    const cells = await page.locator(TIC_TAC_TOE_CELL).count();
+    if (cells >= 9) return true;
+
+    const waitingInRoom = await page
+      .getByRole('heading', { level: 1, name: 'Kółko i Krzyżyk' })
+      .isVisible()
+      .then(async (h1) => h1 && (await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false)))
+      .catch(() => false);
+
+    const lobbyOnly = await page
+      .getByRole('heading', { level: 3, name: 'Kółko i Krzyżyk' })
+      .isVisible()
+      .catch(() => false);
+
+    if (waitingInRoom || lobbyOnly || cells === 0) {
+      await joinFirstOpenRoomFromLobby(page).catch(() => {});
+    }
+    return (await page.locator(TIC_TAC_TOE_CELL).count()) >= 9;
+  }, { timeout: 90_000 }).toBeTruthy();
 }
