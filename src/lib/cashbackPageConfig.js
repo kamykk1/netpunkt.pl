@@ -2,20 +2,20 @@
 
 export const CASHBACK_PAGE_CONFIG_KEY = 'cashback_page_config';
 
+/** Sekcje wyłączone na stałe (nie renderujemy na stronie użytkownika). */
+export const CASHBACK_HIDDEN_SECTIONS = ['disclosure', 'networks', 'payouts'];
+
 export const DEFAULT_CASHBACK_SECTION_ORDER = [
   'wallet',
-  'disclosure',
   'how_it_works',
   'featured',
-  'networks',
   'stores',
   'faq',
   'transactions',
-  'payouts',
 ];
 
 export const CASHBACK_SECTION_LABELS = {
-  wallet: 'Portfel (2 kafelki)',
+  wallet: 'Portfel (oczekujący cashback)',
   disclosure: 'Informacja o linkach partnerskich (AdSense/afiliacja)',
   featured: 'Najwyższy cashback',
   how_it_works: 'Jak to działa (3 kroki)',
@@ -41,12 +41,12 @@ export const DEFAULT_CASHBACK_PAGE_CONTENT = {
   wallet_approved_label: 'Zatwierdzony cashback',
   wallet_pending_label: 'Oczekujący cashback',
   wallet_pending_hint: 'Przeliczone automatycznie z oczekujących transakcji (po zatwierdzeniu przez sklep).',
-  wallet_approved_hint: 'netPunktów zatwierdzane są automatycznie.',
+  wallet_approved_hint: 'netPunkty zatwierdzane są automatycznie.',
   /** @deprecated — zachowane dla starych zapisów admina */
   wallet_pending_points_label: 'Oczekujące netPunktów',
   wallet_pending_points_hint: 'Z transakcji oczekujących na zatwierdzenie',
   wallet_approved_points_label: 'netPunktów zatwierdzone',
-  wallet_approved_points_hint: 'netPunktów zatwierdzane są automatycznie.',
+  wallet_approved_points_hint: 'netPunkty zatwierdzane są automatycznie.',
   payout_button: 'Wypłać punkty',
   steps: [
     { step: '1', title: 'Aktywuj', body: 'Wejdź na kartę sklepu i kliknij „Przejdź do sklepu” — otworzy się śledzony link partnerski.' },
@@ -64,12 +64,15 @@ export function parseCashbackPageConfig(raw) {
   }
   try {
     const parsed = JSON.parse(raw);
-    const order = Array.isArray(parsed.sectionOrder)
-      ? parsed.sectionOrder.filter((id) => DEFAULT_CASHBACK_SECTION_ORDER.includes(id))
+    let order = Array.isArray(parsed.sectionOrder)
+      ? parsed.sectionOrder.filter(
+        (id) => DEFAULT_CASHBACK_SECTION_ORDER.includes(id) && !CASHBACK_HIDDEN_SECTIONS.includes(id),
+      )
       : [...DEFAULT_CASHBACK_SECTION_ORDER];
     for (const id of DEFAULT_CASHBACK_SECTION_ORDER) {
       if (!order.includes(id)) order.push(id);
     }
+    order = order.filter((id) => !CASHBACK_HIDDEN_SECTIONS.includes(id));
     const hi = order.indexOf('how_it_works');
     const fe = order.indexOf('featured');
     if (hi >= 0 && fe >= 0 && hi > fe) {
@@ -92,7 +95,9 @@ export function parseCashbackPageConfig(raw) {
       content.wallet_approved_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_hint;
     }
     if (content.wallet_approved_hint === 'netPynkty zatwierdzane są automatycznie.'
-      || content.wallet_approved_points_hint === 'netPynkty zatwierdzane są automatycznie.') {
+      || content.wallet_approved_points_hint === 'netPynkty zatwierdzane są automatycznie.'
+      || content.wallet_approved_hint === 'netPunktów zatwierdzane są automatycznie.'
+      || content.wallet_approved_points_hint === 'netPunktów zatwierdzane są automatycznie.') {
       content.wallet_approved_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_hint;
       content.wallet_approved_points_hint = DEFAULT_CASHBACK_PAGE_CONTENT.wallet_approved_points_hint;
     }

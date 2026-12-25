@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CalendarCheck, Save, Loader2, Power } from 'lucide-react';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
 import { AdminSwitch } from '@/components/admin/AdminToggle';
@@ -108,9 +109,8 @@ export default function AdminDailyBonus({ settings }) {
         </div>
         <div className="mt-4 p-3 rounded-lg bg-slate-100/50 border border-slate-300 space-y-1">
           <p className="text-slate-500 text-xs">Łączna pula nagród za pełny cykl:</p>
-          <p className="text-slate-900 font-bold text-lg flex items-center gap-1.5">
-            <NetPunktIcon className="w-4 h-4 text-amber-500" />
-            {days.reduce((s, c) => s + c, 0)} netPunktów
+          <p className="text-slate-900 font-bold text-lg">
+            <NetPunktAmount value={days.reduce((s, c) => s + c, 0)} numberClassName="text-lg font-bold" />
           </p>
         </div>
       </div>
