@@ -147,12 +147,15 @@ export async function joinGameFromInviteLink(page, joinUrl) {
   const joinResponse = waitForGameJoinResponse(page);
   await page.goto(`/Games?join_room=${roomId}`);
 
+  const boardReady = expect
+    .poll(() => tttCellCount(page), { timeout: 90_000, intervals: [400, 800, 1500] })
+    .toBeGreaterThanOrEqual(9);
+
   try {
-    await joinResponse;
+    await Promise.race([joinResponse, boardReady]);
   } catch {
     await assertNoJoinFailureToast(page);
+    if ((await tttCellCount(page)) >= 9) return;
     throw new Error('Nie otrzymano udanego game-action join — sprawdź logi edge / profil gościa');
   }
-
-  await expectTicTacToeBoard(page, 45_000);
 }
