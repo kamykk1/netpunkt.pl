@@ -166,6 +166,48 @@ export async function expectHostMatchStarted(page, timeoutMs = 90_000) {
  * @param {import('@playwright/test').Page} page
  * @param {string} joinUrl
  */
+const MAHJONG_GAME = '[data-testid="mahjong-game"]';
+
+/** Widok Mahjong po starcie meczu (status active). */
+export async function expectMahjongGame(page, timeoutMs = 90_000) {
+  await expect(page.locator(MAHJONG_GAME)).toBeVisible({ timeout: timeoutMs });
+  await expect(page.getByRole('button', { name: 'Dobierz' }).or(page.getByRole('button', { name: 'Mam!' }))).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
+/** Host Mahjong — drugi gracz dołączył, gra wystartowała. */
+export async function expectHostMahjongStarted(page, timeoutMs = 90_000) {
+  await expect.poll(
+    async () => {
+      const waiting = await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false);
+      if (waiting) return false;
+      return page.locator(MAHJONG_GAME).isVisible().catch(() => false);
+    },
+    { timeout: timeoutMs, intervals: [500, 1000, 2000] },
+  ).toBeTruthy();
+  await expectMahjongGame(page, 20_000);
+}
+
+/**
+ * Gość — link zaproszenia do Mahjong (2-os.).
+ * @param {import('@playwright/test').Page} page
+ * @param {string} joinUrl
+ */
+export async function joinMahjongFromInviteLink(page, joinUrl) {
+  const url = new URL(joinUrl);
+  const roomId = url.searchParams.get('join_room');
+  expect(roomId).toBeTruthy();
+  await page.goto(`/Games?join_room=${roomId}`);
+  try {
+    await expectMahjongGame(page, 90_000);
+  } catch {
+    await assertNoJoinFailureToast(page);
+    const waiting = await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false);
+    throw new Error(`Gość nie wszedł do Mahjong (room=${roomId}, waiting=${waiting})`);
+  }
+}
+
 export async function joinGameFromInviteLink(page, joinUrl) {
   const url = new URL(joinUrl);
   const roomId = url.searchParams.get('join_room');

@@ -12,13 +12,13 @@ const creds = testAccountCreds();
 const describeMahjong = creds ? test.describe : test.describe.skip;
 
 describeMahjong('VPS — lobby Mahjong', () => {
-  test('Mahjong — pokój 1/4 (katalog maxPlayers)', async ({ page }) => {
+  test('Mahjong — pokój 1/2', async ({ page }) => {
     await page.goto('/Games');
     await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
     await openCreateRoomDialog(page, 'Mahjong');
     await submitCreateRoom(page);
     await expect(page.getByText('Oczekiwanie na gracza')).toBeVisible({ timeout: 30_000 });
-    await expectOwnLobbyRow(page, 'mahjong', '1/4');
+    await expectOwnLobbyRow(page, 'mahjong', '1/2');
     await leaveActiveRoom(page);
   });
 });
