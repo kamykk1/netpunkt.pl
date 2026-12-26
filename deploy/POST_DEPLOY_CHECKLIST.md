@@ -14,7 +14,7 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 |------|---------|
 | `20261226140000_game_wait_5min_public_stats.sql` | Oczekiwanie w grach 5 min, `get_public_platform_stats`, mapa krajów |
 | `20261226170000_game_login_chat_promo.sql` | Login w rankingu, czat systemowy / promo, join po loginie |
-| `20261226180000_ranking_earned_find_login.sql` | `total_points_earned` w rankingu, `find_user_by_login` |
+| `20261226180000_ranking_earned_find_login.sql` | `DROP` + nowy `list_season_ranking` z `total_points_earned`, `find_user_by_login` |
 
 Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji — wystarczy `update-vps.sh` z aktualnym `main`.
 
