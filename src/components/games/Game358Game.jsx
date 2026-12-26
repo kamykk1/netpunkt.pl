@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
-import { useSecretGameSync } from './useSecretGameSync.js';
+import { useSecretGameSync, opponentHiddenCount } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 function parseState(room) {
@@ -64,7 +64,10 @@ export default function Game358Game({ room, currentUser, onGameEnd }) {
       <div className="flex flex-wrap justify-center gap-2">
         {(st.players || []).map((p) => (
           <Badge key={p.id} className="bg-slate-100 text-slate-800">
-            {p.name}: {st.scores?.[p.id] ?? 0} netPunktów · {st.tricksWon?.[p.id] ?? 0}/{st.contracts?.[p.id]} lew
+            {p.name}: {st.scores?.[p.id] ?? 0} pkt · {st.tricksWon?.[p.id] ?? 0}/{st.contracts?.[p.id]} lew
+            {p.id !== currentUser?.id && opponentHiddenCount(st, p.id) != null && (
+              <> · {opponentHiddenCount(st, p.id)} kart</>
+            )}
           </Badge>
         ))}
       </div>

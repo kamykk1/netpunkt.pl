@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
-import { useSecretGameSync } from './useSecretGameSync.js';
+import { useSecretGameSync, opponentHiddenCount } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 function parseState(room) {
@@ -68,7 +68,7 @@ export default function MakaoGame({ room, currentUser, onGameEnd }) {
       <div className="flex flex-wrap justify-center gap-2">
         {(st.players || []).map((p) => (
           <Badge key={p.id} className="bg-slate-100 text-slate-800">
-            {p.name}: {p.id === currentUser?.id ? hand.length : '?'} kart
+            {p.name}: {p.id === currentUser?.id ? hand.length : (opponentHiddenCount(st, p.id) ?? '?')} kart
           </Badge>
         ))}
       </div>
