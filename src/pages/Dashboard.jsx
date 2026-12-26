@@ -126,14 +126,9 @@ export default function Dashboard() {
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-100 rounded-full blur-3xl" />
             <div className="relative">
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <p className="text-slate-700 text-sm font-semibold">Twoje saldo</p>
-                <span className="text-xs text-slate-500 inline-flex items-center gap-1 shrink-0">
-                  <span>1</span>
-                  <NetPunktIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span>{netpunktWord(1)}</span>
-                  <span>= {pointRate.toFixed(2)} zł</span>
-                </span>
+              <div className="flex items-center gap-2 mb-3">
+                <Coins className="w-8 h-8 text-yellow-600 shrink-0" />
+                <p className="text-slate-700 text-sm font-semibold leading-tight">Twoje saldo</p>
               </div>
               <p className="text-slate-900 mb-1">
                 <NetPunktAmount
@@ -142,6 +137,12 @@ export default function Dashboard() {
                   numberClassName="text-4xl font-bold text-slate-900"
                   iconClassName="w-7 h-7 text-amber-500 shrink-0"
                 />
+              </p>
+              <p className="text-xs text-slate-500 inline-flex items-center gap-1 flex-wrap mt-1">
+                <span>1</span>
+                <NetPunktIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span>{netpunktWord(1)}</span>
+                <span>= {pointRate.toFixed(2)} zł</span>
               </p>
               <p className="text-emerald-600 text-sm mt-2">
                 ≈ {((user?.points_balance || 0) * pointRate).toFixed(2)} zł
@@ -196,7 +197,10 @@ export default function Dashboard() {
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-100 rounded-full blur-3xl" />
             <div className="relative">
-              <TrendingUp className="w-8 h-8 text-cyan-600 mb-4" />
+              <div className="flex items-center gap-2 mb-3">
+                <TrendingUp className="w-8 h-8 text-cyan-600 shrink-0" />
+                <p className="text-slate-700 text-sm font-semibold leading-tight">Łącznie zdobytych</p>
+              </div>
               <p className="text-slate-900 mb-1">
                 <NetPunktAmount
                   value={user?.total_points_earned || 0}
@@ -205,7 +209,6 @@ export default function Dashboard() {
                   iconClassName="w-7 h-7 text-amber-500 shrink-0"
                 />
               </p>
-              <p className="text-slate-500 text-sm">Łącznie zarobionych</p>
             </div>
           </motion.div>
 
@@ -217,11 +220,13 @@ export default function Dashboard() {
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-pink-100 rounded-full blur-3xl" />
             <div className="relative">
-              <Eye className="w-8 h-8 text-pink-600 mb-4" />
+              <div className="flex items-center gap-2 mb-3">
+                <Eye className="w-8 h-8 text-pink-600 shrink-0" />
+                <p className="text-slate-700 text-sm font-semibold leading-tight">Obejrzanych reklam</p>
+              </div>
               <p className="text-4xl font-bold text-slate-900 mb-1">
                 {user?.ads_viewed || 0}
               </p>
-              <p className="text-slate-500 text-sm">Obejrzanych reklam</p>
             </div>
           </motion.div>
 
@@ -233,11 +238,13 @@ export default function Dashboard() {
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-100 rounded-full blur-3xl" />
             <div className="relative">
-              <Users className="w-8 h-8 text-emerald-600 mb-4" />
+              <div className="flex items-center gap-2 mb-3">
+                <Users className="w-8 h-8 text-emerald-600 shrink-0" />
+                <p className="text-slate-700 text-sm font-semibold leading-tight">Poleconych użytkowników</p>
+              </div>
               <p className="text-4xl font-bold text-slate-900 mb-1">
                 {user?.referral_count || 0}
               </p>
-              <p className="text-slate-500 text-sm">Poleconych użytkowników</p>
             </div>
           </motion.div>
         </div>
