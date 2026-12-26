@@ -19,7 +19,7 @@ import PartnerTransactionsPanel from '@/components/partners/PartnerTransactionsP
 import TournamentLeaderboard from '@/components/tournaments/TournamentLeaderboard.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
-import { formatNp } from '@/lib/netpunktLabels';
+import { netpunktWord } from '@/lib/netpunktLabels';
 import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
 import { pointsHistoryEntryTitle, pointsHistoryAmount, pointsHistoryType } from '@/lib/pointsHistoryUi';
 
@@ -126,19 +126,23 @@ export default function Dashboard() {
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-100 rounded-full blur-3xl" />
             <div className="relative">
-              <div className="flex items-center justify-between mb-4">
-                <NetPunktIcon className="w-8 h-8 text-amber-500" />
-                <span className="text-xs text-slate-500">{formatNp(1)} = {pointRate.toFixed(2)} zł</span>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <p className="text-slate-700 text-sm font-semibold">Twoje saldo</p>
+                <span className="text-xs text-slate-500 inline-flex items-center gap-1 shrink-0">
+                  <span>1</span>
+                  <NetPunktIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span>{netpunktWord(1)}</span>
+                  <span>= {pointRate.toFixed(2)} zł</span>
+                </span>
               </div>
               <p className="text-slate-900 mb-1">
                 <NetPunktAmount
                   value={user?.points_balance || 0}
+                  showWord={false}
                   numberClassName="text-4xl font-bold text-slate-900"
                   iconClassName="w-7 h-7 text-amber-500 shrink-0"
-                  wordClassName="text-xl font-bold text-slate-800"
                 />
               </p>
-              <p className="text-slate-500 text-sm">Saldo netPunktów</p>
               <p className="text-emerald-600 text-sm mt-2">
                 ≈ {((user?.points_balance || 0) * pointRate).toFixed(2)} zł
               </p>
@@ -153,22 +157,27 @@ export default function Dashboard() {
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-100 rounded-full blur-3xl" />
             <div className="relative">
-              <Clock className="w-8 h-8 text-amber-600 mb-3" />
-              <p className="text-slate-900 mb-1">
+              <div className="flex items-center gap-2 mb-3">
+                <Clock className="w-8 h-8 text-amber-600 shrink-0" />
+                <p className="text-slate-700 text-sm font-semibold leading-tight">
+                  {cashbackHero.copy.wallet_pending_label || 'Oczekujący cashback'}
+                </p>
+              </div>
+              <p className="text-slate-900 mb-2">
                 <NetPunktAmount
                   value={cashbackHero.pendingPoints}
+                  showWord={false}
                   numberClassName="text-3xl font-bold text-slate-900"
                   iconClassName="w-6 h-6 text-amber-500 shrink-0"
-                  wordClassName="text-lg font-bold text-slate-800"
                 />
               </p>
-              <p className="text-slate-700 text-sm font-medium">{cashbackHero.copy.wallet_pending_label}</p>
-              {cashbackHero.copy.wallet_pending_hint ? (
-                <p className="text-slate-500 text-[11px] leading-snug mt-2">{cashbackHero.copy.wallet_pending_hint}</p>
-              ) : null}
-              {cashbackHero.copy.wallet_approved_hint ? (
-                <p className="text-emerald-700 text-[11px] leading-snug mt-1 font-medium">{cashbackHero.copy.wallet_approved_hint}</p>
-              ) : null}
+              <p className="text-slate-600 text-[11px] leading-snug">
+                Średni czas potwierdzenia transakcji wynosi od kilku do ok. 45 dni.{' '}
+                <span className="inline-flex items-center gap-0.5 align-middle font-medium text-emerald-800">
+                  <NetPunktIcon className="w-3 h-3 text-amber-500 shrink-0" />
+                  netPunkty zatwierdzane są automatycznie.
+                </span>
+              </p>
               <Link
                 to={createPageUrl('Cashback')}
                 className="inline-flex items-center gap-1 text-emerald-700 text-xs font-semibold mt-3 hover:underline"
@@ -191,12 +200,12 @@ export default function Dashboard() {
               <p className="text-slate-900 mb-1">
                 <NetPunktAmount
                   value={user?.total_points_earned || 0}
+                  showWord={false}
                   numberClassName="text-4xl font-bold text-slate-900"
                   iconClassName="w-7 h-7 text-amber-500 shrink-0"
-                  wordClassName="text-xl font-bold text-slate-800"
                 />
               </p>
-              <p className="text-slate-500 text-sm">Łącznie zarobionych netPunktów</p>
+              <p className="text-slate-500 text-sm">Łącznie zarobionych</p>
             </div>
           </motion.div>
 

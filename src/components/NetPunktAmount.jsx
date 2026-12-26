@@ -12,6 +12,7 @@ export default function NetPunktAmount({
   numberClassName = '',
   wordClassName = '',
   showIcon = true,
+  showWord = true,
   signed = false,
 }) {
   const n = Number(value) || 0;
@@ -20,7 +21,7 @@ export default function NetPunktAmount({
     <span className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`}>
       <span className={numberClassName}>{prefix}{n.toLocaleString('pl-PL')}</span>
       {showIcon && <NetPunktIcon className={iconClassName} />}
-      <span className={wordClassName}>{netpunktWord(n)}</span>
+      {showWord ? <span className={wordClassName}>{netpunktWord(n)}</span> : null}
     </span>
   );
 }
