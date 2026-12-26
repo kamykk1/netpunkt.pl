@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/lib/AuthContext';
-import { ArrowRight, Shield, Landmark, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Shield, Landmark, ShoppingBag, Gamepad2 } from 'lucide-react';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { Button } from "@/components/ui/button";
 import { supabase } from '@/lib/supabase';
@@ -124,6 +124,13 @@ export default function LandingPage() {
                 <ShoppingBag className="w-3.5 h-3.5" />
                 Centrum CashBack
               </Link>
+              <Link
+                to={createPageUrl('Games')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-purple-200 text-purple-700 hover:bg-purple-50 transition-colors"
+              >
+                <Gamepad2 className="w-3.5 h-3.5" />
+                Strefa gier
+              </Link>
             </nav>
           </div>
           <div className="flex items-center gap-3">
@@ -229,6 +236,7 @@ export default function LandingPage() {
           <div className="flex gap-6 text-sm text-slate-500">
             <Link to={createPageUrl('FinancialCenter')} className="hover:text-slate-800 transition-colors">Centrum finansowe</Link>
             <Link to={createPageUrl('Cashback')} className="hover:text-slate-800 transition-colors">Centrum CashBack</Link>
+            <Link to={createPageUrl('Games')} className="hover:text-slate-800 transition-colors">Strefa gier</Link>
             <Link to={createPageUrl('Ranking')} className="hover:text-slate-800 transition-colors">Ranking</Link>
             <Link to={createPageUrl('Contact')} className="hover:text-slate-800 transition-colors">Kontakt</Link>
             <Link to={createPageUrl('About')} className="hover:text-slate-800 transition-colors">O nas</Link>

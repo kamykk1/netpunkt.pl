@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { fetchSeasonRanking, playerDisplayName } from '@/lib/rankingClient';
 import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const LEAGUES = [
   { key: 'all',      name: 'Wszystkie',  icon: '🏆', color: 'from-purple-500 to-cyan-500',  minElo: 0 },
@@ -293,7 +294,15 @@ export default function Ranking() {
                             <ChevronUp className="w-4 h-4" />
                             {u.elo_rating || 1000}
                           </p>
-                          <p className="text-yellow-600 text-xs">{(u.total_points_earned || 0).toLocaleString()} netPunktów</p>
+                          <p className="text-yellow-600 text-xs flex justify-end">
+                            <NetPunktAmount
+                              value={u.total_points_earned || 0}
+                              showWord
+                              numberClassName="text-xs font-semibold"
+                              iconClassName="w-3 h-3 text-amber-500"
+                              wordClassName="text-xs"
+                            />
+                          </p>
                         </div>
                       </motion.div>
                     );
@@ -315,8 +324,21 @@ export default function Ranking() {
                     <div key={league.key} className="p-2 rounded-lg bg-slate-100/80 border border-slate-300">
                       <span className="text-xl block">{league.icon}</span>
                       <p className="text-slate-900 text-xs font-bold">{league.name}</p>
-                      <p className="text-yellow-600 text-xs mt-1">
-                        {league.key === 'bronze' ? 'Liga startowa' : `+${[0, 100, 250, 500, 1000][LEAGUES.findIndex(l => l.key === league.key) - 1]} netPunktów za awans`}
+                      <p className="text-yellow-600 text-xs mt-1 flex flex-col items-center gap-0.5">
+                        {league.key === 'bronze' ? (
+                          'Liga startowa'
+                        ) : (
+                          <>
+                            <NetPunktAmount
+                              value={[0, 100, 250, 500, 1000][LEAGUES.findIndex(l => l.key === league.key) - 1]}
+                              signed
+                              showWord={false}
+                              numberClassName="text-xs font-bold"
+                              iconClassName="w-3 h-3 text-amber-500"
+                            />
+                            <span>za awans</span>
+                          </>
+                        )}
                       </p>
                     </div>
                   ))}
