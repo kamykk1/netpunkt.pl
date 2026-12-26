@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 
 const SUIT_SYM = { h: '♥', d: '♦', c: '♣', s: '♠' };
 
@@ -19,6 +20,7 @@ function parseState(room) {
 
 export default function TysiacGame({ room, currentUser, opponent, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [busy, setBusy] = useState(false);
   const [bidAmount, setBidAmount] = useState('100');
   const [pickDiscard, setPickDiscard] = useState([]);

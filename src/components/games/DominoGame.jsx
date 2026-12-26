@@ -6,6 +6,7 @@ import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync, opponentHiddenCount } from './useSecretGameSync.js';
 import { playerLabel } from '@/lib/playerDisplay';
 
 function parseState(room) {
@@ -24,6 +25,7 @@ function tileLabel([a, b]) {
 
 export default function DominoGame({ room, currentUser, opponent, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [busy, setBusy] = useState(false);
   const settledRef = useRef(room.status === 'finished');
   const onGameEndRef = useRef(onGameEnd);
@@ -74,7 +76,12 @@ export default function DominoGame({ room, currentUser, opponent, onGameEnd }) {
           <UserAvatar user={opponent} size="sm" />
           <p className="text-right">
             <span className="text-slate-900 text-sm font-medium block">{playerName(opponent)}</span>
-            <span className="text-cyan-700 text-xs font-bold">{oppScore} / 100 netPunktów</span>
+            <span className="text-cyan-700 text-xs font-bold">
+              {oppScore} / 100 netPunktów
+              {opponentHiddenCount(st, opponent?.id) != null && (
+                <span className="text-slate-500 font-normal"> · płytki: {opponentHiddenCount(st, opponent?.id)}</span>
+              )}
+            </span>
           </p>
         </div>
       </div>
