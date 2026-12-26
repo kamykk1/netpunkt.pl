@@ -102,7 +102,10 @@ export async function submitCreateRoom(page) {
           const text = (await toasts.nth(i).textContent())?.trim() || '';
           if (!text) continue;
           if (/Pokój utworzony|skopiowano|Link skopiowany/i.test(text)) continue;
-          if (CREATE_FAIL_TOAST.test(text) || /Profile not found|Unknown game type|Not authenticated/i.test(text)) {
+          if (
+            CREATE_FAIL_TOAST.test(text) ||
+            /Profile not found|Unknown game type|Not authenticated|game_rooms_prepare_insert/i.test(text)
+          ) {
             throw new Error(`Utworzenie pokoju nie powiodło się: ${text}`);
           }
         }
