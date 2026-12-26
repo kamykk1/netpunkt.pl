@@ -293,11 +293,14 @@ export async function mahjongDiscardOnce(page) {
     .toBe(before - 1);
 }
 
-/** Host: dobierz + odrzuć — przekazanie tury przeciwnikowi. */
-export async function mahjongHostDrawAndDiscard(page) {
+/** Dobierz + odrzuć — pełna tura gracza na ruchu. */
+export async function mahjongDrawAndDiscard(page) {
   await mahjongDrawOnce(page);
   await mahjongDiscardOnce(page);
 }
+
+/** @deprecated użyj mahjongDrawAndDiscard */
+export const mahjongHostDrawAndDiscard = mahjongDrawAndDiscard;
 
 /** Host Mahjong — drugi gracz dołączył, gra wystartowała. */
 export async function expectHostMahjongStarted(page, timeoutMs = 90_000) {

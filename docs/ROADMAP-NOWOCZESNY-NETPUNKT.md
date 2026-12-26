@@ -21,7 +21,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
 2. **358 / Makao / Pan** — silniki MP + E2E lobby (1/3, 1/4×2); dalej: UX, popularity, E2E w trakcie gry
-3. ~~**Mahjong**~~ — E2E lobby, 2 konta, **Dobierz + odrzut → tura gościa** (`games-mahjong-multi`); dalej: pełna tura gościa / win
+3. ~~**Mahjong**~~ — E2E lobby, 2 konta, **pełna wymiana tur** (dobierz+odrzut host/gość); dalej: win / regresja lobby karciane
 4. **Brydż / Kierki** (duże silniki — osobne moduły)
 
 Każda gra: edge `game-action` → migracja triggera → komponent React → wpis w `gameCatalog` → zasady → SEO (opcjonalny URL `/Games?type=…`).
