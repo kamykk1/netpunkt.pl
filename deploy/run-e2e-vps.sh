@@ -26,6 +26,14 @@ fi
 export PLAYWRIGHT_SKIP_SERVER="${PLAYWRIGHT_SKIP_SERVER:-1}"
 export PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL:-https://netpunkt.pl}"
 
+case "${PLAYWRIGHT_BASE_URL}" in
+  *twoja-domena*|*example.com*|http://localhost*)
+    echo "Nieprawidłowy PLAYWRIGHT_BASE_URL=${PLAYWRIGHT_BASE_URL}" >&2
+    echo "W /etc/netpunkt/e2e.env ustaw np. PLAYWRIGHT_BASE_URL=https://netpunkt.pl" >&2
+    exit 1
+    ;;
+esac
+
 if [[ ! -f "$SRC_DIR/package.json" ]]; then
   echo "Brak projektu w $SRC_DIR — uruchom update-vps.sh lub clone." >&2
   exit 1
