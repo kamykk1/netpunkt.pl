@@ -58,7 +58,7 @@ export default function MakaoGame({ room, currentUser, onGameEnd }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="makao-game">
       <div className="text-center text-sm text-slate-600">
         Wierzch stosu:{' '}
         <strong className="text-lg">

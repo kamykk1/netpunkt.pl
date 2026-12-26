@@ -15,12 +15,12 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 |--------|------|
 | Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
 | 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
-| Testy | `game_settle_points_test.sql` (4 os.), `kulki_solo_session_test.sql`; dalej: smoke E2E na VPS |
+| Testy | SQL: settle 4 os., kulki solo; E2E: `games-solo-kulki`, lobby KiK/Makao/358 (`data-e2e-seated`, `data-e2e-game-type`) |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
-2. **358 / Makao / Pan** — silniki MP już są; dalej: UX, popularity, testy E2E
+2. **358 / Makao / Pan** — silniki MP + E2E lobby (1/3, 1/4×2); dalej: UX, popularity, E2E w trakcie gry
 3. **Mahjong** (solo/pary)
 4. **Brydż / Kierki** (duże silniki — osobne moduły)
 

@@ -7,6 +7,20 @@ const TIC_TAC_TOE_CELL_LEGACY = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
 const JOIN_FAILURE_TOAST =
   /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|zaproszenie wygasło|Nie możesz dołączyć|Zaloguj się|Wystąpił błąd|zmienił się równocześnie/i;
 
+/**
+ * Zakładka Gry solo → karta → (pre-game) → widok gry.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} gameKey — np. kulki_solo, pasjans
+ */
+export async function openSoloGame(page, gameKey) {
+  await page.goto('/Games');
+  await page.getByRole('button', { name: 'Gry solo' }).click();
+  const card = page.locator(`[data-e2e-solo-game="${gameKey}"]`);
+  await expect(card).toBeVisible({ timeout: 25_000 });
+  await card.click();
+  await dismissPreGameIfVisible(page);
+}
+
 /** Bramka reklamy przed grą (nowy Admitad / stary baner). */
 export async function dismissPreGameIfVisible(page) {
   const kontynuuj = page.getByRole('button', { name: 'Kontynuuj grę' });
@@ -58,6 +72,19 @@ export async function openCreateRoomDialog(page, gameHeading = 'Kółko i Krzyż
 export async function submitCreateRoom(page) {
   await page.getByRole('dialog').getByRole('button', { name: 'Utwórz' }).click();
   await expect(page.getByText('Oczekiwanie na gracza')).toBeVisible({ timeout: 30_000 });
+}
+
+/**
+ * Wiersz lobby dla typu gry hosta (własny pokój).
+ * @param {import('@playwright/test').Page} page
+ * @param {string} gameType — np. makao, game358
+ * @param {string} seated — np. "1/4"
+ */
+export async function expectOwnLobbyRow(page, gameType, seated) {
+  const lobby = page.locator('[data-testid="games-lobby"]');
+  const row = lobby.locator(`[data-e2e-game-type="${gameType}"]`).first();
+  await expect(row).toBeVisible({ timeout: 25_000 });
+  await expect(row).toHaveAttribute('data-e2e-seated', seated);
 }
 
 /**

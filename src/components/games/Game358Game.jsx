@@ -56,7 +56,7 @@ export default function Game358Game({ room, currentUser, onGameEnd }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="game358-game">
       <p className="text-center text-xs text-slate-600">
         Atut: <strong>{SUIT_SYM[st.trump] ?? st.trump}</strong>
         {' · '}Twój kontrakt: <strong>{myContract}</strong> lew ({myTricks}/{myContract})

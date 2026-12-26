@@ -54,7 +54,7 @@ export default function PanGame({ room, currentUser, onGameEnd }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="pan-game">
       <MotionScoreRow st={st} currentUserId={currentUser?.id} />
       <p className="text-center text-xs text-slate-600">
         Atut: <strong>{SUIT_SYM[st.trump] ?? st.trump}</strong>
