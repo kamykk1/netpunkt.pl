@@ -322,8 +322,12 @@ export default function Dashboard() {
                         <NetPunktIcon className="w-5 h-5 text-slate-900" />
                       </div>
                       <div>
-                        <p className="text-slate-900 font-semibold text-sm">Zarabiaj netPunktów</p>
-                        <p className="text-slate-900/70 text-xs">Oglądaj reklamy i zbieraj netPunktów</p>
+                        <p className="text-slate-900 font-semibold text-sm flex items-center gap-1 flex-wrap">
+                          Zarabiaj <NetPunktWord count={2} iconClassName="w-4 h-4 text-slate-900 shrink-0" wordClassName="text-sm font-semibold text-slate-900" />
+                        </p>
+                        <p className="text-slate-900/70 text-xs flex items-center gap-1 flex-wrap">
+                          Oglądaj reklamy i zbieraj <NetPunktWord count={2} iconClassName="w-3 h-3 text-slate-900/80 shrink-0" wordClassName="text-xs text-slate-900/70" />
+                        </p>
                       </div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-slate-900 group-hover:translate-x-1 transition-transform" />

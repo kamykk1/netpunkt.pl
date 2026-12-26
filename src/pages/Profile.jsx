@@ -292,7 +292,7 @@ export default function Profile() {
                 <CardTitle className="text-slate-900 text-lg flex items-center gap-2">
                   <TrendingUp className="w-5 h-5 text-cyan-600" /> Turnieje rankingowe
                 </CardTitle>
-                <p className="text-slate-500 text-sm">Historia punktów ELO z gier rankingowych i turniejów multiplayer.</p>
+                <p className="text-slate-500 text-sm">Historia z gier rankingowych i turniejów.</p>
               </CardHeader>
               <CardContent>
                 <EloHistoryChart userId={user?.id} />
