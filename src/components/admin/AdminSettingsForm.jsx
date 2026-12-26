@@ -67,6 +67,7 @@ const DEFAULT_SETTINGS = {
   minesweeper_enabled: 'true',
   snake_enabled: 'true',
   pasjans_enabled: 'true',
+  kulki_solo_enabled: 'true',
   scratch_enabled: 'true',
   scratch_daily_limit: '3',
   games_pre_ad_enabled: 'true',
@@ -808,6 +809,7 @@ export default function AdminSettingsForm({ settings }) {
             { key: 'minesweeper_enabled', label: '💣 Saper (Minesweeper)' },
             { key: 'snake_enabled', label: '🐍 Snake' },
             { key: 'pasjans_enabled', label: '🂡 Pasjans (solo Klondike)' },
+            { key: 'kulki_solo_enabled', label: '🎯 Kulki (solo)' },
             { key: 'scratch_enabled', label: '🎰 Zdrapka' },
           ].map(({ key, label }) => (
             <div key={key} className="flex items-center justify-between p-3 rounded-lg bg-slate-100/80 border border-purple-200">
