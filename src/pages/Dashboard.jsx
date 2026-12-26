@@ -19,6 +19,7 @@ import PartnerTransactionsPanel from '@/components/partners/PartnerTransactionsP
 import TournamentLeaderboard from '@/components/tournaments/TournamentLeaderboard.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+import { formatNp } from '@/lib/netpunktLabels';
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -124,11 +125,16 @@ export default function Dashboard() {
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-100 rounded-full blur-3xl" />
             <div className="relative">
               <div className="flex items-center justify-between mb-4">
-                <Coins className="w-8 h-8 text-yellow-600" />
-                <span className="text-xs text-slate-500">1 netPunktów = {pointRate.toFixed(2)} zł</span>
+                <NetPunktIcon className="w-8 h-8 text-amber-500" />
+                <span className="text-xs text-slate-500">{formatNp(1)} = {pointRate.toFixed(2)} zł</span>
               </div>
-              <p className="text-4xl font-bold text-slate-900 mb-1">
-                {(user?.points_balance || 0).toLocaleString()}
+              <p className="text-slate-900 mb-1">
+                <NetPunktAmount
+                  value={user?.points_balance || 0}
+                  numberClassName="text-4xl font-bold text-slate-900"
+                  iconClassName="w-7 h-7 text-amber-500 shrink-0"
+                  wordClassName="text-xl font-bold text-slate-800"
+                />
               </p>
               <p className="text-slate-500 text-sm">Saldo netPunktów</p>
               <p className="text-emerald-600 text-sm mt-2">
@@ -146,10 +152,15 @@ export default function Dashboard() {
             <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-100 rounded-full blur-3xl" />
             <div className="relative">
               <TrendingUp className="w-8 h-8 text-cyan-600 mb-4" />
-              <p className="text-4xl font-bold text-slate-900 mb-1">
-                {(user?.total_points_earned || 0).toLocaleString()}
+              <p className="text-slate-900 mb-1">
+                <NetPunktAmount
+                  value={user?.total_points_earned || 0}
+                  numberClassName="text-4xl font-bold text-slate-900"
+                  iconClassName="w-7 h-7 text-amber-500 shrink-0"
+                  wordClassName="text-xl font-bold text-slate-800"
+                />
               </p>
-              <p className="text-slate-500 text-sm">Łącznie zarobionych</p>
+              <p className="text-slate-500 text-sm">Łącznie zarobionych netPunktów</p>
             </div>
           </motion.div>
 
@@ -226,7 +237,8 @@ export default function Dashboard() {
                 <p className="text-slate-500 text-sm mt-2 inline-flex flex-wrap items-center gap-1">
                   {nextLevel ? (
                     <>
-                      <span>{(user?.total_points_earned || 0).toLocaleString()} /</span>
+                      <NetPunktAmount value={user?.total_points_earned || 0} />
+                      <span>/</span>
                       <NetPunktAmount value={nextLevel.min_points_earned} />
                     </>
                   ) : (
