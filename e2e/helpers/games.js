@@ -280,6 +280,25 @@ export async function mahjongDrawOnce(page) {
     .toBeGreaterThan(before);
 }
 
+/** Odrzuć pierwszą aktywną płytkę z ręki (po dobraniu). */
+export async function mahjongDiscardOnce(page) {
+  await expectMahjongGameOnTurn(page, 20_000);
+  const tiles = mahjongHandTiles(page);
+  const before = await tiles.count();
+  const playable = page.locator(`${MAHJONG_GAME} .flex.flex-wrap.gap-2 button:not([disabled])`).first();
+  await expect(playable).toBeEnabled({ timeout: 10_000 });
+  await playable.click();
+  await expect
+    .poll(async () => tiles.count(), { timeout: 25_000, intervals: [400, 800, 1500] })
+    .toBe(before - 1);
+}
+
+/** Host: dobierz + odrzuć — przekazanie tury przeciwnikowi. */
+export async function mahjongHostDrawAndDiscard(page) {
+  await mahjongDrawOnce(page);
+  await mahjongDiscardOnce(page);
+}
+
 /** Host Mahjong — drugi gracz dołączył, gra wystartowała. */
 export async function expectHostMahjongStarted(page, timeoutMs = 90_000) {
   await expect.poll(

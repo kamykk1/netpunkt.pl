@@ -15,13 +15,13 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 |--------|------|
 | Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
 | 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
-| Testy | SQL: settle 4 os., kulki solo; E2E: `games-solo-kulki`, lobby KiK/Makao/358 (`data-e2e-seated`, `data-e2e-game-type`) |
+| Testy | SQL: settle 4 os., kulki solo; E2E: `games-solo-kulki`, lobby KiK/Makao/358/Mahjong, multi Mahjong + **Dobierz** |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
 2. **358 / Makao / Pan** — silniki MP + E2E lobby (1/3, 1/4×2); dalej: UX, popularity, E2E w trakcie gry
-3. ~~**Mahjong**~~ — `maxPlayers: 2`, E2E lobby (`games-mahjong-lobby`), 2 konta + ruch **Dobierz** (`games-mahjong-multi`); dalej: odrzucenie płytki / pełny flow
+3. ~~**Mahjong**~~ — E2E lobby, 2 konta, **Dobierz + odrzut → tura gościa** (`games-mahjong-multi`); dalej: pełna tura gościa / win
 4. **Brydż / Kierki** (duże silniki — osobne moduły)
 
 Każda gra: edge `game-action` → migracja triggera → komponent React → wpis w `gameCatalog` → zasady → SEO (opcjonalny URL `/Games?type=…`).
