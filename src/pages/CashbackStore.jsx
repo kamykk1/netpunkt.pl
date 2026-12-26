@@ -18,6 +18,7 @@ import {
 } from '@/components/cashback/storeUi';
 import { parseUserSharePercent } from '@/lib/cashbackHelpers';
 import { formatCashbackNetworkLine } from '@/lib/affiliateNetworks';
+import { getCashbackCategoryLabel } from '@/lib/cashbackCategories';
 import { usePolishDisplayText } from '@/hooks/usePolishDisplayText';
 import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
 import CashbackHeroBanner from '@/components/cashback/CashbackHeroBanner.jsx';
@@ -150,7 +151,7 @@ export default function CashbackStore() {
                 </Badge>
               </div>
               {store.category && (
-                <p className="text-slate-500 text-sm">Kategoria: {displayCategory}</p>
+                <p className="text-slate-500 text-sm">Kategoria: {getCashbackCategoryLabel(store.category) || displayCategory}</p>
               )}
               <p className="text-slate-800 text-base font-semibold mt-3">{rateLabel(store, userSharePercent)}</p>
               {store.description && (

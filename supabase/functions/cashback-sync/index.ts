@@ -4,6 +4,7 @@ import { authorizePrivilegedSync } from "../_shared/syncAuth.ts";
 import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { translateToPolishIfNeeded } from "../_shared/translateToPolish.ts";
+import { resolveCashbackCategorySlug, normalizeCashbackCategorySlug } from "../_shared/cashbackCategories.ts";
 
 const methods = "GET, POST, OPTIONS";
 
@@ -19,19 +20,6 @@ function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60) || "sklep";
-}
-
-const DEFAULT_CATEGORIES = ["moda", "elektronika", "dom", "uroda", "podroze", "gastronomia", "inne"];
-
-function guessCategory(name: string): string {
-  const n = name.toLowerCase();
-  if (/(mod|fashion|buty|odziez|ubran)/.test(n)) return "moda";
-  if (/(elektro|tech|gsm|phone|komputer)/.test(n)) return "elektronika";
-  if (/(dom|ogrod|meble|home)/.test(n)) return "dom";
-  if (/(uroda|zdraw|beauty|kosmet|apteka)/.test(n)) return "uroda";
-  if (/(travel|hotel|podroz|turys|wakac)/.test(n)) return "podroze";
-  if (/(food|pizz|restaur|gastro|dostawa)/.test(n)) return "gastronomia";
-  return "inne";
 }
 
 // "5.5%" / "5.50 PLN" / "up to 12.5" → liczba lub null
@@ -408,7 +396,7 @@ async function upsertStore(
     name: u.name,
     description: u.description ?? null,
     logo_url: u.logoUrl ?? null,
-    category: u.category ?? guessCategory(u.name),
+    category: resolveCashbackCategorySlug(u.name, u.category ?? null),
     affiliate_url: u.affiliateUrl,
     network_program_id: u.networkProgramId ?? u.externalId,
     network_commission: u.networkCommission ?? null,
@@ -496,7 +484,7 @@ async function syncNetworkStoresCoupons(
   if (stores.length) {
     const { data: existingRows } = await admin
       .from("cashback_stores")
-      .select("id, external_id, name, description, logo_url, affiliate_url, network_program_id, network_commission")
+      .select("id, external_id, name, description, logo_url, affiliate_url, network_program_id, network_commission, category_locked")
       .eq("network", network);
     const existingByExt = new Map<string, any>();
     for (const row of existingRows ?? []) {
@@ -518,11 +506,11 @@ async function syncNetworkStoresCoupons(
     });
     for (const s of changed) {
       const id = storeIdByExternal.get(s.externalId)!;
-      const { error } = await admin.from("cashback_stores").update({
+      const exRow = existingByExt.get(s.externalId)!;
+      const patch: Record<string, unknown> = {
         name: s.name,
         description: s.description ?? null,
         logo_url: s.logoUrl ?? null,
-        category: s.category ?? guessCategory(s.name),
         affiliate_url: s.affiliateUrl,
         network_program_id: s.networkProgramId ?? s.externalId,
         network_commission: s.networkCommission ?? null,
@@ -530,7 +518,11 @@ async function syncNetworkStoresCoupons(
         rate_value: userRateFromRaw(s.networkCommission ?? s.rateValue, shareRatio),
         last_synced_at: now,
         updated_at: now,
-      }).eq("id", id);
+      };
+      if (!exRow.category_locked) {
+        patch.category = resolveCashbackCategorySlug(s.name, s.category ?? null);
+      }
+      const { error } = await admin.from("cashback_stores").update(patch).eq("id", id);
       if (!error) storesTouched++;
       if (outOfTime()) break;
     }
@@ -547,7 +539,7 @@ async function syncNetworkStoresCoupons(
       name: s.name,
       description: s.description ?? null,
       logo_url: s.logoUrl ?? null,
-      category: s.category ?? guessCategory(s.name),
+      category: resolveCashbackCategorySlug(s.name, s.category ?? null),
       affiliate_url: s.affiliateUrl,
       network_program_id: s.networkProgramId ?? s.externalId,
       network_commission: s.networkCommission ?? null,
@@ -697,7 +689,7 @@ Deno.serve(async (req: Request) => {
               name,
               description: o.description || o.short_description || null,
               logoUrl: o.image || o.logo || o.thumbnail || null,
-              category: o.category ? guessCategory(String(o.category)) : "inne",
+              category: o.category ? normalizeCashbackCategorySlug(String(o.category)) : "inne",
               affiliateUrl: tracking || `https://api.mylead.global/v1/offer/${externalId}`,
               rateType: "fixed",
               rateValue: payout,
@@ -762,7 +754,7 @@ Deno.serve(async (req: Request) => {
               name: String(p?.name ?? `Awin ${pid}`),
               description: p?.description ?? null,
               logoUrl: p?.logoUrl ?? null,
-              category: p?.primarySector ? guessCategory(String(p.primarySector)) : undefined,
+              category: p?.primarySector ? normalizeCashbackCategorySlug(String(p.primarySector)) : undefined,
               affiliateUrl: p?.clickThroughUrl
                 ?? `https://www.awin1.com/cread.php?awinmid=${pid}&awinaffid=${encodeURIComponent(publisherId)}`,
               rateType: "percent",
@@ -948,7 +940,9 @@ Deno.serve(async (req: Request) => {
                   name: c.name ?? `Admitad ${c.id}`,
                   description: c.description ?? null,
                   logoUrl: c.image ?? c.logo ?? null,
-                  category: c.categories?.[0]?.name ? guessCategory(c.categories[0].name) : guessCategory(String(c.name ?? "")),
+                  category: c.categories?.[0]?.name
+                    ? normalizeCashbackCategorySlug(c.categories[0].name)
+                    : resolveCashbackCategorySlug(String(c.name ?? "")),
                   affiliateUrl: deeplinkByCampaign.get(String(c.id)) ?? c.site_url ?? `https://admitad.com/redirect/campaign/${c.id}/`,
                   rateType: "percent",
                   rateValue: bestPct ?? 0,
@@ -1034,7 +1028,9 @@ Deno.serve(async (req: Request) => {
             externalId,
             name: p.programName || `WebPartners ${externalId}`,
             logoUrl: p.programLogoUrl ?? null,
-            category: p.categoryName ? guessCategory(p.categoryName) : guessCategory(String(p.programName ?? "")),
+            category: p.categoryName
+              ? normalizeCashbackCategorySlug(p.categoryName)
+              : resolveCashbackCategorySlug(String(p.programName ?? "")),
             affiliateUrl: tracking,
             rateType: cps != null && cps > 0 ? "percent" : "fixed",
             rateValue: cps != null && cps > 0 ? cps : (p.leadCommission ?? p.cpcCommission ?? 0),

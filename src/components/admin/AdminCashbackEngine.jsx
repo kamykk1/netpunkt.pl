@@ -15,11 +15,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AdminSwitch } from '@/components/admin/AdminToggle';
 import AdminCashbackPageEditor from '@/components/admin/AdminCashbackPageEditor.jsx';
+import AdminCashbackCategories from '@/components/admin/AdminCashbackCategories.jsx';
+import { FALLBACK_CASHBACK_CATEGORIES } from '@/lib/cashbackCategories';
 import { navigateAdminTab } from '@/lib/adminPanelNav';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const emptyStore = {
-  name: '', slug: '', logo_url: '', description: '', category: 'inne',
+  name: '', slug: '', logo_url: '', description: '', category: 'inne', category_locked: false,
   network: 'direct', rate_type: 'percent', rate_value: '1', max_rate: '',
   affiliate_url: '', subid_param: 'subid', subid_position: 'query',
   subid_template: '{CLICK_ID}', is_active: true, sort_order: '0',
@@ -28,6 +30,19 @@ const emptyStore = {
 function StoreForm({ open, onClose, editing }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(editing ?? emptyStore);
+
+  const { data: categoryOptions = FALLBACK_CASHBACK_CATEGORIES } = useQuery({
+    queryKey: ['adminCashbackCategories'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('cashback_categories')
+        .select('slug, name, sort_order')
+        .order('sort_order');
+      if (error) throw error;
+      return data?.length ? data : FALLBACK_CASHBACK_CATEGORIES;
+    },
+    enabled: open,
+  });
 
   React.useEffect(() => {
     setForm(editing ?? emptyStore);
@@ -43,6 +58,7 @@ function StoreForm({ open, onClose, editing }) {
         logo_url: form.logo_url || null,
         description: form.description || null,
         category: form.category || 'inne',
+        category_locked: !!form.category_locked,
         network: form.network,
         rate_type: form.rate_type,
         rate_value: Number(form.rate_value) || 0,
@@ -78,7 +94,31 @@ function StoreForm({ open, onClose, editing }) {
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2"><Label className="text-slate-700">Nazwa *</Label><Input value={form.name} onChange={set('name')} className="mt-1 border-slate-300" /></div>
           <div><Label className="text-slate-700">Slug (URL) *</Label><Input value={form.slug} onChange={set('slug')} placeholder="np. allegro" className="mt-1 border-slate-300" /></div>
-          <div><Label className="text-slate-700">Kategoria</Label><Input value={form.category} onChange={set('category')} className="mt-1 border-slate-300" /></div>
+          <div>
+            <Label className="text-slate-700">Kategoria</Label>
+            <select
+              value={form.category || 'inne'}
+              onChange={(e) => setForm((f) => ({
+                ...f,
+                category: e.target.value,
+                category_locked: true,
+              }))}
+              className="mt-1 w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900"
+            >
+              {categoryOptions.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.name}</option>
+              ))}
+            </select>
+            <label className="flex items-center gap-2 text-xs text-slate-600 mt-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!form.category_locked}
+                onChange={(e) => setForm((f) => ({ ...f, category_locked: e.target.checked }))}
+                className="w-3.5 h-3.5"
+              />
+              Zablokuj kategorię (sync nie nadpisze)
+            </label>
+          </div>
           <div className="col-span-2"><Label className="text-slate-700">Logo (URL)</Label><Input value={form.logo_url || ''} onChange={set('logo_url')} className="mt-1 border-slate-300" /></div>
           <div className="col-span-2"><Label className="text-slate-700">Opis</Label><Textarea value={form.description || ''} onChange={set('description')} rows={2} className="mt-1 border-slate-300" /></div>
           <div>
@@ -589,6 +629,7 @@ export default function AdminCashbackEngine() {
 
   return (
     <div className="space-y-6">
+      <AdminCashbackCategories />
       <AdminCashbackPageEditor />
       <Card className="bg-emerald-50/80 border-emerald-200">
         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

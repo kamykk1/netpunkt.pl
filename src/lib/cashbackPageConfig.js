@@ -10,6 +10,7 @@ export const DEFAULT_CASHBACK_SECTION_ORDER = [
   'how_it_works',
   'recommended',
   'featured',
+  'categories',
   'stores',
   'faq',
   'transactions',
@@ -20,6 +21,7 @@ export const CASHBACK_SECTION_LABELS = {
   disclosure: 'Informacja o linkach partnerskich (AdSense/afiliacja)',
   recommended: 'Polecane sklepy (wybór admina)',
   featured: 'Najwyższy cashback (top 3)',
+  categories: 'Kategorie sklepów (siatka jak Rabatex)',
   how_it_works: 'Jak to działa (3 kroki)',
   networks: 'Pasek sieci partnerskich',
   stores: 'Katalog sklepów',
@@ -92,6 +94,11 @@ export function parseCashbackPageConfig(raw) {
       const feIdx = order.indexOf('featured');
       if (feIdx >= 0) order.splice(feIdx, 0, 'recommended');
       else order.push('recommended');
+    }
+    if (!order.includes('categories')) {
+      const storesIdx = order.indexOf('stores');
+      if (storesIdx >= 0) order.splice(storesIdx, 0, 'categories');
+      else order.push('categories');
     }
     const content = { ...DEFAULT_CASHBACK_PAGE_CONTENT, ...(parsed.content || {}) };
     if (!content.wallet_approved_hint) {
