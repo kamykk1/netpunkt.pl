@@ -20,7 +20,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
-2. **358 / Makao / Pan** — silniki MP + E2E lobby (1/3, 1/4); dalej: UX, popularity, E2E w trakcie gry
+2. **358 / Makao / Pan** — silniki MP + E2E lobby (1/3, 1/4×2); dalej: UX, popularity, E2E w trakcie gry
 3. **Mahjong** (solo/pary)
 4. **Brydż / Kierki** (duże silniki — osobne moduły)
 

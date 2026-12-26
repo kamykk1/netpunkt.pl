@@ -33,4 +33,14 @@ describeKarciane('VPS — lobby gier karcianych (max graczy)', () => {
     await expectOwnLobbyRow(page, 'game358', '1/3');
     await leaveActiveRoom(page);
   });
+
+  test('Pan — pokój 1/4', async ({ page }) => {
+    await page.goto('/Games');
+    await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
+    await openCreateRoomDialog(page, 'Pan');
+    await submitCreateRoom(page);
+    await expect(page.getByText('Oczekiwanie na gracza')).toBeVisible();
+    await expectOwnLobbyRow(page, 'pan', '1/4');
+    await leaveActiveRoom(page);
+  });
 });

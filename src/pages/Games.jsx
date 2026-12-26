@@ -1145,10 +1145,7 @@ export default function Games() {
                               <tr
                                 key={room.id}
                                 data-e2e-room-id={room.id}
-<<<<<<< HEAD
                                 data-e2e-game-type={room.game_type}
-=======
->>>>>>> origin/cursor/e2e-kulki-lobby-50a1
                                 data-e2e-seated={`${room.seated_players ?? (room.player2_id ? 2 : 1)}/${room.max_players || 2}`}
                                 className="hover:bg-white/60"
                               >
