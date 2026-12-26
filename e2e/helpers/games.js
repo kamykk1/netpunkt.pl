@@ -66,15 +66,19 @@ async function tttCellCount(page) {
 /**
  * Lobby multiplayer → wybór gry → (opcjonalnie pre-game) → dialog tworzenia.
  * @param {import('@playwright/test').Page} page
- * @param {string} [gameHeading] — np. „Kółko i Krzyżyk”
+ * @param {string} [gameHeading]
+ * @param {string} [gameKey] — stabilniejsze niż tytuł (np. mahjong)
  */
-export async function openCreateRoomDialog(page, gameHeading = 'Kółko i Krzyżyk') {
+export async function openCreateRoomDialog(page, gameHeading = 'Kółko i Krzyżyk', gameKey = null) {
   await gotoApp(page, '/Games');
   await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
-  const card = page
-    .locator('.cursor-pointer')
-    .filter({ has: page.getByRole('heading', { name: gameHeading, exact: true }) })
-    .first();
+  const card = gameKey
+    ? page.locator(`[data-e2e-multi-game="${gameKey}"]`).first()
+    : page
+        .locator('.cursor-pointer')
+        .filter({ has: page.getByRole('heading', { name: gameHeading, exact: true }) })
+        .first();
+  await expect(card).toBeVisible({ timeout: 25_000 });
   await card.scrollIntoViewIfNeeded();
   await card.click({ timeout: 25_000 });
   await dismissPreGameIfVisible(page);
@@ -88,18 +92,33 @@ export async function submitCreateRoom(page) {
   await dismissCookieBannerIfVisible(page);
   const dlg = createRoomDialog(page);
   await dlg.getByRole('button', { name: 'Utwórz' }).click();
-  const failToast = page.locator('[data-sonner-toast]').filter({ hasText: CREATE_FAIL_TOAST });
   const waiting = page.getByTestId('game-waiting-room');
+  const toasts = page.locator('[data-sonner-toast]');
   await expect
     .poll(
       async () => {
-        if (await failToast.first().isVisible().catch(() => false)) {
-          const msg = (await failToast.first().textContent())?.trim() || 'toast błędu';
-          throw new Error(`Utworzenie pokoju nie powiodło się: ${msg}`);
+        const n = await toasts.count();
+        for (let i = 0; i < n; i++) {
+          const text = (await toasts.nth(i).textContent())?.trim() || '';
+          if (!text) continue;
+          if (/Pokój utworzony|skopiowano|Link skopiowany/i.test(text)) continue;
+          if (CREATE_FAIL_TOAST.test(text) || /Profile not found|Unknown game type|Not authenticated/i.test(text)) {
+            throw new Error(`Utworzenie pokoju nie powiodło się: ${text}`);
+          }
         }
-        return waiting.isVisible();
+        if (await waiting.isVisible().catch(() => false)) return true;
+        const dlgOpen = await createRoomDialog(page).isVisible().catch(() => false);
+        if (!dlgOpen) {
+          const createdToast = page.locator('[data-sonner-toast]').filter({ hasText: /Pokój utworzony/i });
+          if (await createdToast.first().isVisible().catch(() => false)) {
+            throw new Error(
+              'API utworzyło pokój (toast sukcesu), ale brak ekranu oczekiwania data-testid=game-waiting-room — uruchom deploy/update-vps z najnowszego main.',
+            );
+          }
+        }
+        return false;
       },
-      { timeout: 60_000, intervals: [300, 500, 1000] },
+      { timeout: 90_000, intervals: [300, 500, 1000, 2000] },
     )
     .toBeTruthy();
   await expect(page.getByRole('button', { name: /Kopiuj link/i })).toBeVisible({ timeout: 15_000 });
@@ -144,8 +163,23 @@ export async function copyJoinLink(page) {
  */
 export async function leaveActiveRoom(page) {
   await gotoApp(page, '/Games');
+
+  const leaveNow = page.getByRole('button', { name: /Opuść/i });
+  if (await leaveNow.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await leaveNow.click();
+    await expect(page.getByRole('heading', { name: /Strefa gier/ })).toBeVisible({ timeout: 20_000 });
+    return;
+  }
+
+  await page.getByRole('button', { name: 'Zagraj z innymi' }).click({ timeout: 15_000 }).catch(() => {});
+
+  const resume = page.getByRole('button', { name: /Wróć do gry/i });
+  if (await resume.first().isVisible({ timeout: 4000 }).catch(() => false)) {
+    await resume.first().click();
+  }
+
   const leave = page.getByRole('button', { name: /Opuść/i });
-  if (await leave.isVisible({ timeout: 5000 }).catch(() => false)) {
+  if (await leave.isVisible({ timeout: 8000 }).catch(() => false)) {
     await leave.click();
     await expect(page.getByRole('heading', { name: /Strefa gier/ })).toBeVisible({ timeout: 20_000 });
   }
@@ -192,7 +226,7 @@ export async function expectTicTacToeBoard(page, timeoutMs = 90_000) {
 export async function expectHostMatchStarted(page, timeoutMs = 90_000) {
   await expect.poll(
     async () => {
-      const waiting = await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false);
+      const waiting = await page.getByTestId('game-waiting-room').isVisible().catch(() => false);
       if (!waiting && (await tttCellCount(page)) >= 9) return true;
       if (!waiting) {
         const vs = await page.getByText('VS', { exact: true }).isVisible().catch(() => false);

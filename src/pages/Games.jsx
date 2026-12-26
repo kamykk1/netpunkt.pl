@@ -194,6 +194,7 @@ function MultiGameCard({
   return (
     <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
       <Card
+        data-e2e-multi-game={gameKey}
         className="bg-white/60 border-purple-200 cursor-pointer hover:border-cyan-300 hover:bg-white/90 transition-all group overflow-hidden"
         onClick={onClick}
       >
@@ -525,7 +526,7 @@ export default function Games() {
       toast.success('Pokój utworzony!');
       trackGameEvent('game_room_created', { game_type: room.game_type, game_mode: room.game_mode, is_private: room.is_private, bet_points: room.bet_points });
     },
-    onError: (e) => toast.error(e.message)
+    onError: (e) => toast.error(e?.message || e?.details || e?.hint || 'Nie udało się utworzyć pokoju')
   });
 
   const joinMutation = useMutation({
