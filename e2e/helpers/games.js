@@ -264,6 +264,22 @@ export async function expectMahjongGameOnTurn(page, timeoutMs = 90_000) {
   });
 }
 
+/** Kafelki w ręce (przyciski w sekcji mahjong-game). */
+function mahjongHandTiles(page) {
+  return page.locator(`${MAHJONG_GAME} .flex.flex-wrap.gap-2 button`);
+}
+
+/** Dobierz jedną płytkę — wymaga ruchu testowanego gracza. */
+export async function mahjongDrawOnce(page) {
+  await expectMahjongGameOnTurn(page, 30_000);
+  const tiles = mahjongHandTiles(page);
+  const before = await tiles.count();
+  await page.getByRole('button', { name: 'Dobierz' }).click();
+  await expect
+    .poll(async () => tiles.count(), { timeout: 25_000, intervals: [400, 800, 1500] })
+    .toBeGreaterThan(before);
+}
+
 /** Host Mahjong — drugi gracz dołączył, gra wystartowała. */
 export async function expectHostMahjongStarted(page, timeoutMs = 90_000) {
   await expect.poll(
@@ -274,7 +290,7 @@ export async function expectHostMahjongStarted(page, timeoutMs = 90_000) {
     },
     { timeout: timeoutMs, intervals: [500, 1000, 2000] },
   ).toBeTruthy();
-  await expectMahjongGameVisible(page, 20_000);
+  await expectMahjongGameOnTurn(page, 20_000);
 }
 
 /**

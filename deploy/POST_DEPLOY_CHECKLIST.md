@@ -50,6 +50,7 @@ sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh
 
 # Wybrane pliki (np. po merge E2E gier):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh e2e/games-mahjong-lobby.spec.js
+sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh e2e/games-mahjong-multi.spec.js
 sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh e2e/games-karciane-lobby.spec.js e2e/games-solo-kulki.spec.js
 ```
 

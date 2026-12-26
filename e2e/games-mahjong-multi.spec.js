@@ -8,6 +8,7 @@ import {
   leaveActiveRoom,
   joinMahjongFromInviteLink,
   expectHostMahjongStarted,
+  mahjongDrawOnce,
 } from './helpers/games.js';
 import fs from 'node:fs';
 
@@ -46,6 +47,8 @@ describeMahjongMp('VPS — Mahjong 2-os.', () => {
 
       await expect(host.locator('[data-testid="mahjong-game"]')).toBeVisible();
       await expect(guest.locator('[data-testid="mahjong-game"]')).toBeVisible();
+
+      await mahjongDrawOnce(host);
     } finally {
       await leaveActiveRoom(host).catch(() => {});
       await leaveActiveRoom(guest).catch(() => {});
