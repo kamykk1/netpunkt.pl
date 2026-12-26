@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { gameAction } from '@/api/gameActions';
 
-const SECRET_TYPES = new Set(['literaki', 'domino', 'tysiac']);
+const SECRET_TYPES = new Set([
+  'literaki', 'domino', 'tysiac',
+  'makao', 'game358', 'pan', 'duren', 'kanasta', 'kierki', 'kierki_anulowane',
+  'piki', 'remik_gin', 'skat', 'bridge', 'sznap66', 'mahjong',
+]);
 
 /**
  * Odświeża stan gry przez edge (game_view), bo kolumna game_state nie jest w PostgREST dla uczestników.
