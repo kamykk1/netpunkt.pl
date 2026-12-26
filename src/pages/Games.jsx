@@ -845,7 +845,12 @@ export default function Games() {
             <Button variant="outline" size="sm" onClick={leaveRoom} className="border-red-500/30 text-red-500 bg-transparent"><X className="w-4 h-4 mr-1" /> Opuść</Button>
           </div>
           {isWaiting ? (
-            <Card className="bg-slate-200/500 border-purple-200 text-center py-12">
+            <Card
+              className="bg-slate-200/500 border-purple-200 text-center py-12"
+              data-testid="game-waiting-room"
+              data-e2e-game-type={activeRoom.game_type}
+              data-e2e-seated={`${activeRoom.seated_players ?? (activeRoom.player2_id ? 2 : 1)}/${activeRoom.max_players || 2}`}
+            >
               <CardContent>
                 <Loader2 className="w-12 h-12 animate-spin text-purple-500 mx-auto mb-4" />
                 <h2 className="text-slate-900 text-xl font-semibold mb-2">Oczekiwanie na gracza...</h2>

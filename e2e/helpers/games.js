@@ -2,6 +2,14 @@
 import { expect } from '@playwright/test';
 import { dismissCookieBannerIfVisible, ensureCookieConsentForTests } from './auth.js';
 
+const CREATE_FAIL_TOAST =
+  /Niewystarczające|Nie udało|Wystąpił błąd|Brak profilu|zablokow|odbierz|nie można/i;
+
+/** @param {import('@playwright/test').Page} page */
+function createRoomDialog(page) {
+  return page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Utwórz nową grę' }) });
+}
+
 /** Cookie banner + nawigacja (baner zasłania przyciski na /login i /Games). */
 async function gotoApp(page, path) {
   await ensureCookieConsentForTests(page);
@@ -67,19 +75,46 @@ export async function openCreateRoomDialog(page, gameHeading = 'Kółko i Krzyż
     .locator('.cursor-pointer')
     .filter({ has: page.getByRole('heading', { name: gameHeading, exact: true }) })
     .first();
+  await card.scrollIntoViewIfNeeded();
   await card.click({ timeout: 25_000 });
   await dismissPreGameIfVisible(page);
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Utwórz nową grę' })).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(createRoomDialog(page)).toBeVisible({ timeout: 25_000 });
 }
 
 /**
  * @param {import('@playwright/test').Page} page
  */
 export async function submitCreateRoom(page) {
-  await page.getByRole('dialog').getByRole('button', { name: 'Utwórz' }).click();
-  await expect(page.getByText('Oczekiwanie na gracza')).toBeVisible({ timeout: 30_000 });
+  await dismissCookieBannerIfVisible(page);
+  const dlg = createRoomDialog(page);
+  await dlg.getByRole('button', { name: 'Utwórz' }).click();
+  const failToast = page.locator('[data-sonner-toast]').filter({ hasText: CREATE_FAIL_TOAST });
+  const waiting = page.getByTestId('game-waiting-room');
+  await expect
+    .poll(
+      async () => {
+        if (await failToast.first().isVisible().catch(() => false)) {
+          const msg = (await failToast.first().textContent())?.trim() || 'toast błędu';
+          throw new Error(`Utworzenie pokoju nie powiodło się: ${msg}`);
+        }
+        return waiting.isVisible();
+      },
+      { timeout: 60_000, intervals: [300, 500, 1000] },
+    )
+    .toBeTruthy();
+  await expect(page.getByRole('button', { name: /Kopiuj link/i })).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * Ekran oczekiwania hosta (lista lobby jest ukryta, gdy activeRoom jest ustawiony).
+ * @param {import('@playwright/test').Page} page
+ * @param {string} gameType
+ * @param {string} seated
+ */
+export async function expectWaitingRoomSeated(page, gameType, seated) {
+  const box = page.getByTestId('game-waiting-room');
+  await expect(box).toHaveAttribute('data-e2e-game-type', gameType);
+  await expect(box).toHaveAttribute('data-e2e-seated', seated);
 }
 
 /**
