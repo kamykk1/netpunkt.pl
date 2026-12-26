@@ -14,6 +14,7 @@ const GAME_LABELS = {
   memory: { name: 'Memory', icon: '🃏' },
   minesweeper: { name: 'Saper', icon: '💣' },
   snake: { name: 'Snake', icon: '🐍' },
+  kulki_solo: { name: 'Kulki solo', icon: '🎯' },
   scratch: { name: 'Zdrapka', icon: '🎰' },
   wheel: { name: 'Koło fortuny', icon: '🎡' },
 };

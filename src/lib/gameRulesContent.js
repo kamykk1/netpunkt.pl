@@ -158,6 +158,15 @@ export const GAME_RULES = {
       { heading: 'Cel', body: 'Pierwszy z 50 punktów wygrywa.' },
     ],
   },
+  kulki_solo: {
+    title: 'Kulki (solo)',
+    summary: 'Ten sam model strzału co w multiplayerze, bez przeciwników — serwer liczy trafienia.',
+    sections: [
+      { heading: 'Strzał', body: 'Moc 1–10, tor 1–8. Szansa trafienia i punkty jak w grze wieloosobowej.' },
+      { heading: 'Cel', body: 'Zdobądź 50 punktów w jednej sesji.' },
+      { heading: 'Nagroda', body: 'Po osiągnięciu celu serwer nalicza netPunktów (typ kulki_solo w historii).' },
+    ],
+  },
   mahjong: {
     title: 'Mahjong (uproszczony)',
     summary: 'Mahjong (uproszczony) — zasady zgodne z silnikiem netPunkt.',
