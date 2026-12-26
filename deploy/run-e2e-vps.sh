@@ -40,7 +40,10 @@ if [[ ! -f "$SRC_DIR/package.json" ]]; then
 fi
 
 cd "$SRC_DIR"
-echo "E2E → $PLAYWRIGHT_BASE_URL (konto: $E2E_TEST_EMAIL)"
+echo "E2E → $PLAYWRIGHT_BASE_URL (konto 1: $E2E_TEST_EMAIL)"
+if [[ -n "${E2E_TEST_EMAIL_2:-}" ]]; then
+  echo "E2E konto 2: $E2E_TEST_EMAIL_2"
+fi
 
 if [[ -f package-lock.json ]]; then
   npm ci

@@ -27,17 +27,48 @@ export async function dismissCookieBannerIfVisible(page) {
   }
 }
 
+/** Komunikat błędu z formularza logowania (czerwony box). */
+function loginFormError(page) {
+  return page.locator('.text-red-500.bg-red-100');
+}
+
 /**
  * Logowanie przez formularz /login (Supabase auth w przeglądarce).
+ * Hasło musi mieć ≥10 znaków (walidacja HTML na stronie rejestracji/logowania).
  */
 export async function loginWithPassword(page, email, password) {
+  if (!password || password.length < 10) {
+    throw new Error(
+      `Logowanie (${email}): hasło w E2E musi mieć co najmniej 10 znaków (obecnie ${password?.length ?? 0}).`,
+    );
+  }
   await ensureCookieConsentForTests(page);
   await page.goto('/login');
   await dismissCookieBannerIfVisible(page);
-  await page.locator('input[type="email"], input[name="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(password);
+  const emailInput = page.locator('input[type="email"], input[name="email"]').first();
+  const passInput = page.locator('input[type="password"]').first();
+  await emailInput.fill(email);
+  await passInput.fill(password);
   await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
-  await page.waitForURL(/\/Dashboard/i, { timeout: 45_000 });
+
+  const loginErr = loginFormError(page);
+  try {
+    await page.waitForURL(/\/Dashboard/i, { timeout: 45_000 });
+  } catch {
+    if (await loginErr.isVisible().catch(() => false)) {
+      const msg = (await loginErr.textContent())?.trim() || 'nieznany błąd';
+      throw new Error(`Logowanie nie powiodło się (${email}): ${msg}`);
+    }
+    const invalidCount = await page.locator('input:invalid').count();
+    if (invalidCount > 0 && /\/login/i.test(page.url())) {
+      throw new Error(
+        `Logowanie nie powiodło się (${email}): formularz nie przeszedł walidacji przeglądarki (sprawdź e-mail i hasło ≥10 znaków).`,
+      );
+    }
+    throw new Error(
+      `Logowanie nie powiodło się (${email}): brak przekierowania na /Dashboard w 45s (URL: ${page.url()}).`,
+    );
+  }
 }
 
 /** Dane konta testowego z env (bez haseł w repozytorium). */
