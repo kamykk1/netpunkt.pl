@@ -149,3 +149,5 @@ ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, 
 EOSQL
 
 info "Aktualizacja zakończona. Wersja: ${DEPLOY_SHORT}"
+info "Testy E2E (nie uruchamiaj npm z /root): sudo bash ${SRC_DIR}/deploy/run-e2e-vps.sh [ścieżki spec]"
+info "Konfiguracja kont: /etc/netpunkt/e2e.env (wzór: deploy/e2e.env.example)"
