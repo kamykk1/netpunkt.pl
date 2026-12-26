@@ -9,18 +9,18 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 - **SEO podstawy** — `robots.txt`, `sitemap.xml`, `usePageSeo`, bogatsze meta w `index.html`.
 - **Deploy edge** — `netpunkt-edge` + synchronizacja `ALLOWED_ORIGINS` (patrz `deploy/fix-vps-edge-functions.sh`).
 
-## Faza A — stabilność i bezpieczeństwo (następna)
+## Faza A — stabilność (większość w main, grudzień 2026)
 
-| Temat | Działanie |
-|--------|-----------|
-| Ukryty stan kart/słów | Literaki/Domino/Tysiąc + **karciane (Makao, 3-5-8, Pan, …)** — `stateRedact` + `game_view` |
-| 3–4 graczy | RLS + sync (`…26210000`), **settle + lobby `seated_players`** (`…26220000`) |
-| Testy | Rozszerzyć `game_settle_points_test.sql`, smoke edge + gateway na VPS |
+| Temat | Stan |
+|--------|------|
+| Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
+| 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
+| Testy | `game_settle_points_test.sql` (4 os.), `kulki_solo_session_test.sql`; dalej: smoke E2E na VPS |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
-1. **Kulki solo** — zakładka „Gry solo” + RPC `kulki_solo_shot` (**…26230000**); MP bez zmian
-2. **358 / Makao / Pan** (karty, 2–4 graczy)
+1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
+2. **358 / Makao / Pan** — silniki MP już są; dalej: UX, popularity, testy E2E
 3. **Mahjong** (solo/pary)
 4. **Brydż / Kierki** (duże silniki — osobne moduły)
 

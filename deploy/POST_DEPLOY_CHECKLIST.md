@@ -30,7 +30,9 @@ Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji 
 3. Panel admin → Gry: opcjonalnie włącz **reklamę na czacie** (tekst + URL + interwał).
 4. Ranking: kolumna zarobionych netPunkt z ikoną (wymaga migracji `…180000`).
 5. Profil → Znajomi: wyszukiwanie po **loginie** lub e-mailu (wymaga `find_user_by_login`).
-6. Po zmianach w **edge `game-action`** (redakcja stanu gier) — `update-vps.sh` przebudowuje funkcje; bez tego Literaki/Domino/Tysiąc mogą ujawniać cudzy stojak w odpowiedziach API.
+6. Po zmianach w **edge `game-action`** (redakcja stanu gier) — `update-vps.sh` przebudowuje funkcje; bez tego karty/słowa mogą wyciekać w API.
+7. **Kulki solo:** zakładka Gry solo → gra do 50 pkt (migracja `…26230000`).
+8. Opcjonalnie na dev: `psql … -f supabase/tests/game_settle_points_test.sql` oraz `kulki_solo_session_test.sql`.
 
 ## Metadane wdrożenia
 
