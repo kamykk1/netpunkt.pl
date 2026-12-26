@@ -95,7 +95,7 @@ export default function GameRoomAddFriends({ room, currentUser, opponent }) {
                     <Loader2 className="w-3 h-3 animate-spin" />
                   ) : (
                     <>
-                      <UserPlus className="w-3 h-3 mr-1" /> Znajomych
+                      <UserPlus className="w-3 h-3 mr-1" /> Dodaj do znajomych
                     </>
                   )}
                 </Button>

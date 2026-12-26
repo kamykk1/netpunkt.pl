@@ -16,6 +16,8 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 | `20261226170000_game_login_chat_promo.sql` | Login w rankingu, czat systemowy / promo, join po loginie |
 | `20261226180000_ranking_earned_find_login.sql` | `total_points_earned` w rankingu, `find_user_by_login` |
 
+Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji — wystarczy `update-vps.sh` z aktualnym `main`.
+
 ## Po deploy — szybka weryfikacja
 
 1. Strona główna: liczniki „na żywo”, link **Strefa gier**.

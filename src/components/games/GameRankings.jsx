@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { fetchSeasonRanking, playerDisplayName } from '@/lib/rankingClient';
+import { playerLabel } from '@/lib/playerDisplay';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, Crown, Medal, Loader2 } from 'lucide-react';
@@ -25,17 +27,29 @@ const GAME_LABELS = {
   ludo: '🎲 Chińczyk',
 };
 
+const NETPUNKT_SCORE_GAMES = new Set(['quiz', 'snake', 'scratch', 'wheel']);
+
 const SCORE_LABELS = {
-  quiz: (s) => `${s.score} netPunktów`,
   memory: (s) => { try { const e = JSON.parse(s.extra||'{}'); return `${s.score} par, ${e.moves||'?'} ruchów`; } catch { return `${s.score}`; } },
   minesweeper: (s) => { try { const e = JSON.parse(s.extra||'{}'); return `✓ ${e.time||'?'}s`; } catch { return `${s.score}`; } },
-  snake: (s) => `${s.score} netPunktów`,
-  scratch: (s) => `${s.score} netPunktów`,
-  wheel: (s) => `${s.score} netPunktów`,
   battleship: (s) => `${s.score} wygranych`,
   tictactoe: (s) => `${s.score} wygranych`,
   connect4: (s) => `${s.score} wygranych`,
 };
+
+function ScoreValue({ row }) {
+  if (NETPUNKT_SCORE_GAMES.has(row.game_type)) {
+    return (
+      <NetPunktAmount
+        value={row.score}
+        numberClassName="text-sm font-bold text-purple-600"
+        iconClassName="w-3.5 h-3.5 text-amber-500"
+      />
+    );
+  }
+  const fn = SCORE_LABELS[row.game_type] || ((x) => `${x.score}`);
+  return <p className="text-purple-600 font-bold text-sm">{fn(row)}</p>;
+}
 
 function RankBadge({ rank }) {
   if (rank === 1) return <Crown className="w-5 h-5 text-yellow-600" />;
@@ -57,11 +71,13 @@ function RankingList({ scores }) {
         }`}>
           <div className="w-6 flex justify-center"><RankBadge rank={i + 1} /></div>
           <div className="flex-1 min-w-0">
-            <p className="text-slate-900 font-medium text-sm truncate">{s.user_name || s.user_email?.split('@')[0]}</p>
+            <p className="text-slate-900 font-medium text-sm truncate">
+              {playerLabel({ login: s.user_login, email: s.user_email, display_name: s.user_name }, s.user_name || 'Gracz')}
+            </p>
             <p className="text-slate-500 text-xs">{new Date(s.created_date).toLocaleDateString('pl-PL')}</p>
           </div>
           <div className="text-right">
-            <p className="text-purple-600 font-bold text-sm">{(SCORE_LABELS[s.game_type] || ((x)=>`${x.score}`))(s)}</p>
+            <ScoreValue row={s} />
           </div>
         </div>
       ))}

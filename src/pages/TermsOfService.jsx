@@ -45,7 +45,10 @@ export default function TermsOfService() {
           Przed uruchomieniem wybranych gier może wyświetlić się reklama Google AdSense lub prezentacja oferty partnera afiliacyjnego.
           Gra rozpoczyna się po upływie wskazanego czasu lub kliknięciu „Kontynuuj grę”. Reklamy AdSense służą monetyzacji serwisu — nie stanowią nagrody w programie punktowym
           i nie dają prawa do netPunktów. Nagrody za reklamy partnerskie (PTC) opisuje osobno regulamin sekcji „Zarabiaj”.
-          Zasady gier opisuje strona „Zasady gier”.
+          Zasady gier opisuje strona „Zasady gier”. W grach multiplayer dostępny jest czat tekstowy — zabronione jest nękanie,
+          treści niezgodne z prawem oraz spam. Operator stosuje automatyczne filtry (m.in. wulgaryzmy, linki) i może ograniczyć czat
+          lub składać komunikaty informacyjne w pokoju. Naruszenia można zgłaszać z poziomu gry; konto może zostać zablokowane
+          zgodnie z §2.
         </p>
       </section>
       <section>
