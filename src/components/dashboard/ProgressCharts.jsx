@@ -5,6 +5,13 @@ import { AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
 import { TrendingUp, Coins, Eye, Calendar } from 'lucide-react';
+import {
+  POINTS_EARNINGS_SOURCE_LABELS,
+  pointsEarningsSourceKey,
+  pointsHistoryAmount,
+  pointsHistoryType,
+} from '@/lib/pointsHistoryUi';
+import { formatNp } from '@/lib/netpunktLabels';
 
 const COLORS = ['#8b5cf6', '#06b6d4', '#ec4899', '#10b981', '#f59e0b'];
 
@@ -28,8 +35,10 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
       
       result.push({
         name: dayName,
-        value: dayData.reduce((sum, d) => sum + (Number(d[valueKey]) || 0), 0),
-        count: dayData.length
+        value: dayData.reduce((sum, d) => sum + (
+          valueKey === 'amount' ? pointsHistoryAmount(d) : (Number(d[valueKey]) || 0)
+        ), 0),
+        count: dayData.length,
       });
     }
     return result;
@@ -38,27 +47,28 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
   const pointsData = aggregateByDay(pointsHistory, 'amount');
   const viewsData = aggregateByDay(adViews, 'points_earned');
 
-  const earningsByType = pointsHistory.reduce((acc, h) => {
-    if ((h.amount || 0) <= 0) return acc;
-    const type = h.transaction_type || h.type || 'other';
-    acc[type] = (acc[type] || 0) + (h.amount || 0);
+  const earningsBySource = pointsHistory.reduce((acc, h) => {
+    const amt = pointsHistoryAmount(h);
+    if (amt <= 0) return acc;
+    const key = pointsEarningsSourceKey(pointsHistoryType(h));
+    acc[key] = (acc[key] || 0) + amt;
     return acc;
   }, {});
 
-  const pieData = Object.entries(earningsByType).map(([name, value]) => ({
-    name: name === 'ad_view' ? 'Reklamy' : 
-          name === 'referral_bonus' ? 'Polecenia' :
-          name === 'cashback' ? 'Cashback' :
-          name === 'mission' ? 'Misje' : 'Inne',
-    value
-  })).slice(0, 5);
+  const pieData = Object.entries(earningsBySource)
+    .map(([key, value]) => ({
+      name: POINTS_EARNINGS_SOURCE_LABELS[key] || POINTS_EARNINGS_SOURCE_LABELS.other,
+      value,
+    }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 6);
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
         <div className="bg-slate-100 border border-purple-200 rounded-lg p-3 shadow-xl">
           <p className="text-slate-900 font-medium">{label}</p>
-          <p className="text-purple-600">{payload[0].value.toLocaleString()} netPunktów</p>
+          <p className="text-purple-600">{formatNp(payload[0].value)}</p>
         </div>
       );
     }
@@ -182,7 +192,7 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
                       style={{ backgroundColor: COLORS[index % COLORS.length] }}
                     />
                     <span className="text-slate-500 text-xs">{entry.name}</span>
-                    <span className="text-slate-900 text-xs font-medium ml-auto">{entry.value}</span>
+                    <span className="text-slate-900 text-xs font-medium ml-auto">{entry.value.toLocaleString('pl-PL')}</span>
                   </div>
                 ))}
               </div>
