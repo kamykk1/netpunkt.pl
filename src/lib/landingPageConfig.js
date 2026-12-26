@@ -75,8 +75,9 @@ export const DEFAULT_EARN_ITEMS = [
   },
   {
     iconKey: 'gamepad2',
-    title: 'Gry Multiplayer',
-    desc: 'Zagraj z innymi użytkownikami w Snake, Minera, Memory i więcej. Wygrywaj punkty za zwycięstwo.',
+    title: 'Strefa gier',
+    desc: 'Szachy, literaki, karciane i lobby wieloosobowe — graj rankingowo (ELO) lub o netPunkt. Dołącz do otwartych pokoi w kilka sekund.',
+    routePage: 'Games',
   },
   {
     iconKey: 'target',
@@ -219,13 +220,18 @@ function normalizeEarnItems(items) {
   if (!Array.isArray(items) || items.length === 0) {
     return DEFAULT_EARN_ITEMS.map((item) => ({ ...item }));
   }
-  return items.map((row, i) => ({
-    iconKey: LANDING_EARN_ICON_OPTIONS.some((o) => o.value === row?.iconKey)
-      ? row.iconKey
-      : DEFAULT_EARN_ITEMS[i % DEFAULT_EARN_ITEMS.length].iconKey,
-    title: String(row?.title ?? '').trim() || `Metoda ${i + 1}`,
-    desc: String(row?.desc ?? '').trim(),
-  }));
+  return items.map((row, i) => {
+    const def = DEFAULT_EARN_ITEMS[i % DEFAULT_EARN_ITEMS.length];
+    const routePage = String(row?.routePage ?? def.routePage ?? '').trim() || undefined;
+    return {
+      iconKey: LANDING_EARN_ICON_OPTIONS.some((o) => o.value === row?.iconKey)
+        ? row.iconKey
+        : def.iconKey,
+      title: String(row?.title ?? '').trim() || `Metoda ${i + 1}`,
+      desc: String(row?.desc ?? '').trim() || def.desc || '',
+      ...(routePage ? { routePage } : {}),
+    };
+  });
 }
 
 export function parseLandingPageConfig(raw, legacy = {}) {

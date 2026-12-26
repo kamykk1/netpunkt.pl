@@ -11,6 +11,24 @@ test.describe('Smoke netpunkt.pl', () => {
   test.describe('jako gość', () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
+    test('landing — skróty mobilne do Strefy gier', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/');
+      await page
+        .getByRole('navigation', { name: /Szybkie centra/i })
+        .getByRole('link', { name: /Strefa gier/i })
+        .click();
+      await expect(page.getByRole('heading', { name: /Strefa gier/i })).toBeVisible({ timeout: 20_000 });
+    });
+
+    test('landing — kafelek karuzeli Strefa gier', async ({ page }) => {
+      await page.goto('/');
+      const gamesTile = page.getByRole('link', { name: /Strefa gier/i }).filter({ hasText: 'Przejdź' });
+      await expect(gamesTile.first()).toBeVisible({ timeout: 20_000 });
+      await gamesTile.first().click();
+      await expect(page.getByRole('heading', { name: /Strefa gier/i })).toBeVisible({ timeout: 20_000 });
+    });
+
     test('strona logowania', async ({ page }) => {
       await page.goto('/login');
       await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
@@ -22,5 +40,6 @@ test.describe('Smoke netpunkt.pl', () => {
   test('mapa routingu — gry (publiczna sekcja)', async ({ page }) => {
     await page.goto('/Games');
     await expect(page.getByRole('heading', { name: /Strefa gier/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Lobby — pokoje czekające/i)).toBeVisible({ timeout: 15_000 });
   });
 });

@@ -1,0 +1,29 @@
+# Checklist po mergu / wdrożeniu VPS
+
+Uruchom na serwerze (jako root):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-database.sh` i przebudowuje edge (`game-action`, `send-game-chat`, **`game-chat-promo`**, itd.).
+
+## Migracje kluczowe (grudzień 2026)
+
+| Plik | Co daje |
+|------|---------|
+| `20261226140000_game_wait_5min_public_stats.sql` | Oczekiwanie w grach 5 min, `get_public_platform_stats`, mapa krajów |
+| `20261226170000_game_login_chat_promo.sql` | Login w rankingu, czat systemowy / promo, join po loginie |
+| `20261226180000_ranking_earned_find_login.sql` | `total_points_earned` w rankingu, `find_user_by_login` |
+
+## Po deploy — szybka weryfikacja
+
+1. Strona główna: liczniki „na żywo”, link **Strefa gier**.
+2. Gry: lobby z tabelą, czat z filtrem linków.
+3. Panel admin → Gry: opcjonalnie włącz **reklamę na czacie** (tekst + URL + interwał).
+4. Ranking: kolumna zarobionych netPunkt z ikoną (wymaga migracji `…180000`).
+5. Profil → Znajomi: wyszukiwanie po **loginie** lub e-mailu (wymaga `find_user_by_login`).
+
+## Metadane wdrożenia
+
+Po `update-vps.sh` w `site_settings`: `app_deployed_git_sha`, `app_deployed_at`, `app_deployed_branch`.

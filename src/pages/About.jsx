@@ -41,6 +41,15 @@ export default function About() {
         </p>
       </section>
       <section>
+        <h2 className="text-lg font-semibold text-slate-900">Czat w grach i moderacja</h2>
+        <p>
+          W grach wieloosobowych możesz korzystać z czatu tekstowego. Serwer automatycznie blokuje lub ukrywa
+          wulgaryzmy, linki i typowy spam — administracja może wyłączyć tę ochronę lub cały czat w ustawieniach.
+          Krótkie komunikaty informacyjne (np. od operatora serwisu) mogą pojawić się na starcie partii lub w trakcie gry;
+          nie zastępują one nagród netPunkt za reklamy partnerskie. Możesz zgłosić naruszenie z poziomu pokoju gry.
+        </p>
+      </section>
+      <section>
         <h2 className="text-lg font-semibold text-slate-900">Dla kogo</h2>
         <p>
           Dla osób pełnoletnich (18+) mieszkających w Polsce, które chcą spędzać czas w grach planszowych i logicznych online

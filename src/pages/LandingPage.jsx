@@ -103,7 +103,7 @@ export default function LandingPage() {
 
       {/* NAVBAR */}
       <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white/95 backdrop-blur-xl border-b border-purple-200 shadow-sm' : 'bg-transparent'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-0 md:h-16 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <span className="flex items-center gap-2 flex-shrink-0">
               <NetPunktIcon className="w-5 h-5 text-purple-600" />
@@ -133,7 +133,30 @@ export default function LandingPage() {
               </Link>
             </nav>
           </div>
-          <div className="flex items-center gap-3">
+          <nav className="flex md:hidden gap-2 overflow-x-auto pb-1 w-full -mx-1 px-1" aria-label="Szybkie centra">
+            <Link
+              to={createPageUrl('FinancialCenter')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-cyan-200 text-cyan-700 whitespace-nowrap shrink-0"
+            >
+              <Landmark className="w-3.5 h-3.5" />
+              Finanse
+            </Link>
+            <Link
+              to={createPageUrl('Cashback')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-200 text-emerald-700 whitespace-nowrap shrink-0"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              CashBack
+            </Link>
+            <Link
+              to={createPageUrl('Games')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-purple-200 text-purple-700 whitespace-nowrap shrink-0"
+            >
+              <Gamepad2 className="w-3.5 h-3.5" />
+              Strefa gier
+            </Link>
+          </nav>
+          <div className="flex items-center gap-3 w-full md:w-auto justify-end">
             <LandingLiveStats compact />
             <Link to={createPageUrl('Login')}>
               <Button variant="ghost" className="text-slate-600 hover:text-slate-900 hover:bg-purple-100">
