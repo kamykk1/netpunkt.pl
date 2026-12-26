@@ -20,7 +20,9 @@ describeLobby('VPS — lobby gier', () => {
     await openCreateRoomDialog(page);
     await submitCreateRoom(page);
     await expect(page.getByText('Oczekiwanie na gracza')).toBeVisible();
-    await expect(lobby.locator('[data-e2e-room-id]').first()).toBeVisible({ timeout: 20_000 });
+    const ownRow = lobby.locator('[data-e2e-room-id]').first();
+    await expect(ownRow).toBeVisible({ timeout: 20_000 });
+    await expect(ownRow).toHaveAttribute('data-e2e-seated', '1/2');
     await leaveActiveRoom(page);
   });
 

@@ -7,6 +7,20 @@ const TIC_TAC_TOE_CELL_LEGACY = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
 const JOIN_FAILURE_TOAST =
   /Brak profilu|Niewystarczające punkty|Pokój jest już pełny|Nie udało się|Nie znaleziono pokoju|zaproszenie wygasło|Nie możesz dołączyć|Zaloguj się|Wystąpił błąd|zmienił się równocześnie/i;
 
+/**
+ * Zakładka Gry solo → karta → (pre-game) → widok gry.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} gameKey — np. kulki_solo, pasjans
+ */
+export async function openSoloGame(page, gameKey) {
+  await page.goto('/Games');
+  await page.getByRole('button', { name: 'Gry solo' }).click();
+  const card = page.locator(`[data-e2e-solo-game="${gameKey}"]`);
+  await expect(card).toBeVisible({ timeout: 25_000 });
+  await card.click();
+  await dismissPreGameIfVisible(page);
+}
+
 /** Bramka reklamy przed grą (nowy Admitad / stary baner). */
 export async function dismissPreGameIfVisible(page) {
   const kontynuuj = page.getByRole('button', { name: 'Kontynuuj grę' });

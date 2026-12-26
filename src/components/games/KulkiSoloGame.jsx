@@ -81,8 +81,8 @@ export default function KulkiSoloGame({ user, onClose }) {
   }
 
   return (
-    <div className="space-y-4 text-center">
-      <Badge variant="secondary" className="text-base px-3 py-1">
+    <div className="space-y-4 text-center" data-testid="kulki-solo-game">
+      <Badge variant="secondary" className="text-base px-3 py-1" data-testid="kulki-solo-score">
         Wynik: {score}/{TARGET} · strzały: {shots}
       </Badge>
 
@@ -118,7 +118,7 @@ export default function KulkiSoloGame({ user, onClose }) {
             className="w-full max-w-xs mx-auto block"
             aria-label="Tor"
           />
-          <Button type="button" disabled={busy} onClick={shoot}>Strzał</Button>
+          <Button type="button" disabled={busy} onClick={shoot} data-testid="kulki-solo-shoot">Strzał</Button>
         </>
       )}
     </div>
