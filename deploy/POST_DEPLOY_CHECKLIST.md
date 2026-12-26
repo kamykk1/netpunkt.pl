@@ -34,6 +34,26 @@ Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji 
 7. **Kulki solo:** zakładka Gry solo → gra do 50 pkt (migracja `…26230000`).
 8. Opcjonalnie na dev: `psql … -f supabase/tests/game_settle_points_test.sql` oraz `kulki_solo_session_test.sql`.
 
+## Testy E2E na VPS (Playwright)
+
+**Nie** uruchamiaj `npm run test:e2e` z katalogu domowego (`~`) — brak tam `package.json`. Użyj skryptu z repo:
+
+```bash
+sudo mkdir -p /etc/netpunkt
+sudo cp /opt/netpunkt-src/deploy/e2e.env.example /etc/netpunkt/e2e.env
+sudo nano /etc/netpunkt/e2e.env   # prawdziwe E2E_TEST_EMAIL / E2E_TEST_PASSWORD (nie „...”)
+sudo chmod 600 /etc/netpunkt/e2e.env
+
+# Pełny zestaw (serial, HTTPS):
+sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh
+
+# Wybrane pliki (np. po merge E2E gier):
+sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh e2e/games-mahjong-lobby.spec.js
+sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh e2e/games-karciane-lobby.spec.js e2e/games-solo-kulki.spec.js
+```
+
+Dla **Mahjong 2-os.** (`games-mahjong-multi.spec.js`) ustaw też `E2E_TEST_EMAIL_2` / `E2E_TEST_PASSWORD_2` w `e2e.env`.
+
 ## Metadane wdrożenia
 
 Po `update-vps.sh` w `site_settings`: `app_deployed_git_sha`, `app_deployed_at`, `app_deployed_branch`.
