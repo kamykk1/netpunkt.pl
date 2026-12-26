@@ -139,11 +139,6 @@ export default function CashbackStore() {
           <CardContent className="p-6 sm:p-8 space-y-6">
             <StoreLogo store={store} variant="detail" />
 
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/90 p-3 text-sm text-slate-700">
-              <TicketPercent className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <p>{COUPON_HINT}</p>
-            </div>
-
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h1 className="text-2xl font-bold text-slate-900">{displayName}{nameTranslating ? '…' : ''}</h1>
@@ -170,6 +165,14 @@ export default function CashbackStore() {
               )}
             </div>
 
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/90 p-3 text-sm text-slate-700">
+                <TicketPercent className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <p>{COUPON_HINT}</p>
+              </div>
+              <CouponList storeId={store.id} store={store} user={user} />
+            </div>
+
             <div className="rounded-xl border border-emerald-100 bg-emerald-50/80 p-4 space-y-3 text-sm text-slate-700">
               <p className="font-semibold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
@@ -186,7 +189,6 @@ export default function CashbackStore() {
             </div>
 
             <CashbackButton store={store} user={user} />
-            <CouponList storeId={store.id} store={store} user={user} />
           </CardContent>
         </Card>
 
