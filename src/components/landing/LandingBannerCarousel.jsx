@@ -164,16 +164,33 @@ export function LandingEarnMethodsCarousel({ earnConfig }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {chunk.map((tile) => {
                   const Icon = EARN_ICON_MAP[tile.iconKey] || Sparkles;
-                  return (
-                    <div
-                      key={tile.id}
-                      className="min-h-[150px] rounded-xl border border-purple-200 bg-white/95 backdrop-blur-sm shadow-sm p-4 flex flex-col items-center text-center justify-start"
-                    >
+                  const inner = (
+                    <>
                       <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-100 to-cyan-100 border border-purple-200/80 flex items-center justify-center mb-3">
                         <Icon className="w-5 h-5 text-purple-600" />
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 mb-1 leading-snug">{tile.title}</h3>
                       <p className="text-slate-600 text-xs leading-relaxed">{tile.desc}</p>
+                      {tile.routePage ? (
+                        <span className="text-purple-600 text-xs font-semibold mt-2 inline-flex items-center gap-1">
+                          Przejdź <ChevronRight className="w-3 h-3" />
+                        </span>
+                      ) : null}
+                    </>
+                  );
+                  const className =
+                    'min-h-[150px] rounded-xl border border-purple-200 bg-white/95 backdrop-blur-sm shadow-sm p-4 flex flex-col items-center text-center justify-start';
+                  return tile.routePage ? (
+                    <Link
+                      key={tile.id}
+                      to={createPageUrl(tile.routePage)}
+                      className={`${className} hover:border-purple-400 hover:shadow-md transition-all`}
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div key={tile.id} className={className}>
+                      {inner}
                     </div>
                   );
                 })}

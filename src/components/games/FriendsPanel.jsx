@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { supabase } from '@/lib/supabase';
+import { findUserForFriendRequest, friendSearchResultLabel } from '@/lib/friendsSearch';
+import { playerLabel } from '@/lib/playerDisplay';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { toast } from 'sonner';
 
 export default function FriendsPanel({ user, onInviteToGame }) {
   const queryClient = useQueryClient();
-  const [searchEmail, setSearchEmail] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [searchResult, setSearchResult] = useState(null);
   const [searching, setSearching] = useState(false);
 
@@ -38,13 +39,13 @@ export default function FriendsPanel({ user, onInviteToGame }) {
   const pendingSent = sentRequests.filter(r => r.status === 'pending');
 
   const handleSearch = async () => {
-    if (!searchEmail.trim()) return;
+    if (!searchQuery.trim()) return;
     setSearching(true);
     setSearchResult(null);
-    const { data: found, error } = await supabase.rpc('find_user_by_email', {
-      p_email: searchEmail.trim(),
-    });
-    if (error) {
+    let found;
+    try {
+      found = await findUserForFriendRequest(searchQuery.trim());
+    } catch (error) {
       toast.error(error.message || 'Błąd wyszukiwania');
       setSearching(false);
       return;
@@ -61,16 +62,16 @@ export default function FriendsPanel({ user, onInviteToGame }) {
     mutationFn: (target) => base44.entities.Friendship.create({
       requester_id: user.id,
       requester_email: user.email,
-      requester_name: user.full_name || user.email,
+      requester_name: playerLabel(user, user.email),
       addressee_id: target.id,
       addressee_email: target.email,
-      addressee_name: target.full_name || target.email,
+      addressee_name: playerLabel(target, target.email),
       status: 'pending',
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['friendsSent', user?.id] });
       setSearchResult(null);
-      setSearchEmail('');
+      setSearchQuery('');
       toast.success('Zaproszenie wysłane!');
     },
   });
@@ -102,10 +103,10 @@ export default function FriendsPanel({ user, onInviteToGame }) {
         <CardContent>
           <div className="flex gap-2">
             <Input
-              value={searchEmail}
-              onChange={e => setSearchEmail(e.target.value)}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              placeholder="Email znajomego..."
+              placeholder="Login lub e-mail znajomego…"
               className="bg-slate-100 border-purple-200 text-slate-900 text-sm"
             />
             <Button size="sm" onClick={handleSearch} disabled={searching} className="bg-purple-600 hover:bg-purple-700">
@@ -115,8 +116,8 @@ export default function FriendsPanel({ user, onInviteToGame }) {
           {searchResult && (
             <div className="mt-3 p-3 rounded-lg bg-slate-100/80 border border-slate-300 flex items-center justify-between">
               <div>
-                <p className="text-slate-900 text-sm font-medium">{searchResult.full_name || searchResult.email}</p>
-                <p className="text-slate-500 text-xs">{searchResult.email}</p>
+                <p className="text-slate-900 text-sm font-medium">{friendSearchResultLabel(searchResult)}</p>
+                <p className="text-slate-500 text-xs">{searchResult.login ? `Login: ${searchResult.login}` : searchResult.email}</p>
               </div>
               {searchResult.alreadyFriend ? (
                 <Badge className="bg-emerald-100 text-emerald-600">Znajomy</Badge>
