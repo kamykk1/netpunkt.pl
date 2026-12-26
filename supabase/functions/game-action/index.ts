@@ -5,6 +5,7 @@ import { tictactoeMove, connect4Move, initTictactoe, initConnect4 } from "./boar
 import { chessMove, INIT_CHESS_BOARD } from "./chess.ts";
 import { checkersMove, initCheckersBoard } from "./checkers.ts";
 import { battleshipPlaceFleet, battleshipFire, battleshipMyBoard } from "./battleship.ts";
+import { gameStateNeedsRedaction, redactGameStateForViewer } from "./stateRedact.ts";
 import { initLiteraki, literakiMove } from "./literaki.ts";
 import { ludoRoll, ludoMove, ludoSeat, ludoSkipTurn } from "./ludo.ts";
 import { initDomino, dominoMove } from "./domino.ts";
@@ -94,7 +95,12 @@ function timeLimitExpired(room: Room): boolean {
   return Date.now() - Date.parse(room.turn_started_at) > limit * 1000 + TIMEOUT_GRACE_MS;
 }
 
-async function persist(admin: SupabaseClient, room: Room, outcome: Outcome): Promise<Response> {
+async function persist(
+  admin: SupabaseClient,
+  room: Room,
+  outcome: Outcome,
+  viewerId?: string,
+): Promise<Response> {
   const now = new Date().toISOString();
   const version = Number(room.state_version ?? 0);
   const patch: Record<string, unknown> = {
@@ -118,27 +124,32 @@ async function persist(admin: SupabaseClient, room: Room, outcome: Outcome): Pro
     .maybeSingle();
   if (error) throw error;
   if (!data) return json({ error: "Stan gry zmienił się równocześnie. Odśwież pokój i spróbuj ponownie." }, 409);
-  return json({ ok: true, room: data, state: outcome.state, ...(outcome.response ?? {}) });
+  const redact = viewerId && gameStateNeedsRedaction(String(room.game_type));
+  const clientState = redact
+    ? redactGameStateForViewer(String(room.game_type), outcome.state, viewerId)
+    : outcome.state;
+  const clientRoom = redact
+    ? { ...data, game_state: JSON.stringify(clientState) }
+    : data;
+  return json({ ok: true, room: clientRoom, state: clientState, ...(outcome.response ?? {}) });
 }
 
-async function expireTurn(admin: SupabaseClient, room: Room): Promise<Response> {
+async function expireTurn(admin: SupabaseClient, room: Room, viewerId: string): Promise<Response> {
   const state = parseState(room);
   if (room.game_type === "ludo") {
-    await persist(admin, room, ludoSkipTurn(state as Parameters<typeof ludoSkipTurn>[0]));
-  } else if (room.game_type === "literaki") {
+    return persist(admin, room, ludoSkipTurn(state as Parameters<typeof ludoSkipTurn>[0]), viewerId);
+  }
+  if (room.game_type === "literaki") {
     const lite = state as { consecutivePasses?: number };
     lite.consecutivePasses = (lite.consecutivePasses ?? 0) + 1;
     const winner = otherPlayer(room, room.current_turn as string);
     if ((lite.consecutivePasses ?? 0) >= 2) {
-      await persist(admin, room, { state: lite, turnUid: null, finished: true, winnerId: winner });
-    } else {
-      await persist(admin, room, { state: lite, turnUid: winner, finished: false });
+      return persist(admin, room, { state: lite, turnUid: null, finished: true, winnerId: winner }, viewerId);
     }
-  } else {
-    const winner = otherPlayer(room, room.current_turn as string);
-    await persist(admin, room, { state, turnUid: null, finished: true, winnerId: winner });
+    return persist(admin, room, { state: lite, turnUid: winner, finished: false }, viewerId);
   }
-  return json({ error: "Czas na ruch minął.", timeout: true }, 409);
+  const winner = otherPlayer(room, room.current_turn as string);
+  return persist(admin, room, { state, turnUid: null, finished: true, winnerId: winner }, viewerId);
 }
 
 function initialGameState(room: Room): unknown {
@@ -215,7 +226,7 @@ async function joinTysiac(admin: SupabaseClient, room: Room, uid: string, email:
   }
   if (full) roomPatch.status = "active";
 
-  return persist(admin, room, { state, turnUid, roomPatch });
+  return persist(admin, room, { state, turnUid, roomPatch }, uid);
 }
 
 async function joinMakao(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
@@ -251,7 +262,7 @@ async function joinMakao(admin: SupabaseClient, room: Room, uid: string, email: 
     roomPatch.player2_elo = profile.elo_rating ?? 1000;
   }
   if (full) roomPatch.status = "active";
-  return persist(admin, room, { state, turnUid, roomPatch });
+  return persist(admin, room, { state, turnUid, roomPatch }, uid);
 }
 
 async function joinCardTable(
@@ -296,7 +307,7 @@ async function joinCardTable(
     roomPatch.player2_elo = profile.elo_rating ?? 1000;
   }
   if (full) roomPatch.status = "active";
-  return persist(admin, room, { state, turnUid, roomPatch });
+  return persist(admin, room, { state, turnUid, roomPatch }, uid);
 }
 
 async function joinGame358(admin: SupabaseClient, room: Room, uid: string, email: string) {
@@ -451,7 +462,7 @@ async function joinSeatWaitForMax(
     roomPatch.player2_elo = profile.elo_rating ?? 1000;
   }
   if (full) roomPatch.status = "active";
-  return persist(admin, room, { state, turnUid, roomPatch });
+  return persist(admin, room, { state, turnUid, roomPatch }, uid);
 }
 
 async function joinKierki(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
@@ -487,7 +498,7 @@ async function joinKierki(admin: SupabaseClient, room: Room, uid: string, email:
     roomPatch.player2_elo = profile.elo_rating ?? 1000;
   }
   if (full) roomPatch.status = "active";
-  return persist(admin, room, { state, turnUid, roomPatch });
+  return persist(admin, room, { state, turnUid, roomPatch }, uid);
 }
 
 async function joinMultiSeat(
@@ -545,7 +556,7 @@ async function joinMultiSeat(
   }
   if (full) roomPatch.status = "active";
 
-  return persist(admin, room, { state, turnUid, roomPatch });
+  return persist(admin, room, { state, turnUid, roomPatch }, uid);
 }
 
 async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
@@ -584,7 +595,7 @@ async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: s
     state,
     turnUid: full ? players[0].id : null,
     roomPatch,
-  });
+  }, uid);
 }
 
 async function joinTictactoeRpc(admin: SupabaseClient, room: Room, uid: string): Promise<Response> {
@@ -713,7 +724,7 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
       player2_elo: profile.elo_rating ?? 1000,
       status: "active",
     },
-  });
+  }, uid);
 }
 
 async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Record<string, unknown>> {
@@ -884,6 +895,16 @@ async function handleGameAction(ctx: Ctx, action: string): Promise<Outcome | Rec
     case "kalambury_secret":
       if (game_type === "kalambury") return kalamburySecret(ctx);
       break;
+    case "game_view": {
+      if (!gameStateNeedsRedaction(game_type)) {
+        return { room: ctx.room, state: ctx.state };
+      }
+      const state = redactGameStateForViewer(game_type, ctx.state, ctx.uid);
+      return {
+        room: { ...ctx.room, game_state: JSON.stringify(state) },
+        state,
+      };
+    }
   }
   throw new GameError("Ta akcja nie jest dostępna w tej grze.");
 }
@@ -931,19 +952,20 @@ Deno.serve(async (req: Request) => {
 
     if (action === "claim_timeout") {
       if (!timeLimitExpired(room)) throw new GameError("Czas na ruch jeszcze nie minął.");
-      return await expireTurn(admin, room);
+      return await expireTurn(admin, room, uid);
     }
 
-    if (action !== "my_board" && action !== "my_hand") {
+    if (action !== "my_board" && action !== "my_hand" && action !== "game_view") {
       if (room.status !== "active") throw new GameError("Gra nie jest aktywna.");
-      if (timeLimitExpired(room)) return await expireTurn(admin, room);
+      if (timeLimitExpired(room)) return await expireTurn(admin, room, uid);
     }
 
     const ctx: Ctx = { admin, room, uid, email, body, state: parseState(room) };
     const result = await handleGameAction(ctx, action);
     if (action === "my_board" || action === "party_secret" || action === "kalambury_secret" || action === "my_hand") return json(result);
-    if (action === "party_start" || action === "party") return await persist(admin, room, result as Outcome);
-    return await persist(admin, room, result as Outcome);
+    if (action === "game_view") return json(result);
+    if (action === "party_start" || action === "party") return await persist(admin, room, result as Outcome, uid);
+    return await persist(admin, room, result as Outcome, uid);
   } catch (err) {
     if (err instanceof GameError) return json({ error: err.message }, 400);
     const msg = err instanceof Error ? err.message : String(err);

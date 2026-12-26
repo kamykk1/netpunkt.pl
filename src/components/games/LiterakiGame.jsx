@@ -6,6 +6,7 @@ import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync, bagRemaining, opponentHiddenCount } from './useSecretGameSync.js';
 import { playerLabel } from '@/lib/playerDisplay';
 
 const SIZE = 15;
@@ -35,6 +36,7 @@ function premClass(r, c) {
 
 export default function LiterakiGame({ room, currentUser, opponent, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [busy, setBusy] = useState(false);
   const [selectedRack, setSelectedRack] = useState([]);
   const [pendingCells, setPendingCells] = useState([]);
@@ -147,7 +149,12 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
           <UserAvatar user={opponent} size="sm" />
           <div className="text-right">
             <p className="text-slate-900 text-sm font-medium">{playerName(opponent)}</p>
-            <p className="text-cyan-700 text-xs font-bold">{oppScore} netPunktów</p>
+            <p className="text-cyan-700 text-xs font-bold">
+              {oppScore} netPunktów
+              {opponentHiddenCount(st, opponent?.id) != null && (
+                <span className="text-slate-500 font-normal"> · stojak: {opponentHiddenCount(st, opponent?.id)}</span>
+              )}
+            </p>
           </div>
         </div>
       </div>
@@ -219,7 +226,7 @@ export default function LiterakiGame({ room, currentUser, opponent, onGameEnd })
               {exchangeMode ? `Wymień (${selectedRack.length})` : 'Wymiana płytek'}
             </Button>
             <span className="text-xs text-slate-500 self-center">
-              Wymiany: {st.exchangesLeft?.[currentUser?.id] ?? 3} · w puli: {st.bag?.length ?? '?'}
+              Wymiany: {st.exchangesLeft?.[currentUser?.id] ?? 3} · w puli: {bagRemaining(st)}
             </span>
           </div>
         </>
