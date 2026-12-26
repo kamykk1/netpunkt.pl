@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 
 const LABEL = { b: 'bambus', c: 'znak', d: 'kropka' };
 
@@ -13,6 +14,7 @@ function parseState(room) {
 
 export default function MahjongGame({ room, currentUser, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [hand, setHand] = useState([]);
   const [busy, setBusy] = useState(false);
   const settledRef = useRef(room.status === 'finished');

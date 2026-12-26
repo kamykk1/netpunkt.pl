@@ -4,8 +4,25 @@
 
 const SECRET_GAME_TYPES = new Set(["literaki", "domino", "tysiac"]);
 
+/** Karciane silniki z `hands` w stanie (jak Makao, 3-5-8, Pan). */
+const CARD_HAND_GAME_TYPES = new Set([
+  "makao",
+  "game358",
+  "pan",
+  "duren",
+  "kanasta",
+  "kierki",
+  "kierki_anulowane",
+  "piki",
+  "remik_gin",
+  "skat",
+  "bridge",
+  "sznap66",
+  "mahjong",
+]);
+
 export function gameStateNeedsRedaction(gameType: string): boolean {
-  return SECRET_GAME_TYPES.has(gameType);
+  return SECRET_GAME_TYPES.has(gameType) || CARD_HAND_GAME_TYPES.has(gameType);
 }
 
 function rackCounts(racks: Record<string, unknown[]> | undefined): Record<string, number> {
@@ -70,5 +87,23 @@ export function redactGameStateForViewer(
     };
   }
 
+  if (CARD_HAND_GAME_TYPES.has(gameType)) {
+    return redactCardHandsState(s, viewerId);
+  }
+
   return state;
+}
+
+function redactCardHandsState(s: Record<string, unknown>, viewerId: string) {
+  const hands = s.hands as Record<string, unknown[]> | undefined;
+  const myHand = hands?.[viewerId];
+  const out: Record<string, unknown> = {
+    ...s,
+    hands: myHand != null ? { [viewerId]: myHand } : {},
+    opponentHandCounts: handCounts(hands),
+  };
+  if (Array.isArray(s.stock)) out.stock = { remaining: s.stock.length };
+  if (Array.isArray(s.talon)) out.talon = { hidden: s.talon.length };
+  if (Array.isArray(s.deck)) out.deck = { remaining: s.deck.length };
+  return out;
 }

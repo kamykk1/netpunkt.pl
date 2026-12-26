@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 const STRAINS = [
@@ -30,6 +31,7 @@ function strainLabel(strain) {
 
 export default function BridgeGame({ room, currentUser, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [hand, setHand] = useState([]);
   const [busy, setBusy] = useState(false);
   const settledRef = useRef(room.status === 'finished');

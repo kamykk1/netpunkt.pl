@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 import { rankLabel } from '@/lib/klondikeSolitaire';
 import { SUIT_SYM, suitClass } from '@/components/games/cardUi';
 
@@ -88,6 +89,7 @@ function Slownoku({ room, currentUser, onGameEnd }) {
 
 function Sznap66({ room, currentUser, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [meta, setMeta] = useState({ hand: [], trump: '', scores: {} });
   const [busy, setBusy] = useState(false);
   useEndGame(live, currentUser, onGameEnd);

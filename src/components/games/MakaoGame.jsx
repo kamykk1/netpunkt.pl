@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync, opponentHiddenCount } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 function parseState(room) {
@@ -17,6 +18,7 @@ function parseState(room) {
 
 export default function MakaoGame({ room, currentUser, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [hand, setHand] = useState([]);
   const [busy, setBusy] = useState(false);
   const [declared, setDeclared] = useState(false);
@@ -32,7 +34,7 @@ export default function MakaoGame({ room, currentUser, onGameEnd }) {
     gameAction(room.id, 'my_hand').then((r) => {
       if (r?.hand) setHand(r.hand);
     }).catch(() => {});
-  }, [room.id]);
+  }, [room.id, live.game_state]);
 
   useEffect(() => {
     if (!finished || settledRef.current) return;
@@ -66,7 +68,7 @@ export default function MakaoGame({ room, currentUser, onGameEnd }) {
       <div className="flex flex-wrap justify-center gap-2">
         {(st.players || []).map((p) => (
           <Badge key={p.id} className="bg-slate-100 text-slate-800">
-            {p.name}: {p.id === currentUser?.id ? hand.length : '?'} kart
+            {p.name}: {p.id === currentUser?.id ? hand.length : (opponentHiddenCount(st, p.id) ?? '?')} kart
           </Badge>
         ))}
       </div>

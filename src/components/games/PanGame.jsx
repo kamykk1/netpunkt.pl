@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync, opponentHiddenCount } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 function parseState(room) {
@@ -16,6 +17,7 @@ function parseState(room) {
 
 export default function PanGame({ room, currentUser, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [hand, setHand] = useState([]);
   const [busy, setBusy] = useState(false);
   const settledRef = useRef(room.status === 'finished');
@@ -53,7 +55,7 @@ export default function PanGame({ room, currentUser, onGameEnd }) {
 
   return (
     <div className="space-y-4">
-      <MotionScoreRow st={st} />
+      <MotionScoreRow st={st} currentUserId={currentUser?.id} />
       <p className="text-center text-xs text-slate-600">
         Atut: <strong>{SUIT_SYM[st.trump] ?? st.trump}</strong>
         {' · '}Rozdanie {st.round} — 1 pkt za lewę w grze, wygrywa najmniej pkt (przegrana od 50 pkt w meczu)
@@ -70,12 +72,15 @@ export default function PanGame({ room, currentUser, onGameEnd }) {
   );
 }
 
-function MotionScoreRow({ st }) {
+function MotionScoreRow({ st, currentUserId }) {
   return (
     <MotionWrap>
       {(st.players || []).map((p) => (
         <Badge key={p.id} className="bg-slate-100 text-slate-800">
           {p.name}: {st.scores?.[p.id] ?? 0} netPunktów · lewy: {st.trickCounts?.[p.id] ?? 0}
+          {p.id !== currentUserId && opponentHiddenCount(st, p.id) != null && (
+            <> · {opponentHiddenCount(st, p.id)} kart</>
+          )}
         </Badge>
       ))}
     </MotionWrap>

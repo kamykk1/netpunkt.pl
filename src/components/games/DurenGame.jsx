@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 function parseState(room) {
@@ -17,6 +18,7 @@ function parseState(room) {
 
 export default function DurenGame({ room, currentUser, opponent, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [hand, setHand] = useState([]);
   const [busy, setBusy] = useState(false);
   const settledRef = useRef(room.status === 'finished');
@@ -33,7 +35,7 @@ export default function DurenGame({ room, currentUser, opponent, onGameEnd }) {
     gameAction(room.id, 'my_hand').then((r) => {
       if (r?.hand) setHand(r.hand);
     }).catch(() => {});
-  }, [room.id]);
+  }, [room.id, live.game_state]);
 
   useEffect(() => {
     if (!finished || settledRef.current) return;
