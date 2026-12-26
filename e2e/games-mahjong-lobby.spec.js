@@ -5,7 +5,7 @@ import {
   openCreateRoomDialog,
   submitCreateRoom,
   leaveActiveRoom,
-  expectOwnLobbyRow,
+  expectWaitingRoomSeated,
 } from './helpers/games.js';
 
 const creds = testAccountCreds();
@@ -13,10 +13,10 @@ const describeMahjong = creds ? test.describe : test.describe.skip;
 
 describeMahjong('VPS — lobby Mahjong', () => {
   test('Mahjong — pokój 1/2', async ({ page }) => {
+    await leaveActiveRoom(page);
     await openCreateRoomDialog(page, 'Mahjong');
     await submitCreateRoom(page);
-    await expect(page.getByText('Oczekiwanie na gracza')).toBeVisible({ timeout: 30_000 });
-    await expectOwnLobbyRow(page, 'mahjong', '1/2');
+    await expectWaitingRoomSeated(page, 'mahjong', '1/2');
     await leaveActiveRoom(page);
   });
 });
