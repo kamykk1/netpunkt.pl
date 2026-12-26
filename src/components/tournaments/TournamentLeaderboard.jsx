@@ -2,7 +2,8 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Trophy, Crown, Medal, Coins, Loader2 } from 'lucide-react';
+import { Trophy, Crown, Medal, Loader2 } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -85,9 +86,13 @@ export default function TournamentLeaderboard({ limit = 5 }) {
                       {player.tournaments} turniejów · {player.wins} wygranych
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 text-yellow-600 shrink-0">
-                    <Coins className="w-4 h-4" />
-                    <span className="font-bold text-sm">{player.total_prize.toLocaleString()}</span>
+                  <div className="shrink-0 text-yellow-600">
+                    <NetPunktAmount
+                      value={player.total_prize}
+                      showWord={false}
+                      numberClassName="font-bold text-sm text-yellow-600"
+                      iconClassName="w-4 h-4 text-amber-500 shrink-0"
+                    />
                   </div>
                 </motion.div>
               );

@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { 
-  ShoppingBag, Coins, Star, Zap, Gift, Crown, Tag,
+  ShoppingBag, Star, Zap, Gift, Crown, Tag,
   Loader2, ShoppingCart, ExternalLink
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getShopPaymentOptions } from '@/lib/shopPricing';
 
 const PRODUCT_TYPE_CONFIG = {
@@ -96,9 +97,12 @@ export default function Shop() {
               <p className="text-slate-500 mt-1">Płać punktami, złotówkami lub kombinacją (hybryda)</p>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500/20 to-cyan-500/20 rounded-full border border-purple-200">
-              <Coins className="w-5 h-5 text-yellow-600" />
-              <span className="font-bold text-slate-900 text-lg">{(user?.points_balance || 0).toLocaleString()}</span>
-              <span className="text-slate-500">netPunktów</span>
+              <NetPunktAmount
+                value={user?.points_balance || 0}
+                showWord={false}
+                numberClassName="font-bold text-slate-900 text-lg"
+                iconClassName="w-5 h-5 text-amber-500 shrink-0"
+              />
             </div>
           </div>
         </motion.div>
@@ -193,11 +197,13 @@ export default function Shop() {
                       )}
                       
                       <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-1.5 text-yellow-600">
-                          <Coins className="w-5 h-5" />
-                          <span className="font-bold text-lg">{product.points_price.toLocaleString()}</span>
-                          <span className="text-slate-500 text-sm">netPunktów</span>
-                        </div>
+                        <NetPunktAmount
+                          value={product.points_price}
+                          showWord={false}
+                          numberClassName="font-bold text-lg text-yellow-600"
+                          iconClassName="w-5 h-5 text-amber-500 shrink-0"
+                          className="text-yellow-600"
+                        />
                         {product.cash_price > 0 && (
                           <span className="text-slate-500 text-sm">
                             lub {(product.cash_price / 100).toFixed(2)} zł

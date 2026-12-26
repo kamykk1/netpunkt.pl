@@ -1,10 +1,11 @@
 import React from 'react';
-import { Coins, Clock, ExternalLink, Gift } from 'lucide-react';
+import { Clock, ExternalLink, Gift } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { sanitizeMediaUrl } from '@/lib/safeUrl';
 import { CATEGORY_ICONS, DIFFICULTY_LABELS, DIFFICULTY_STYLES } from '@/lib/offerwall/constants';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 export default function OfferwallOfferCard({ offer, categoryLabels, onStart }) {
   const Icon = CATEGORY_ICONS[offer.category] || Gift;
@@ -51,13 +52,13 @@ export default function OfferwallOfferCard({ offer, categoryLabels, onStart }) {
         </div>
 
         <div className="flex items-center justify-between gap-2 mt-auto">
-          <div className="flex items-center gap-1.5">
-            <Coins className="w-4 h-4 text-yellow-600" />
-            <span className="text-yellow-600 font-bold text-lg">
-              {Number(offer.points_reward || 0).toLocaleString('pl-PL')}
-            </span>
-            <span className="text-slate-500 text-xs">netPunktów</span>
-          </div>
+          <NetPunktAmount
+            value={offer.points_reward || 0}
+            showWord={false}
+            numberClassName="font-bold text-lg text-yellow-600"
+            iconClassName="w-4 h-4 text-amber-500 shrink-0"
+            className="text-yellow-600"
+          />
           <Button
             onClick={() => onStart(offer)}
             size="sm"

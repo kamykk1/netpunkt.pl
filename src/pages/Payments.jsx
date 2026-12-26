@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { 
-  CreditCard, Coins, Wallet, Clock, CheckCircle, XCircle,
+  CreditCard, Wallet, Clock, CheckCircle, XCircle,
   Loader2, ArrowRight, AlertCircle
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -155,10 +155,14 @@ export default function Payments() {
                 <div>
                   <p className="text-slate-500 mb-1">Dostępne punkty</p>
                   <div className="flex items-center gap-3">
-                    <Coins className="w-10 h-10 text-yellow-600" />
                     <div>
-                      <p className="text-4xl font-bold text-slate-900">{(user?.points_balance || 0).toLocaleString()}</p>
-                      <p className="text-emerald-600">≈ {cashValue.toFixed(2)} zł</p>
+                      <NetPunktAmount
+                        value={user?.points_balance || 0}
+                        showWord={false}
+                        numberClassName="text-4xl font-bold text-slate-900"
+                        iconClassName="w-8 h-8 text-amber-500 shrink-0"
+                      />
+                      <p className="text-emerald-600 mt-1">≈ {cashValue.toFixed(2)} zł</p>
                     </div>
                   </div>
                   <p className="text-slate-500 text-sm mt-2">{formatNp(1)} = {pointRate} zł</p>
@@ -247,8 +251,15 @@ export default function Payments() {
         <DialogContent className="sm:max-w-md bg-white border-purple-200">
           <DialogHeader>
             <DialogTitle className="text-slate-900">Wypłać środki</DialogTitle>
-            <DialogDescription className="text-slate-500">
-              Dostępne: {formatNp(user?.points_balance || 0)} ({cashValue.toFixed(2)} zł)
+            <DialogDescription className="text-slate-500 flex flex-wrap items-center gap-1">
+              <span>Dostępne:</span>
+              <NetPunktAmount
+                value={user?.points_balance || 0}
+                showWord={false}
+                numberClassName="font-medium text-slate-700"
+                iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
+              />
+              <span>({cashValue.toFixed(2)} zł)</span>
             </DialogDescription>
           </DialogHeader>
 

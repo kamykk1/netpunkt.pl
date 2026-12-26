@@ -100,10 +100,10 @@ export default function DailyBonusWidget() {
                 )}
               </div>
               <div className="flex items-center gap-0.5">
-                <NetPunktIcon className={`w-2.5 h-2.5 ${isCompleted ? 'text-emerald-600' : isCurrent ? 'text-teal-600' : 'text-slate-600'}`} />
-                <span className={`text-[10px] font-bold ${isCompleted ? 'text-emerald-600' : isCurrent ? 'text-teal-300' : 'text-slate-500'}`}>
+                <span className={`text-[10px] font-bold tabular-nums ${isCompleted ? 'text-emerald-600' : isCurrent ? 'text-teal-300' : 'text-slate-500'}`}>
                   {reward}
                 </span>
+                <NetPunktIcon className={`w-2.5 h-2.5 ${isCompleted ? 'text-emerald-600' : isCurrent ? 'text-teal-600' : 'text-slate-600'}`} />
               </div>
             </div>
           );

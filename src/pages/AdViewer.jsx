@@ -3,8 +3,9 @@ import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Loader2, Clock, CheckCircle, Coins, ExternalLink, AlertTriangle } from 'lucide-react';
+import { Loader2, Clock, CheckCircle, ExternalLink, AlertTriangle } from 'lucide-react';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { openExternalUrl, sanitizeMediaUrl } from '@/lib/safeUrl';
@@ -199,7 +200,15 @@ export default function AdViewer() {
             <NetPunktIcon className="w-12 h-12 text-amber-500" />
           </motion.div>
           <h1 className="text-3xl font-bold mb-2">Gratulacje!</h1>
-          <p className="text-4xl text-yellow-600 font-bold mb-2">+{finalPoints} netPunktów</p>
+          <p className="text-4xl text-yellow-600 font-bold mb-2">
+            <NetPunktAmount
+              value={finalPoints}
+              signed
+              showWord={false}
+              numberClassName="text-4xl font-bold text-yellow-600"
+              iconClassName="w-8 h-8 text-amber-500 shrink-0"
+            />
+          </p>
           <p className="text-slate-500 mb-6">netPunktów zostały dodane do Twojego salda.</p>
           <Button 
             onClick={() => window.close()} 
@@ -229,10 +238,12 @@ export default function AdViewer() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-500 text-sm">Nagroda za obejrzenie</p>
-              <p className="text-3xl font-bold text-slate-900 flex items-center gap-2">
-                <Coins className="w-8 h-8 text-yellow-600" />
-                {finalPoints} netPunktów
-              </p>
+              <NetPunktAmount
+                value={finalPoints}
+                showWord={false}
+                numberClassName="text-3xl font-bold text-slate-900"
+                iconClassName="w-8 h-8 text-amber-500 shrink-0"
+              />
               {multiplier > 1 && (
                 <p className="text-yellow-600 text-sm">🔥 Mnożnik x{multiplier}</p>
               )}
@@ -305,7 +316,13 @@ export default function AdViewer() {
                 ) : (
                   <CheckCircle className="w-5 h-5 mr-2" />
                 )}
-                Odbierz {finalPoints} netPunktów
+                Odbierz{' '}
+                <NetPunktAmount
+                  value={finalPoints}
+                  showWord={false}
+                  numberClassName="font-semibold"
+                  iconClassName="w-4 h-4 text-amber-500 shrink-0 inline"
+                />
               </Button>
             </div>
           )}

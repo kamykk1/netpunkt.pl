@@ -17,10 +17,7 @@ import { getProviderMeta } from '@/lib/offerwall/providers';
 import { buildCatalogOfferUrl } from '@/lib/offerwall/buildEntryUrl';
 import { openExternalUrl } from '@/lib/safeUrl';
 import { CATEGORY_LABELS, OFFER_CATEGORIES } from '@/lib/offerwall/constants';
-
-function formatPoints(pts) {
-  return Number(pts || 0).toLocaleString('pl-PL');
-}
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 export default function Offerwall() {
   const [selectedNetworkId, setSelectedNetworkId] = useState(null);
@@ -117,16 +114,26 @@ export default function Offerwall() {
               </p>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-emerald-100 border border-emerald-500/30 rounded-full">
-              <Coins className="w-4 h-4 text-yellow-600" />
-              <span className="font-bold text-slate-900">{formatPoints(user?.points_balance || 0)}</span>
-              <span className="text-slate-500 text-sm">netPunktów</span>
+              <NetPunktAmount
+                value={user?.points_balance || 0}
+                showWord={false}
+                numberClassName="font-bold text-slate-900"
+                iconClassName="w-4 h-4 text-amber-500 shrink-0"
+              />
             </div>
           </div>
         </motion.div>
 
         <div className="grid grid-cols-3 gap-3 mb-8">
           <StatCard icon={Award} label="Ukończone" value={myCompletions.length} color="text-emerald-600" />
-          <StatCard icon={Coins} label="Zarobione" value={formatPoints(totalEarned)} color="text-yellow-600" />
+          <StatCard icon={Coins} label="Zarobione" value={(
+            <NetPunktAmount
+              value={totalEarned}
+              showWord={false}
+              numberClassName="font-bold text-lg sm:text-xl text-yellow-600"
+              iconClassName="w-4 h-4 text-amber-500 shrink-0"
+            />
+          )} color="text-yellow-600" />
           <StatCard icon={CheckCircle2} label="Dzisiaj" value={todayCompletions} color="text-cyan-600" />
         </div>
 
@@ -318,7 +325,7 @@ function StatCard({ icon: Icon, label, value, color }) {
           <Icon className={`w-4 h-4 ${color}`} />
           <span className="text-slate-500 text-xs">{label}</span>
         </div>
-        <p className={`font-bold ${color} text-lg sm:text-xl`}>{value}</p>
+        <div className={`font-bold ${color} text-lg sm:text-xl`}>{value}</div>
       </CardContent>
     </Card>
   );

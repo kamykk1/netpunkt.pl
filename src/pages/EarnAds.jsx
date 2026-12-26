@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Coins, Eye, Clock, Play, Monitor, FileText, Mail,
+  Eye, Clock, Play, Monitor, FileText, Mail,
   Loader2
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createPageUrl } from '@/utils';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const AD_TYPE_CONFIG = {
   ptc: { name: 'PTC', icon: Monitor, color: 'from-purple-500 to-indigo-500', label: 'Kliknij' },
@@ -132,7 +133,13 @@ export default function EarnAds() {
           </div>
           <div className="p-4 rounded-xl bg-slate-200/500 border border-purple-200">
             <p className="text-slate-500 text-sm">Twoje punkty</p>
-            <p className="text-2xl font-bold text-yellow-600">{(user?.points_balance || 0).toLocaleString()}</p>
+            <NetPunktAmount
+              value={user?.points_balance || 0}
+              showWord={false}
+              numberClassName="text-2xl font-bold text-yellow-600"
+              iconClassName="w-6 h-6 text-amber-500 shrink-0"
+              className="text-yellow-600"
+            />
           </div>
           <div className="p-4 rounded-xl bg-slate-200/500 border border-purple-200">
             <p className="text-slate-500 text-sm">Poziom</p>
@@ -204,8 +211,13 @@ export default function EarnAds() {
                         
                         <div className="flex items-center gap-4 mb-4 text-sm">
                           <div className="flex items-center gap-1.5 text-yellow-600">
-                            <Coins className="w-4 h-4" />
-                            <span className="font-bold">{pointsWithEvent} netPunktów</span>
+                            <NetPunktAmount
+                              value={pointsWithEvent}
+                              showWord={false}
+                              numberClassName="font-bold text-yellow-600"
+                              iconClassName="w-4 h-4 text-amber-500 shrink-0"
+                              className="text-yellow-600"
+                            />
                             {eventMultiplier > 1 && (
                               <span className="text-xs text-orange-600">(x{eventMultiplier})</span>
                             )}

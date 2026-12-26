@@ -23,6 +23,7 @@ import NetPunktWord from '@/components/NetPunktWord.jsx';
 import { netpunktWord } from '@/lib/netpunktLabels';
 import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
 import { pointsHistoryEntryTitle, pointsHistoryAmount, pointsHistoryType } from '@/lib/pointsHistoryUi';
+import { greetingNameFromUser } from '@/lib/polishVocative';
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -113,7 +114,7 @@ export default function Dashboard() {
         >
           <h1 className="text-3xl font-bold text-slate-900">
             Witaj,{' '}<span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400">
-              {user?.full_name?.split(' ')[0] || 'Użytkowniku'}
+              {greetingNameFromUser(user)}
             </span>
           </h1>
         </motion.div>

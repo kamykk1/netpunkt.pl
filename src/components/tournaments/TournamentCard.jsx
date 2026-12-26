@@ -79,14 +79,28 @@ export default function TournamentCard({ tournament, user, isJoined, onJoin, onL
             <Coins className="w-4 h-4 text-yellow-600 flex-shrink-0" />
             <div>
               <p className="text-slate-500 text-xs">Wpisowe</p>
-              <p className="text-slate-900 text-sm font-medium">{tournament.entry_fee} netPunktów</p>
+              <p className="text-slate-900 text-sm font-medium">
+                <NetPunktAmount
+                  value={tournament.entry_fee}
+                  showWord={false}
+                  numberClassName="text-sm font-medium text-slate-900"
+                  iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
+                />
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-100/80">
             <Trophy className="w-4 h-4 text-yellow-600 flex-shrink-0" />
             <div>
               <p className="text-slate-500 text-xs">Pula nagród</p>
-              <p className="text-yellow-600 text-sm font-bold"><NetPunktAmount value={tournament.prize_pool} /></p>
+              <p className="text-yellow-600 text-sm font-bold">
+                <NetPunktAmount
+                  value={tournament.prize_pool}
+                  showWord={false}
+                  numberClassName="text-sm font-bold text-yellow-600"
+                  iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
+                />
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-100/80">

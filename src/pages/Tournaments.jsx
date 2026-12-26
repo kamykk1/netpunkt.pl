@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { Trophy, Loader2, Coins } from 'lucide-react';
+import { Trophy, Loader2 } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TournamentCard from '@/components/tournaments/TournamentCard.jsx';
 
@@ -112,9 +113,12 @@ export default function Tournaments() {
               <p className="text-slate-500 mt-1">Rywalizuj o pulę nagród w grach multiplayer!</p>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-yellow-100 border border-yellow-500/30 rounded-full">
-              <Coins className="w-4 h-4 text-yellow-600" />
-              <span className="font-bold text-slate-900">{(user?.points_balance || 0).toLocaleString()}</span>
-              <span className="text-slate-500 text-sm">netPunktów</span>
+              <NetPunktAmount
+                value={user?.points_balance || 0}
+                showWord={false}
+                numberClassName="font-bold text-slate-900"
+                iconClassName="w-4 h-4 text-amber-500 shrink-0"
+              />
             </div>
           </div>
         </motion.div>
