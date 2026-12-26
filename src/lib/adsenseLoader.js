@@ -25,7 +25,8 @@ export function loadAdsenseScript(clientId) {
 
   if (typeof window === 'undefined') return Promise.resolve(client);
 
-  if (window.adsbygoogle && document.getElementById('adsbygoogle-script')) {
+  const existing = document.getElementById('adsbygoogle-script');
+  if (existing || window.adsbygoogle) {
     return Promise.resolve(client);
   }
 

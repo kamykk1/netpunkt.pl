@@ -1,3 +1,1 @@
-# Google AdSense — uzupełnij pub-XXXXXXXX po zatwierdzeniu konta w panelu Google.
-# Ta sama linia w panelu admin (Podgląd ads.txt).
-google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-7856072924364196, DIRECT, f08c47fec0942fa0
