@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 import { rankLabel } from '@/lib/klondikeSolitaire';
 import { SUIT_SYM, suitClass } from '@/components/games/cardUi';
 

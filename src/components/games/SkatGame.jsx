@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 const BIDS = [18, 20, 22, 24, 27, 30, 33, 35, 36, 40, 44, 45, 46, 48, 50];
@@ -25,6 +26,7 @@ function parseState(room) {
 
 export default function SkatGame({ room, currentUser, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
+  useSecretGameSync(room, live, setLive);
   const [hand, setHand] = useState([]);
   const [skat, setSkat] = useState([]);
   const [buryPick, setBuryPick] = useState([]);
