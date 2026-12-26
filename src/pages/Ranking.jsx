@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { fetchSeasonRanking, playerDisplayName } from '@/lib/rankingClient';
+import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
 
 const LEAGUES = [
   { key: 'all',      name: 'Wszystkie',  icon: '🏆', color: 'from-purple-500 to-cyan-500',  minElo: 0 },
@@ -96,6 +97,8 @@ export default function Ranking() {
           <h1 className="text-3xl font-bold text-slate-900">Ranking Sezonowy</h1>
           <p className="text-slate-500 mt-1">Ligi oparte na rankingu ELO • Awansuj i zdobywaj nagrody</p>
         </motion.div>
+
+        <EloSystemInfo className="mb-6 text-left" />
 
         {/* League Overview Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">

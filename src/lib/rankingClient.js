@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { playerLabel } from '@/lib/playerDisplay';
 
 /** Publiczny ranking ELO (RPC — omija RLS tylko na bezpiecznych kolumnach). */
 export async function fetchSeasonRanking(limit = 100) {
@@ -9,14 +10,7 @@ export async function fetchSeasonRanking(limit = 100) {
   return data ?? [];
 }
 
-/** Nazwa wyświetlana gracza w rankingach. */
+/** Nazwa wyświetlana gracza w rankingach (login). */
 export function playerDisplayName(user) {
-  if (!user) return 'Gracz';
-  return (
-    user.display_name
-    || user.login
-    || user.full_name
-    || (user.email ? String(user.email).split('@')[0] : null)
-    || 'Gracz'
-  );
+  return playerLabel(user, 'Gracz');
 }

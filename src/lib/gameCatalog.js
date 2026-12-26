@@ -1,6 +1,7 @@
 /**
  * Katalog gier wieloosobowych netPunkt — jedna definicja dla lobby, SEO i tworzenia pokoi.
  */
+import { GAME_RULES } from '@/lib/gameRulesContent.js';
 import {
   Crown, CircleDot, Type, Dices, Square, Target, FlipHorizontal, Ship, Grid3X3, Circle,
   Spade, Mic2, Dice5, Castle, Puzzle, Footprints, Layers, Heart, Club, Gem, Users,
@@ -65,6 +66,11 @@ export const MULTIPLAYER_GAME_CATALOG = {
     popularity: 120,
   },
 };
+
+for (const key of Object.keys(MULTIPLAYER_GAME_CATALOG)) {
+  const summary = GAME_RULES[key]?.summary;
+  if (summary) MULTIPLAYER_GAME_CATALOG[key].desc = summary;
+}
 
 export const MULTIPLAYER_TYPES = MULTIPLAYER_GAME_CATALOG;
 

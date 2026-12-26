@@ -76,6 +76,9 @@ verify_jwt = true
 [functions.send-game-chat]
 verify_jwt = true
 
+[functions.game-chat-promo]
+verify_jwt = true
+
 [functions.public-financial-offers]
 verify_jwt = false
 

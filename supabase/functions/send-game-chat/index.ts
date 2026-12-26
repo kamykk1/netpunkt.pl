@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: profile } = await serviceClient
       .from("user_profiles")
-      .select("chat_blocked, is_blocked, display_name, full_name")
+      .select("chat_blocked, is_blocked, display_name, full_name, login")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -82,9 +82,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const displayName = userName ||
+      (profile.login?.trim()) ||
       profile.display_name ||
       profile.full_name ||
-      user.email ||
+      user.email?.split("@")[0] ||
       "Gracz";
 
     const { data: row, error: insertErr } = await serviceClient

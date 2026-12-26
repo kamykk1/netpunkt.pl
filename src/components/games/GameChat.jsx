@@ -1,20 +1,55 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, MessageCircle, Flag } from 'lucide-react';
+import { Send, MessageCircle, Flag, Megaphone } from 'lucide-react';
 import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
 import { sendGameChatMessage } from '@/api/gameChat';
+import { requestGameChatPromo } from '@/api/gameChatPromo';
+import { playerLabel } from '@/lib/playerDisplay';
 
-export default function GameChat({ roomId, currentUser, opponent, chatEnabled, aiModerationEnabled = true, onReport, gameStatus }) {
+function linkifyMessage(text) {
+  if (!text) return null;
+  const parts = String(text).split(/(https?:\/\/[^\s]+)/gi);
+  return parts.map((part, i) => {
+    if (/^https?:\/\//i.test(part)) {
+      return (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline text-cyan-700 break-all"
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+export default function GameChat({
+  roomId,
+  currentUser,
+  opponent,
+  chatEnabled,
+  aiModerationEnabled = true,
+  onReport,
+  gameStatus,
+  chatPromoEnabled = false,
+  chatPromoIntervalMin = 15,
+}) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const bottomRef = useRef();
   const lastNotifiedId = useRef(null);
+  const promoStartRequested = useRef(false);
 
   const canChat = chatEnabled && !currentUser?.chat_blocked;
+  const myChatName = playerLabel(currentUser, 'Ty');
 
   useEffect(() => {
     if (!roomId) return;
@@ -29,7 +64,6 @@ export default function GameChat({ roomId, currentUser, opponent, chatEnabled, a
           if (prev.some(m => m.id === ev.data.id)) return prev;
           return [...prev, ev.data];
         });
-        // Powiadom o nowej wiadomości od przeciwnika (realtime)
         if (ev.data.user_id !== currentUser?.id && ev.data.user_id && lastNotifiedId.current !== ev.data.id) {
           lastNotifiedId.current = ev.data.id;
           if (opponent?.id && document.hidden) {
@@ -47,26 +81,50 @@ export default function GameChat({ roomId, currentUser, opponent, chatEnabled, a
       }
     });
     return unsub;
-  }, [roomId, currentUser?.id, opponent?.id]);
+  }, [roomId, currentUser?.id, currentUser?.email, opponent?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const tryPromo = useCallback(async (trigger) => {
+    if (!chatPromoEnabled || !roomId || gameStatus !== 'active') return;
+    try {
+      await requestGameChatPromo({ roomId, trigger });
+    } catch {
+      /* promo opcjonalne */
+    }
+  }, [chatPromoEnabled, roomId, gameStatus]);
+
+  useEffect(() => {
+    if (!chatPromoEnabled || gameStatus !== 'active' || !roomId) return;
+    if (!promoStartRequested.current) {
+      promoStartRequested.current = true;
+      tryPromo('start');
+    }
+    const ms = Math.max(1, Number(chatPromoIntervalMin) || 15) * 60_000;
+    const id = setInterval(() => tryPromo('interval'), ms);
+    return () => clearInterval(id);
+  }, [chatPromoEnabled, gameStatus, roomId, chatPromoIntervalMin, tryPromo]);
+
+  useEffect(() => {
+    promoStartRequested.current = false;
+  }, [roomId]);
 
   const moderateAndSend = async (raw) => {
     try {
       const { was_moderated } = await sendGameChatMessage({
         roomId,
         message: raw,
-        userName: currentUser.display_name || currentUser.full_name || currentUser.email,
+        userName: myChatName,
         moderate: aiModerationEnabled,
       });
       if (was_moderated && aiModerationEnabled) {
-        toast.warning('Twoja wiadomość została skorygowana przez moderatora.');
+        toast.warning('Twoja wiadomość została skorygowana przez filtr czatu.');
       }
     } catch (err) {
       if (err.blocked) {
-        toast.error('Wiadomość została zablokowana — narusza zasady kulturalnej rozmowy.');
+        toast.error('Wiadomość została zablokowana — wulgaryzmy, linki i spam są niedozwolone.');
         return;
       }
       throw err;
@@ -101,6 +159,9 @@ export default function GameChat({ roomId, currentUser, opponent, chatEnabled, a
         <span className="text-slate-900 text-sm font-medium flex items-center gap-1">
           <MessageCircle className="w-4 h-4 text-cyan-600" /> Czat
         </span>
+        {aiModerationEnabled && (
+          <span className="text-[10px] text-slate-400 hidden sm:inline">Filtr: wulgaryzmy · linki</span>
+        )}
         {opponent && (
           <button onClick={() => onReport?.(opponent)}
             className="text-xs text-red-500 hover:text-red-300 flex items-center gap-1 transition-colors">
@@ -111,14 +172,25 @@ export default function GameChat({ roomId, currentUser, opponent, chatEnabled, a
 
       <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
         {messages.map((msg) => {
-          const isMe = msg.user_id === currentUser?.id;
+          const isSystem = msg.is_system || !msg.user_id;
+          const isMe = !isSystem && msg.user_id === currentUser?.id;
           return (
             <div key={msg.id} className={`flex items-start gap-1.5 ${isMe ? 'flex-row-reverse' : ''}`}>
-              <div className={`max-w-[80%] px-2.5 py-1.5 rounded-xl text-sm ${
-                isMe ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-900'
+              <div className={`max-w-[85%] px-2.5 py-1.5 rounded-xl text-sm ${
+                isSystem
+                  ? 'bg-amber-50 border border-amber-200 text-amber-950 mx-auto text-center'
+                  : isMe
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-white border border-slate-200 text-slate-900'
               }`}>
-                {!isMe && <p className="text-cyan-700 text-xs font-semibold mb-0.5">{msg.user_name}</p>}
-                <span className="break-words leading-snug">{msg.message}</span>
+                {isSystem ? (
+                  <p className="text-[10px] font-semibold text-amber-700 flex items-center justify-center gap-1 mb-0.5">
+                    <Megaphone className="w-3 h-3" /> Informacja
+                  </p>
+                ) : !isMe && (
+                  <p className="text-cyan-700 text-xs font-semibold mb-0.5">{msg.user_name}</p>
+                )}
+                <span className="break-words leading-snug">{linkifyMessage(msg.message)}</span>
               </div>
             </div>
           );
@@ -134,7 +206,7 @@ export default function GameChat({ roomId, currentUser, opponent, chatEnabled, a
         <div className="flex gap-2 p-2 border-t border-purple-100">
           <Input value={text} onChange={e => setText(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && sendMessage()}
-            placeholder="Wpisz wiadomość..." maxLength={200}
+            placeholder="Wpisz wiadomość (bez linków)..." maxLength={200}
             className="bg-slate-100 border-purple-200 text-slate-900 text-sm h-8" />
           <Button size="icon" className="h-8 w-8 bg-purple-600 shrink-0" onClick={sendMessage} disabled={sending || !text.trim()}>
             <Send className="w-3 h-3" />

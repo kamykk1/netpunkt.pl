@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Crown, Medal, Trophy } from 'lucide-react';
+import { roomPlayerLabel } from '@/lib/playerDisplay';
 
 const GAME_TYPES = [
   { key: 'battleship', label: '⚓ Okręty' },
@@ -29,8 +30,8 @@ function LeaderboardForGame({ gameType, currentUserId }) {
   const statsMap = {};
   rooms.forEach(r => {
     [
-      { id: r.player1_id, name: r.player1_name || r.player1_login || 'Gracz' },
-      { id: r.player2_id, name: r.player2_name || r.player2_login || 'Gracz' },
+      { id: r.player1_id, name: roomPlayerLabel(r, 1) },
+      { id: r.player2_id, name: roomPlayerLabel(r, 2) },
     ].forEach((p) => {
       if (!p.id) return;
       if (!statsMap[p.id]) statsMap[p.id] = { id: p.id, name: p.name, played: 0, won: 0, draw: 0 };

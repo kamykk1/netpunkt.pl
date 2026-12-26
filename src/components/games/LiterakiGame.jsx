@@ -6,6 +6,7 @@ import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { playerLabel } from '@/lib/playerDisplay';
 
 const SIZE = 15;
 const TIER_CLASS = {
@@ -23,7 +24,7 @@ function parseState(room) {
   }
 }
 
-const playerName = (u) => u?.game_nick || u?.display_name || u?.full_name || 'Gracz';
+const playerName = (u) => playerLabel(u, 'Gracz');
 
 function premClass(r, c) {
   if (r === 7 && c === 7) return 'bg-red-200/80';

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { fetchSeasonRanking, playerDisplayName } from '@/lib/rankingClient';
+import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, Crown, Medal, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -175,6 +176,7 @@ export default function GameRankings() {
               <GlobalRankingList users={ranked.slice(0, 15)} />
             </TabsContent>
             <TabsContent value="elo">
+              <EloSystemInfo compact className="mb-3" />
               <p className="text-slate-500 text-xs text-center mb-3">Ranking graczy rankingowych (ELO)</p>
               <EloRankingList users={eloRanked.slice(0, 15)} />
             </TabsContent>

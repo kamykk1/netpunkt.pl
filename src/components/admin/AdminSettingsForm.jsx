@@ -57,6 +57,11 @@ const DEFAULT_SETTINGS = {
   games_enabled: 'true',
   games_chat_enabled: 'true',
   games_chat_ai_moderation: 'true',
+  games_chat_promo_enabled: 'false',
+  games_chat_promo_text: 'Sprawdź ofertę partnerów netPunkt:',
+  games_chat_promo_url: '',
+  games_chat_promo_interval_min: '15',
+  games_chat_promo_on_start: 'true',
   quiz_enabled: 'true',
   memory_enabled: 'true',
   minesweeper_enabled: 'true',
@@ -740,6 +745,59 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div className="mt-2 p-4 rounded-xl bg-purple-500/5 border border-purple-500/20 space-y-3">
+            <p className="text-purple-700 text-sm font-medium">💬 Czat w grach — reklama tekstowa (tylko admin)</p>
+            <p className="text-xs text-slate-500">
+              Krótka wiadomość z linkiem na czacie aktywnej gry: na starcie partii oraz co określony czas.
+              Linki użytkowników nadal blokuje filtr moderacji.
+            </p>
+            <AdminToggleRow
+              accent="purple"
+              label="Włącz reklamę na czacie"
+              checked={formData.games_chat_promo_enabled === 'true'}
+              onCheckedChange={(v) => handleChange('games_chat_promo_enabled', String(v))}
+            />
+            {formData.games_chat_promo_enabled === 'true' && (
+              <>
+                <div className="space-y-1">
+                  <Label className="text-slate-600 text-xs">Tekst przed linkiem</Label>
+                  <Input
+                    value={formData.games_chat_promo_text || ''}
+                    onChange={(e) => handleChange('games_chat_promo_text', e.target.value)}
+                    className="bg-white border-purple-200"
+                    maxLength={120}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-slate-600 text-xs">Link (URL — wyświetlany jako tekst)</Label>
+                  <Input
+                    value={formData.games_chat_promo_url || ''}
+                    onChange={(e) => handleChange('games_chat_promo_url', e.target.value)}
+                    className="bg-white border-purple-200 font-mono text-xs"
+                    placeholder="https://..."
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-slate-600 text-xs">Powtórz co (minuty) w trakcie gry</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={formData.games_chat_promo_interval_min || '15'}
+                    onChange={(e) => handleChange('games_chat_promo_interval_min', e.target.value)}
+                    className="bg-white border-purple-200 w-28"
+                  />
+                </div>
+                <AdminToggleRow
+                  accent="purple"
+                  label="Wyślij także na początku gry"
+                  checked={formData.games_chat_promo_on_start !== 'false'}
+                  onCheckedChange={(v) => handleChange('games_chat_promo_on_start', String(v))}
+                />
+              </>
+            )}
+          </div>
+
           {[
             { key: 'games_enabled', label: '🎮 Sekcja gier (wszystkie)' },
             { key: 'games_chat_enabled', label: '💬 Chat w grach multiplayer' },

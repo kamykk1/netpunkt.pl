@@ -181,7 +181,12 @@ async function loadProfile(admin: SupabaseClient, uid: string, bet: number) {
 async function joinTysiac(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
 
   let partial = parseState(room) as { players?: { id: string }[]; totalScores?: Record<string, number> };
   if (!partial.players?.length) {
@@ -216,7 +221,12 @@ async function joinTysiac(admin: SupabaseClient, room: Room, uid: string, email:
 async function joinMakao(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
   let partial = parseState(room) as { players?: { id: string; name: string; seat: number }[] };
   if (!partial.players?.length) {
     partial = makaoJoin(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
@@ -256,7 +266,12 @@ async function joinCardTable(
 ): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
   let partial = parseState(room) as { players?: { id: string; name: string; seat: number }[] };
   if (!partial.players?.length) {
     partial = joinFn(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
@@ -406,7 +421,12 @@ async function joinSeatWaitForMax(
 ): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
   let partial = parseState(room) as { players?: { id: string; name: string; seat: number }[] };
   if (!partial.players?.length) {
     partial = joinFn(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
@@ -437,7 +457,12 @@ async function joinSeatWaitForMax(
 async function joinKierki(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
   let partial = parseState(room) as { players?: { id: string; name: string; seat: number }[] };
   if (!partial.players?.length) {
     partial = kierkiJoin(partial, { id: room.player1_id as string, name: room.player1_name ?? "Gracz 1" });
@@ -477,7 +502,12 @@ async function joinMultiSeat(
 ): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
 
   let partial = parseState(room) as Record<string, unknown>;
   if (!(partial.players as unknown[] | undefined)?.length) {
@@ -521,7 +551,12 @@ async function joinMultiSeat(
 async function joinLudo(admin: SupabaseClient, room: Room, uid: string, email: string): Promise<Response> {
   if (room.status !== "waiting") throw new GameError("Pokój jest już pełny.");
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
 
   let state = parseState(room) as Record<string, unknown>;
   if (!(state.players as unknown[] | undefined)?.length) {
@@ -605,7 +640,12 @@ async function join(admin: SupabaseClient, room: Room, uid: string, email: strin
   if (room.player1_id === uid) throw new GameError("Nie możesz dołączyć do własnego pokoju.");
 
   const profile = await loadProfile(admin, uid, Number(room.bet_points ?? 0));
-  const name = profile.game_nick || profile.display_name || email;
+  const name =
+    (profile.login?.trim()) ||
+    profile.game_nick ||
+    profile.display_name ||
+    email?.split("@")[0] ||
+    "Gracz";
   let state = initialGameState(room);
   let turnUid = room.game_type === "battleship" ? null : room.player1_id;
   if (room.game_type === "literaki") {
