@@ -15,7 +15,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 |--------|------|
 | Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
 | 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
-| Testy | SQL: settle 4 os., kulki solo; E2E lobby KiK/Makao/358 + kulki solo (#130) |
+| Testy | SQL: settle 4 os., kulki solo; E2E: `games-solo-kulki`, lobby KiK/Makao/358 (`data-e2e-seated`, `data-e2e-game-type`) |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
