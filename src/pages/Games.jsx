@@ -1141,7 +1141,13 @@ export default function Games() {
                             const isOwn = room.player1_id === user?.id;
                             const modeBadge = { classic: 'Klasyczna', point_duel: '⚔️ netPunkt', ranked: '🏆 ELO' }[room.game_mode || 'classic'];
                             return (
-                              <tr key={room.id} data-e2e-room-id={room.id} className="hover:bg-white/60">
+                              <tr
+                                key={room.id}
+                                data-e2e-room-id={room.id}
+                                data-e2e-game-type={room.game_type}
+                                data-e2e-seated={`${room.seated_players ?? (room.player2_id ? 2 : 1)}/${room.max_players || 2}`}
+                                className="hover:bg-white/60"
+                              >
                                 <td className="py-2.5 pr-2 text-slate-900 font-medium">{meta?.name || room.game_type}</td>
                                 <td className="py-2.5 pr-2 text-slate-800">{roomPlayerLabel(room, 1, '—')}</td>
                                 <td className="py-2.5 pr-2 text-slate-600">{modeBadge}</td>

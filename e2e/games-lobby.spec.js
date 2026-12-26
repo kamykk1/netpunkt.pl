@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { testAccountCreds } from './helpers/auth.js';
-import { openCreateRoomDialog, submitCreateRoom, leaveActiveRoom } from './helpers/games.js';
+import { openCreateRoomDialog, submitCreateRoom, leaveActiveRoom, expectOwnLobbyRow } from './helpers/games.js';
 
 const creds = testAccountCreds();
 const describeLobby = creds ? test.describe : test.describe.skip;
@@ -20,7 +20,7 @@ describeLobby('VPS — lobby gier', () => {
     await openCreateRoomDialog(page);
     await submitCreateRoom(page);
     await expect(page.getByText('Oczekiwanie na gracza')).toBeVisible();
-    await expect(lobby.locator('[data-e2e-room-id]').first()).toBeVisible({ timeout: 20_000 });
+    await expectOwnLobbyRow(page, 'tictactoe', '1/2');
     await leaveActiveRoom(page);
   });
 

@@ -61,6 +61,19 @@ export async function submitCreateRoom(page) {
 }
 
 /**
+ * Wiersz lobby dla typu gry hosta (własny pokój).
+ * @param {import('@playwright/test').Page} page
+ * @param {string} gameType — np. makao, game358
+ * @param {string} seated — np. "1/4"
+ */
+export async function expectOwnLobbyRow(page, gameType, seated) {
+  const lobby = page.locator('[data-testid="games-lobby"]');
+  const row = lobby.locator(`[data-e2e-game-type="${gameType}"]`).first();
+  await expect(row).toBeVisible({ timeout: 25_000 });
+  await expect(row).toHaveAttribute('data-e2e-seated', seated);
+}
+
+/**
  * @param {import('@playwright/test').Page} page
  * @returns {Promise<string>}
  */
