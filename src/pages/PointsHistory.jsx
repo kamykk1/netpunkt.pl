@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import NetPunktWord from '@/components/NetPunktWord.jsx';
 
 const TYPE_CONFIG = {
   ad_view: { icon: Eye, color: 'text-cyan-600', bg: 'bg-cyan-100', label: 'Reklama' },
@@ -84,8 +85,10 @@ export default function PointsHistory() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-slate-900">Historia netPunktów</h1>
-          <p className="text-slate-500 mt-1">Pełna historia Twoich transakcji punktowych</p>
+          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+            Historia <NetPunktWord count={5} iconClassName="w-8 h-8 text-amber-500 shrink-0" />
+          </h1>
+          <p className="text-slate-500 mt-1">Pełna historia Twoich transakcji</p>
         </motion.div>
 
         {/* Stats */}
@@ -98,7 +101,14 @@ export default function PointsHistory() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-slate-500 text-sm">Aktualne saldo</p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">{(user?.points_balance || 0).toLocaleString()}</p>
+                <p className="text-slate-900 mt-1">
+                  <NetPunktAmount
+                    value={user?.points_balance || 0}
+                    showWord={false}
+                    numberClassName="text-3xl font-bold text-slate-900"
+                    iconClassName="w-7 h-7 text-amber-500 shrink-0"
+                  />
+                </p>
               </div>
               <Coins className="w-10 h-10 text-yellow-600" />
             </div>
@@ -113,7 +123,16 @@ export default function PointsHistory() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-slate-500 text-sm">Zdobyte</p>
-                <p className="text-3xl font-bold text-emerald-600 mt-1">+{totalEarned.toLocaleString()}</p>
+                <p className="mt-1">
+                  <NetPunktAmount
+                    value={totalEarned}
+                    signed
+                    showWord={false}
+                    numberClassName="text-3xl font-bold text-emerald-600"
+                    iconClassName="w-7 h-7 text-amber-500 shrink-0"
+                    className="text-emerald-600"
+                  />
+                </p>
               </div>
               <TrendingUp className="w-10 h-10 text-emerald-600" />
             </div>
@@ -128,7 +147,15 @@ export default function PointsHistory() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-slate-500 text-sm">Wydane</p>
-                <p className="text-3xl font-bold text-red-500 mt-1">-{totalSpent.toLocaleString()}</p>
+                <p className="mt-1">
+                  <NetPunktAmount
+                    value={-totalSpent}
+                    showWord={false}
+                    numberClassName="text-3xl font-bold text-red-500"
+                    iconClassName="w-7 h-7 text-amber-500 shrink-0"
+                    className="text-red-500"
+                  />
+                </p>
               </div>
               <TrendingDown className="w-10 h-10 text-red-500" />
             </div>
@@ -183,10 +210,27 @@ export default function PointsHistory() {
                       </div>
                       <div className="text-right">
                         <p className={`font-bold text-lg ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
-                          {isPositive ? '+' : ''}<NetPunktAmount value={entry.amount} />
+                          <NetPunktAmount
+                            value={entry.amount}
+                            signed
+                            showWord={false}
+                            numberClassName={`font-bold text-lg ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}
+                            iconClassName="w-4 h-4 text-amber-500 shrink-0"
+                            className={isPositive ? 'text-emerald-600' : 'text-red-500'}
+                          />
                         </p>
-                        <p className="text-slate-500 text-xs">
-                          Saldo: {entry.balance_after != null ? entry.balance_after.toLocaleString() : '—'}
+                        <p className="text-slate-500 text-xs flex items-center justify-end gap-1 flex-wrap">
+                          <span>Saldo:</span>
+                          {entry.balance_after != null ? (
+                            <NetPunktAmount
+                              value={entry.balance_after}
+                              showWord={false}
+                              numberClassName="text-xs font-medium text-slate-600"
+                              iconClassName="w-3 h-3 text-amber-500 shrink-0"
+                            />
+                          ) : (
+                            <span>—</span>
+                          )}
                         </p>
                       </div>
                     </motion.div>
