@@ -422,9 +422,9 @@ export default function Games() {
 
   // Self-hosted VPS często bez działającego Realtime — host odświeża pokój w oczekiwaniu.
   useEffect(() => {
-    if (!activeRoom?.id || activeRoom.status !== 'waiting') return;
+    if (!activeRoom?.id || !['waiting', 'active'].includes(activeRoom.status)) return undefined;
     let cancelled = false;
-    const syncWaitingRoom = async () => {
+    const syncParticipantRoom = async () => {
       try {
         const pickRow = (data) => (Array.isArray(data) ? data[0] : data) ?? null;
         let fresh = null;
@@ -438,8 +438,13 @@ export default function Games() {
           fresh = res[0];
         }
         if (cancelled || !fresh) return;
-        if (fresh.status === 'waiting' && !fresh.player2_id) return;
-        setActiveRoom(fresh);
+        setActiveRoom((prev) => {
+          if (!prev || prev.id !== fresh.id) return fresh;
+          const vNew = fresh.state_version ?? 0;
+          const vOld = prev.state_version ?? 0;
+          if (vNew < vOld && fresh.updated_date === prev.updated_date) return prev;
+          return { ...prev, ...fresh };
+        });
         if (fresh.player2_id) {
           const users = await base44.entities.User.filter({ id: fresh.player2_id });
           setOpponent(users[0] || null);
@@ -448,8 +453,8 @@ export default function Games() {
         /* ignore */
       }
     };
-    syncWaitingRoom();
-    const timer = setInterval(syncWaitingRoom, 1000);
+    syncParticipantRoom();
+    const timer = setInterval(syncParticipantRoom, 1500);
     return () => {
       cancelled = true;
       clearInterval(timer);

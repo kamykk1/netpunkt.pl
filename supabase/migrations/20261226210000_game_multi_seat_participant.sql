@@ -52,7 +52,18 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-  SELECT public.user_is_game_room_participant(NULLIF(trim(p_room_id), '')::uuid);
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.game_rooms gr
+    WHERE gr.id::text = trim(p_room_id)
+      AND (
+        public.is_admin()
+        OR auth.uid() = gr.created_by
+        OR auth.uid()::text = gr.player1_id
+        OR auth.uid()::text = gr.player2_id
+        OR auth.uid()::text = ANY(public.game_room_state_player_ids(gr.game_state))
+      )
+  );
 $$;
 
 DROP POLICY IF EXISTS rooms_select_participants ON public.game_rooms;
