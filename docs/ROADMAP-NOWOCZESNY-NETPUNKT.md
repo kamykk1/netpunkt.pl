@@ -19,7 +19,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
-1. **Kulki** (solo, wysoka popularność)
+1. **Kulki solo** — zakładka „Gry solo” + RPC `kulki_solo_shot` (**…26230000**); MP bez zmian
 2. **358 / Makao / Pan** (karty, 2–4 graczy)
 3. **Mahjong** (solo/pary)
 4. **Brydż / Kierki** (duże silniki — osobne moduły)

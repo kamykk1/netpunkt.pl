@@ -73,6 +73,7 @@ import MonopolyGame from '@/components/games/MonopolyGame.jsx';
 import PilkaGame from '@/components/games/PilkaGame.jsx';
 import ClassicPackGames from '@/components/games/ClassicPackGames.jsx';
 import PasjansGame from '@/components/games/PasjansGame.jsx';
+import KulkiSoloGame from '@/components/games/KulkiSoloGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
@@ -95,6 +96,7 @@ const SOLO_GAMES = [
   { key: 'minesweeper', name: 'Saper',       icon: '💣', color: 'from-red-600 to-orange-700',    desc: `9×9 • 10 min • ${formatNp(40)} za win`,   setting: 'minesweeper_enabled',  subcategory: 'umyslowe' },
   { key: 'snake',       name: 'Snake',       icon: '🐍', color: 'from-emerald-600 to-green-700', desc: 'Klasyczny snake • nagroda = wynik÷5 (w netPunktach)',   setting: 'snake_enabled',        subcategory: 'zrecznosciowe' },
   { key: 'pasjans',     name: 'Pasjans',     icon: '🂡', color: 'from-indigo-600 to-blue-800',     desc: 'Klondike solo — 52 karty na stosy, nagroda za wygraną', setting: 'pasjans_enabled', subcategory: 'umyslowe' },
+  { key: 'kulki_solo',  name: 'Kulki',       icon: '🎯', color: 'from-fuchsia-600 to-purple-800', desc: 'Solo na torze — do 50 pkt, nagroda netPunktów po wygranej', setting: 'kulki_solo_enabled', subcategory: 'zrecznosciowe' },
 ];
 
 const SOLO_SUBCATEGORIES = [
@@ -791,6 +793,7 @@ export default function Games() {
       minesweeper: <MinesweeperGame user={user} onClose={() => setSoloGame(null)} />,
       snake:       <SnakeGame       user={user} onClose={() => setSoloGame(null)} />,
       pasjans:     <PasjansGame     user={user} onClose={() => setSoloGame(null)} />,
+      kulki_solo:  <KulkiSoloGame   user={user} onClose={() => setSoloGame(null)} />,
       scratch:     <ScratchCard     user={user} onClose={() => setSoloGame(null)} />,
       wheel:       null,
     }[soloGame];

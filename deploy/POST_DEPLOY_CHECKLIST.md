@@ -17,6 +17,7 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 | `20261226180000_ranking_earned_find_login.sql` | `DROP` + nowy `list_season_ranking` z `total_points_earned`, `find_user_by_login` |
 | `20261226210000_game_multi_seat_participant.sql` | RLS 3–4 graczy (`game_state.players`), RPC sync z `game_state` |
 | `20261226220000_settle_and_lobby_multi_seat.sql` | `settle_game_room` dla 3–4 os., `seated_players` w lobby |
+| `20261226230000_kulki_solo_session.sql` | Kulki solo: `start_kulki_solo_session`, `kulki_solo_shot` |
 
 Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji — wystarczy `update-vps.sh` z aktualnym `main`.
 
