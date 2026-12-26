@@ -13,7 +13,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 
 | Temat | Działanie |
 |--------|-----------|
-| Ukryty stan kart/słów | **Literaki, Domino, Tysiąc** — redakcja w `game-action` + akcja `game_view` (jak `my_board` w okrętach) |
+| Ukryty stan kart/słów | Literaki/Domino/Tysiąc + **karciane (Makao, 3-5-8, Pan, …)** — `stateRedact` + `game_view` |
 | 3–4 graczy | RLS + sync (`…26210000`), **settle + lobby `seated_players`** (`…26220000`) |
 | Testy | Rozszerzyć `game_settle_points_test.sql`, smoke edge + gateway na VPS |
 

@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
-import { useSecretGameSync, opponentHiddenCount } from './useSecretGameSync.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 function parseState(room) {

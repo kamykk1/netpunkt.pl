@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
-import { useSecretGameSync, opponentHiddenCount } from './useSecretGameSync.js';
+import { useSecretGameSync } from './useSecretGameSync.js';
 import { CardButton, SUIT_SYM } from './cardUi.jsx';
 
 function parseState(room) {
@@ -34,7 +34,7 @@ export default function MakaoGame({ room, currentUser, onGameEnd }) {
     gameAction(room.id, 'my_hand').then((r) => {
       if (r?.hand) setHand(r.hand);
     }).catch(() => {});
-  }, [room.id]);
+  }, [room.id, live.game_state]);
 
   useEffect(() => {
     if (!finished || settledRef.current) return;

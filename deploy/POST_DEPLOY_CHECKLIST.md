@@ -18,6 +18,8 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 | `20261226210000_game_multi_seat_participant.sql` | RLS 3–4 graczy (`game_state.players`), RPC sync z `game_state` |
 | `20261226220000_settle_and_lobby_multi_seat.sql` | `settle_game_room` dla 3–4 os., `seated_players` w lobby |
 
+**Edge `game-action` (bez migracji SQL):** po zmianach w `stateRedact.ts` przebuduj funkcję przez `update-vps.sh`.
+
 Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji — wystarczy `update-vps.sh` z aktualnym `main`.
 
 ## Po deploy — szybka weryfikacja
