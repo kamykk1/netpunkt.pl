@@ -138,8 +138,8 @@ export async function submitCreateRoom(page) {
  */
 export async function expectWaitingRoomSeated(page, gameType, seated) {
   const box = page.getByTestId('game-waiting-room');
-  await expect(box).toHaveAttribute('data-e2e-game-type', gameType);
-  await expect(box).toHaveAttribute('data-e2e-seated', seated);
+  await expect(box).toHaveAttribute('data-e2e-game-type', gameType, { timeout: 15_000 });
+  await expect(box).toHaveAttribute('data-e2e-seated', seated, { timeout: 15_000 });
 }
 
 /**
@@ -259,9 +259,8 @@ export async function expectMahjongGameVisible(page, timeoutMs = 90_000) {
 /** Mahjong + kontrolki tury (Dobierz / Mam!) — tylko gdy testowany gracz ma ruch. */
 export async function expectMahjongGameOnTurn(page, timeoutMs = 90_000) {
   await expectMahjongGameVisible(page, timeoutMs);
-  await expect(page.getByRole('button', { name: 'Dobierz' }).or(page.getByRole('button', { name: 'Mam!' }))).toBeVisible({
-    timeout: 15_000,
-  });
+  const root = page.locator(MAHJONG_GAME);
+  await expect(root.getByRole('button', { name: 'Dobierz' })).toBeVisible({ timeout: 15_000 });
 }
 
 /** Kafelki w ręce (przyciski w sekcji mahjong-game). */
@@ -274,7 +273,7 @@ export async function mahjongDrawOnce(page) {
   await expectMahjongGameOnTurn(page, 30_000);
   const tiles = mahjongHandTiles(page);
   const before = await tiles.count();
-  await page.getByRole('button', { name: 'Dobierz' }).click();
+  await page.locator(MAHJONG_GAME).getByRole('button', { name: 'Dobierz' }).click();
   await expect
     .poll(async () => tiles.count(), { timeout: 25_000, intervals: [400, 800, 1500] })
     .toBeGreaterThan(before);

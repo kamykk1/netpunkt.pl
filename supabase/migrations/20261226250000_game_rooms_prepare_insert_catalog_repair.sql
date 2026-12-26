@@ -51,7 +51,7 @@ BEGIN
   NEW.max_players := CASE
     WHEN NEW.game_type = 'ludo' THEN LEAST(GREATEST(COALESCE(NEW.max_players, 2), 2), 4)
     WHEN NEW.game_type IN ('tysiac', 'skat') THEN 3
-    WHEN NEW.game_type IN ('bridge', 'piki', 'kierki', 'kierki_anulowane', 'game358', 'makao', 'kanasta', 'mahjong', 'pasjans_wyscigowy') THEN LEAST(GREATEST(COALESCE(NEW.max_players, 2), 2), 4)
+    WHEN NEW.game_type IN ('bridge', 'piki', 'kierki', 'kierki_anulowane', 'game358', 'makao', 'kanasta', 'mahjong', 'pan', 'pasjans_wyscigowy') THEN LEAST(GREATEST(COALESCE(NEW.max_players, 2), 2), 4)
     WHEN NEW.game_type IN ('kalambury', 'baska', 'kosci', 'planowanie', 'pilka', 'monopoly', 'bino') THEN LEAST(GREATEST(COALESCE(NEW.max_players, 2), 2), 8)
     WHEN NEW.game_type IN ('kulki', 'wyscigi') THEN LEAST(GREATEST(COALESCE(NEW.max_players, 2), 2), 4)
     ELSE 2
