@@ -1,5 +1,13 @@
 // @ts-check
 import { expect } from '@playwright/test';
+import { dismissCookieBannerIfVisible, ensureCookieConsentForTests } from './auth.js';
+
+/** Cookie banner + nawigacja (baner zasłania przyciski na /login i /Games). */
+async function gotoApp(page, path) {
+  await ensureCookieConsentForTests(page);
+  await page.goto(path);
+  await dismissCookieBannerIfVisible(page);
+}
 
 const TIC_TAC_TOE_BOARD = '[data-testid="tictactoe-board"]';
 const TIC_TAC_TOE_CELL_LEGACY = '.max-w-\\[240px\\] .grid.grid-cols-3 button';
@@ -13,7 +21,7 @@ const JOIN_FAILURE_TOAST =
  * @param {string} gameKey — np. kulki_solo, pasjans
  */
 export async function openSoloGame(page, gameKey) {
-  await page.goto('/Games');
+  await gotoApp(page, '/Games');
   await page.getByRole('button', { name: 'Gry solo' }).click();
   const card = page.locator(`[data-e2e-solo-game="${gameKey}"]`);
   await expect(card).toBeVisible({ timeout: 25_000 });
@@ -53,7 +61,7 @@ async function tttCellCount(page) {
  * @param {string} [gameHeading] — np. „Kółko i Krzyżyk”
  */
 export async function openCreateRoomDialog(page, gameHeading = 'Kółko i Krzyżyk') {
-  await page.goto('/Games');
+  await gotoApp(page, '/Games');
   await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
   const card = page
     .locator('.cursor-pointer')
@@ -100,7 +108,7 @@ export async function copyJoinLink(page) {
  * @param {import('@playwright/test').Page} page
  */
 export async function leaveActiveRoom(page) {
-  await page.goto('/Games');
+  await gotoApp(page, '/Games');
   const leave = page.getByRole('button', { name: /Opuść/i });
   if (await leave.isVisible({ timeout: 5000 }).catch(() => false)) {
     await leave.click();
@@ -114,7 +122,7 @@ export async function leaveActiveRoom(page) {
  * @param {string} roomId
  */
 export async function joinWaitingRoomById(page, roomId) {
-  await page.goto('/Games');
+  await gotoApp(page, '/Games');
   await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
   const row = page.locator(`[data-e2e-room-id="${roomId}"]`);
   await expect(row).toBeVisible({ timeout: 45_000 });
@@ -198,7 +206,7 @@ export async function joinMahjongFromInviteLink(page, joinUrl) {
   const url = new URL(joinUrl);
   const roomId = url.searchParams.get('join_room');
   expect(roomId).toBeTruthy();
-  await page.goto(`/Games?join_room=${roomId}`);
+  await gotoApp(page, `/Games?join_room=${roomId}`);
   try {
     await expectMahjongGame(page, 90_000);
   } catch {
@@ -213,7 +221,7 @@ export async function joinGameFromInviteLink(page, joinUrl) {
   const roomId = url.searchParams.get('join_room');
   expect(roomId).toBeTruthy();
 
-  await page.goto(`/Games?join_room=${roomId}`);
+  await gotoApp(page, `/Games?join_room=${roomId}`);
 
   try {
     await expectTicTacToeBoard(page, 90_000);
