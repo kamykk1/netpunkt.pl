@@ -16,7 +16,7 @@ describeKarciane('VPS — lobby gier karcianych (max graczy)', () => {
 
   test('Makao — pokój 1/4', async ({ page }) => {
     await leaveActiveRoom(page);
-    await openCreateRoomDialog(page, 'Makao');
+    await openCreateRoomDialog(page, 'Makao', 'makao');
     await submitCreateRoom(page);
     await expectWaitingRoomSeated(page, 'makao', '1/4');
     await leaveActiveRoom(page);
@@ -24,7 +24,7 @@ describeKarciane('VPS — lobby gier karcianych (max graczy)', () => {
 
   test('3-5-8 — pokój 1/3', async ({ page }) => {
     await leaveActiveRoom(page);
-    await openCreateRoomDialog(page, '3-5-8');
+    await openCreateRoomDialog(page, '3-5-8', 'game358');
     await submitCreateRoom(page);
     await expectWaitingRoomSeated(page, 'game358', '1/3');
     await leaveActiveRoom(page);
@@ -32,7 +32,7 @@ describeKarciane('VPS — lobby gier karcianych (max graczy)', () => {
 
   test('Pan — pokój 1/4', async ({ page }) => {
     await leaveActiveRoom(page);
-    await openCreateRoomDialog(page, 'Pan');
+    await openCreateRoomDialog(page, 'Pan', 'pan');
     await submitCreateRoom(page);
     await expectWaitingRoomSeated(page, 'pan', '1/4');
     await leaveActiveRoom(page);
