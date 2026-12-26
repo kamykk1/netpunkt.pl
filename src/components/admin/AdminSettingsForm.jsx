@@ -77,6 +77,9 @@ const DEFAULT_SETTINGS = {
   adsense_enabled: 'false',
   adsense_client: '',
   adsense_slot_pregame: '',
+  adsense_slot_landing: '',
+  adsense_show_landing: 'true',
+  adsense_ads_txt_extra: '',
   // Tradedoubler
   games_td_program_id: '',
   // Custom ad
@@ -758,6 +761,41 @@ export default function AdminSettingsForm({ settings }) {
             </div>
           ))}
 
+          <div className="mt-4 space-y-3 p-4 rounded-xl bg-blue-500/5 border border-blue-500/20">
+            <p className="text-blue-700 text-sm font-medium">Google AdSense (wydawca)</p>
+            <p className="text-xs text-slate-600">
+              Strona główna oraz opcjonalnie ekran przed grą. Przychód AdSense <strong>nie jest dzielony</strong> z użytkownikami — bez netPunktów za samą reklamę Google.
+            </p>
+            <div className="flex items-center gap-2">
+              <AdminSwitch checked={formData.adsense_enabled === 'true'} onCheckedChange={v => handleChange('adsense_enabled', String(v))} />
+              <Label className="text-slate-600 text-sm">Włącz jednostki AdSense w aplikacji</Label>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">AdSense Client ID (ca-pub-...)</Label>
+              <Input value={formData.adsense_client || ''} onChange={e => handleChange('adsense_client', e.target.value)}
+                className="bg-slate-100 border-blue-500/30 text-slate-900" placeholder="ca-pub-1234567890123456" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-600">Slot — strona główna</Label>
+              <Input value={formData.adsense_slot_landing || ''} onChange={e => handleChange('adsense_slot_landing', e.target.value)}
+                className="bg-slate-100 border-blue-500/30 text-slate-900" placeholder="ID jednostki display" />
+              <div className="flex items-center gap-2">
+                <AdminSwitch checked={formData.adsense_show_landing !== 'false'} onCheckedChange={v => handleChange('adsense_show_landing', String(v))} />
+                <Label className="text-slate-600 text-sm">Pokaż na stronie głównej (goście)</Label>
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-100 border border-slate-300 text-xs text-slate-600 space-y-2">
+              <p className="font-medium text-slate-800">ads.txt</p>
+              <p>Umieść w <code className="text-slate-800">public/ads.txt</code> na serwerze (VPS):</p>
+              <code className="block p-2 bg-white rounded border text-[11px] select-all break-all">
+                google.com, pub-{(formData.adsense_client || '').replace(/^ca-pub-/i, '') || 'NUMER_Z_PANELU'}, DIRECT, f08c47fec0942fa0
+              </code>
+              <Label className="text-slate-600">Dodatkowe linie (opcjonalnie)</Label>
+              <Input value={formData.adsense_ads_txt_extra || ''} onChange={e => handleChange('adsense_ads_txt_extra', e.target.value)}
+                className="bg-white border-slate-300 text-slate-900 text-xs font-mono" placeholder="partner.com, pub-..., DIRECT, ..." />
+            </div>
+          </div>
+
           {/* Pre-game ad config */}
           {formData.games_pre_ad_enabled === 'true' && (
             <div className="mt-4 space-y-4 p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
@@ -838,26 +876,14 @@ export default function AdminSettingsForm({ settings }) {
               {/* AdSense config */}
               {formData.games_pre_ad_source === 'adsense' && (
                 <div className="space-y-3 p-3 rounded-lg bg-blue-500/5 border border-blue-500/20">
-                  <p className="text-blue-600 text-xs font-medium">Google AdSense</p>
+                  <p className="text-blue-600 text-xs font-medium">Google AdSense — przed grą</p>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Jednostka wyświetla się w oknie <strong>przed startem gry solo i multiplayer</strong> (gdy włączone są przełączniki reklamy solo / multiplayer powyżej).
-                    Po upływie czasu odliczania użytkownik klika „Kontynuuj grę”.
+                    Używa Client ID z sekcji „AdSense (wydawca)” powyżej. Wyświetla się przed startem solo / multiplayer po odliczeniu czasu.
                   </p>
                   <div className="space-y-2">
-                    <Label className="text-slate-600">AdSense Client ID (ca-pub-...)</Label>
-                    <Input value={formData.adsense_client || ''} onChange={e => handleChange('adsense_client', e.target.value)}
-                      className="bg-slate-100 border-blue-500/30 text-slate-900" placeholder="ca-pub-1234567890123456" />
-                    <p className="text-xs text-slate-500">Znajdziesz w panelu AdSense &gt; Strony &gt; Szczegóły</p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-slate-600">Ad Slot ID (jednostka reklamowa)</Label>
+                    <Label className="text-slate-600">Ad Slot ID (pregame)</Label>
                     <Input value={formData.adsense_slot_pregame || ''} onChange={e => handleChange('adsense_slot_pregame', e.target.value)}
                       className="bg-slate-100 border-blue-500/30 text-slate-900" placeholder="np. 1234567890" />
-                    <p className="text-xs text-slate-500">ID jednostki reklamowej utworzonej w AdSense</p>
-                  </div>
-                  <div className="flex items-center gap-2 pt-1">
-                    <AdminSwitch checked={formData.adsense_enabled === 'true'} onCheckedChange={v => handleChange('adsense_enabled', String(v))} />
-                    <Label className="text-slate-600 text-sm">Włącz AdSense na stronie</Label>
                   </div>
                 </div>
               )}

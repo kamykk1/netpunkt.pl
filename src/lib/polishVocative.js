@@ -1,44 +1,10 @@
 /**
  * Wołacz imion (PL) — powitania „Witaj, …”.
- * Mapa częstych imion + proste heurystyki; przy braku reguły zwracamy formę podstawową.
+ * Pełna mapa imion w src/data/polishNamesVocative.json + heurystyki zapasowe.
  */
+import namesMap from '@/data/polishNamesVocative.json';
 
-const VOCATIVE_EXACT = {
-  Piotr: 'Piotrze',
-  Przemysław: 'Przemysławie',
-  Mirosław: 'Mirosławie',
-  Sławomir: 'Sławomirze',
-  Maria: 'Mario',
-  Anna: 'Anno',
-  Kasia: 'Kasiu',
-  Basia: 'Basio',
-  Zosia: 'Zosiu',
-  Klaudia: 'Klaudio',
-  Jan: 'Janie',
-  Paweł: 'Pawle',
-  Michał: 'Michale',
-  Tomasz: 'Tomaszu',
-  Andrzej: 'Andrzeju',
-  Marek: 'Marku',
-  Tomek: 'Tomku',
-  Krzysztof: 'Krzysztofie',
-  Wojciech: 'Wojtku',
-  Łukasz: 'Łukaszu',
-  Bartosz: 'Bartku',
-  Kacper: 'Kacprze',
-  Natalia: 'Natalio',
-  Agnieszka: 'Agnieszko',
-  Magdalena: 'Magdaleno',
-  Katarzyna: 'Katarzyno',
-  Joanna: 'Joanno',
-  Monika: 'Moniko',
-  Ewa: 'Ewo',
-  Marta: 'Marto',
-  Ola: 'Olu',
-  Aleksandra: 'Aleksandro',
-  Karolina: 'Karolino',
-  Weronika: 'Weroniko',
-};
+const VOCATIVE_EXACT = { ...namesMap };
 
 /**
  * @param {string|null|undefined} name — imię w mianowniku
@@ -58,6 +24,9 @@ export function polishVocative(name) {
   if (norm.endsWith('ław')) return `${norm}ie`;
   if (norm.endsWith('ek')) return `${norm.slice(0, -2)}ku`;
   if (norm.endsWith('ł')) return `${norm.slice(0, -1)}le`;
+  if (norm.endsWith('sz')) return `${norm.slice(0, -2)}szu`;
+  if (norm.endsWith('rz')) return `${norm.slice(0, -2)}rzu`;
+  if (norm.endsWith('ch')) return `${norm}u`;
   if (norm.endsWith('r')) return `${norm}ze`;
   if (norm.endsWith('a')) return `${norm.slice(0, -1)}o`;
 

@@ -26,10 +26,11 @@ export default function About() {
         <h2 className="text-lg font-semibold text-slate-900">Jak zarabiamy</h2>
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong>Reklamy Google AdSense</strong> — mogą być wyświetlane przed startem gry solo lub multiplayer (oznaczone jako reklama, oddzielone od przycisków gry).
+            <strong>Reklamy Google AdSense</strong> — na stronie głównej oraz przed startem gry (oznaczone „Reklama”, oddzielone od treści i przycisków).
+            Przychód z AdSense trafia wyłącznie do operatora serwisu — <strong>nie przyznajemy netPunktów za samo obejrzenie reklamy AdSense</strong>.
           </li>
           <li>
-            <strong>Programy afiliacyjne</strong> — linki do sklepów i ofert finansowych; prowizja od partnera, część przekazywana użytkownikowi jako cashback lub punkty.
+            <strong>Programy afiliacyjne i reklamy za nagrodę</strong> — osobna ścieżka (np. sekcja „Zarabiaj”, cashback, offerwall); prowizja lub kampania może przekładać się na netPunkt po zasadach opisanych w regulaminie.
           </li>
           <li>
             <strong>Kampanie reklamowe</strong> dla firm w sekcjach B2B (za zgodą administratora).
