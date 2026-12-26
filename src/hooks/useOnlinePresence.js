@@ -24,7 +24,12 @@ export function useOnlineCount() {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchCount = async () => {
+      const { data, error } = await supabase.rpc('get_public_platform_stats');
+      if (!error && data && typeof data === 'object') {
+        setCount(Number(data.users_online) || 0);
+        return;
+      }
       const threshold = new Date(Date.now() - ONLINE_THRESHOLD * 60_000).toISOString();
       const { count: c } = await supabase
         .from('user_presence')
@@ -33,8 +38,8 @@ export function useOnlineCount() {
       setCount(c ?? 0);
     };
 
-    fetch();
-    const timer = setInterval(fetch, 30_000);
+    fetchCount();
+    const timer = setInterval(fetchCount, 30_000);
     return () => clearInterval(timer);
   }, []);
 

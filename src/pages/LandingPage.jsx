@@ -15,6 +15,7 @@ import {
 } from '@/lib/landingPageConfig';
 import AdSenseUnit from '@/components/ads/AdSenseUnit.jsx';
 import { usePublicAdSenseSettings } from '@/hooks/usePublicAdSenseSettings';
+import LandingLiveStats from '@/components/landing/LandingLiveStats.jsx';
 
 const LANDING_DEFAULTS = {
   landing_hero_top: 'Poznawaj nowych ludzi :)',
@@ -126,6 +127,7 @@ export default function LandingPage() {
             </nav>
           </div>
           <div className="flex items-center gap-3">
+            <LandingLiveStats compact />
             <Link to={createPageUrl('Login')}>
               <Button variant="ghost" className="text-slate-600 hover:text-slate-900 hover:bg-purple-100">
                 Zaloguj się
@@ -156,7 +158,14 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* Metody zarobku — pod głównym banerem (zamiast dawnych statystyk) */}
+      <section className="py-6 px-4 bg-white border-b border-slate-200">
+        <p className="text-center text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">
+          Na żywo z platformy
+        </p>
+        <LandingLiveStats />
+      </section>
+
+      {/* Metody zarobku — pod głównym banerem */}
       <section className="py-4 sm:py-5 border-y border-slate-200 bg-white px-4">
         <div className="max-w-4xl mx-auto">
           <LandingEarnMethodsCarousel earnConfig={bannerConfig.slides?.earn_methods} />

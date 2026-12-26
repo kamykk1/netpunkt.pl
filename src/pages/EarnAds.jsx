@@ -108,12 +108,10 @@ export default function EarnAds() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900 flex flex-wrap items-center gap-2">
-                Zarabiaj <NetPunktWord count={2} iconClassName="w-8 h-8 text-amber-500 shrink-0" wordClassName="text-3xl font-bold" />
+              <h1 className="text-3xl font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                Oglądaj reklamy i zbieraj
+                <NetPunktWord count={2} iconClassName="w-8 h-8 text-amber-500 shrink-0" wordClassName="text-3xl font-bold" />
               </h1>
-              <p className="text-slate-500 mt-1 flex flex-wrap items-center gap-1">
-                Oglądaj reklamy i zbieraj <NetPunktWord count={2} iconClassName="w-4 h-4 text-amber-500 shrink-0" />
-              </p>
             </div>
             
             {isEventActive && (

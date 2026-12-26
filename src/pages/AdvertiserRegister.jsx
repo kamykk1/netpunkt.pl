@@ -6,8 +6,8 @@ import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
-  TrendingUp, Zap, CheckCircle, CreditCard, Globe, Users, 
-  BarChart3, Shield, Loader2, ArrowRight, Star, Building2, User
+  TrendingUp, Zap, CheckCircle, CreditCard, Users,
+  BarChart3, Loader2, ArrowRight, Star, Building2, User
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { sendNotification } from '@/components/notifications/notificationHelpers';
+import { usePublicPlatformStats } from '@/hooks/usePublicPlatformStats';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString('pl-PL');
+}
 
 const PLANS = [
   {
@@ -53,6 +59,33 @@ const ENTITY_TYPES = [
   { id: 'company', label: 'Firma / Spółka', icon: Building2, desc: 'Osoba prawna, działalność gospodarcza, spółka' },
   { id: 'individual', label: 'Osoba fizyczna', icon: User, desc: 'Prywatna osoba, freelancer, influencer' },
 ];
+
+function AdvertiserLiveStats() {
+  const live = usePublicPlatformStats();
+  const items = [
+    { icon: Users, label: 'Teraz online', value: fmt(live.usersOnline), color: 'text-emerald-600' },
+    { icon: Users, label: 'Zarejestrowanych kont', value: fmt(live.registeredUsers), color: 'text-purple-600' },
+    { icon: NetPunktIcon, label: 'Łącznie zdobytych', value: fmt(live.pointsEarnedTotal), color: 'text-amber-600', npIcon: true },
+    { icon: BarChart3, label: 'Gier zakończonych', value: fmt(live.gamesFinished), color: 'text-cyan-600' },
+  ];
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+      {items.map((item, i) => (
+        <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
+          <CardContent className="p-4">
+            {item.npIcon ? (
+              <NetPunktIcon className={`w-8 h-8 mx-auto mb-2 ${item.color}`} />
+            ) : (
+              <item.icon className={`w-8 h-8 mx-auto mb-2 ${item.color}`} />
+            )}
+            <p className={`font-bold text-lg tabular-nums ${item.color}`}>{item.value}</p>
+            <p className="text-slate-500 text-xs">{item.label}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 export default function AdvertiserRegister() {
   const [selectedPlan, setSelectedPlan] = useState('pro');
@@ -230,22 +263,7 @@ export default function AdvertiserRegister() {
         </motion.div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-          {[
-            { icon: Users, label: 'Aktywnych użytkowników', value: '50 000+', color: 'text-purple-600' },
-            { icon: Globe, label: 'Zasięg geograficzny', value: 'Polska i EU', color: 'text-cyan-600' },
-            { icon: BarChart3, label: 'Śr. CTR', value: '3.2%', color: 'text-emerald-600' },
-            { icon: Shield, label: 'Anti-Fraud', value: 'AI powered', color: 'text-yellow-600' },
-          ].map((item, i) => (
-            <Card key={i} className="bg-slate-200/500 border-purple-200 text-center">
-              <CardContent className="p-4">
-                <item.icon className={`w-8 h-8 mx-auto mb-2 ${item.color}`} />
-                <p className={`font-bold text-lg ${item.color}`}>{item.value}</p>
-                <p className="text-slate-500 text-xs">{item.label}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <AdvertiserLiveStats />
 
         {/* Step indicator */}
         <div className="flex items-center justify-center gap-4 mb-8">
