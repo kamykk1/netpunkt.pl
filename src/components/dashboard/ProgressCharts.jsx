@@ -4,14 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AreaChart, Area, BarChart, Bar, 
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
-import { TrendingUp, Coins, Eye, Calendar } from 'lucide-react';
+import { TrendingUp, Eye, Calendar } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import NetPunktWord from '@/components/NetPunktWord.jsx';
 import {
   POINTS_EARNINGS_SOURCE_LABELS,
   pointsEarningsSourceKey,
   pointsHistoryAmount,
   pointsHistoryType,
 } from '@/lib/pointsHistoryUi';
-import { formatNp } from '@/lib/netpunktLabels';
 
 const COLORS = ['#8b5cf6', '#06b6d4', '#ec4899', '#10b981', '#f59e0b'];
 
@@ -63,12 +64,51 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
     .sort((a, b) => b.value - a.value)
     .slice(0, 6);
 
-  const CustomTooltip = ({ active, payload, label }) => {
+  const PointsTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
         <div className="bg-slate-100 border border-purple-200 rounded-lg p-3 shadow-xl">
           <p className="text-slate-900 font-medium">{label}</p>
-          <p className="text-purple-600">{formatNp(payload[0].value)}</p>
+          <p className="text-purple-600">
+            <NetPunktAmount
+              value={payload[0].value}
+              showWord={false}
+              numberClassName="font-semibold text-purple-600"
+              iconClassName="w-4 h-4 text-amber-500 shrink-0"
+            />
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const CountTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-slate-100 border border-purple-200 rounded-lg p-3 shadow-xl">
+          <p className="text-slate-900 font-medium">{label}</p>
+          <p className="text-cyan-600 font-semibold">
+            {Number(payload[0].value).toLocaleString('pl-PL')}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const PieTooltip = ({ active, payload }) => {
+    if (active && payload && payload.length) {
+      const val = Number(payload[0].value) || 0;
+      return (
+        <div className="bg-slate-100 border border-purple-200 rounded-lg p-3 shadow-xl">
+          <p className="text-slate-900 font-medium text-sm mb-1">{payload[0].name}</p>
+          <NetPunktAmount
+            value={val}
+            showWord={false}
+            numberClassName="font-semibold text-slate-900"
+            iconClassName="w-4 h-4 text-amber-500 shrink-0"
+          />
         </div>
       );
     }
@@ -85,9 +125,8 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
       >
         <Card className="bg-slate-200/500 border-purple-200">
           <CardHeader className="pb-2">
-            <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
-              <Coins className="w-5 h-5 text-yellow-600" />
-              Zarobione punkty
+            <CardTitle className="text-slate-900 flex items-center gap-1.5 flex-wrap text-base">
+              Zdobyte <NetPunktWord count={2} iconClassName="w-5 h-5 text-amber-500 shrink-0" />
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -103,7 +142,7 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
                   <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                   <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} />
                   <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                  <Tooltip content={<CustomTooltip />} />
+                  <Tooltip content={<PointsTooltip />} />
                   <Area 
                     type="monotone" 
                     dataKey="value" 
@@ -138,7 +177,7 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
                   <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                   <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} />
                   <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                  <Tooltip content={<CustomTooltip />} />
+                  <Tooltip content={<CountTooltip />} />
                   <Bar 
                     dataKey="count" 
                     fill="#06b6d4" 
@@ -181,18 +220,25 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip content={<PieTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="space-y-2 min-w-32">
                 {pieData.map((entry, index) => (
                   <div key={entry.name} className="flex items-center gap-2">
                     <div 
-                      className="w-3 h-3 rounded-full" 
+                      className="w-3 h-3 rounded-full shrink-0" 
                       style={{ backgroundColor: COLORS[index % COLORS.length] }}
                     />
                     <span className="text-slate-500 text-xs">{entry.name}</span>
-                    <span className="text-slate-900 text-xs font-medium ml-auto">{entry.value.toLocaleString('pl-PL')}</span>
+                    <span className="text-slate-900 text-xs font-medium ml-auto">
+                      <NetPunktAmount
+                        value={entry.value}
+                        showWord={false}
+                        numberClassName="text-xs font-medium text-slate-900"
+                        iconClassName="w-3 h-3 text-amber-500 shrink-0"
+                      />
+                    </span>
                   </div>
                 ))}
               </div>
@@ -217,14 +263,47 @@ export default function ProgressCharts({ pointsHistory = [], adViews = [], perio
           <CardContent>
             <div className="space-y-4">
               {[
-                { label: 'netPunktów zdobyte', value: pointsData.reduce((s, d) => s + d.value, 0), color: 'text-purple-600', bg: 'bg-purple-100' },
-                { label: 'Reklamy obejrzane', value: viewsData.reduce((s, d) => s + d.count, 0), color: 'text-cyan-600', bg: 'bg-cyan-100' },
-                { label: 'Średnia dzienna', value: Math.round(pointsData.reduce((s, d) => s + d.value, 0) / (dayCount || 1)), color: 'text-emerald-600', bg: 'bg-emerald-100' },
+                {
+                  label: (
+                    <span className="inline-flex items-center gap-1 flex-wrap">
+                      Zdobyte <NetPunktWord count={5} iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0" wordClassName="text-sm" />
+                    </span>
+                  ),
+                  value: pointsData.reduce((s, d) => s + d.value, 0),
+                  isPoints: true,
+                  color: 'text-purple-600',
+                  bg: 'bg-purple-100',
+                },
+                {
+                  label: 'Reklamy obejrzane',
+                  value: viewsData.reduce((s, d) => s + d.count, 0),
+                  isPoints: false,
+                  color: 'text-cyan-600',
+                  bg: 'bg-cyan-100',
+                },
+                {
+                  label: 'Średnia dzienna',
+                  value: Math.round(pointsData.reduce((s, d) => s + d.value, 0) / (dayCount || 1)),
+                  isPoints: true,
+                  color: 'text-emerald-600',
+                  bg: 'bg-emerald-100',
+                },
               ].map((stat, i) => (
                 <div key={i} className={`p-4 rounded-xl ${stat.bg}`}>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-slate-500 text-sm">{stat.label}</span>
-                    <span className={`text-2xl font-bold ${stat.color}`}>{stat.value.toLocaleString()}</span>
+                    {stat.isPoints ? (
+                      <NetPunktAmount
+                        value={stat.value}
+                        showWord={false}
+                        numberClassName={`text-2xl font-bold ${stat.color}`}
+                        iconClassName="w-5 h-5 text-amber-500 shrink-0"
+                      />
+                    ) : (
+                      <span className={`text-2xl font-bold ${stat.color}`}>
+                        {stat.value.toLocaleString('pl-PL')}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
