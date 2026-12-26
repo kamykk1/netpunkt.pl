@@ -33,7 +33,8 @@ describeMahjongMp('VPS — Mahjong 2-os.', () => {
     const guest = await context2.newPage();
 
     try {
-      await openCreateRoomDialog(host, 'Mahjong');
+      await leaveActiveRoom(host);
+      await openCreateRoomDialog(host, 'Mahjong', 'mahjong');
       await submitCreateRoom(host);
 
       const joinUrl = await copyJoinLink(host);
