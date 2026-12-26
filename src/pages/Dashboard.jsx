@@ -4,9 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
-import { 
+import {
   Coins, Eye, TrendingUp, Users, Gift, Target,
-  ArrowRight, Clock, Star, Crown, Loader2, BarChart3, Globe
+  ArrowRight, Clock, Star, Crown, Loader2, BarChart3, Globe,
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,9 +20,12 @@ import TournamentLeaderboard from '@/components/tournaments/TournamentLeaderboar
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { formatNp } from '@/lib/netpunktLabels';
+import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
+import { pointsHistoryEntryTitle, pointsHistoryAmount, pointsHistoryType } from '@/lib/pointsHistoryUi';
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
+  const cashbackHero = useCashbackHeroBanner();
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['currentUser'],
@@ -112,11 +115,10 @@ export default function Dashboard() {
               {user?.full_name?.split(' ')[0] || 'Użytkowniku'}
             </span>
           </h1>
-          <p className="text-slate-500 mt-1">Zarabiaj punkty oglądając reklamy</p>
         </motion.div>
 
         {/* Main Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -140,6 +142,40 @@ export default function Dashboard() {
               <p className="text-emerald-600 text-sm mt-2">
                 ≈ {((user?.points_balance || 0) * pointRate).toFixed(2)} zł
               </p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05 }}
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600/25 to-teal-900/20 border border-emerald-300/60 p-6"
+          >
+            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-100 rounded-full blur-3xl" />
+            <div className="relative">
+              <Clock className="w-8 h-8 text-amber-600 mb-3" />
+              <p className="text-slate-900 mb-1">
+                <NetPunktAmount
+                  value={cashbackHero.pendingPoints}
+                  numberClassName="text-3xl font-bold text-slate-900"
+                  iconClassName="w-6 h-6 text-amber-500 shrink-0"
+                  wordClassName="text-lg font-bold text-slate-800"
+                />
+              </p>
+              <p className="text-slate-700 text-sm font-medium">{cashbackHero.copy.wallet_pending_label}</p>
+              {cashbackHero.copy.wallet_pending_hint ? (
+                <p className="text-slate-500 text-[11px] leading-snug mt-2">{cashbackHero.copy.wallet_pending_hint}</p>
+              ) : null}
+              {cashbackHero.copy.wallet_approved_hint ? (
+                <p className="text-emerald-700 text-[11px] leading-snug mt-1 font-medium">{cashbackHero.copy.wallet_approved_hint}</p>
+              ) : null}
+              <Link
+                to={createPageUrl('Cashback')}
+                className="inline-flex items-center gap-1 text-emerald-700 text-xs font-semibold mt-3 hover:underline"
+              >
+                Cashback
+                <ArrowRight className="w-3 h-3" />
+              </Link>
             </div>
           </motion.div>
 
@@ -342,34 +378,38 @@ export default function Dashboard() {
             <CardContent>
               {pointsHistory.length > 0 ? (
                 <div className="space-y-3">
-                  {pointsHistory.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-slate-300"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-lg ${entry.amount > 0 ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'}`}>
-                          {typeIcons[entry.type] || <Coins className="w-4 h-4" />}
+                  {pointsHistory.slice(0, 3).map((entry) => {
+                    const amt = pointsHistoryAmount(entry);
+                    const isPositive = amt > 0;
+                    const type = pointsHistoryType(entry);
+                    return (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-slate-300"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`p-2 rounded-lg shrink-0 ${isPositive ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'}`}>
+                            {typeIcons[type] || <Coins className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-slate-900 font-medium truncate">{pointsHistoryEntryTitle(entry)}</p>
+                            <p className="text-slate-500 text-xs flex items-center gap-1">
+                              <Clock className="w-3 h-3 shrink-0" />
+                              {new Date(entry.created_date).toLocaleDateString('pl-PL')}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-slate-900 font-medium">{entry.description || entry.type}</p>
-                          <p className="text-slate-500 text-xs flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {new Date(entry.created_date).toLocaleDateString('pl-PL')}
-                          </p>
+                        <div className={`font-bold shrink-0 ml-2 ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
+                          <NetPunktAmount value={amt} signed className={isPositive ? 'text-emerald-600' : 'text-red-500'} />
                         </div>
                       </div>
-                      <span className={`font-bold ${entry.amount > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                        {entry.amount > 0 ? '+' : ''}{entry.amount} netPunktów
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="text-center py-8 text-slate-500">
                   <Coins className="w-12 h-12 mx-auto mb-3 opacity-50" />
                   <p>Brak historii netPunktów</p>
-                  <p className="text-sm">Zacznij zarabiać oglądając reklamy!</p>
                 </div>
               )}
             </CardContent>
