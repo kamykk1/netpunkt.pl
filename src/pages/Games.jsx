@@ -48,6 +48,14 @@ import KierkiGame from '@/components/games/KierkiGame.jsx';
 import Game358Game from '@/components/games/Game358Game.jsx';
 import PikiGame from '@/components/games/PikiGame.jsx';
 import KanastaGame from '@/components/games/KanastaGame.jsx';
+
+/** Maks. czas oczekiwania na drugiego gracza (lobby + pokój). */
+const WAITING_ROOM_MAX_MS = 5 * 60 * 1000;
+
+function isWaitingRoomFresh(room) {
+  if (!room?.created_date) return false;
+  return Date.now() - new Date(room.created_date).getTime() < WAITING_ROOM_MAX_MS;
+}
 import RemikGinGame from '@/components/games/RemikGinGame.jsx';
 import SkatGame from '@/components/games/SkatGame.jsx';
 import BridgeGame from '@/components/games/BridgeGame.jsx';
@@ -256,6 +264,7 @@ export default function Games() {
   const [settings, setSettings] = useState({});
   const [postGame, setPostGame] = useState(null);
   const [rulesGameKey, setRulesGameKey] = useState(null);
+  const [waitingLeftSec, setWaitingLeftSec] = useState(null);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -267,6 +276,11 @@ export default function Games() {
     },
     refetchInterval: 5000,
   });
+
+  const lobbyRooms = useMemo(
+    () => rooms.filter((r) => !r.is_private && isWaitingRoomFresh(r)),
+    [rooms],
+  );
 
   const { data: presenceByType = [] } = useQuery({
     queryKey: ['gamePresenceByType'],
@@ -304,13 +318,18 @@ export default function Games() {
     queryFn: () => base44.entities.SiteSettings.list()
   });
 
-  // Auto-abandon waiting rooms older than 2 hours (creator closed the tab).
+  // Porzuć pokoje w statusie waiting starsze niż 5 min (lobby + UI).
   useEffect(() => {
     if (!user) return;
-    base44.rpc('abandon_stale_game_rooms').then(() => {
-      queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
-    }).catch(() => {});
-  }, [user]);
+    const run = () => {
+      base44.rpc('abandon_stale_game_rooms').then(() => {
+        queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+      }).catch(() => {});
+    };
+    run();
+    const timer = setInterval(run, 45_000);
+    return () => clearInterval(timer);
+  }, [user, queryClient]);
 
   useEffect(() => {
     const obj = {};
@@ -371,6 +390,34 @@ export default function Games() {
       clearInterval(timer);
     };
   }, [activeRoom?.id, activeRoom?.status]);
+
+  useEffect(() => {
+    if (!activeRoom || activeRoom.status !== 'waiting' || !activeRoom.created_date) {
+      setWaitingLeftSec(null);
+      return;
+    }
+    let closed = false;
+    const tick = async () => {
+      const left = WAITING_ROOM_MAX_MS - (Date.now() - new Date(activeRoom.created_date).getTime());
+      if (left <= 0) {
+        if (!closed) {
+          closed = true;
+          toast.info('Minął limit 5 minut oczekiwania na gracza. Pokój został zamknięty.');
+          if (activeRoom?.status === 'waiting') {
+            try { await base44.rpc('abandon_game_room', { p_room_id: activeRoom.id }); } catch { /* ignore */ }
+          }
+          setActiveRoom(null);
+          setOpponent(null);
+          queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+        }
+        return;
+      }
+      setWaitingLeftSec(Math.ceil(left / 1000));
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [activeRoom, queryClient]);
 
   const createRoom = async (form, invitedFriendId) => {
     if (form.bet_points > 0 && (user.points_balance || 0) < form.bet_points) throw new Error('Niewystarczające punkty');
@@ -728,7 +775,12 @@ export default function Games() {
               <CardContent>
                 <Loader2 className="w-12 h-12 animate-spin text-purple-500 mx-auto mb-4" />
                 <h2 className="text-slate-900 text-xl font-semibold mb-2">Oczekiwanie na gracza...</h2>
-                <p className="text-slate-500 mb-4">Zaproś znajomego lub poczekaj na kogoś z lobby</p>
+                <p className="text-slate-500 mb-2">Zaproś znajomego lub poczekaj na kogoś z lobby (max 5 min)</p>
+                {waitingLeftSec != null && (
+                  <p className="text-purple-600 font-mono text-lg mb-4 tabular-nums">
+                    Pozostało: {Math.floor(waitingLeftSec / 60)}:{String(waitingLeftSec % 60).padStart(2, '0')}
+                  </p>
+                )}
                 <div className="flex items-center gap-2 justify-center flex-wrap">
                   <Badge className="bg-slate-200 text-slate-600">ID: {activeRoom.id?.slice(0,8)}</Badge>
                   <Button size="sm" variant="outline" className="border-purple-300 text-purple-600 bg-transparent"
@@ -857,9 +909,9 @@ export default function Games() {
               >
                 <span>{tab.icon}</span>
                 {tab.label}
-                {tab.key === 'multi' && rooms.filter(r => !r.is_private).length > 0 && (
+                {tab.key === 'multi' && lobbyRooms.length > 0 && (
                   <span className={`w-5 h-5 rounded-full text-xs flex items-center justify-center font-bold ${isActive ? 'bg-slate-300/60 text-slate-900' : 'bg-cyan-100 text-cyan-600'}`}>
-                    {rooms.filter(r => !r.is_private).length}
+                    {lobbyRooms.length}
                   </span>
                 )}
               </button>
@@ -943,15 +995,15 @@ export default function Games() {
                 <CardHeader>
                   <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
                     <Users className="w-4 h-4 text-cyan-600" /> Lobby — otwarte gry
-                    {!isLoading && rooms.filter(r => !r.is_private).length > 0 && (
-                      <Badge className="bg-cyan-100 text-cyan-600 text-xs ml-1">{rooms.filter(r => !r.is_private).length}</Badge>
+                    {!isLoading && lobbyRooms.length > 0 && (
+                      <Badge className="bg-cyan-100 text-cyan-600 text-xs ml-1">{lobbyRooms.length}</Badge>
                     )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {isLoading ? (
                     <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-purple-500" /></div>
-                  ) : rooms.filter(r => !r.is_private).length === 0 ? (
+                  ) : lobbyRooms.length === 0 ? (
                     <div className="text-center py-8 text-slate-500">
                       <span className="text-4xl block mb-3">🎯</span>
                       <p className="mb-3">Brak otwartych gier</p>
@@ -962,7 +1014,7 @@ export default function Games() {
                   ) : (
                     <div className="space-y-5">
                       {Object.entries(MULTIPLAYER_TYPES).map(([typeKey, meta]) => {
-                        const gameRooms = rooms.filter(r => !r.is_private && r.game_type === typeKey);
+                        const gameRooms = lobbyRooms.filter((r) => r.game_type === typeKey);
                         if (gameRooms.length === 0) return null;
                         return (
                           <div key={typeKey}>
