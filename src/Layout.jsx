@@ -5,8 +5,8 @@ import { createPageUrl } from '@/utils';
 import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Shield, Coins, LogOut,
-  Target, Trophy, Zap, Mail, CreditCard, Users, TrendingUp, Ticket,
-  Gift, Crown, Gamepad2, User, Image, UserPlus, Landmark, ClipboardList, Store, ShoppingBag,
+  Target, Trophy, Zap, Mail, CreditCard, TrendingUp, Ticket,
+  Gift, Crown, Gamepad2, User, UserPlus, Landmark, ClipboardList, Store, ShoppingBag,
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,6 +16,7 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import NotificationCenter from '@/components/notifications/NotificationCenter.jsx';
+import AppQuickNav from '@/components/layout/AppQuickNav.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { useBrowserNotifications } from '@/hooks/useBrowserNotifications';
@@ -68,10 +69,8 @@ export default function Layout({ children, currentPageName }) {
       label: 'Start',
       items: [
         ...(sectionEnabled('dashboard') ? [{ name: 'Panel', icon: LayoutDashboard, page: 'Dashboard' }] : []),
-        ...(sectionEnabled('profile') ? [
-          { name: 'Profil', icon: User, page: 'Profile' },
-          { name: 'Znajomi', icon: Users, page: 'Profile', hash: '#friends' },
-        ] : []),
+        ...(sectionEnabled('profile') ? [{ name: 'Profil', icon: User, page: 'Profile' }] : []),
+        ...(sectionEnabled('pointshistory') ? [{ name: 'Historia punktów', icon: Coins, page: 'PointsHistory' }] : []),
         ...(sectionEnabled('referrals') ? [{ name: 'Program poleceń', icon: UserPlus, page: 'Referrals' }] : []),
       ],
     },
@@ -112,11 +111,7 @@ export default function Layout({ children, currentPageName }) {
   ];
 
   const adminMenuItems = isAdmin
-    ? [
-        { name: 'Panel administratora', icon: Shield, page: 'AdminPanel' },
-        { name: 'Bannery gier', icon: Image, page: 'AdminBanners' },
-        { name: 'Osiągnięcia (admin)', icon: Trophy, page: 'AdminAchievements' },
-      ]
+    ? [{ name: 'Panel administratora', icon: Shield, page: 'AdminPanel' }]
     : [];
 
   return (
@@ -206,8 +201,10 @@ export default function Layout({ children, currentPageName }) {
               >
                 <NetPunktAmount
                   value={user?.points_balance || 0}
+                  showWord={false}
                   className="font-bold text-slate-900"
-                  wordClassName="text-slate-500 text-sm font-normal"
+                  numberClassName="font-bold text-slate-900"
+                  iconClassName="w-4 h-4 text-amber-500 shrink-0"
                 />
               </Link>
 
@@ -254,9 +251,10 @@ export default function Layout({ children, currentPageName }) {
                     <div className="flex items-center gap-1.5 mt-1">
                       <NetPunktAmount
                         value={user?.points_balance || 0}
+                        showWord={false}
                         className="text-yellow-600 text-xs font-bold"
+                        numberClassName="text-yellow-600 text-xs font-bold"
                         iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
-                        wordClassName="text-yellow-600 text-xs font-bold"
                       />
                       <Badge className={`${badge.color} text-slate-900 text-xs py-0 px-1.5 ml-1`}>
                         <Crown className="w-2.5 h-2.5 mr-0.5" />{badge.name}
@@ -317,6 +315,10 @@ export default function Layout({ children, currentPageName }) {
           </div>
         </div>
       </header>
+
+      {user && (
+        <AppQuickNav currentPageName={currentPageName} sectionEnabled={sectionEnabled} />
+      )}
 
       {/* Main Content */}
       <main className="min-h-[calc(100vh-64px)]">

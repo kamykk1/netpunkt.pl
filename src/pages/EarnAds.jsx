@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createPageUrl } from '@/utils';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import NetPunktWord from '@/components/NetPunktWord.jsx';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 
 const AD_TYPE_CONFIG = {
   ptc: { name: 'PTC', icon: Monitor, color: 'from-purple-500 to-indigo-500', label: 'Kliknij' },
@@ -106,8 +108,12 @@ export default function EarnAds() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">Zarabiaj punkty</h1>
-              <p className="text-slate-500 mt-1">Oglądaj reklamy i zbieraj punkty</p>
+              <h1 className="text-3xl font-bold text-slate-900 flex flex-wrap items-center gap-2">
+                Zarabiaj <NetPunktWord count={2} iconClassName="w-8 h-8 text-amber-500 shrink-0" wordClassName="text-3xl font-bold" />
+              </h1>
+              <p className="text-slate-500 mt-1 flex flex-wrap items-center gap-1">
+                Oglądaj reklamy i zbieraj <NetPunktWord count={2} iconClassName="w-4 h-4 text-amber-500 shrink-0" />
+              </p>
             </div>
             
             {isEventActive && (
@@ -116,7 +122,11 @@ export default function EarnAds() {
                 animate={{ scale: 1 }}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border border-yellow-500/30"
               >
-                <span className="text-yellow-600 font-bold">🔥 EVENT x{eventMultiplier} PUNKTÓW!</span>
+                <span className="text-yellow-600 font-bold inline-flex items-center gap-1 flex-wrap">
+                  🔥 EVENT x{eventMultiplier}
+                  <NetPunktIcon className="w-4 h-4 text-amber-500 shrink-0" />
+                  netPunktów!
+                </span>
               </motion.div>
             )}
           </div>
@@ -132,7 +142,7 @@ export default function EarnAds() {
             <p className="text-2xl font-bold text-slate-900">{viewedAds.size}</p>
           </div>
           <div className="p-4 rounded-xl bg-slate-200/500 border border-purple-200">
-            <p className="text-slate-500 text-sm">Twoje punkty</p>
+            <p className="text-slate-500 text-sm">Aktualnie posiadasz</p>
             <NetPunktAmount
               value={user?.points_balance || 0}
               showWord={false}

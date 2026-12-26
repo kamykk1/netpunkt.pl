@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { Search, ChevronDown } from 'lucide-react';
+import { createPageUrl } from '@/utils';
+import { Search, ChevronDown, ArrowLeft } from 'lucide-react';
 import {
   ADMIN_NAV_GROUPS,
   filterAdminNavGroups,
@@ -106,6 +108,16 @@ export default function AdminPanelSidebar({
             </div>
           );
         })}
+      </div>
+
+      <div className="p-2 border-t border-purple-100">
+        <Link
+          to={createPageUrl('Dashboard')}
+          className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-medium text-purple-700 hover:bg-purple-50 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          Wróć do aplikacji
+        </Link>
       </div>
     </nav>
   );

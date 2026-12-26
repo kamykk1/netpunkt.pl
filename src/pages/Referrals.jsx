@@ -3,10 +3,11 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { 
-  Users, Coins, Gift, Copy, Check, Link, Bell, TrendingUp, UserPlus, Layers, Search,
-  ArrowUpDown, Filter, Zap, Hash
+import {
+  Users, Gift, Copy, Check, Link, Bell, TrendingUp, UserPlus, Layers, Search,
+  ArrowUpDown, Filter, Zap, Hash,
 } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -156,7 +157,14 @@ export default function Referrals() {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-yellow-600 font-bold text-sm flex items-center gap-1"><Coins className="w-3.5 h-3.5" />+{earning.toLocaleString()}</p>
+                <NetPunktAmount
+                  value={earning}
+                  signed
+                  showWord={false}
+                  numberClassName="text-yellow-600 font-bold text-sm"
+                  iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
+                  className="text-yellow-600"
+                />
                 <Badge variant="outline" className="border-purple-200 text-purple-600 text-xs">Poz. {level}</Badge>
               </div>
             </div>
@@ -182,15 +190,26 @@ export default function Referrals() {
         {/* Dashboard stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           {[
-            { label: 'Łączne zarobki', value: totalEarnings.toLocaleString() + ' netPunktów', icon: Gift, color: 'text-purple-600', bg: 'from-purple-600/20 to-purple-900/20 border-purple-200' },
-            { label: `Zarobki (${PERIOD_OPTIONS.find(o=>o.value===period)?.label || ''})`, value: periodEarnings.toLocaleString() + ' netPunktów', icon: TrendingUp, color: 'text-emerald-600', bg: 'from-emerald-600/10 to-emerald-900/10 border-emerald-500/20' },
-            { label: 'Poleceni łącznie', value: referredUsers.length + level2Users.length + level3Users.length, icon: Users, color: 'text-cyan-600', bg: 'bg-slate-200/500 border-purple-200' },
-            { label: 'Aktywni poleceni', value: activeReferreds.length, icon: Zap, color: 'text-yellow-600', bg: 'bg-slate-200/500 border-purple-200' },
+            { label: 'Łączne zarobki', np: totalEarnings, icon: Gift, color: 'text-purple-600', bg: 'from-purple-600/20 to-purple-900/20 border-purple-200' },
+            { label: `Zarobki (${PERIOD_OPTIONS.find(o=>o.value===period)?.label || ''})`, np: periodEarnings, icon: TrendingUp, color: 'text-emerald-600', bg: 'from-emerald-600/10 to-emerald-900/10 border-emerald-500/20' },
+            { label: 'Poleceni łącznie', count: referredUsers.length + level2Users.length + level3Users.length, icon: Users, color: 'text-cyan-600', bg: 'bg-slate-200/500 border-purple-200' },
+            { label: 'Aktywni poleceni', count: activeReferreds.length, icon: Zap, color: 'text-yellow-600', bg: 'bg-slate-200/500 border-purple-200' },
           ].map((s, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
               className={`p-5 rounded-2xl bg-gradient-to-br ${s.bg} border`}>
               <s.icon className={`w-6 h-6 ${s.color} mb-2`} />
-              <p className="text-2xl font-bold text-slate-900">{s.value}</p>
+              <p className="text-2xl font-bold text-slate-900">
+                {s.np != null ? (
+                  <NetPunktAmount
+                    value={s.np}
+                    showWord={false}
+                    numberClassName="text-2xl font-bold text-slate-900"
+                    iconClassName="w-6 h-6 text-amber-500 shrink-0"
+                  />
+                ) : (
+                  s.count
+                )}
+              </p>
               <p className="text-slate-500 text-xs mt-1">{s.label}</p>
             </motion.div>
           ))}
@@ -329,7 +348,13 @@ export default function Referrals() {
                             <p className="text-slate-500 text-xs">{bonus.created_date ? format(new Date(bonus.created_date), 'dd.MM.yyyy') : ''}</p>
                           </div>
                         </div>
-                        <span className="text-yellow-600 font-bold">+{bonus.bonus_amount} netPunktów</span>
+                        <NetPunktAmount
+                          value={bonus.bonus_amount}
+                          signed
+                          showWord={false}
+                          numberClassName="text-yellow-600 font-bold"
+                          iconClassName="w-4 h-4 text-amber-500 shrink-0"
+                        />
                       </div>
                     ))}
                   </div>

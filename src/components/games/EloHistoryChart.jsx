@@ -30,7 +30,7 @@ export default function EloHistoryChart({ userId, compact = false }) {
     return (
       <div className="text-center py-8 text-slate-500">
         <p className="text-3xl mb-2">📈</p>
-        <p className="text-sm">Brak historii ELO. Zagraj gry rankingowe!</p>
+        <p className="text-sm">Brak historii. Zagraj w gry rankingowe lub weź udział w turnieju.</p>
       </div>
     );
   }
