@@ -6,14 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   User, Mail, Phone, MapPin, Building2, Globe, CreditCard, 
-  Users, LogOut, Camera, Smile, Save, Crown, Coins, Trophy, 
-  Gamepad2, Hash, FileText, Bell, History, Image, TrendingUp
+  Users, LogOut, Smile, Save, Crown, Trophy,
+  Gamepad2, Hash, FileText, Bell, History, Image, TrendingUp, LayoutGrid,
 } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import NetPunktWord from '@/components/NetPunktWord.jsx';
+import ProfileSectionNav, { profileTabFromHash, getProfileSectionLabel } from '@/components/profile/ProfileSectionNav.jsx';
 import { toast } from 'sonner';
 import AvatarPicker from '@/components/profile/AvatarPicker.jsx';
 import InventoryPanel from '@/components/profile/InventoryPanel.jsx';
@@ -26,15 +28,6 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format } from 'date-fns';
 import { validatePersonalData, pickPersonalData, PHONE_HINT } from '@/lib/personal-data';
-
-const PROFILE_TAB_IDS = new Set([
-  'data', 'avatar', 'inventory', 'company', 'history', 'stats', 'elo', 'friends', 'notif', 'achievements', 'quick',
-]);
-
-function profileTabFromHash() {
-  const id = window.location.hash.replace(/^#/, '');
-  return PROFILE_TAB_IDS.has(id) ? id : 'data';
-}
 
 export default function Profile() {
   const queryClient = useQueryClient();
@@ -156,8 +149,13 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-slate-50 py-8">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        <h1 className="text-3xl font-bold text-slate-900 mb-6">Moje dane</h1>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-slate-900">Profil</h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Sekcja: <span className="text-slate-800 font-medium">{getProfileSectionLabel(activeTab)}</span>
+          </p>
+        </div>
 
         {/* Header card */}
         <Card className="bg-slate-200/500 border-purple-200 mb-6">
@@ -175,30 +173,23 @@ export default function Profile() {
                 </div>
               </div>
               <div className="flex flex-col gap-2 text-right text-sm">
-                <div className="flex items-center gap-2 text-yellow-600"><Coins className="w-4 h-4" /><span className="font-bold text-slate-900">{(user?.points_balance || 0).toLocaleString()} netPunktów</span></div>
+                <NetPunktAmount
+                  value={user?.points_balance || 0}
+                  numberClassName="font-bold text-slate-900"
+                  iconClassName="w-4 h-4 text-amber-500 shrink-0"
+                  wordClassName="font-bold text-slate-900"
+                />
                 <div className="flex items-center gap-2 text-emerald-600"><Trophy className="w-4 h-4" /><span className="text-slate-900">{user?.games_won || 0} wygranych</span></div>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Tabs value={activeTab} onValueChange={onProfileTabChange}>
-          <TabsList className="bg-slate-100/80 border border-purple-200 mb-6 flex flex-wrap h-auto gap-1 p-1">
-            <TabsTrigger value="data" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-xs px-3"><User className="w-3.5 h-3.5 mr-1" /> Dane</TabsTrigger>
-            <TabsTrigger value="avatar" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-xs px-3"><Camera className="w-3.5 h-3.5 mr-1" /> Zdjęcie</TabsTrigger>
-            <TabsTrigger value="inventory" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white text-xs px-3"><Crown className="w-3.5 h-3.5 mr-1" /> Ekwipunek</TabsTrigger>
-            <TabsTrigger value="company" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white text-xs px-3"><Building2 className="w-3.5 h-3.5 mr-1" /> Firma</TabsTrigger>
-            <TabsTrigger value="history" className="data-[state=active]:bg-amber-600 data-[state=active]:text-white text-xs px-3"><History className="w-3.5 h-3.5 mr-1" /> Historia</TabsTrigger>
-            <TabsTrigger value="stats" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-xs px-3"><Gamepad2 className="w-3.5 h-3.5 mr-1" /> Statystyki</TabsTrigger>
-            <TabsTrigger value="elo" className="data-[state=active]:bg-cyan-600 data-[state=active]:text-white text-xs px-3"><TrendingUp className="w-3.5 h-3.5 mr-1" /> ELO</TabsTrigger>
-            <TabsTrigger value="friends" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-slate-900 text-xs px-3"><Users className="w-3.5 h-3.5 mr-1" /> Znajomi</TabsTrigger>
-            <TabsTrigger value="notif" className="data-[state=active]:bg-emerald-600 data-[state=active]:text-white text-xs px-3"><Bell className="w-3.5 h-3.5 mr-1" /> Powiadomienia</TabsTrigger>
-            <TabsTrigger value="achievements" className="data-[state=active]:bg-yellow-600 data-[state=active]:text-slate-900 text-xs px-3"><Trophy className="w-3.5 h-3.5 mr-1" /> Osiągnięcia</TabsTrigger>
-            <TabsTrigger value="quick" className="data-[state=active]:bg-slate-600 data-[state=active]:text-slate-900 text-xs px-3"><CreditCard className="w-3.5 h-3.5 mr-1" /> Linki</TabsTrigger>
-          </TabsList>
+        <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8 items-start">
+          <ProfileSectionNav value={activeTab} onChange={onProfileTabChange} />
 
-          {/* --- DANE OSOBOWE --- */}
-          <TabsContent value="data">
+          <div className="min-w-0 mt-4 lg:mt-0">
+          {activeTab === 'data' && (
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><User className="w-5 h-5 text-purple-600" /> Dane konta</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -233,10 +224,9 @@ export default function Profile() {
                 </Button>
               </CardContent>
             </Card>
-          </TabsContent>
+          )}
 
-          {/* --- ZDJĘCIE / EMOJI --- */}
-          <TabsContent value="avatar">
+          {activeTab === 'avatar' && (
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Smile className="w-5 h-5 text-purple-600" /> Zdjęcie profilowe / Emoji</CardTitle>
@@ -247,15 +237,13 @@ export default function Profile() {
                 <p className="text-slate-500 text-sm text-center">Widoczne w górnym pasku i w grach multiplayer.</p>
               </CardContent>
             </Card>
-          </TabsContent>
+          )}
 
-          {/* --- EKWIPUNEK --- */}
-          <TabsContent value="inventory">
+          {activeTab === 'inventory' && (
             <InventoryPanel user={user} />
-          </TabsContent>
+          )}
 
-          {/* --- FIRMA / REKLAMODAWCA --- */}
-          <TabsContent value="company">
+          {activeTab === 'company' && (
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
                 <CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Building2 className="w-5 h-5 text-cyan-600" /> Profil firmowy</CardTitle>
@@ -284,10 +272,9 @@ export default function Profile() {
                 </Button>
               </CardContent>
             </Card>
-          </TabsContent>
+          )}
 
-          {/* --- STATYSTYKI GER --- */}
-          <TabsContent value="stats">
+          {activeTab === 'stats' && (
             <div className="space-y-4">
               <Card className="bg-slate-200/500 border-purple-200">
                 <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Gamepad2 className="w-5 h-5 text-purple-600" /> Statystyki gier</CardTitle></CardHeader>
@@ -297,25 +284,27 @@ export default function Profile() {
               </Card>
               <MultiplayerLeaderboard currentUserId={user?.id} />
             </div>
-          </TabsContent>
+          )}
 
-          {/* --- ELO HISTORY --- */}
-          <TabsContent value="elo">
+          {activeTab === 'elo' && (
             <Card className="bg-slate-200/500 border-purple-200">
-              <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><TrendingUp className="w-5 h-5 text-cyan-600" /> Historia rankingu ELO</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-slate-900 text-lg flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-cyan-600" /> Turnieje rankingowe
+                </CardTitle>
+                <p className="text-slate-500 text-sm">Historia punktów ELO z gier rankingowych i turniejów multiplayer.</p>
+              </CardHeader>
               <CardContent>
                 <EloHistoryChart userId={user?.id} />
               </CardContent>
             </Card>
-          </TabsContent>
+          )}
 
-          {/* --- ZNAJOMI --- */}
-          <TabsContent value="friends">
+          {activeTab === 'friends' && (
             <FriendsPanel user={user} />
-          </TabsContent>
+          )}
 
-          {/* --- HISTORIA TRANSAKCJI --- */}
-          <TabsContent value="history">
+          {activeTab === 'history' && (
             <div className="space-y-4">
               <Card className="bg-slate-200/500 border-purple-200">
                 <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Gamepad2 className="w-5 h-5 text-purple-600" /> Historia gier multiplayer</CardTitle></CardHeader>
@@ -338,7 +327,18 @@ export default function Profile() {
                             </div>
                             <div className="text-right">
                               <Badge className={won ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'}>{won ? '🏆 Wygrana' : '❌ Przegrana'}</Badge>
-                              {room.bet_points > 0 && <p className={`text-xs mt-1 ${won ? 'text-emerald-600' : 'text-red-500'}`}>{won ? '+' : '-'}{room.bet_points} netPunktów</p>}
+                              {room.bet_points > 0 && (
+                                <div className={`text-xs mt-1 ${won ? 'text-emerald-600' : 'text-red-500'}`}>
+                                  <NetPunktAmount
+                                    value={won ? room.bet_points : -room.bet_points}
+                                    signed
+                                    showWord
+                                    numberClassName="font-semibold"
+                                    iconClassName="w-3 h-3 text-amber-500 shrink-0"
+                                    wordClassName="text-xs"
+                                  />
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
@@ -349,10 +349,18 @@ export default function Profile() {
               </Card>
 
               <Card className="bg-slate-200/500 border-purple-200">
-                <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Coins className="w-5 h-5 text-yellow-600" /> Historia netPunktów</CardTitle></CardHeader>
+                <CardHeader>
+                  <CardTitle className="text-slate-900 text-lg flex flex-wrap items-center gap-2">
+                    <History className="w-5 h-5 text-amber-500" />
+                    Historia <NetPunktWord count={5} iconClassName="w-5 h-5 text-amber-500 shrink-0" wordClassName="text-lg font-semibold" />
+                  </CardTitle>
+                  <Link to={createPageUrl('PointsHistory')} className="text-sm text-purple-600 hover:text-purple-800 font-medium">
+                    Pełna historia transakcji →
+                  </Link>
+                </CardHeader>
                 <CardContent>
                   {pointsHistory.length === 0 ? (
-                    <div className="text-center py-8 text-slate-500"><Coins className="w-10 h-10 mx-auto mb-2 opacity-30" /><p>Brak historii</p></div>
+                    <div className="text-center py-8 text-slate-500"><History className="w-10 h-10 mx-auto mb-2 opacity-30" /><p>Brak historii</p></div>
                   ) : (
                     <div className="space-y-2">
                       {pointsHistory.map(item => (
@@ -361,9 +369,13 @@ export default function Profile() {
                             <p className="text-slate-900 text-sm">{item.description || item.transaction_type}</p>
                             <p className="text-slate-500 text-xs">{item.created_date ? format(new Date(item.created_date), 'dd.MM.yyyy HH:mm') : ''}</p>
                           </div>
-                          <span className={`font-bold ${(item.amount || 0) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                            {(item.amount || 0) >= 0 ? '+' : ''}{item.amount} netPunktów
-                          </span>
+                          <NetPunktAmount
+                            value={item.amount || 0}
+                            signed
+                            numberClassName={`font-bold ${(item.amount || 0) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}
+                            iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
+                            wordClassName={`text-sm font-bold ${(item.amount || 0) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}
+                          />
                         </div>
                       ))}
                     </div>
@@ -371,10 +383,9 @@ export default function Profile() {
                 </CardContent>
               </Card>
             </div>
-          </TabsContent>
+          )}
 
-          {/* --- POWIADOMIENIA --- */}
-          <TabsContent value="notif">
+          {activeTab === 'notif' && (
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader><CardTitle className="text-slate-900 text-lg flex items-center gap-2"><Bell className="w-5 h-5 text-emerald-600" /> Preferencje powiadomień</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -397,28 +408,36 @@ export default function Profile() {
                 </Button>
               </CardContent>
             </Card>
-          </TabsContent>
+          )}
 
-          {/* --- OSIĄGNIĘCIA --- */}
-          <TabsContent value="achievements">
+          {activeTab === 'achievements' && (
             <AchievementsPanel user={user} />
-          </TabsContent>
+          )}
 
-          {/* --- SZYBKIE LINKI --- */}
-          <TabsContent value="quick">
+          {activeTab === 'quick' && (
             <Card className="bg-slate-200/500 border-purple-200">
-              <CardHeader><CardTitle className="text-slate-900 text-lg">Szybkie akcje</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-slate-900 text-lg flex items-center gap-2">
+                  <LayoutGrid className="w-5 h-5 text-slate-600" /> Inne
+                </CardTitle>
+                <p className="text-slate-500 text-sm">Skróty do najczęstszych sekcji poza profilem.</p>
+              </CardHeader>
               <CardContent className="space-y-3">
                 {[
                   { label: 'Wypłaty i płatności', icon: CreditCard, page: 'Payments', color: 'text-emerald-600' },
                   { label: 'Program poleceń', icon: Users, page: 'Referrals', color: 'text-cyan-600' },
-                  { label: 'Historia netPunktów', icon: Coins, page: 'PointsHistory', color: 'text-yellow-600' },
+                  { label: 'Historia', icon: History, page: 'PointsHistory', color: 'text-amber-600', npLabel: true },
                   { label: 'Gry', icon: Gamepad2, page: 'Games', color: 'text-purple-600' },
                 ].map(item => (
                   <Link key={item.page} to={createPageUrl(item.page)}>
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100/80 border border-purple-500/10 hover:border-purple-300 transition-colors cursor-pointer">
-                      <item.icon className={`w-5 h-5 ${item.color}`} />
-                      <span className="text-slate-900">{item.label}</span>
+                      <item.icon className={`w-5 h-5 shrink-0 ${item.color || 'text-amber-500'}`} />
+                      <span className="text-slate-900 inline-flex items-center gap-1 flex-wrap">
+                        {item.label}
+                        {item.npLabel ? (
+                          <NetPunktWord count={5} iconClassName="w-4 h-4 text-amber-500 shrink-0" wordClassName="text-sm font-medium" />
+                        ) : null}
+                      </span>
                     </div>
                   </Link>
                 ))}
@@ -428,8 +447,9 @@ export default function Profile() {
                 </button>
               </CardContent>
             </Card>
-          </TabsContent>
-        </Tabs>
+          )}
+          </div>
+        </div>
       </div>
     </div>
   );

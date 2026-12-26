@@ -69,7 +69,7 @@ export default function Layout({ children, currentPageName }) {
       items: [
         ...(sectionEnabled('dashboard') ? [{ name: 'Panel', icon: LayoutDashboard, page: 'Dashboard' }] : []),
         ...(sectionEnabled('profile') ? [
-          { name: 'Moje dane', icon: User, page: 'Profile' },
+          { name: 'Profil', icon: User, page: 'Profile' },
           { name: 'Znajomi', icon: Users, page: 'Profile', hash: '#friends' },
         ] : []),
         ...(sectionEnabled('referrals') ? [{ name: 'Program poleceń', icon: UserPlus, page: 'Referrals' }] : []),
