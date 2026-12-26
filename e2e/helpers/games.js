@@ -251,9 +251,14 @@ export async function expectHostMatchStarted(page, timeoutMs = 90_000) {
  */
 const MAHJONG_GAME = '[data-testid="mahjong-game"]';
 
-/** Widok Mahjong po starcie meczu (status active). */
-export async function expectMahjongGame(page, timeoutMs = 90_000) {
+/** Widok Mahjong po starcie meczu (status active) — bez wymogu przycisków tury (widzi je tylko gracz na ruchu). */
+export async function expectMahjongGameVisible(page, timeoutMs = 90_000) {
   await expect(page.locator(MAHJONG_GAME)).toBeVisible({ timeout: timeoutMs });
+}
+
+/** Mahjong + kontrolki tury (Dobierz / Mam!) — tylko gdy testowany gracz ma ruch. */
+export async function expectMahjongGameOnTurn(page, timeoutMs = 90_000) {
+  await expectMahjongGameVisible(page, timeoutMs);
   await expect(page.getByRole('button', { name: 'Dobierz' }).or(page.getByRole('button', { name: 'Mam!' }))).toBeVisible({
     timeout: 15_000,
   });
@@ -269,7 +274,7 @@ export async function expectHostMahjongStarted(page, timeoutMs = 90_000) {
     },
     { timeout: timeoutMs, intervals: [500, 1000, 2000] },
   ).toBeTruthy();
-  await expectMahjongGame(page, 20_000);
+  await expectMahjongGameVisible(page, 20_000);
 }
 
 /**
@@ -283,11 +288,14 @@ export async function joinMahjongFromInviteLink(page, joinUrl) {
   expect(roomId).toBeTruthy();
   await gotoApp(page, `/Games?join_room=${roomId}`);
   try {
-    await expectMahjongGame(page, 90_000);
+    await expectMahjongGameVisible(page, 90_000);
   } catch {
     await assertNoJoinFailureToast(page);
     const waiting = await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false);
-    throw new Error(`Gość nie wszedł do Mahjong (room=${roomId}, waiting=${waiting})`);
+    const inGame = await page.locator(MAHJONG_GAME).isVisible().catch(() => false);
+    throw new Error(
+      `Gość nie wszedł do Mahjong (room=${roomId}, waiting=${waiting}, mahjong-ui=${inGame})`,
+    );
   }
 }
 
