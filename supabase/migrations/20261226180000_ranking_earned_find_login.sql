@@ -1,6 +1,9 @@
 -- Ranking: łączne zarobione netPunkt; wyszukiwanie znajomych po loginie.
+-- Postgres nie pozwala zmienić kolumn OUT przez CREATE OR REPLACE — najpierw DROP.
 
-CREATE OR REPLACE FUNCTION public.list_season_ranking(p_limit integer DEFAULT 100)
+DROP FUNCTION IF EXISTS public.list_season_ranking(integer);
+
+CREATE FUNCTION public.list_season_ranking(p_limit integer DEFAULT 100)
 RETURNS TABLE (
   id uuid,
   display_name text,
