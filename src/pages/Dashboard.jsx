@@ -19,6 +19,7 @@ import PartnerTransactionsPanel from '@/components/partners/PartnerTransactionsP
 import TournamentLeaderboard from '@/components/tournaments/TournamentLeaderboard.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+import NetPunktWord from '@/components/NetPunktWord.jsx';
 import { netpunktWord } from '@/lib/netpunktLabels';
 import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
 import { pointsHistoryEntryTitle, pointsHistoryAmount, pointsHistoryType } from '@/lib/pointsHistoryUi';
@@ -240,7 +241,7 @@ export default function Dashboard() {
             <div className="relative">
               <div className="flex items-center gap-2 mb-3">
                 <Users className="w-8 h-8 text-emerald-600 shrink-0" />
-                <p className="text-slate-700 text-sm font-semibold leading-tight">Poleconych użytkowników</p>
+                <p className="text-slate-700 text-sm font-semibold leading-tight">Twoi poleceni</p>
               </div>
               <p className="text-4xl font-bold text-slate-900 mb-1">
                 {user?.referral_count || 0}
@@ -383,7 +384,9 @@ export default function Dashboard() {
         >
           <Card className="bg-slate-200/500 border-purple-200">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-slate-900">Historia netPunktów</CardTitle>
+              <CardTitle className="text-slate-900 flex items-center gap-1.5 flex-wrap">
+                Historia <NetPunktWord count={5} iconClassName="w-5 h-5 text-amber-500 shrink-0" />
+              </CardTitle>
               <Link to={createPageUrl('PointsHistory')}>
                 <Button variant="ghost" size="sm" className="text-purple-600 hover:text-purple-600">
                   Zobacz wszystko
