@@ -51,6 +51,10 @@ describeMp('VPS — multiplayer', () => {
       await joinGameFromInviteLink(guest, joinUrl);
       await expectTicTacToeBoard(guest, 30_000);
       await expectHostMatchStarted(host);
+
+      await expect(host.getByText('Gracze w pokoju')).toBeVisible({ timeout: 15_000 });
+      await expect(guest.getByText('Gracze w pokoju')).toBeVisible({ timeout: 15_000 });
+      await expect(host.getByRole('button', { name: /Dodaj do znajomych/i }).first()).toBeVisible();
     } finally {
       await leaveActiveRoom(host).catch(() => {});
       await leaveActiveRoom(guest).catch(() => {});

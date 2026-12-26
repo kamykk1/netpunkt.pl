@@ -25,7 +25,8 @@ export default function PrivacyPolicy() {
           <li>dane konta: e-mail, nick, hasło (hash), opcjonalnie adres i telefon przy wypłacie nagród;</li>
           <li>dane aktywności: historia gier, punkty, transakcje cashback, kliknięcia w linki partnerskie (w zakresie niezbędnym do rozliczeń);</li>
           <li>dane techniczne: adres IP, typ przeglądarki, logi serwera (bezpieczeństwo);</li>
-          <li>wiadomości z formularza kontaktowego.</li>
+          <li>wiadomości z formularza kontaktowego;</li>
+          <li>treści czatu w grach wieloosobowych (czas, pseudonim gracza, treść wiadomości) — w zakresie niezbędnym do moderacji, bezpieczeństwa i obsługi zgłoszeń naruszeń.</li>
         </ul>
       </section>
       <section>

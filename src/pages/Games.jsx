@@ -1073,7 +1073,7 @@ export default function Games() {
               )}
 
               {/* Lobby — lista pokoi jak na portalach gier (filtr + szybkie dołączenie) */}
-              <motion.div ref={lobbyRef} className="scroll-mt-24">
+              <motion.div ref={lobbyRef} className="scroll-mt-24" data-testid="games-lobby">
               <Card className="bg-slate-200/500 border-purple-200">
                 <CardHeader className="space-y-3">
                   <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
