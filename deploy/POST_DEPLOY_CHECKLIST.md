@@ -19,6 +19,7 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 | `20261226220000_settle_and_lobby_multi_seat.sql` | `settle_game_room` dla 3–4 os., `seated_players` w lobby |
 | `20261226230000_kulki_solo_session.sql` | Kulki solo: `start_kulki_solo_session`, `kulki_solo_shot` |
 | `20261226250000_game_rooms_prepare_insert_catalog_repair.sql` | Pełna whitelista typów gier (m.in. **mahjong**) w triggerze `game_rooms_prepare_insert` — naprawa **Unknown game type** w E2E / lobby |
+| `20261226260000_game_rooms_prepare_insert_pan_four.sql` | **Pan** — `max_players` do 4 (lobby `1/4`, nie `1/2`) |
 
 **Edge `game-action` (bez migracji SQL):** po zmianach w `stateRedact.ts` przebuduj funkcję przez `update-vps.sh`.
 
