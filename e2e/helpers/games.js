@@ -94,36 +94,39 @@ export async function submitCreateRoom(page) {
   await dlg.getByRole('button', { name: 'Utwórz' }).click();
   const waiting = page.getByTestId('game-waiting-room');
   const toasts = page.locator('[data-sonner-toast]');
-  await expect
-    .poll(
-      async () => {
-        const n = await toasts.count();
-        for (let i = 0; i < n; i++) {
-          const text = (await toasts.nth(i).textContent())?.trim() || '';
-          if (!text) continue;
-          if (/Pokój utworzony|skopiowano|Link skopiowany/i.test(text)) continue;
-          if (
-            CREATE_FAIL_TOAST.test(text) ||
-            /Profile not found|Unknown game type|Not authenticated|game_rooms_prepare_insert/i.test(text)
-          ) {
-            throw new Error(`Utworzenie pokoju nie powiodło się: ${text}`);
+  try {
+    await expect
+      .poll(
+        async () => {
+          const n = await toasts.count();
+          for (let i = 0; i < n; i++) {
+            const text = (await toasts.nth(i).textContent())?.trim() || '';
+            if (!text) continue;
+            if (/Pokój utworzony|skopiowano|Link skopiowany/i.test(text)) continue;
+            if (
+              CREATE_FAIL_TOAST.test(text) ||
+              /Profile not found|Unknown game type|Not authenticated|game_rooms_prepare_insert/i.test(text)
+            ) {
+              throw new Error(`Utworzenie pokoju nie powiodło się: ${text}`);
+            }
           }
-        }
-        if (await waiting.isVisible().catch(() => false)) return true;
-        const dlgOpen = await createRoomDialog(page).isVisible().catch(() => false);
-        if (!dlgOpen) {
-          const createdToast = page.locator('[data-sonner-toast]').filter({ hasText: /Pokój utworzony/i });
-          if (await createdToast.first().isVisible().catch(() => false)) {
-            throw new Error(
-              'API utworzyło pokój (toast sukcesu), ale brak ekranu oczekiwania data-testid=game-waiting-room — uruchom deploy/update-vps z najnowszego main.',
-            );
-          }
-        }
-        return false;
-      },
-      { timeout: 90_000, intervals: [300, 500, 1000, 2000] },
-    )
-    .toBeTruthy();
+          if (await waiting.isVisible().catch(() => false)) return true;
+          return false;
+        },
+        { timeout: 90_000, intervals: [300, 500, 1000, 2000] },
+      )
+      .toBeTruthy();
+  } catch (err) {
+    const createdToast = page.locator('[data-sonner-toast]').filter({ hasText: /Pokój utworzony/i });
+    const hasToast = await createdToast.first().isVisible().catch(() => false);
+    const hasWaiting = await waiting.isVisible().catch(() => false);
+    if (hasToast && !hasWaiting) {
+      throw new Error(
+        'Pokój utworzony (toast), ale brak ekranu oczekiwania data-testid=game-waiting-room — sprawdź deploy frontu (update-vps) lub stan UI na zrzucie ekranu.',
+      );
+    }
+    throw err;
+  }
   await expect(page.getByRole('button', { name: /Kopiuj link/i })).toBeVisible({ timeout: 15_000 });
 }
 
