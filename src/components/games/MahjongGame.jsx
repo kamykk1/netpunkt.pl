@@ -42,7 +42,7 @@ export default function MahjongGame({ room, currentUser, onGameEnd }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="mahjong-game">
       <p className="text-center text-xs text-slate-500">Uproszczony mahjong: dobierz, odrzuć, złóż zwycięską rękę (4 trójki + para).</p>
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && (
