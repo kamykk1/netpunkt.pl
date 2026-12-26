@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
+import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { 
@@ -7,8 +8,32 @@ import {
   ShoppingBag, CreditCard, Mail, Loader2, TrendingUp, TrendingDown, Trophy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
-import NetPunktWord from '@/components/NetPunktWord.jsx';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+
+const POINTS_HISTORY_PAGE_SIZE = 10;
+const POINTS_HISTORY_FETCH_PAGE = 100;
+
+async function fetchAllPointsHistory(userId) {
+  const cols = 'id, user_id, amount, type, description, created_date, reference_id, updated_date, balance_after';
+  let all = [];
+  let from = 0;
+  for (;;) {
+    const { data, error } = await supabase
+      .from('points_history')
+      .select(cols)
+      .eq('user_id', userId)
+      .order('created_date', { ascending: false })
+      .range(from, from + POINTS_HISTORY_FETCH_PAGE - 1);
+    if (error) throw error;
+    if (!data?.length) break;
+    all = all.concat(data);
+    if (data.length < POINTS_HISTORY_FETCH_PAGE) break;
+    from += POINTS_HISTORY_FETCH_PAGE;
+  }
+  return all;
+}
 
 const TYPE_CONFIG = {
   ad_view: { icon: Eye, color: 'text-cyan-600', bg: 'bg-cyan-100', label: 'Reklama' },
@@ -42,6 +67,8 @@ const entryTitle = (entry, fallbackLabel) => {
 };
 
 export default function PointsHistory() {
+  const [visibleCount, setVisibleCount] = useState(POINTS_HISTORY_PAGE_SIZE);
+
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me()
@@ -49,8 +76,8 @@ export default function PointsHistory() {
 
   const { data: history = [], isLoading } = useQuery({
     queryKey: ['fullPointsHistory', user?.id],
-    queryFn: () => base44.entities.PointsHistory.filter({ user_id: user?.id }, '-created_date', 100),
-    enabled: !!user?.id
+    queryFn: () => fetchAllPointsHistory(user.id),
+    enabled: !!user?.id,
   });
 
   const totalEarned = history.filter(h => h.amount > 0).reduce((sum, h) => sum + h.amount, 0);
@@ -58,7 +85,7 @@ export default function PointsHistory() {
 
   // Newest first, and entries missing balance_after are reconstructed by
   // walking forward from the oldest known balance.
-  const historyWithBalance = React.useMemo(() => {
+  const historyWithBalance = useMemo(() => {
     const ordered = [...history].sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
     const oldestFirst = [...ordered].reverse();
     let running = user?.points_balance ?? 0;
@@ -76,6 +103,13 @@ export default function PointsHistory() {
     return ordered.map(e => ({ ...e, balance_after: e.balance_after != null ? Number(e.balance_after) : balances.get(e.id) }));
   }, [history, user?.points_balance]);
 
+  const visibleEntries = useMemo(
+    () => historyWithBalance.slice(0, visibleCount),
+    [historyWithBalance, visibleCount],
+  );
+
+  const hasMore = visibleCount < historyWithBalance.length;
+
   return (
     <div className="min-h-screen bg-slate-50 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -86,9 +120,9 @@ export default function PointsHistory() {
           className="mb-8"
         >
           <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2 flex-wrap">
-            Historia <NetPunktWord count={5} iconClassName="w-8 h-8 text-amber-500 shrink-0" />
+            Pełna historia Twoich transakcji
+            <NetPunktIcon className="w-8 h-8 text-amber-500 shrink-0" />
           </h1>
-          <p className="text-slate-500 mt-1">Pełna historia Twoich transakcji</p>
         </motion.div>
 
         {/* Stats */}
@@ -176,67 +210,89 @@ export default function PointsHistory() {
                 <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
               </div>
             ) : history.length > 0 ? (
-              <div className="space-y-3">
-                {historyWithBalance.map((entry, index) => {
-                  const config = TYPE_CONFIG[entry.type] || TYPE_CONFIG.ad_view;
-                  const Icon = config.icon;
-                  const isPositive = entry.amount > 0;
-                  
-                  return (
-                    <motion.div
-                      key={entry.id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.02 }}
-                      className="flex items-center justify-between p-4 rounded-xl bg-slate-100/80 border border-purple-200"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className={`p-2 rounded-lg ${config.bg}`}>
-                          <Icon className={`w-5 h-5 ${config.color}`} />
+              <>
+                <div className="space-y-3">
+                  {visibleEntries.map((entry, index) => {
+                    const config = TYPE_CONFIG[entry.type] || TYPE_CONFIG.ad_view;
+                    const Icon = config.icon;
+                    const isPositive = entry.amount > 0;
+
+                    return (
+                      <motion.div
+                        key={entry.id}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.02 }}
+                        className="flex items-center justify-between p-4 rounded-xl bg-slate-100/80 border border-purple-200"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className={`p-2 rounded-lg ${config.bg}`}>
+                            <Icon className={`w-5 h-5 ${config.color}`} />
+                          </div>
+                          <div>
+                            <p className="text-slate-900 font-medium">{entryTitle(entry, config.label)}</p>
+                            <p className="text-slate-500 text-sm flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {new Date(entry.created_date).toLocaleDateString('pl-PL', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-slate-900 font-medium">{entryTitle(entry, config.label)}</p>
-                          <p className="text-slate-500 text-sm flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {new Date(entry.created_date).toLocaleDateString('pl-PL', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
+                        <div className="text-right">
+                          <p className={`font-bold text-lg ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
+                            <NetPunktAmount
+                              value={entry.amount}
+                              signed
+                              showWord={false}
+                              numberClassName={`font-bold text-lg ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}
+                              iconClassName="w-4 h-4 text-amber-500 shrink-0"
+                              className={isPositive ? 'text-emerald-600' : 'text-red-500'}
+                            />
+                          </p>
+                          <p className="text-slate-500 text-xs flex items-center justify-end gap-1 flex-wrap">
+                            <span>Saldo:</span>
+                            {entry.balance_after != null ? (
+                              <NetPunktAmount
+                                value={entry.balance_after}
+                                showWord={false}
+                                numberClassName="text-xs font-medium text-slate-600"
+                                iconClassName="w-3 h-3 text-amber-500 shrink-0"
+                              />
+                            ) : (
+                              <span>—</span>
+                            )}
                           </p>
                         </div>
-                      </div>
-                      <div className="text-right">
-                        <p className={`font-bold text-lg ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
-                          <NetPunktAmount
-                            value={entry.amount}
-                            signed
-                            showWord={false}
-                            numberClassName={`font-bold text-lg ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}
-                            iconClassName="w-4 h-4 text-amber-500 shrink-0"
-                            className={isPositive ? 'text-emerald-600' : 'text-red-500'}
-                          />
-                        </p>
-                        <p className="text-slate-500 text-xs flex items-center justify-end gap-1 flex-wrap">
-                          <span>Saldo:</span>
-                          {entry.balance_after != null ? (
-                            <NetPunktAmount
-                              value={entry.balance_after}
-                              showWord={false}
-                              numberClassName="text-xs font-medium text-slate-600"
-                              iconClassName="w-3 h-3 text-amber-500 shrink-0"
-                            />
-                          ) : (
-                            <span>—</span>
-                          )}
-                        </p>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+                {hasMore ? (
+                  <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="border-purple-300 text-purple-700"
+                      onClick={() => setVisibleCount((n) => Math.min(n + POINTS_HISTORY_PAGE_SIZE, historyWithBalance.length))}
+                    >
+                      Pokaż kolejne 10
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-slate-600"
+                      onClick={() => setVisibleCount(historyWithBalance.length)}
+                    >
+                      Pokaż wszystkie ({historyWithBalance.length})
+                    </Button>
+                  </div>
+                ) : null}
+              </>
             ) : (
               <div className="text-center py-8 text-slate-500">
                 <Coins className="w-12 h-12 mx-auto mb-3 opacity-50" />
