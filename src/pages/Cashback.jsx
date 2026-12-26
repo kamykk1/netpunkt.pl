@@ -24,6 +24,12 @@ import { isCashbackFeaturedTopEnabled, parseCashbackStoreIds } from '@/lib/cashb
 import { usePageSeo } from '@/hooks/usePageSeo';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import CashbackHeroBanner from '@/components/cashback/CashbackHeroBanner.jsx';
+import CashbackCategoryGrid from '@/components/cashback/CashbackCategoryGrid.jsx';
+import {
+  FALLBACK_CASHBACK_CATEGORIES,
+  getCashbackCategoryLabel,
+  sortCashbackCategories,
+} from '@/lib/cashbackCategories';
 
 const statusConfig = {
   pending: { color: 'bg-amber-100 text-amber-700', icon: Clock, label: 'Oczekuje' },
@@ -45,8 +51,9 @@ export default function Cashback() {
     canonicalPath: '/Cashback',
   });
 
-  const [category, setCategory] = useState('all');
-  const initialQ = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') : '';
+  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const [category, setCategory] = useState(() => urlParams.get('cat') || 'all');
+  const initialQ = urlParams.get('q') || '';
   const [searchInput, setSearchInput] = useState(initialQ || '');
   const [search, setSearch] = useState((initialQ || '').trim());
   const [sortBy, setSortBy] = useState('featured');
@@ -58,12 +65,29 @@ export default function Cashback() {
   };
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('q');
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
     if (q && q.trim()) {
       setSearchInput(q);
       setSearch(q.trim());
     }
+    const cat = params.get('cat');
+    if (cat && cat.trim()) setCategory(cat.trim());
   }, []);
+
+  const { data: categoryRows = [] } = useQuery({
+    queryKey: ['cashbackCategoriesPublic'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_public_cashback_categories');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const categoryCatalog = useMemo(() => {
+    if (categoryRows.length > 0) return sortCashbackCategories(categoryRows);
+    return sortCashbackCategories(FALLBACK_CASHBACK_CATEGORIES.map((c) => ({ ...c, store_count: 0 })));
+  }, [categoryRows]);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
@@ -79,6 +103,20 @@ export default function Cashback() {
       return data ?? [];
     },
   });
+
+  const categoriesWithCounts = useMemo(() => {
+    const counts = {};
+    for (const s of stores) {
+      const slug = (s.category && String(s.category).trim()) || 'inne';
+      counts[slug] = (counts[slug] || 0) + 1;
+    }
+    return sortCashbackCategories(
+      categoryCatalog.map((c) => ({
+        ...c,
+        store_count: counts[c.slug] ?? (Number(c.store_count) || 0),
+      })),
+    );
+  }, [stores, categoryCatalog]);
 
   const { data: transactions = [] } = useQuery({
     queryKey: ['cashbackTx', user?.id],
@@ -152,20 +190,32 @@ export default function Cashback() {
 
   const storeName = (storeId) => stores.find((s) => s.id === storeId)?.name || 'Sklep';
 
-  const categoryList = useMemo(() => {
-    const labels = stores.map((s) => (s.category && String(s.category).trim()) || 'Inne');
-    return Array.from(new Set(labels)).sort((a, b) => a.localeCompare(b, 'pl'));
-  }, [stores]);
+  const categorySlugsInStores = useMemo(() => {
+    const slugs = new Set(stores.map((s) => (s.category && String(s.category).trim()) || 'inne'));
+    return sortCashbackCategories(
+      categoryCatalog.filter((c) => slugs.has(c.slug)),
+    ).map((c) => c.slug);
+  }, [stores, categoryCatalog]);
 
-  const categories = useMemo(() => ['all', ...categoryList], [categoryList]);
+  const categories = useMemo(() => ['all', ...categorySlugsInStores], [categorySlugsInStores]);
+
+  const pickCategory = (slug) => {
+    setCategory(slug);
+    setAzLetter(null);
+    requestAnimationFrame(() => {
+      document.getElementById('cashback-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   const filteredStores = useMemo(() => {
     let list = stores.filter((s) => {
       const matchesCategory = category === 'all' || s.category === category;
       const q = search.trim().toLowerCase();
+      const catLabel = getCashbackCategoryLabel(s.category, categoryCatalog).toLowerCase();
       const matchesSearch = !q
         || s.name.toLowerCase().includes(q)
-        || (s.category && s.category.toLowerCase().includes(q));
+        || (s.category && s.category.toLowerCase().includes(q))
+        || catLabel.includes(q);
       const matchesAz = !azLetter || firstLetter(s.name) === azLetter;
       return matchesCategory && matchesSearch && matchesAz;
     });
@@ -181,7 +231,7 @@ export default function Cashback() {
     return sorted;
   }, [stores, category, search, sortBy, couponCounts, userSharePercent, azLetter]);
 
-  const showStoresByCategory = category === 'all' && !search.trim() && !azLetter && categoryList.length > 1;
+  const showStoresByCategory = category === 'all' && !search.trim() && !azLetter && categorySlugsInStores.length > 1;
 
   const storesByRateDesc = useMemo(
     () => [...stores].sort(
@@ -219,14 +269,14 @@ export default function Cashback() {
 
   const storesByCategory = useMemo(() => {
     if (!showStoresByCategory) return null;
-    const map = new Map(categoryList.map((cat) => [cat, []]));
+    const map = new Map(categorySlugsInStores.map((slug) => [slug, []]));
     for (const store of filteredStores) {
-      const cat = (store.category && String(store.category).trim()) || 'Inne';
+      const cat = (store.category && String(store.category).trim()) || 'inne';
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat).push(store);
     }
     return [...map.entries()].filter(([, list]) => list.length > 0);
-  }, [showStoresByCategory, categoryList, filteredStores]);
+  }, [showStoresByCategory, categorySlugsInStores, filteredStores]);
 
   const renderStoreCard = (store, i) => (
     <StoreCard
@@ -287,6 +337,14 @@ export default function Cashback() {
         {seeMoreBtn(storesByRateDesc.length)}
       </div>
     ) : null,
+    categories: !storesLoading && catalogPreview ? (
+      <CashbackCategoryGrid
+        key="categories"
+        categories={categoriesWithCounts}
+        activeSlug={category}
+        onSelect={pickCategory}
+      />
+    ) : null,
     how_it_works: (
       <div key="how_it_works" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         {(copy.steps || []).map((item) => (
@@ -316,7 +374,7 @@ export default function Cashback() {
                   onClick={() => setCategory(cat)}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${category === cat ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >
-                  {cat === 'all' ? 'Wszystkie' : cat}
+                  {cat === 'all' ? 'Wszystkie' : getCashbackCategoryLabel(cat, categoryCatalog)}
                 </button>
               ))}
             </div>
@@ -365,7 +423,7 @@ export default function Cashback() {
                     className="text-base font-semibold text-slate-800 mb-3 flex flex-wrap items-center gap-2"
                   >
                     <ShoppingBag className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>{cat}</span>
+                    <span>{getCashbackCategoryLabel(cat, categoryCatalog)}</span>
                     <span className="text-slate-400 font-normal text-sm">({list.length})</span>
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

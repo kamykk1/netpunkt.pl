@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { createPageUrl } from '@/utils';
 import { StoreLogo, fmtPct, shortRateBadge } from '@/components/cashback/storeUi';
 import { effectiveCashbackRate, userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
+import { getCashbackCategoryLabel } from '@/lib/cashbackCategories';
 
 export default function StoreCard({
   store,
@@ -44,7 +45,7 @@ export default function StoreCard({
           <div className="mt-4 min-w-0 pr-2">
             <p className="text-slate-900 font-semibold truncate group-hover:text-emerald-900">{store.name}</p>
             {store.category && (
-              <p className="text-slate-500 text-xs mt-0.5 truncate">{store.category}</p>
+              <p className="text-slate-500 text-xs mt-0.5 truncate">{getCashbackCategoryLabel(store.category)}</p>
             )}
             <p className="text-slate-700 text-sm font-medium mt-2 group-hover:text-emerald-900">
               {store.rate_type === 'percent'
