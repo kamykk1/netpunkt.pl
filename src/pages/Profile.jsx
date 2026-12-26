@@ -22,6 +22,8 @@ import InventoryPanel from '@/components/profile/InventoryPanel.jsx';
 import AchievementsPanel from '@/components/achievements/AchievementsPanel.jsx';
 import GameStatsSection from '@/components/games/GameStatsSection.jsx';
 import EloHistoryChart from '@/components/games/EloHistoryChart.jsx';
+import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
+import { roomOpponentLabel } from '@/lib/playerDisplay';
 import FriendsPanel from '@/components/games/FriendsPanel.jsx';
 import MultiplayerLeaderboard from '@/components/games/MultiplayerLeaderboard.jsx';
 import { Link } from 'react-router-dom';
@@ -294,7 +296,8 @@ export default function Profile() {
                 </CardTitle>
                 <p className="text-slate-500 text-sm">Historia z gier rankingowych i turniejów.</p>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                <EloSystemInfo compact />
                 <EloHistoryChart userId={user?.id} />
               </CardContent>
             </Card>
@@ -322,7 +325,7 @@ export default function Profile() {
                               <span className="text-xl">{room.game_type === 'battleship' ? '⚓' : room.game_type === 'tictactoe' ? '⭕' : '🔴'}</span>
                               <div>
                                 <p className="text-slate-900 text-sm font-medium capitalize">{room.game_type === 'battleship' ? 'Okręty' : room.game_type === 'tictactoe' ? 'Kółko i Krzyżyk' : 'Cztery w rzędzie'}</p>
-                                <p className="text-slate-500 text-xs">vs {isP1 ? (room.player2_login || room.player2_name || 'Rywal') : (room.player1_login || room.player1_name || 'Rywal')}</p>
+                                <p className="text-slate-500 text-xs">vs {roomOpponentLabel(room, user?.id, 'Rywal')}</p>
                               </div>
                             </div>
                             <div className="text-right">

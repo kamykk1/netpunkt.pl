@@ -451,6 +451,21 @@ export const GAME_RULES = {
   },
 };
 
+// Rozszerz skróty „zasady zgodne z silnikiem” o treść sekcji zasad.
+const _GENERIC_SUMMARY_MARK = 'zasady zgodne z silnikiem netPunkt';
+for (const rules of Object.values(GAME_RULES)) {
+  if (
+    rules.summary?.includes(_GENERIC_SUMMARY_MARK)
+    && Array.isArray(rules.sections)
+    && rules.sections.length
+  ) {
+    rules.summary = rules.sections
+      .slice(0, 2)
+      .map((s) => s.body)
+      .join(' ');
+  }
+}
+
 /** Dopisuje skrócony opis z katalogu, jeśli gra nie ma pola summary. */
 export function resolveGameRules(gameKey, catalogDesc = '') {
   const rules = GAME_RULES[gameKey] || GAME_RULES.party_card;

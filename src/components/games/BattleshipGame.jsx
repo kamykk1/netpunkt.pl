@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Ship, Crosshair, Target, RotateCw, Trash2, Check } from 'lucide-react';
 import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import TurnClock from '@/components/games/TurnClock.jsx';
+import { playerLabel } from '@/lib/playerDisplay';
 
 const GRID = 10;
 const COLS = Array.from({ length: GRID }, (_, i) => String.fromCharCode(65 + i));
@@ -14,7 +15,7 @@ const SHIP_NAMES = { 5: 'Lotniskowiec (5)', 4: 'Krążownik (4)', 3: 'Niszczycie
 
 const createEmptyGrid = () => Array(GRID).fill(null).map(() => Array(GRID).fill(null));
 
-const playerName = (u) => u?.login || u?.game_nick || u?.display_name || u?.full_name || 'Przeciwnik';
+const playerName = (u) => playerLabel(u, 'Przeciwnik');
 
 function shipCells(ship) {
   const cells = [];

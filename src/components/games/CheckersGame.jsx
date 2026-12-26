@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { gameAction } from '@/api/gameActions';
 import { Badge } from "@/components/ui/badge";
 import TurnClock from '@/components/games/TurnClock.jsx';
+import { playerLabel } from '@/lib/playerDisplay';
 
 // Board: 64-element array. null | {color:'r'|'w', king:bool}
 // Playable = dark squares: (row+col) % 2 === 1
@@ -150,7 +151,7 @@ export default function CheckersGame({room,currentUser,opponent,onGameEnd}){
             {pieceCount('r')>6&&<span className="text-red-500 text-[9px] font-bold">+{pieceCount('r')-6}</span>}
           </div>
           <span className={`text-sm font-semibold ${myColor==='r'?'text-red-500':'text-slate-500'}`}>
-            {myColor==='r'?(currentUser?.game_nick||currentUser?.display_name||currentUser?.full_name||'Ty'):(opponent?.game_nick||opponent?.display_name||opponent?.full_name||'Przeciwnik')}
+            {myColor==='r'?playerLabel(currentUser,'Ty'):playerLabel(opponent,'Przeciwnik')}
           </span>
           {myColor==='r'&&myTurn&&!result&&<Badge className="bg-red-600 text-white text-[10px] animate-pulse">Twój ruch</Badge>}
         </div>
@@ -163,7 +164,7 @@ export default function CheckersGame({room,currentUser,opponent,onGameEnd}){
             {pieceCount('w')>6&&<span className="text-stone-400 text-[9px] font-bold">+{pieceCount('w')-6}</span>}
           </div>
           <span className={`text-sm font-semibold ${myColor==='w'?'text-slate-900':'text-slate-500'}`}>
-            {myColor==='w'?(currentUser?.game_nick||currentUser?.display_name||currentUser?.full_name||'Ty'):(opponent?.game_nick||opponent?.display_name||opponent?.full_name||'Przeciwnik')}
+            {myColor==='w'?playerLabel(currentUser,'Ty'):playerLabel(opponent,'Przeciwnik')}
           </span>
           {myColor==='w'&&myTurn&&!result&&<Badge className="bg-stone-400 text-black text-[10px] animate-pulse">Twój ruch</Badge>}
         </div>

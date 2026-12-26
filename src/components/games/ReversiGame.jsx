@@ -5,6 +5,7 @@ import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { playerLabel } from '@/lib/playerDisplay';
 
 const SIZE = 8;
 const EMPTY = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
@@ -17,7 +18,7 @@ function parseBoard(room) {
   }
 }
 
-const playerName = (u) => u?.game_nick || u?.display_name || u?.full_name || 'Przeciwnik';
+const playerName = (u) => playerLabel(u, 'Przeciwnik');
 
 function countDiscs(board) {
   let black = 0;

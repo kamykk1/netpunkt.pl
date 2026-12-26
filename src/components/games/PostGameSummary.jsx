@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TrendingUp, TrendingDown, RotateCcw, Home, Swords, Gamepad2, Check } from 'lucide-react';
 import EloHistoryChart from './EloHistoryChart.jsx';
+import { playerLabel } from '@/lib/playerDisplay';
 
 const GAME_LABELS = {
   battleship: 'Okręty',
@@ -22,7 +23,7 @@ export default function PostGameSummary({ room, currentUser, opponent, result, e
   const isWin = result === 'win';
   const isDraw = result === 'draw';
   const isRanked = room?.game_mode === 'ranked';
-  const opponentName = opponent?.login || opponent?.full_name || opponent?.email?.split('@')[0] || 'Przeciwnik';
+  const opponentName = playerLabel(opponent, 'Przeciwnik');
 
   const [showConditions, setShowConditions] = useState(false);
   const [conditions, setConditions] = useState({

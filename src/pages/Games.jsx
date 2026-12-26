@@ -75,6 +75,8 @@ import PasjansGame from '@/components/games/PasjansGame.jsx';
 import {
   MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
 } from '@/lib/gameCatalog';
+import { roomOpponentLabel, roomPlayerLabel, playerLabel } from '@/lib/playerDisplay';
+import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
 
 const MULTI_SECTION_META = {
   planszowe: { icon: '♟️', label: 'Gry planszowe' },
@@ -182,7 +184,9 @@ function sortCatalogEntries(entries, onlineByGame) {
   });
 }
 
-function MultiGameCard({ gameKey, game, playersOnline = 0, onClick, onRules, delay = 0 }) {
+function MultiGameCard({
+  gameKey, game, playersOnline = 0, openRooms = 0, onClick, onRules, onShowLobby, onQuickJoin, delay = 0,
+}) {
   return (
     <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
       <Card
@@ -203,18 +207,37 @@ function MultiGameCard({ gameKey, game, playersOnline = 0, onClick, onRules, del
               ({playersOnline})
             </Badge>
           </div>
-          <p className="text-slate-500 text-sm mb-2 leading-snug">{game.desc}</p>
+          <p className="text-slate-500 text-sm mb-2 leading-snug line-clamp-3">{game.desc}</p>
+          {openRooms > 0 && (
+            <Badge className="bg-emerald-100 text-emerald-700 text-[10px] mb-2">
+              {openRooms} {openRooms === 1 ? 'pokój czeka' : 'pokoje czekają'}
+            </Badge>
+          )}
           {game.engine === ENGINE.PARTY && (
             <Badge className="bg-purple-100 text-purple-700 text-[10px] mb-2">Czat + host</Badge>
           )}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1 text-cyan-600 text-xs font-semibold group-hover:gap-2 transition-all">
               <span>Utwórz pokój</span><ChevronRight className="w-3.5 h-3.5" />
             </span>
-            <Button type="button" variant="ghost" size="sm" className="text-purple-600 h-8 px-2 text-xs"
-              onClick={(e) => { e.stopPropagation(); onRules(); }}>
-              <BookOpen className="w-3.5 h-3.5 mr-1" /> Zasady
-            </Button>
+            <div className="flex flex-wrap gap-1">
+              {openRooms > 0 && onQuickJoin && (
+                <Button type="button" variant="outline" size="sm" className="h-8 text-xs border-emerald-400 text-emerald-700"
+                  onClick={(e) => { e.stopPropagation(); onQuickJoin(); }}>
+                  <Play className="w-3 h-3 mr-1" /> Dołącz
+                </Button>
+              )}
+              {onShowLobby && (
+                <Button type="button" variant="ghost" size="sm" className="text-slate-600 h-8 px-2 text-xs"
+                  onClick={(e) => { e.stopPropagation(); onShowLobby(); }}>
+                  <Users className="w-3.5 h-3.5 mr-1" /> Lobby
+                </Button>
+              )}
+              <Button type="button" variant="ghost" size="sm" className="text-purple-600 h-8 px-2 text-xs"
+                onClick={(e) => { e.stopPropagation(); onRules(); }}>
+                <BookOpen className="w-3.5 h-3.5 mr-1" /> Zasady
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -265,13 +288,16 @@ export default function Games() {
   const [postGame, setPostGame] = useState(null);
   const [rulesGameKey, setRulesGameKey] = useState(null);
   const [waitingLeftSec, setWaitingLeftSec] = useState(null);
+  const [lobbyGameFilter, setLobbyGameFilter] = useState('all');
+  const [lobbyTick, setLobbyTick] = useState(0);
+  const lobbyRef = useRef(null);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
   const { data: rooms = [], isLoading } = useQuery({
     queryKey: ['gameRooms'],
     queryFn: async () => {
-      const rows = await base44.rpc('list_public_waiting_game_rooms', { p_limit: 20 });
+      const rows = await base44.rpc('list_public_waiting_game_rooms', { p_limit: 60 });
       return rows ?? [];
     },
     refetchInterval: 5000,
@@ -281,6 +307,44 @@ export default function Games() {
     () => rooms.filter((r) => !r.is_private && isWaitingRoomFresh(r)),
     [rooms],
   );
+
+  const lobbyRoomsFiltered = useMemo(() => {
+    if (lobbyGameFilter === 'all') return lobbyRooms;
+    return lobbyRooms.filter((r) => r.game_type === lobbyGameFilter);
+  }, [lobbyRooms, lobbyGameFilter]);
+
+  const openRoomsByGame = useMemo(() => {
+    const map = {};
+    for (const r of lobbyRooms) {
+      map[r.game_type] = (map[r.game_type] || 0) + 1;
+    }
+    return map;
+  }, [lobbyRooms]);
+
+  useEffect(() => {
+    if (mainTab !== 'multi') return undefined;
+    const t = setInterval(() => setLobbyTick((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, [mainTab]);
+
+  const scrollToLobby = (gameKey = 'all') => {
+    setLobbyGameFilter(gameKey);
+    setTimeout(() => lobbyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  };
+
+  const quickJoinFirst = (gameKey) => {
+    const room = lobbyRooms.find((r) => r.game_type === gameKey && r.player1_id !== user?.id);
+    if (room) joinMutationRef.current?.mutate(room);
+    else toast.info('Brak wolnego pokoju — utwórz własny.');
+  };
+
+  const lobbyWaitLabel = (room) => {
+    void lobbyTick;
+    if (!room?.created_date) return '';
+    const left = WAITING_ROOM_MAX_MS - (Date.now() - new Date(room.created_date).getTime());
+    const sec = Math.max(0, Math.ceil(left / 1000));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  };
 
   const { data: presenceByType = [] } = useQuery({
     queryKey: ['gamePresenceByType'],
@@ -425,8 +489,8 @@ export default function Games() {
       ...form,
       player1_id: user.id,
       player1_email: user.email,
-      player1_name: user.full_name || user.email,
-      player1_login: user.login || user.display_name || user.email,
+      player1_name: playerLabel(user, user.email?.split('@')[0] || 'Gracz'),
+      player1_login: user.login || playerLabel(user, user.email?.split('@')[0] || 'Gracz'),
       player1_elo: user.elo_rating || 1000,
       status: 'waiting',
       chat_enabled: true,
@@ -469,7 +533,7 @@ export default function Games() {
             userEmail: p1.email,
             type: 'status_update',
             title: 'Gracz dołączył!',
-            message: `${user.full_name || user.email} dołączył do Twojej gry.`,
+            message: `${playerLabel(user, user.email)} dołączył do Twojej gry.`,
             referenceId: room.id,
             referenceType: 'other',
           });
@@ -833,7 +897,17 @@ export default function Games() {
                 </Card>
               </div>
               <div>
-                <GameChat roomId={activeRoom.id} currentUser={user} opponent={opponent} chatEnabled={getSetting('games_chat_enabled') && !user?.chat_blocked} aiModerationEnabled={settings.games_chat_ai_moderation !== 'false'} gameStatus={activeRoom.status} onReport={(u) => setReportTarget(u)} />
+                <GameChat
+                  roomId={activeRoom.id}
+                  currentUser={user}
+                  opponent={opponent}
+                  chatEnabled={getSetting('games_chat_enabled') && !user?.chat_blocked}
+                  aiModerationEnabled={settings.games_chat_ai_moderation !== 'false'}
+                  gameStatus={activeRoom.status}
+                  chatPromoEnabled={settings.games_chat_promo_enabled === 'true'}
+                  chatPromoIntervalMin={parseInt(settings.games_chat_promo_interval_min, 10) || 15}
+                  onReport={(u) => setReportTarget(u)}
+                />
               </div>
             </div>
           )}
@@ -938,6 +1012,9 @@ export default function Games() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                           {items.map(([key, game], i) => (
                             <MultiGameCard key={key} gameKey={key} game={game} playersOnline={onlineByGame[key] ?? 0}
+                              openRooms={openRoomsByGame[key] ?? 0}
+                              onShowLobby={() => scrollToLobby(key)}
+                              onQuickJoin={() => quickJoinFirst(key)}
                               onRules={() => setRulesGameKey(key)}
                               onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.04} />
                           ))}
@@ -950,6 +1027,9 @@ export default function Games() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {visibleMultiGames.map(([key, game], i) => (
                     <MultiGameCard key={key} gameKey={key} game={game} playersOnline={onlineByGame[key] ?? 0}
+                      openRooms={openRoomsByGame[key] ?? 0}
+                      onShowLobby={() => scrollToLobby(key)}
+                      onQuickJoin={() => quickJoinFirst(key)}
                       onRules={() => setRulesGameKey(key)}
                       onClick={() => { setSelectedGameType(key); getSetting('games_pre_ad_show_multiplayer') ? setPendingMultiGame(key) : setShowCreate(true); }} delay={i * 0.07} />
                   ))}
@@ -968,7 +1048,7 @@ export default function Games() {
                     {myActiveRooms.map(room => {
                       const gt = MULTIPLAYER_TYPES[room.game_type];
                       const oppId = room.player1_id === user?.id ? room.player2_id : room.player1_id;
-                      const oppName = room.player1_id === user?.id ? (room.player2_login || room.player2_name || room.player2_email?.split('@')[0]) : (room.player1_login || room.player1_name || room.player1_email?.split('@')[0]);
+                      const oppName = roomOpponentLabel(room, user?.id, '…');
                       return (
                         <div key={room.id} className="flex items-center justify-between p-3 rounded-xl bg-white border border-emerald-500/20">
                           <div className="flex items-center gap-3">
@@ -990,76 +1070,95 @@ export default function Games() {
                 </Card>
               )}
 
-              {/* Lobby grouped by game name */}
+              {/* Lobby — lista pokoi jak na portalach gier (filtr + szybkie dołączenie) */}
+              <motion.div ref={lobbyRef} className="scroll-mt-24">
               <Card className="bg-slate-200/500 border-purple-200">
-                <CardHeader>
+                <CardHeader className="space-y-3">
                   <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
-                    <Users className="w-4 h-4 text-cyan-600" /> Lobby — otwarte gry
+                    <Users className="w-4 h-4 text-cyan-600" /> Lobby — pokoje czekające na gracza
                     {!isLoading && lobbyRooms.length > 0 && (
                       <Badge className="bg-cyan-100 text-cyan-600 text-xs ml-1">{lobbyRooms.length}</Badge>
                     )}
                   </CardTitle>
+                  <div className="flex gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setLobbyGameFilter('all')}
+                      className={`px-3 py-1 rounded-full text-xs font-medium border ${lobbyGameFilter === 'all' ? 'bg-cyan-600 text-white border-cyan-500' : 'border-slate-300 text-slate-600'}`}
+                    >
+                      Wszystkie gry
+                    </button>
+                    {catalogEntries('all').filter(([k]) => openRoomsByGame[k] || lobbyGameFilter === k).slice(0, 12).map(([k, g]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setLobbyGameFilter(k)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium border ${lobbyGameFilter === k ? 'bg-purple-600 text-white border-purple-500' : 'border-slate-300 text-slate-600'}`}
+                      >
+                        {g.name}{openRoomsByGame[k] ? ` (${openRoomsByGame[k]})` : ''}
+                      </button>
+                    ))}
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {isLoading ? (
                     <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-purple-500" /></div>
-                  ) : lobbyRooms.length === 0 ? (
+                  ) : lobbyRoomsFiltered.length === 0 ? (
                     <div className="text-center py-8 text-slate-500">
                       <span className="text-4xl block mb-3">🎯</span>
-                      <p className="mb-3">Brak otwartych gier</p>
-                      <Button className="bg-gradient-to-r from-purple-600 to-cyan-600" onClick={() => setShowCreate(true)}>
-                        <Plus className="w-4 h-4 mr-2" /> Utwórz grę
+                      <p className="mb-3">Brak otwartych pokoi{lobbyGameFilter !== 'all' ? ' w tej grze' : ''}</p>
+                      <Button className="bg-gradient-to-r from-purple-600 to-cyan-600" onClick={() => { setSelectedGameType(lobbyGameFilter !== 'all' ? lobbyGameFilter : null); setShowCreate(true); }}>
+                        <Plus className="w-4 h-4 mr-2" /> Utwórz pokój
                       </Button>
                     </div>
                   ) : (
-                    <div className="space-y-5">
-                      {Object.entries(MULTIPLAYER_TYPES).map(([typeKey, meta]) => {
-                        const gameRooms = lobbyRooms.filter((r) => r.game_type === typeKey);
-                        if (gameRooms.length === 0) return null;
-                        return (
-                          <div key={typeKey}>
-                            <div className="flex items-center gap-2 mb-2">
-                              <span className="text-base">{meta.name}</span>
-                              <Badge className="bg-slate-200/60 text-slate-500 text-xs">{gameRooms.length}</Badge>
-                              <div className="flex-1 h-px bg-slate-200/60 ml-1" />
-                            </div>
-                            <div className="space-y-3">
-                              {gameRooms.map(room => {
-                                const isOwn = room.player1_id === user?.id;
-                                const modeBadge = { classic: null, point_duel: { label: '⚔️ netPunkt', cls: 'bg-yellow-100 text-yellow-600' }, ranked: { label: '🏆 ELO', cls: 'bg-cyan-100 text-cyan-600' } }[room.game_mode || 'classic'];
-                                return (
-                                  <div key={room.id} data-e2e-room-id={room.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 border border-purple-500/10">
-                                    <div className="flex items-center gap-3 flex-wrap">
-                                      <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${meta.color} flex items-center justify-center`}>
-                                        <meta.icon className="w-4 h-4 text-slate-900" />
-                                      </div>
-                                      <div>
-                                        <p className="text-slate-900 font-medium">{room.player1_login || room.player1_name || room.player1_email?.split('@')[0]}</p>
-                                      </div>
-                                      {modeBadge && <Badge className={`text-xs ${modeBadge.cls}`}>{modeBadge.label}</Badge>}
-                                      {room.bet_points > 0 && <Badge className="bg-yellow-100 text-yellow-600 text-xs"><Coins className="w-3 h-3 mr-1" />{formatNp(room.bet_points)}</Badge>}
-                                      {room.time_per_move > 0 && <Badge className="bg-white text-slate-900 border border-slate-200 text-xs"><Clock className="w-3 h-3 mr-1" />{Math.round(room.time_per_move / 60)} min</Badge>}
-                                    </div>
-                                    {!isOwn ? (
-                                      <Button size="sm" onClick={() => joinMutation.mutate(room)} disabled={joinMutation.isPending} className="bg-emerald-600 hover:bg-emerald-700">
-                                        <Play className="w-3 h-3 mr-1" /> Dołącz
-                                      </Button>
-                                    ) : (
-                                      <Button size="sm" variant="outline" onClick={() => setActiveRoom(room)} className="border-purple-300 text-purple-600 bg-transparent">
-                                        Wróć
-                                      </Button>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm min-w-[520px]">
+                        <thead>
+                          <tr className="text-left text-slate-500 text-xs border-b border-slate-200">
+                            <th className="py-2 pr-2 font-medium">Gra</th>
+                            <th className="py-2 pr-2 font-medium">Gospodarz</th>
+                            <th className="py-2 pr-2 font-medium">Tryb</th>
+                            <th className="py-2 pr-2 font-medium">Stawka</th>
+                            <th className="py-2 pr-2 font-medium">Czas</th>
+                            <th className="py-2 pr-2 font-medium">Limit</th>
+                            <th className="py-2 font-medium text-right">Akcja</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200/80">
+                          {lobbyRoomsFiltered.map((room) => {
+                            const meta = MULTIPLAYER_TYPES[room.game_type];
+                            const isOwn = room.player1_id === user?.id;
+                            const modeBadge = { classic: 'Klasyczna', point_duel: '⚔️ netPunkt', ranked: '🏆 ELO' }[room.game_mode || 'classic'];
+                            return (
+                              <tr key={room.id} data-e2e-room-id={room.id} className="hover:bg-white/60">
+                                <td className="py-2.5 pr-2 text-slate-900 font-medium">{meta?.name || room.game_type}</td>
+                                <td className="py-2.5 pr-2 text-slate-800">{roomPlayerLabel(room, 1, '—')}</td>
+                                <td className="py-2.5 pr-2 text-slate-600">{modeBadge}</td>
+                                <td className="py-2.5 pr-2">{room.bet_points > 0 ? formatNp(room.bet_points) : '—'}</td>
+                                <td className="py-2.5 pr-2 text-slate-600">{room.time_per_move > 0 ? `${Math.round(room.time_per_move / 60)} min/ruch` : '—'}</td>
+                                <td className="py-2.5 pr-2 font-mono text-xs text-amber-700">{lobbyWaitLabel(room)}</td>
+                                <td className="py-2.5 text-right">
+                                  {!isOwn ? (
+                                    <Button size="sm" onClick={() => joinMutation.mutate(room)} disabled={joinMutation.isPending} className="bg-emerald-600 hover:bg-emerald-700 h-8">
+                                      <Play className="w-3 h-3 mr-1" /> Dołącz
+                                    </Button>
+                                  ) : (
+                                    <Button size="sm" variant="outline" onClick={() => setActiveRoom(room)} className="border-purple-300 text-purple-600 h-8">
+                                      Wróć
+                                    </Button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
                   )}
                 </CardContent>
               </Card>
+              </motion.div>
 
               <Button onClick={() => setShowCreate(true)} className="w-full bg-gradient-to-r from-purple-600 to-cyan-600">
                 <Plus className="w-4 h-4 mr-2" /> Nowa gra multiplayer
@@ -1165,6 +1264,7 @@ export default function Games() {
           {/* ── RANKING ───────────────────────────────────────────────────── */}
           {mainTab === 'ranking' && (
             <motion.div key="ranking" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
+              <EloSystemInfo compact className="mb-2" />
               <GameRankings />
               <MultiplayerLeaderboard currentUserId={user?.id} />
             </motion.div>

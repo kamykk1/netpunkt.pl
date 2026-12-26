@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { gameAction } from '@/api/gameActions';
 import { Badge } from "@/components/ui/badge";
 import TurnClock from '@/components/games/TurnClock.jsx';
+import { playerLabel } from '@/lib/playerDisplay';
 
 const SYMBOLS = {
   K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',
@@ -170,7 +171,7 @@ export default function ChessGame({room,currentUser,opponent,onGameEnd}){
       <div className="flex items-center justify-between text-xs px-1">
         <div className="flex items-center gap-2">
           <div className={`w-4 h-4 rounded border-2 ${myColor==='w'?'bg-stone-100 border-stone-400':'bg-stone-800 border-stone-500'}`}/>
-          <span className="text-slate-600 font-medium">{currentUser?.game_nick||currentUser?.display_name||currentUser?.full_name||'Ty'}</span>
+          <span className="text-slate-600 font-medium">{playerLabel(currentUser, 'Ty')}</span>
           <span className="text-slate-500">({myColor==='w'?'Białe':'Czarne'})</span>
           {myTurn&&status!=='checkmate'&&status!=='stalemate'&&<Badge className="bg-emerald-600 text-white text-[10px] animate-pulse">Twój ruch</Badge>}
           {inCheckNow&&<Badge className="bg-red-600 text-white text-[10px] animate-pulse">SZACH!</Badge>}
@@ -178,7 +179,7 @@ export default function ChessGame({room,currentUser,opponent,onGameEnd}){
         <span className="text-slate-600 font-bold text-xs">VS</span>
         <div className="flex items-center gap-2 flex-row-reverse">
           <div className={`w-4 h-4 rounded border-2 ${myColor==='b'?'bg-stone-100 border-stone-400':'bg-stone-800 border-stone-500'}`}/>
-          <span className="text-slate-600 font-medium">{opponent?.game_nick||opponent?.display_name||opponent?.full_name||'Przeciwnik'}</span>
+          <span className="text-slate-600 font-medium">{playerLabel(opponent, 'Przeciwnik')}</span>
           {!myTurn&&status!=='checkmate'&&status!=='stalemate'&&<Badge className="bg-slate-600 text-slate-900 text-[10px] animate-pulse">Ruch</Badge>}
         </div>
       </div>

@@ -5,6 +5,7 @@ import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { playerLabel } from '@/lib/playerDisplay';
 
 const COLS = 7;
 const EMPTY_BOARD = Array(6).fill(null).map(() => Array(COLS).fill(null));
@@ -17,7 +18,7 @@ function parseBoard(room) {
   }
 }
 
-const playerName = (u) => u?.game_nick || u?.display_name || u?.full_name || 'Przeciwnik';
+const playerName = (u) => playerLabel(u, 'Przeciwnik');
 
 export default function Connect4Game({ room, currentUser, opponent, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);

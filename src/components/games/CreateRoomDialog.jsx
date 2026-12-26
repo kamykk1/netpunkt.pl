@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Lock, Plus, Loader2, Swords, Trophy, Gamepad2 } from 'lucide-react';
 import { MULTIPLAYER_TYPES, defaultMaxPlayers } from '@/lib/gameCatalog';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
 
 const GAME_MODES = [
   {
@@ -171,9 +172,12 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
           )}
 
           {form.game_mode === 'ranked' && (
-            <div className="p-3 rounded-xl bg-cyan-500/5 border border-cyan-200">
-              <p className="text-cyan-600 text-sm font-medium mb-1">🏆 Tryb rankingowy ELO</p>
-              <p className="text-slate-500 text-xs">Wynik tej gry wpłynie na Twój ranking ELO. Twoje aktualne ELO: <span className="text-slate-900 font-bold">{user?.elo_rating || 1000}</span></p>
+            <div className="space-y-2">
+              <div className="p-3 rounded-xl bg-cyan-500/5 border border-cyan-200">
+                <p className="text-cyan-600 text-sm font-medium mb-1">🏆 Tryb rankingowy ELO</p>
+                <p className="text-slate-500 text-xs">Twoje aktualne ELO: <span className="text-slate-900 font-bold">{user?.elo_rating || 1000}</span></p>
+              </div>
+              <EloSystemInfo compact />
             </div>
           )}
 

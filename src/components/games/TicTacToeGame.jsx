@@ -5,6 +5,7 @@ import UserAvatar from '@/components/profile/UserAvatar.jsx';
 import { gameAction } from '@/api/gameActions';
 import TurnClock from './TurnClock.jsx';
 import { useLiveRoom } from './useLiveRoom.js';
+import { playerLabel } from '@/lib/playerDisplay';
 
 function parseBoard(room) {
   try {
@@ -14,7 +15,7 @@ function parseBoard(room) {
   }
 }
 
-const playerName = (u) => u?.game_nick || u?.display_name || u?.full_name || 'Przeciwnik';
+const playerName = (u) => playerLabel(u, 'Przeciwnik');
 
 export default function TicTacToeGame({ room, currentUser, opponent, onGameEnd }) {
   const [live, setLive] = useLiveRoom(room);
