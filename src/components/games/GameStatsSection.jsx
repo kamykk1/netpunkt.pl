@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, Gamepad2 } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const GAME_LABELS = {
   battleship: { name: 'Okręty', icon: '⚓' },
@@ -151,7 +152,12 @@ export default function GameStatsSection({ userId }) {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-yellow-600 font-bold text-sm">{s.best} netPunktów</p>
+                      <NetPunktAmount
+                        value={s.best}
+                        numberClassName="text-amber-600 font-bold text-sm"
+                        iconClassName="w-3.5 h-3.5 text-amber-500 shrink-0"
+                        wordClassName="text-amber-600 font-bold text-sm"
+                      />
                       <p className="text-slate-500 text-xs">najlepszy wynik</p>
                     </div>
                   </div>

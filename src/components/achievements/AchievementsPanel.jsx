@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Trophy, Lock, Gift } from 'lucide-react';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { toast } from 'sonner';
 
 const RARITY_COLORS = {
@@ -107,14 +108,35 @@ export default function AchievementsPanel({ user }) {
                         </div>
                       )}
                       {unlocked && ach.reward_value > 0 && (
-                        <p className="text-emerald-600 text-xs mt-1 flex items-center gap-1"><Gift className="w-3 h-3" /> Nagroda: {ach.reward_description || `${ach.reward_value} netPunktów`}</p>
+                        <p className="text-emerald-600 text-xs mt-1 flex items-center gap-1 flex-wrap">
+                          <Gift className="w-3 h-3 shrink-0" />
+                          <span>Nagroda:</span>
+                          {ach.reward_description ? (
+                            <span>{ach.reward_description}</span>
+                          ) : (
+                            <NetPunktAmount
+                              value={ach.reward_value}
+                              numberClassName="font-semibold"
+                              iconClassName="w-3 h-3 text-amber-500 shrink-0"
+                              wordClassName="text-xs font-semibold"
+                            />
+                          )}
+                        </p>
                       )}
                     </div>
                   </div>
                   {unlocked && ua && !ua.reward_claimed && ach.reward_type === 'points' && ach.reward_value > 0 && (
                     <Button size="sm" onClick={() => claimMutation.mutate(ua)} disabled={claimMutation.isPending}
-                      className="w-full mt-3 bg-gradient-to-r from-yellow-600 to-amber-500 text-white text-xs h-7">
-                      <Gift className="w-3 h-3 mr-1" /> Odbierz {ach.reward_value} netPunktów
+                      className="w-full mt-3 bg-gradient-to-r from-yellow-600 to-amber-500 text-white text-xs h-auto min-h-7 py-1.5 flex flex-wrap items-center justify-center gap-1">
+                      <Gift className="w-3 h-3 mr-1 shrink-0" /> Odbierz{' '}
+                      <NetPunktAmount
+                        value={ach.reward_value}
+                        showWord
+                        className="inline-flex"
+                        numberClassName="font-semibold"
+                        iconClassName="w-3 h-3 text-amber-500 shrink-0"
+                        wordClassName="text-xs font-semibold"
+                      />
                     </Button>
                   )}
                 </div>
