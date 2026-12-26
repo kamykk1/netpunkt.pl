@@ -1,6 +1,8 @@
 -- Rozliczenie i lobby dla gier 3–4 os. (wymaga …26210000).
 
-CREATE OR REPLACE FUNCTION public.list_public_waiting_game_rooms(p_limit int DEFAULT 40)
+DROP FUNCTION IF EXISTS public.list_public_waiting_game_rooms(int);
+
+CREATE FUNCTION public.list_public_waiting_game_rooms(p_limit int DEFAULT 40)
 RETURNS TABLE (
   id uuid,
   game_type text,

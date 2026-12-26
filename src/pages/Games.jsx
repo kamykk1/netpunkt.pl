@@ -1144,7 +1144,13 @@ export default function Games() {
                                 <td className="py-2.5 pr-2 text-slate-600">{modeBadge}</td>
                                 <td className="py-2.5 pr-2">{room.bet_points > 0 ? formatNp(room.bet_points) : '—'}</td>
                                 <td className="py-2.5 pr-2 text-slate-600">{room.time_per_move > 0 ? `${Math.round(room.time_per_move / 60)} min/ruch` : '—'}</td>
-                                <td className="py-2.5 pr-2 font-mono text-xs text-amber-700">{lobbyWaitLabel(room)}</td>
+                                <td className="py-2.5 pr-2 font-mono text-xs text-amber-700">
+                                  <span className="text-slate-600">
+                                    {(room.seated_players ?? (room.player2_id ? 2 : 1))}/{room.max_players || 2}
+                                  </span>
+                                  {' · '}
+                                  {lobbyWaitLabel(room)}
+                                </td>
                                 <td className="py-2.5 text-right">
                                   {!isOwn ? (
                                     <Button size="sm" onClick={() => joinMutation.mutate(room)} disabled={joinMutation.isPending} className="bg-emerald-600 hover:bg-emerald-700 h-8">
