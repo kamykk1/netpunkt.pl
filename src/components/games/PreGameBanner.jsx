@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import AdSenseUnit from '@/components/ads/AdSenseUnit.jsx';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -26,8 +27,6 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
   const [error, setError] = useState('');
   const [finishing, setFinishing] = useState(false);
   const startedRef = useRef(false);
-  const adContainerRef = useRef(null);
-  const adsenseLoadedRef = useRef(false);
 
   const { data: siteSettings = [] } = useQuery({
     queryKey: ['siteSettings'],
@@ -94,39 +93,6 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
     const t = setTimeout(() => setRemaining((r) => r - 1), 1000);
     return () => clearTimeout(t);
   }, [phase, remaining]);
-
-  useEffect(() => {
-    if (!marketingCookiesAllowed() || adSource !== 'adsense' || phase !== 'watching' || !adsenseClient || !adsenseSlot) return;
-    if (adsenseLoadedRef.current) return;
-    const tryLoad = () => {
-      if (!adContainerRef.current) return false;
-      adContainerRef.current.innerHTML = '';
-      const ins = document.createElement('ins');
-      ins.className = 'adsbygoogle';
-      ins.style.display = 'block';
-      ins.setAttribute('data-ad-client', adsenseClient);
-      ins.setAttribute('data-ad-slot', adsenseSlot);
-      ins.setAttribute('data-ad-format', 'auto');
-      ins.setAttribute('data-full-width-responsive', 'true');
-      adContainerRef.current.appendChild(ins);
-      try {
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-        adsenseLoadedRef.current = true;
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    if (!document.getElementById('adsbygoogle-script')) {
-      const s = document.createElement('script');
-      s.id = 'adsbygoogle-script';
-      s.async = true;
-      s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`;
-      s.crossOrigin = 'anonymous';
-      document.head.appendChild(s);
-      s.onload = () => setTimeout(tryLoad, 100);
-    } else setTimeout(tryLoad, 100);
-  }, [adSource, phase, adsenseClient, adsenseSlot]);
 
   const progress = totalSec > 0 ? ((totalSec - remaining) / totalSec) * 100 : 100;
 
@@ -205,17 +171,21 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
 
         <div className="p-4 space-y-4">
           {phase === 'loading' && (
-            <p className="text-center text-sm text-slate-500 py-8">Ładowanie reklamy partnera…</p>
+            <p className="text-center text-sm text-slate-500 py-8">
+              {isAdSense ? 'Ładowanie reklamy Google…' : 'Ładowanie reklamy partnera…'}
+            </p>
           )}
 
           {phase !== 'loading' && (
             <>
               <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
                 {isAdSense && adsenseClient && adsenseSlot ? (
-                  <div className="space-y-1">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-500 px-1">Reklama</p>
-                    <div ref={adContainerRef} className="min-h-[180px] flex items-center justify-center p-2" />
-                  </div>
+                  <AdSenseUnit
+                    clientId={adsenseClient}
+                    slotId={adsenseSlot}
+                    minHeight={180}
+                    className="p-1"
+                  />
                 ) : isAdSense ? (
                   <p className="text-sm text-amber-800 p-4 text-center">
                     Uzupełnij Client ID i Slot w panelu admina (Ustawienia → reklamy przed grą → AdSense) oraz włącz przełącznik AdSense.
@@ -283,8 +253,8 @@ export default function PreGameBanner({ gameName, gameIcon, gameContext, onStart
 
               <p className="text-[10px] text-center text-slate-400">
                 {isAdSense
-                  ? 'Wyświetlamy reklamę Google AdSense — treść gry jest oddzielona od reklamy; po odliczeniu możesz kontynuować.'
-                  : 'netPunkt zarabia na prowizji od partnerów afiliacyjnych. Dzięki temu gry pozostają darmowe.'}
+                  ? 'Reklama Google AdSense — przychód trafia do operatora serwisu; za samo obejrzenie nie przyznajemy netPunktów. Po odliczeniu możesz kontynuować grę.'
+                  : 'Reklama partnerska — prowizja od partnera; część trafia do użytkowników jako netPunkt (cashback/oferty). Dzięki temu gry pozostają darmowe.'}
               </p>
             </>
           )}

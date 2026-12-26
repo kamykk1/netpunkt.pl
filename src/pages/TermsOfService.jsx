@@ -42,8 +42,10 @@ export default function TermsOfService() {
       <section>
         <h2 className="text-lg font-semibold">§5. Gry i reklamy</h2>
         <p>
-          Przed uruchomieniem wybranych gier może wyświetlić się reklama (np. Google AdSense) lub krótka prezentacja oferty partnera.
-          Gra rozpoczyna się po upływie wskazanego czasu lub kliknięciu „Kontynuuj grę”. Zasady gier opisuje osobna strona „Zasady gier”.
+          Przed uruchomieniem wybranych gier może wyświetlić się reklama Google AdSense lub prezentacja oferty partnera afiliacyjnego.
+          Gra rozpoczyna się po upływie wskazanego czasu lub kliknięciu „Kontynuuj grę”. Reklamy AdSense służą monetyzacji serwisu — nie stanowią nagrody w programie punktowym
+          i nie dają prawa do netPunktów. Nagrody za reklamy partnerskie (PTC) opisuje osobno regulamin sekcji „Zarabiaj”.
+          Zasady gier opisuje strona „Zasady gier”.
         </p>
       </section>
       <section>

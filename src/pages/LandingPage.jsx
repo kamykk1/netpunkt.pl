@@ -13,6 +13,8 @@ import {
   buildDefaultLandingPageConfig,
   parseLandingPageConfig,
 } from '@/lib/landingPageConfig';
+import AdSenseUnit from '@/components/ads/AdSenseUnit.jsx';
+import { usePublicAdSenseSettings } from '@/hooks/usePublicAdSenseSettings';
 
 const LANDING_DEFAULTS = {
   landing_hero_top: 'Poznawaj nowych ludzi :)',
@@ -29,6 +31,7 @@ const LANDING_DEFAULTS = {
 export default function LandingPage() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
+  const adSense = usePublicAdSenseSettings();
   const [scrolled, setScrolled] = useState(false);
   const [content, setContent] = useState(LANDING_DEFAULTS);
   const [bannerConfig, setBannerConfig] = useState(() => buildDefaultLandingPageConfig());
@@ -159,6 +162,21 @@ export default function LandingPage() {
           <LandingEarnMethodsCarousel earnConfig={bannerConfig.slides?.earn_methods} />
         </div>
       </section>
+
+      {adSense.canShowLanding && !isAuthenticated ? (
+        <section className="py-6 px-4 bg-slate-50 border-y border-slate-200" aria-label="Reklama">
+          <div className="max-w-3xl mx-auto">
+            <AdSenseUnit
+              clientId={adSense.clientId}
+              slotId={adSense.slotLanding}
+              minHeight={100}
+            />
+            <p className="text-[10px] text-center text-slate-400 mt-2">
+              Przychód z reklam Google nie jest dzielony z użytkownikami — służy utrzymaniu serwisu.
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       {/* CTA */}
       <section className="py-24 px-4 bg-slate-100">
