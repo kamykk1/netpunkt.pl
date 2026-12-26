@@ -14,6 +14,7 @@ import CreateRoomDialog from '@/components/games/CreateRoomDialog.jsx';
 import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
 import { trackGameEvent, recordGameSession } from '@/components/games/gameAnalytics.jsx';
 import GameChat from '@/components/games/GameChat.jsx';
+import GameRoomAddFriends from '@/components/games/GameRoomAddFriends.jsx';
 import ReportModal from '@/components/games/ReportModal.jsx';
 import BattleshipGame from '@/components/games/BattleshipGame.jsx';
 import TicTacToeGame from '@/components/games/TicTacToeGame.jsx';
@@ -897,6 +898,7 @@ export default function Games() {
                 </Card>
               </div>
               <div>
+                <GameRoomAddFriends room={activeRoom} currentUser={user} opponent={opponent} />
                 <GameChat
                   roomId={activeRoom.id}
                   currentUser={user}
