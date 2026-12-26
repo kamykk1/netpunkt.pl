@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
-  ShoppingBag, Coins, Star, Zap, Gift, Crown, Tag, Search,
+  ShoppingBag, Star, Zap, Gift, Crown, Tag, Search,
   Loader2, ShoppingCart, Check, ExternalLink, Grid3X3, List, Package, Lock, Sparkles, X, Store,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const PRODUCT_TYPE_CONFIG = {
   vip:           { name: 'VIP',           icon: Crown,      color: 'from-yellow-500 to-amber-600',  badge: 'bg-yellow-100 text-yellow-300' },
@@ -54,11 +55,13 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
         </div>
         <div className="flex items-center gap-4 flex-shrink-0">
           <div className="text-right">
-            <div className="flex items-center gap-1 text-yellow-600 font-bold">
-              <Coins className="w-4 h-4" />
-              <span>{Number(product.points_price).toLocaleString()}</span>
-            </div>
-            <p className="text-slate-500 text-xs">netPunktów</p>
+            <NetPunktAmount
+              value={product.points_price}
+              showWord={false}
+              numberClassName="font-bold text-yellow-600"
+              iconClassName="w-4 h-4 text-amber-500 shrink-0"
+              className="text-yellow-600"
+            />
           </div>
           <Button onClick={() => onBuy(product)} disabled={!affordable || alreadyOwned}
             size="sm" className={`${affordable && !alreadyOwned ? `bg-gradient-to-r ${config.color}` : 'bg-slate-200'} text-slate-900 min-w-24`}>
@@ -107,11 +110,13 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
 
           {/* Price */}
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-1.5 text-yellow-600">
-              <Coins className="w-5 h-5" />
-              <span className="font-bold text-xl">{Number(product.points_price).toLocaleString()}</span>
-              <span className="text-slate-500 text-sm">netPunktów</span>
-            </div>
+            <NetPunktAmount
+              value={product.points_price}
+              showWord={false}
+              numberClassName="font-bold text-xl text-yellow-600"
+              iconClassName="w-5 h-5 text-amber-500 shrink-0"
+              className="text-yellow-600"
+            />
             {product.cash_price > 0 && (
               <span className="text-slate-500 text-xs">lub {(product.cash_price / 100).toFixed(2)} zł</span>
             )}
@@ -198,11 +203,12 @@ export default function RewardsCatalog() {
               </div>
               <div className="flex items-center gap-3">
                 <div className="px-5 py-3 bg-gradient-to-r from-yellow-500/20 to-amber-500/20 rounded-2xl border border-yellow-500/30">
-                  <div className="flex items-center gap-2">
-                    <Coins className="w-5 h-5 text-yellow-600" />
-                    <span className="font-bold text-slate-900 text-xl">{(user?.points_balance || 0).toLocaleString()}</span>
-                    <span className="text-slate-500">netPunktów</span>
-                  </div>
+                  <NetPunktAmount
+                    value={user?.points_balance || 0}
+                    showWord={false}
+                    numberClassName="font-bold text-slate-900 text-xl"
+                    iconClassName="w-5 h-5 text-amber-500 shrink-0"
+                  />
                   <p className="text-slate-500 text-xs text-center mt-0.5">Twoje saldo</p>
                 </div>
               </div>

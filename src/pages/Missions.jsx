@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const MISSION_ICONS = {
   view_ads: Eye,
@@ -141,8 +142,14 @@ export default function Missions() {
                     <h3 className="font-semibold text-slate-900">{mission.title}</h3>
                     <p className="text-slate-500 text-sm">{mission.description}</p>
                   </div>
-                  <Badge className={`bg-gradient-to-r ${colorClass} text-slate-900`}>
-                    +{mission.points_reward} netPunktów
+                  <Badge className={`bg-gradient-to-r ${colorClass} text-slate-900 inline-flex items-center gap-1`}>
+                    <NetPunktAmount
+                      value={mission.points_reward}
+                      signed
+                      showWord={false}
+                      numberClassName="font-semibold"
+                      iconClassName="w-3 h-3 text-amber-500 shrink-0"
+                    />
                   </Badge>
                 </div>
                 

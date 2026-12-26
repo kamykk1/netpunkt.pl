@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Lock, Plus, Loader2, Swords, Trophy, Gamepad2 } from 'lucide-react';
 import { MULTIPLAYER_TYPES, defaultMaxPlayers } from '@/lib/gameCatalog';
+import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const GAME_MODES = [
   {
@@ -148,7 +149,11 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
                     className="bg-slate-100 border-yellow-500/30 text-slate-900 mt-1" />
                 </div>
               </div>
-              <p className="text-slate-500 text-xs">Twoje saldo: {(user?.points_balance || 0).toLocaleString()} netPunktów • Przy remisie stawka wraca do obu graczy</p>
+              <p className="text-slate-500 text-xs flex flex-wrap items-center gap-1">
+                <span>Twoje saldo:</span>
+                <NetPunktAmount value={user?.points_balance || 0} showWord={false} numberClassName="text-xs font-medium" iconClassName="w-3 h-3 text-amber-500 shrink-0" />
+                <span>• Przy remisie stawka wraca do obu graczy</span>
+              </p>
             </div>
           )}
 
@@ -158,7 +163,10 @@ export default function CreateRoomDialog({ open, onClose, user, onCreate, isPend
               <Input type="number" min="0" step="10" inputMode="numeric" value={form.bet_points}
                 onChange={e => setStake(e.target.value)}
                 className="bg-slate-100 border-purple-200 text-slate-900" placeholder="0 = bez stawki" />
-              <p className="text-slate-500 text-xs">Twoje saldo: {(user?.points_balance || 0).toLocaleString()} netPunktów</p>
+              <p className="text-slate-500 text-xs flex flex-wrap items-center gap-1">
+                <span>Twoje saldo:</span>
+                <NetPunktAmount value={user?.points_balance || 0} showWord={false} numberClassName="text-xs font-medium" iconClassName="w-3 h-3 text-amber-500 shrink-0" />
+              </p>
             </div>
           )}
 
