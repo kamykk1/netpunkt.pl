@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { usePageSeo } from '@/hooks/usePageSeo';
+import { useJsonLd } from '@/hooks/useJsonLd';
+import { gameRulesHubJsonLd } from '@/lib/seoJsonLd';
 import { GAME_RULES } from '@/lib/gameRulesContent';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
@@ -10,6 +12,8 @@ import { Button } from '@/components/ui/button';
 
 /** Publiczny katalog zasad gier — treść edukacyjna widoczna bez logowania (AdSense / SEO). */
 export default function GameRulesHub() {
+  const rulesJsonLd = useMemo(() => gameRulesHubJsonLd(), []);
+  useJsonLd(rulesJsonLd);
   usePageSeo({
     title: 'Zasady gier online — netpunkt.pl',
     description:
