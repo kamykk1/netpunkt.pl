@@ -11,7 +11,7 @@ function createRoomDialog(page) {
 }
 
 /** Cookie banner + nawigacja (baner zasłania przyciski na /login i /Games). */
-async function gotoApp(page, path) {
+export async function gotoApp(page, path) {
   await ensureCookieConsentForTests(page);
   await page.goto(path);
   await dismissCookieBannerIfVisible(page);
