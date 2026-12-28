@@ -253,4 +253,10 @@ for n in 2 3 4; do
   ensure_slot "$n"
 done
 
-info "Zapisano ${E2E_ENV}. Uruchom: sudo bash ${ROOT}/deploy/run-e2e-games-vps.sh"
+info "Zapisano ${E2E_ENV}."
+if [[ -x "${ROOT}/deploy/verify-e2e-test-users.sh" ]]; then
+  bash "${ROOT}/deploy/verify-e2e-test-users.sh"
+else
+  info "Uruchom weryfikację: sudo bash ${ROOT}/deploy/verify-e2e-test-users.sh"
+fi
+info "Testy gier: sudo bash ${ROOT}/deploy/run-e2e-games-vps.sh"
