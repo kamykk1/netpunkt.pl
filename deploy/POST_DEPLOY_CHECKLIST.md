@@ -41,9 +41,9 @@ Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji 
 ### Cron — porzucanie pokoi bez otwartej Strefy gier
 
 ```bash
-sudo chmod +x /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh
 sudo bash /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh
-# crontab: patrz deploy/abandon-stale-game-rooms-cron.example
+sudo bash /opt/netpunkt-src/deploy/install-abandon-stale-game-rooms-cron.sh
+# (ręcznie: deploy/abandon-stale-game-rooms-cron.example)
 ```
 
 ## Testy E2E na VPS (Playwright)

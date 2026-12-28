@@ -49,7 +49,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 | Produkcja (core+extended) | `run-e2e-prod-vps.sh` (53+72 z setupem) |
 | Pełna regresja | `run-e2e-vps.sh` (wszystkie specy z `e2e/`) |
 | CI GitHub Actions | `.github/workflows/ci.yml` — lint, build, smoke gość |
-| TTL pokoi lobby | `games_waiting_room_ttl_minutes` (admin) + `abandon_stale_game_rooms`; cron: `deploy/abandon-stale-game-rooms-cron.sh` |
+| TTL pokoi lobby | `games_waiting_room_ttl_minutes` + `abandon_stale_game_rooms`; `install-abandon-stale-game-rooms-cron.sh` |
 
 **Weryfikacja na VPS:** po `update-vps.sh` uruchom `run-e2e-prod-vps.sh` oraz (jednorazowo) skonfiguruj cron TTL.
 
