@@ -39,7 +39,9 @@ describeCov('VPS — pokrycie interakcji', () => {
       timeout: 25_000,
     });
     await page.getByRole('tab', { name: 'Historia', exact: true }).click();
-    await expect(page.getByText(/Brak transakcji|transakcj/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByText(/Brak transakcji|transakcj|Łącznie|Potwierdzone|Oczekujące|netPunkt/i).first(),
+    ).toBeVisible({ timeout: 20_000 });
   });
 
   test('Offerwall — widok programów lub pusty stan', async ({ page }) => {

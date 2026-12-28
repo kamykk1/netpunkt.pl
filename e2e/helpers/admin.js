@@ -23,9 +23,17 @@ export async function ensureAdminPanel(page) {
  */
 export async function openAdminSidebarTab(page, buttonLabel) {
   const nav = page.getByRole('navigation', { name: 'Nawigacja panelu administracyjnego' });
-  const tab = nav.getByRole('button', { name: buttonLabel, exact: true });
-  await tab.scrollIntoViewIfNeeded();
-  await tab.click();
+  await nav.scrollIntoViewIfNeeded().catch(() => {});
+  let tab = nav.getByRole('button', { name: buttonLabel, exact: true });
+  if ((await tab.count()) === 0) {
+    const search = nav.getByRole('searchbox', { name: 'Szukaj sekcji panelu' });
+    if (await search.isVisible().catch(() => false)) {
+      await search.fill(buttonLabel);
+      tab = nav.getByRole('button', { name: buttonLabel, exact: true });
+    }
+  }
+  await tab.first().scrollIntoViewIfNeeded();
+  await tab.first().click();
 }
 
 /** Treść zakładki ustawień (aktualizator VPS + formularz). */

@@ -73,7 +73,7 @@ export const ADMIN_NAV_GROUPS = [
       },
       {
         value: 'payments',
-        label: 'Wypłace netPunktów',
+        label: 'Wypłaty netPunktów',
         icon: CreditCard,
         keywords: 'wypłata paypal przelew oczekujące',
         badgeKey: 'pendingPayments',

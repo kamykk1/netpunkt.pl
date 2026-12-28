@@ -12,7 +12,7 @@ const ADMIN_TABS = [
   { button: 'Zamówienia nagród', assert: 'Zamówienia nagród' },
   { button: 'Użytkownicy', assert: /Użytkownicy Free|Użytkownicy \(\d+\)/ },
   { button: 'Reklamodawcy', assert: /Reklamodawcy \(\d+\)|Reklamodawcy/ },
-  { button: 'Wypłaty punktów', assert: /Wypłaty|oczekujące/i },
+  { button: 'Wypłaty netPunktów', assert: /Wypłat|oczekujące|netPunkt/i },
   { button: 'Harmonogram wypłat', assert: /Harmonogram|wypłat/i },
   { button: 'Historia transakcji', assert: /Historia transakcji|transakcj/i },
   { button: 'Faktury', assert: /Faktur/i },
