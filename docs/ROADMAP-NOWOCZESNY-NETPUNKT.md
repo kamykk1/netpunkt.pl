@@ -45,9 +45,10 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 |--------|------|
 | Rdzeń E2E na VPS | **53/53** — `run-e2e-core-vps.sh` (smoke, auth, nawigacja, trasy, paczka gier) |
 | Copy UI w testach | Dopasowanie EarnAds / PointsHistory / Profil (`CardTitle` ≠ heading) |
-| Paczka extended | `run-e2e-extended-vps.sh` — `extended-*`, `admin-tabs` |
-| Pełna regresja | `run-e2e-vps.sh` (rdzeń + extended + admin, ~102+ z setupem) |
-| CI GitHub Actions | **Do rozważenia** — opcjonalny job po deploy |
+| Paczka extended | **72** — `run-e2e-extended-vps.sh` |
+| Produkcja (core+extended) | `run-e2e-prod-vps.sh` (53+72 z setupem) |
+| Pełna regresja | `run-e2e-vps.sh` (wszystkie specy z `e2e/`) |
+| CI GitHub Actions | `.github/workflows/ci.yml` — lint, build, smoke gość |
 | TTL pokoi lobby | `games_waiting_room_ttl_minutes` (admin) + `abandon_stale_game_rooms`; cron: `deploy/abandon-stale-game-rooms-cron.sh` |
 
 ## Wdrożenie na VPS

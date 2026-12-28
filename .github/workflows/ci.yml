@@ -1,0 +1,38 @@
+# Lint i build na każdym PR / push do main. E2E produkcyjne — tylko na VPS (deploy/run-e2e-*-vps.sh).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Instalacja zależności
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Produkcja (vite build)
+        run: npm run build
+
+      - name: Smoke E2E (gość, preview)
+        run: npx playwright install chromium && npx playwright install-deps chromium && npx playwright test e2e/smoke.spec.js --grep "jako gość|strona główna|mapa routingu"
+        env:
+          CI: true

@@ -55,8 +55,9 @@ sudo bash /opt/netpunkt-src/deploy/verify-e2e-test-users.sh
 ```bash
 sudo bash /opt/netpunkt-src/deploy/run-e2e-games-vps.sh   # ~21 testów gier (multi + lobby)
 sudo bash /opt/netpunkt-src/deploy/run-e2e-core-vps.sh   # rdzeń: 53 (smoke, auth, trasy, gry)
-sudo bash /opt/netpunkt-src/deploy/run-e2e-extended-vps.sh  # extended-* + admin-tabs
-sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh        # pełna regresja (~102+ z setupem)
+sudo bash /opt/netpunkt-src/deploy/run-e2e-extended-vps.sh  # extended-* + admin-tabs (72)
+sudo bash /opt/netpunkt-src/deploy/run-e2e-prod-vps.sh   # rdzeń + extended (paczka produkcyjna)
+sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh        # pełna regresja (wszystkie specy e2e/)
 ```
 
 Brak `_3` / `_4` w `e2e.env` → specy 3-5-8 / Pan są **pomijane** (skip), nie psują całej paczki.
