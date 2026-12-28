@@ -35,8 +35,8 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 ## Faza D — UX „nowoczesny”
 
-- Wspólny layout planszy (`GameBoardShell`)
-- Ciemny/jasny motyw gier spójny z design system
+- ~~Wspólny layout planszy~~ — `GameBoardShell` w Strefie gier (multiplayer)
+- ~~Ciemny/jasny motyw gier~~ — przełącznik w shellu, `localStorage`
 - Lobby z filtrami i szybkim matchmakingiem
 
 ## Wdrożenie na VPS
