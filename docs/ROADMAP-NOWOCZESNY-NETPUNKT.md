@@ -15,14 +15,14 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 |--------|------|
 | Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
 | 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
-| Testy | SQL: settle 4 os., kulki solo; E2E: `run-e2e-core-vps.sh` (smoke+auth+gry) lub `run-e2e-games-vps.sh`; pełny `run-e2e-vps.sh` (+ extended, admin) |
+| Testy | SQL: settle 4 os.; E2E gry **18/18** na VPS (`run-e2e-games-vps.sh`, grudzień 2026); rdzeń: `run-e2e-core-vps.sh`; pełny `run-e2e-vps.sh` |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
 2. ~~**358 / Makao / Pan**~~ — lobby + w grze: `games-makao-multi`, `games-game358-multi`, `games-pan-multi` (konta E2E _2…_4 w `e2e.env.example`)
 3. ~~**Mahjong**~~ — E2E lobby + 2 konta + wymiana tur; dalej: opcjonalnie win / `run-e2e-games-vps.sh` w CI
-4. **Brydż / Kierki** — Kierki: lobby E2E (`games-karciane-lobby`); dalej: multi 4 os. (faza pass) / Brydż
+4. **Brydż / Kierki** — Kierki: lobby + **`games-kierki-multi`** (4 os., pass + lewa); Brydż — osobny silnik
 
 Każda gra: edge `game-action` → migracja triggera → komponent React → wpis w `gameCatalog` → zasady → SEO (opcjonalny URL `/Games?type=…`).
 

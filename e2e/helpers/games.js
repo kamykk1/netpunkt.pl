@@ -499,6 +499,46 @@ export async function expectAnyPlayerOnTurn(pages, gameTestId, timeoutMs = 45_00
     .toBeTruthy();
 }
 
+const KIERKI_GAME = 'kierki-game';
+
+/** Kierki — jeśli widoczna faza pass, zaznacz 3 karty i prześlij. */
+export async function kierkiCompletePassPhase(page) {
+  const root = cardGameRoot(page, KIERKI_GAME);
+  if (!(await root.isVisible().catch(() => false))) return;
+  const passBtn = root.getByRole('button', { name: 'Przekaż wybrane 3 karty' });
+  if (!(await passBtn.isVisible({ timeout: 1500 }).catch(() => false))) return;
+  const cards = root.locator('button.min-w-\\[46px\\]');
+  if ((await cards.count()) < 3) return;
+  await cards.nth(0).click();
+  await cards.nth(1).click();
+  await cards.nth(2).click();
+  if (await passBtn.isEnabled().catch(() => false)) {
+    await passBtn.click();
+  }
+}
+
+/** Wszyscy gracze kończą pass → faza „Lewy” na którejś karcie. */
+export async function kierkiWaitPlayPhase(pages, timeoutMs = 120_000) {
+  await expect
+    .poll(
+      async () => {
+        for (const p of pages) {
+          await kierkiCompletePassPhase(p);
+        }
+        for (const p of pages) {
+          const status = await cardGameRoot(p, KIERKI_GAME)
+            .locator('p.text-center.text-xs')
+            .textContent()
+            .catch(() => '');
+          if (status && /Lewy/.test(status) && !/Przekaż 3 karty/.test(status)) return true;
+        }
+        return false;
+      },
+      { timeout: timeoutMs, intervals: [500, 1000, 2000] },
+    )
+    .toBeTruthy();
+}
+
 function makaoHandCards(page) {
   return cardGameRoot(page, MAKAO_GAME).locator('button.min-w-\\[46px\\]');
 }
