@@ -51,7 +51,9 @@ BEGIN
 END;
 $fn$;
 
-CREATE OR REPLACE FUNCTION public.list_public_waiting_game_rooms(p_limit int DEFAULT 40)
+DROP FUNCTION IF EXISTS public.list_public_waiting_game_rooms(int);
+
+CREATE FUNCTION public.list_public_waiting_game_rooms(p_limit int DEFAULT 40)
 RETURNS TABLE (
   id uuid,
   game_type text,
@@ -73,6 +75,7 @@ RETURNS TABLE (
   player1_elo numeric,
   player2_elo numeric,
   max_players integer,
+  seated_players integer,
   created_by uuid,
   created_date timestamptz,
   updated_date timestamptz
@@ -103,6 +106,10 @@ AS $$
     gr.player1_elo,
     gr.player2_elo,
     gr.max_players,
+    COALESCE(
+      NULLIF(jsonb_array_length(COALESCE(NULLIF(btrim(gr.game_state), '')::jsonb->'players', '[]'::jsonb)), 0),
+      CASE WHEN gr.player2_id IS NOT NULL AND btrim(gr.player2_id) <> '' THEN 2 ELSE 1 END
+    )::integer AS seated_players,
     gr.created_by,
     gr.created_date,
     gr.updated_date
@@ -113,6 +120,9 @@ AS $$
   ORDER BY gr.created_date DESC
   LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 40), 100));
 $$;
+
+REVOKE ALL ON FUNCTION public.list_public_waiting_game_rooms(int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.list_public_waiting_game_rooms(int) TO anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.game_presence_by_type()
 RETURNS TABLE (game_type text, players_online bigint)
