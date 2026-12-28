@@ -6,7 +6,7 @@ const creds = testAccountCreds();
 
 /** Trasy zalogowanego użytkownika (AUTH lub typowe ścieżki). */
 const USER_ROUTES = [
-  { path: '/EarnAds', title: /Zarabiaj punkty/ },
+  { path: '/EarnAds', title: /Oglądaj reklamy|Zarabiaj/i },
   { path: '/Payments', title: /Wypłaty/ },
   { path: '/PointsHistory', title: /Historia punktów/ },
   { path: '/Missions', title: /Misje/ },

@@ -9,13 +9,14 @@ describeNav('VPS — nawigacja layoutu', () => {
   test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
   test('Header — Centrum finansowe i saldo punktów', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/Dashboard');
     await page.getByRole('link', { name: /Centrum finansowe/i }).first().click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/produktach finansowych/i, {
       timeout: 25_000,
     });
     await page.goto('/Dashboard');
-    await page.getByRole('link', { name: /pkt$/i }).first().click();
+    await page.locator('header a[href="/PointsHistory"]').click();
     await expect(page.getByRole('heading', { name: 'Historia punktów' })).toBeVisible({ timeout: 25_000 });
   });
 
