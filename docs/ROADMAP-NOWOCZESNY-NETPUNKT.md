@@ -39,7 +39,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 - ~~Ciemny/jasny motyw gier~~ — przełącznik w shellu, `localStorage`
 - ~~Lobby z filtrami i szybkim matchmakingiem~~ — filtr + **Szybkie dołączenie** w nagłówku lobby (`quickJoinLobby`)
 
-## Faza E — jakość i regresja (w toku, grudzień 2026)
+## Faza E — jakość i regresja (zamknięta, grudzień 2026)
 
 | Temat | Stan |
 |--------|------|
@@ -51,11 +51,21 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 | CI GitHub Actions | `.github/workflows/ci.yml` — lint, build, smoke gość |
 | TTL pokoi lobby | `games_waiting_room_ttl_minutes` (admin) + `abandon_stale_game_rooms`; cron: `deploy/abandon-stale-game-rooms-cron.sh` |
 
+**Weryfikacja na VPS:** po `update-vps.sh` uruchom `run-e2e-prod-vps.sh` oraz (jednorazowo) skonfiguruj cron TTL.
+
+## Faza F — rozwój ciągły (kolejność sugerowana)
+
+| Temat | Opis |
+|--------|------|
+| Mahjong do końca meczu | Pełna wygrana + opcjonalny E2E (Faza B pkt 3) |
+| Nowe gry / polerka UX | Katalog `gameCatalog.js` — popularity, regulaminy, lazy bundle |
+| Cashback / partnerzy | Sync ofert, UI sklepu (osobne PR-y w main) |
+| Bezpieczeństwo | Audyt RLS, edge — utrzymanie po zmianach w grach |
+
 ## Wdrożenie na VPS
 
 ```bash
-export NETPUNKT_GIT_BRANCH='cursor/modern-games-seo-50a1'
-sudo -E bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 bash /opt/netpunkt-src/deploy/fix-vps-edge-functions.sh
 bash /opt/netpunkt-src/deploy/fix-vps-gateway.sh
 ```
