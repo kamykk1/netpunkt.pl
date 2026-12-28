@@ -1,6 +1,7 @@
 # Przykład crona na VPS — synchronizacja cashback co 6 godzin.
-# 1. Ustaw SYNC_CRON_SECRET w env edge (min. 16 znaków).
-# 2. Podmień TWOJA-DOMENA i WSTAW_SEKRET.
-# 3. sudo crontab -e i wklej linię poniżej.
+# 1. W deploy/stack/.env: SYNC_CRON_SECRET=... (min. 16 znaków)
+# 2. sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+# 3. Ręcznie: sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
+# 4. sudo crontab -e
 
-0 */6 * * * curl -fsS -X POST "https://TWOJA-DOMENA/functions/v1/cashback-sync" -H "X-Sync-Cron-Secret: WSTAW_SEKRET" >> /var/log/netpunkt-cashback-sync.log 2>&1
+0 */6 * * * /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh >> /var/log/netpunkt-cashback-sync.log 2>&1
