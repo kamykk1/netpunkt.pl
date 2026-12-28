@@ -96,7 +96,7 @@ Szczegóły: **`docs/GAME-SECURITY-RLS.md`**.
 
 **Cashback — sync ofert:** `SYNC_CRON_SECRET` w `deploy/stack/.env` → `update-vps.sh` → test `run-cashback-sync-vps.sh`; cron: `deploy/cashback-sync-cron.example`.
 
-Opcjonalny test Mahjong **wygrana** (bez flag test jest pomijany): `ALLOW_MAHJONG_E2E_RIG=1` w `deploy/stack/.env`, `MAHJONG_E2E_RIG=1` w `/etc/netpunkt/e2e.env`, potem `update-vps.sh`.
+Opcjonalny test Mahjong **wygrana** (bez flag test jest pomijany): `ALLOW_MAHJONG_E2E_RIG=1` w `deploy/stack/.env`, `MAHJONG_E2E_RIG=1` w `/etc/netpunkt/e2e.env`, potem `update-vps.sh`. Weryfikacja: `verify-mahjong-e2e-rig-vps.sh`.
 
 ## Metadane wdrożenia
 
