@@ -40,6 +40,30 @@ export function gamesPageJsonLd() {
   ];
 }
 
+/** @param {{ key: string, rules: { title: string, summary: string } }} game */
+export function gamePublicLandingJsonLd(game) {
+  const url = `${SITE_ORIGIN}/Gra/${game.key}`;
+  const title = game.rules.title;
+  return [
+    breadcrumb([
+      { name: 'netPunkt', item: `${SITE_ORIGIN}/` },
+      { name: 'Zasady gier', item: `${SITE_ORIGIN}/GameRulesHub` },
+      { name: title, item: url },
+    ]),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: `${title} online — netPunkt`,
+      url,
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Any',
+      inLanguage: 'pl',
+      description: game.rules.summary,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'PLN' },
+    },
+  ];
+}
+
 export function gameRulesHubJsonLd() {
   return [
     breadcrumb([

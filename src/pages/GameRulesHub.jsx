@@ -5,6 +5,7 @@ import { usePageSeo } from '@/hooks/usePageSeo';
 import { useJsonLd } from '@/hooks/useJsonLd';
 import { gameRulesHubJsonLd } from '@/lib/seoJsonLd';
 import { GAME_RULES } from '@/lib/gameRulesContent';
+import { publicGamePath } from '@/lib/publicGameLanding';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
@@ -50,6 +51,9 @@ export default function GameRulesHub() {
               <AccordionTrigger className="text-left text-slate-900">{game.title}</AccordionTrigger>
               <AccordionContent className="text-slate-600 space-y-4 pb-4">
                 <p className="font-medium text-slate-800">{game.summary}</p>
+                <Link to={publicGamePath(key)} className="text-sm text-purple-700 hover:underline inline-block">
+                  Strona gry (SEO) →
+                </Link>
                 {(game.sections || []).map((sec) => (
                   <div key={sec.heading}>
                     <h3 className="text-sm font-semibold text-slate-900">{sec.heading}</h3>

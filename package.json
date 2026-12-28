@@ -8,6 +8,7 @@
     "dev:ensure": "bash .cursor/dev-ensure.sh",
     "build": "vite build",
     "literaki:dict": "node scripts/generate-literaki-dict.mjs",
+    "sitemap:games": "node scripts/generate-game-sitemap.mjs",
     "lint": "eslint . --quiet",
     "preview": "vite preview",
     "test:e2e": "playwright test",
