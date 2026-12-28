@@ -39,9 +39,7 @@ describeFlows('VPS — przepływy użytkownika', () => {
     await expect(withdraw).toBeVisible();
     if (await withdraw.isEnabled()) {
       await withdraw.click();
-      await expect(page.getByRole('dialog').or(page.getByText(/wypłat|kwot|konto/i).first())).toBeVisible({
-        timeout: 15_000,
-      });
+      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
       await page.keyboard.press('Escape');
     }
   });
