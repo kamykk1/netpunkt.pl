@@ -61,7 +61,13 @@ sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh e2e/games-mahjong-multi.spec.j
 sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh e2e/games-karciane-lobby.spec.js e2e/games-solo-kulki.spec.js
 ```
 
-Dla testów **multi** w `e2e.env`: `E2E_TEST_EMAIL_2` (Mahjong, Makao, KiK); opcjonalnie `_3` (3-5-8), `_4` (Pan) — patrz `deploy/e2e.env.example`.
+Dla testów **multi** w `e2e.env`: `E2E_TEST_EMAIL_2` (Mahjong, Makao, KiK); opcjonalnie `_3` (3-5-8), `_4` (Pan). Brakujące konta na VPS:
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/provision-e2e-test-users.sh
+```
+
+(patrz `deploy/e2e.env.example`).
 
 ## Metadane wdrożenia
 
