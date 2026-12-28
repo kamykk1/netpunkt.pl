@@ -24,6 +24,17 @@ Ustaw co najmniej:
 - `PLAYWRIGHT_BASE_URL=https://netpunkt.pl`
 - `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` (hasło **≥ 10** znaków)
 
+## Mahjong — test wygranej (E2E rig)
+
+Test `games-mahjong-multi.spec.js` („wygrana przez Mam!”) wymaga na VPS:
+
+```bash
+# deploy/stack/.env
+ALLOW_MAHJONG_E2E_RIG=1
+```
+
+Po zmianie: `sudo bash /opt/netpunkt-src/deploy/update-vps.sh` (przebudowa kontenera **edge**). Na produkcji bez tej flagi akcja `rig_win_hand` jest odrzucona — test wtedy nie przejdzie.
+
 ## 2. Kod + konta 2–4
 
 ```bash

@@ -20,6 +20,8 @@ export default function MahjongGame({ room, currentUser, onGameEnd }) {
   const settledRef = useRef(room.status === 'finished');
   const st = useMemo(() => parseState(live), [live.game_state]);
   const myTurn = live.current_turn === currentUser?.id;
+  const e2eRig =
+    typeof localStorage !== 'undefined' && localStorage.getItem('np_e2e_mahjong_rig') === '1';
 
   useEffect(() => {
     gameAction(room.id, 'my_hand').then((r) => { if (r?.hand) setHand(r.hand); }).catch(() => {});
@@ -46,9 +48,20 @@ export default function MahjongGame({ room, currentUser, onGameEnd }) {
       <p className="text-center text-xs text-slate-500">Uproszczony mahjong: dobierz, odrzuć, złóż zwycięską rękę (4 trójki + para).</p>
       {live.status === 'active' && <TurnClock room={live} />}
       {myTurn && (
-        <div className="flex justify-center gap-2">
+        <div className="flex justify-center gap-2 flex-wrap">
           <Button size="sm" disabled={busy} onClick={() => call('draw')}>Dobierz</Button>
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => call('win')}>Mam!</Button>
+          {e2eRig && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              data-testid="mahjong-e2e-rig"
+              onClick={() => call('rig_win_hand')}
+            >
+              E2E rig
+            </Button>
+          )}
         </div>
       )}
       <MotionHand hand={hand} busy={busy} myTurn={myTurn} onDiscard={(t) => call('discard', { suit: t.suit, rank: t.rank })} />

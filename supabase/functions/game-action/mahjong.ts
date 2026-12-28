@@ -54,20 +54,49 @@ function tileKey(t: Tile) {
   return `${t.rank}${t.suit}`;
 }
 
+function canFormMelds(counts: Record<string, number>, meldsLeft: number): boolean {
+  if (meldsLeft === 0) return Object.values(counts).every((n) => n === 0);
+  const key = Object.keys(counts).find((k) => counts[k] > 0);
+  if (!key) return meldsLeft === 0;
+  if (counts[key] >= 3) {
+    const rem = { ...counts };
+    rem[key] -= 3;
+    if (rem[key] === 0) delete rem[key];
+    if (canFormMelds(rem, meldsLeft - 1)) return true;
+  }
+  return false;
+}
+
+/** 14 płytek: 4 trójki + 1 para (uproszczony mahjong netPunkt). */
 function canWin(hand: Tile[]): boolean {
+  if (hand.length !== 14) return false;
   const counts: Record<string, number> = {};
   for (const t of hand) {
     const k = tileKey(t);
     counts[k] = (counts[k] ?? 0) + 1;
   }
-  let triples = 0;
-  let pair = false;
-  for (const n of Object.values(counts)) {
-    if (n >= 3) triples += Math.floor(n / 3);
-    if (n % 3 === 2) pair = true;
-    if (n === 2) pair = true;
+  for (const [pairKey, pairCount] of Object.entries(counts)) {
+    if (pairCount < 2) continue;
+    const rem = { ...counts };
+    rem[pairKey] -= 2;
+    if (rem[pairKey] === 0) delete rem[pairKey];
+    if (canFormMelds(rem, 4)) return true;
   }
-  return hand.length >= 14 && triples >= 4 && pair;
+  return false;
+}
+
+function e2eRigAllowed(): boolean {
+  return Deno.env.get("ALLOW_MAHJONG_E2E_RIG") === "1";
+}
+
+/** Ręka testowa E2E: 4× trójka bambus 1–4 + para 5. */
+function e2eWinningHand(): Tile[] {
+  const hand: Tile[] = [];
+  for (const rank of ["1", "2", "3", "4"]) {
+    for (let i = 0; i < 3; i++) hand.push({ suit: "b", rank });
+  }
+  hand.push({ suit: "b", rank: "5" }, { suit: "b", rank: "5" });
+  return hand;
 }
 
 export function mahjongMyHand(ctx: Ctx): Record<string, unknown> {
@@ -111,6 +140,12 @@ export function mahjongAction(ctx: Ctx): Outcome {
   if (action === "win") {
     if (!canWin(state.hands[uid])) throw new GameError("Ręka nie jest wygrywająca.");
     return { state, turnUid: null, finished: true, winnerId: uid };
+  }
+
+  if (action === "rig_win_hand") {
+    if (!e2eRigAllowed()) throw new GameError("Akcja niedozwolona.");
+    state.hands[uid] = e2eWinningHand();
+    return { state, turnUid: uid, finished: false, response: { hand: state.hands[uid] } };
   }
 
   throw new GameError("draw, discard, win.");
