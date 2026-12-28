@@ -20,7 +20,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
-2. ~~**358 / Makao / Pan**~~ — E2E lobby (`games-karciane-lobby`, Pan `max_players` migracja `…26260000`); dalej: scenariusze w trakcie gry
+2. **358 / Makao / Pan** — E2E lobby (`games-karciane-lobby`); **Makao** w grze 2-os. (`games-makao-multi`); dalej: Pan (4 os.) / 3-5-8 (3 konta E2E)
 3. ~~**Mahjong**~~ — E2E lobby + 2 konta + wymiana tur; dalej: opcjonalnie win / `run-e2e-games-vps.sh` w CI
 4. **Brydż / Kierki** (duże silniki — osobne moduły)
 
