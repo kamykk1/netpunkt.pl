@@ -6,21 +6,21 @@ import { toast } from 'sonner';
 import { sanitizeExternalUrl } from '@/lib/safeUrl';
 import { buildFunctionsUrl, readFunctionsJson, supabaseAuthHeaders } from '@/lib/functionsHttp';
 import { navigateExternalPopup, prepareExternalPopup } from '@/lib/openExternalPopup';
-import { userDisplayedCashbackPercent } from '@/lib/cashbackHelpers';
+import { catalogCashbackPercent } from '@/lib/cashbackHelpers';
 import { Button } from '@/components/ui/button';
 
 export const fmtPct = (v) => `${String(v).replace('.', ',')}%`;
 
 export function rateLabel(store, userSharePercent) {
   if (store.rate_type === 'percent') {
-    return `Zwrot do ${fmtPct(userDisplayedCashbackPercent(store, userSharePercent))}`;
+    return `Zwrot do ${fmtPct(catalogCashbackPercent(store, userSharePercent))}`;
   }
   return `${fmtPct(Number(store.rate_value))} zł za zamówienie`;
 }
 
 export function shortRateBadge(store, userSharePercent) {
   if (store.rate_type === 'percent') {
-    return fmtPct(userDisplayedCashbackPercent(store, userSharePercent));
+    return fmtPct(catalogCashbackPercent(store, userSharePercent));
   }
   return `${fmtPct(Number(store.rate_value))} zł`;
 }
