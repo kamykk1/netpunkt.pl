@@ -17,6 +17,7 @@ SPECS=(
   e2e/games-game358-multi.spec.js
   e2e/games-pan-multi.spec.js
   e2e/games-kierki-multi.spec.js
+  e2e/games-bridge-multi.spec.js
   e2e/multiplayer.spec.js
 )
 

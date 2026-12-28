@@ -45,4 +45,12 @@ describeKarciane('VPS — lobby gier karcianych (max graczy)', () => {
     await expectWaitingRoomSeated(page, 'kierki', '1/4');
     await leaveActiveRoom(page);
   });
+
+  test('Brydż — pokój 1/4', async ({ page }) => {
+    await leaveActiveRoom(page);
+    await openCreateRoomDialog(page, 'Brydż', 'bridge');
+    await submitCreateRoom(page);
+    await expectWaitingRoomSeated(page, 'bridge', '1/4');
+    await leaveActiveRoom(page);
+  });
 });
