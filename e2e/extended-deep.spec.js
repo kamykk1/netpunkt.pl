@@ -19,17 +19,15 @@ describeDeep('VPS — głębsze interakcje', () => {
     await expect(page.getByRole('dialog')).toBeHidden({ timeout: 10_000 });
   });
 
-  test('Profil — zakładka Znajomi', async ({ page }) => {
+  test('Profil — sekcja Znajomi', async ({ page }) => {
     await page.goto('/Profile');
-    await page.getByRole('tab', { name: /Znajomi/ }).click();
+    await page.getByRole('button', { name: /^Znajomi$/ }).click();
     await expect(page.getByText(/Znajomi \(|Brak znajomych/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
-  test('Profil — hash menu #friends', async ({ page }) => {
+  test('Profil — hash #friends', async ({ page }) => {
     await page.goto('/Profile#friends');
-    await expect(page.getByRole('tab', { name: /Znajomi/ })).toHaveAttribute('data-state', 'active', {
-      timeout: 15_000,
-    });
+    await expect(page.getByText(/Sekcja:\s*Znajomi/i)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Znajomi \(|Brak znajomych/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
