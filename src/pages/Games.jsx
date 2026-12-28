@@ -32,7 +32,7 @@ import ScratchCard from '@/components/games/ScratchCard.jsx';
 import FortuneWheel from '@/components/games/FortuneWheel.jsx';
 import PreGameBanner from '@/components/games/PreGameBanner.jsx';
 import {
-  MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
+  MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE, sortCatalogEntries,
 } from '@/lib/gameCatalog';
 import { roomOpponentLabel, roomPlayerLabel, playerLabel } from '@/lib/playerDisplay';
 import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
@@ -50,6 +50,17 @@ const {
   KalamburyGame, KulkiGame, MahjongGame, MonopolyGame, PilkaGame, ClassicPackGames,
   QuizGame, MemoryGame, MinesweeperGame, SnakeGame, PasjansGame, KulkiSoloGame,
 } = LazyGames;
+
+/** Preferuj pokoje bliższe pełnego składu (szybszy start meczu). */
+function sortJoinableLobbyRooms(rooms, userId) {
+  const list = rooms.filter((r) => r.player1_id !== userId);
+  return list.sort((a, b) => {
+    const sa = Number(a.seated_players) || 1;
+    const sb = Number(b.seated_players) || 1;
+    if (sb !== sa) return sb - sa;
+    return new Date(a.created_date).getTime() - new Date(b.created_date).getTime();
+  });
+}
 
 function GameLoadFallback() {
   return (
@@ -174,15 +185,6 @@ function SoloGameCard({ game, enabled, onPlay, onRules, delay = 0 }) {
 }
 
 // ── Multiplayer game card ──────────────────────────────────────────────────
-function sortCatalogEntries(entries, onlineByGame) {
-  return [...entries].sort((a, b) => {
-    const da = onlineByGame[a[0]] ?? 0;
-    const db = onlineByGame[b[0]] ?? 0;
-    if (db !== da) return db - da;
-    return a[1].name.localeCompare(b[1].name, 'pl');
-  });
-}
-
 function MultiGameCard({
   gameKey, game, playersOnline = 0, openRooms = 0, onClick, onRules, onShowLobby, onQuickJoin, delay = 0,
 }) {
@@ -353,14 +355,34 @@ export default function Games() {
     setTimeout(() => lobbyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
 
+  const pickJoinableRoom = (rooms) => {
+    const list = rooms.filter((r) => r.player1_id !== user?.id);
+    list.sort((a, b) => {
+      const sa = Number(a.seated_players) || 1;
+      const sb = Number(b.seated_players) || 1;
+      if (sb !== sa) return sb - sa;
+      return new Date(a.created_date).getTime() - new Date(b.created_date).getTime();
+    });
+    return list[0];
+  };
+
   const quickJoinFirst = (gameKey) => {
-    const room = lobbyRooms.find((r) => r.game_type === gameKey && r.player1_id !== user?.id);
+    const room = pickJoinableRoom(lobbyRooms.filter((r) => r.game_type === gameKey));
     if (room) joinMutationRef.current?.mutate(room);
     else toast.info('Brak wolnego pokoju — utwórz własny.');
   };
 
   const joinableLobbyRooms = useMemo(
-    () => lobbyRoomsFiltered.filter((r) => r.player1_id !== user?.id),
+    () => {
+      const list = lobbyRoomsFiltered.filter((r) => r.player1_id !== user?.id);
+      list.sort((a, b) => {
+        const sa = Number(a.seated_players) || 1;
+        const sb = Number(b.seated_players) || 1;
+        if (sb !== sa) return sb - sa;
+        return new Date(a.created_date).getTime() - new Date(b.created_date).getTime();
+      });
+      return list;
+    },
     [lobbyRoomsFiltered, user?.id],
   );
 
@@ -395,6 +417,14 @@ export default function Games() {
     }
     return map;
   }, [presenceByType]);
+
+  const lobbyFilterGameChips = useMemo(() => {
+    const ctx = { onlineByGame, openRoomsByGame };
+    return sortCatalogEntries(
+      catalogEntries('all').filter(([k]) => openRoomsByGame[k] || lobbyGameFilter === k),
+      ctx,
+    ).slice(0, 14);
+  }, [onlineByGame, openRoomsByGame, lobbyGameFilter]);
 
   // Active games the user is part of — lets them re-enter a room after a page
   // refresh, which was previously impossible ("cannot get into the room").
@@ -1002,7 +1032,7 @@ export default function Games() {
 
   // ── Filtered game lists ────────────────────────────────────────────────
   const visibleSoloGames  = soloSub  === 'all' ? SOLO_GAMES  : SOLO_GAMES.filter(g => g.subcategory === soloSub);
-  const visibleMultiGames = sortCatalogEntries(catalogEntries(multiSub), onlineByGame);
+  const visibleMultiGames = sortCatalogEntries(catalogEntries(multiSub), { onlineByGame, openRoomsByGame });
 
   // ── Main lobby render ──────────────────────────────────────────────────
   return (
@@ -1061,7 +1091,7 @@ export default function Games() {
               {multiSub === 'all' ? (
                 <>
                   {Object.entries(MULTI_SECTION_META).map(([subKey, meta]) => {
-                    const items = sortCatalogEntries(catalogEntries(subKey), onlineByGame);
+                    const items = sortCatalogEntries(catalogEntries(subKey), { onlineByGame, openRoomsByGame });
                     if (!items.length) return null;
                     return (
                       <div key={subKey} className="mb-6">
@@ -1158,7 +1188,7 @@ export default function Games() {
                     >
                       Wszystkie gry
                     </button>
-                    {catalogEntries('all').filter(([k]) => openRoomsByGame[k] || lobbyGameFilter === k).slice(0, 12).map(([k, g]) => (
+                    {lobbyFilterGameChips.map(([k, g]) => (
                       <button
                         key={k}
                         type="button"
