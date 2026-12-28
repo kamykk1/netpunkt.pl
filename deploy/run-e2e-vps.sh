@@ -44,6 +44,12 @@ echo "E2E → $PLAYWRIGHT_BASE_URL (konto 1: $E2E_TEST_EMAIL)"
 if [[ -n "${E2E_TEST_EMAIL_2:-}" ]]; then
   echo "E2E konto 2: $E2E_TEST_EMAIL_2"
 fi
+if [[ -n "${E2E_TEST_EMAIL_3:-}" ]]; then
+  echo "E2E konto 3: $E2E_TEST_EMAIL_3"
+fi
+if [[ -n "${E2E_TEST_EMAIL_4:-}" ]]; then
+  echo "E2E konto 4: $E2E_TEST_EMAIL_4"
+fi
 
 if [[ -f package-lock.json ]]; then
   npm ci
