@@ -74,7 +74,7 @@ export default function KierkiGame({ room, currentUser, onGameEnd }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="kierki-game">
       <div className="flex flex-wrap justify-center gap-2">
         {(st.players || []).map((p) => (
           <Badge key={p.id} className="bg-slate-100 text-slate-800">
