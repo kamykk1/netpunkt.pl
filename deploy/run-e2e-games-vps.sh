@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Paczka E2E „Strefa gier” na VPS (lobby, solo kulki, Mahjong 2-os., KiK multi).
+# Paczka E2E „Strefa gier”: kulki solo, lobby, karciane, Mahjong/Makao/358/Pan multi, KiK.
 # Wymaga /etc/netpunkt/e2e.env; multi: E2E_TEST_EMAIL_2; 3-5-8: _3; Pan: _4 (różne e-maile).
 #
 #   sudo bash /opt/netpunkt-src/deploy/run-e2e-games-vps.sh

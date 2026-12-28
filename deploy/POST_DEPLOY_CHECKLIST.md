@@ -52,7 +52,7 @@ sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh
 # Rdzeń regresji (smoke + auth + nawigacja + gry):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-core-vps.sh
 
-# Tylko gry (solo + lobby + Mahjong + KiK multi):
+# Tylko gry (solo, lobby, karciane, Mahjong/Makao/358/Pan multi, KiK):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-games-vps.sh
 
 # Wybrane pliki:
