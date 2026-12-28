@@ -59,8 +59,14 @@ sudo chmod 600 /etc/netpunkt/e2e.env
 # Pełny zestaw (serial, HTTPS):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh
 
-# Rdzeń regresji (smoke + auth + nawigacja + gry):
+# Rdzeń regresji (smoke + auth + nawigacja + gry, 53 testy):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-core-vps.sh
+
+# Extended + admin (72 testy):
+sudo bash /opt/netpunkt-src/deploy/run-e2e-extended-vps.sh
+
+# Zalecane przed release: rdzeń + extended:
+sudo bash /opt/netpunkt-src/deploy/run-e2e-prod-vps.sh
 
 # Tylko gry (solo, lobby, karciane, Mahjong/Makao/358/Pan multi, KiK):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-games-vps.sh
