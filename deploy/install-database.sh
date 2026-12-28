@@ -118,6 +118,8 @@ PUBLISH_APP_ORIGINS=${PUBLISH_APP_ORIGINS}
 ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+# Cron cashback-sync (min. 16 znaków): deploy/run-cashback-sync-vps.sh
+SYNC_CRON_SECRET=
 # Bramka edge: FUNCTIONS_VERIFY_JWT=true + supabase/config.toml (postbacki: verify_jwt=false)
 EOF
   umask 022
@@ -128,6 +130,10 @@ else
   fi
   if ! grep -q '^FUNCTIONS_VERIFY_JWT=' "$ENV_FILE"; then
     echo "FUNCTIONS_VERIFY_JWT=true" >> "$ENV_FILE"
+  fi
+  if ! grep -q '^SYNC_CRON_SECRET=' "$ENV_FILE"; then
+    echo "# Cron cashback-sync (min. 16 znaków)" >> "$ENV_FILE"
+    echo "SYNC_CRON_SECRET=" >> "$ENV_FILE"
   fi
 fi
 
