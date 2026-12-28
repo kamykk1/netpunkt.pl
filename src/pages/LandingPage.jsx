@@ -1,21 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { ArrowRight, Shield, Landmark, ShoppingBag, Gamepad2 } from 'lucide-react';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 import { Button } from "@/components/ui/button";
 import { supabase } from '@/lib/supabase';
-import LandingBannerCarousel, { LandingEarnMethodsCarousel } from '@/components/landing/LandingBannerCarousel';
 import {
   LANDING_PAGE_CONFIG_KEY,
   buildDefaultLandingPageConfig,
   parseLandingPageConfig,
 } from '@/lib/landingPageConfig';
-import AdSenseUnit from '@/components/ads/AdSenseUnit.jsx';
 import { usePublicAdSenseSettings } from '@/hooks/usePublicAdSenseSettings';
 import LandingLiveStats from '@/components/landing/LandingLiveStats.jsx';
+
+const LandingBannerCarousel = lazy(() => import('@/components/landing/LandingBannerCarousel'));
+const LandingEarnMethodsCarousel = lazy(() =>
+  import('@/components/landing/LandingBannerCarousel').then((m) => ({ default: m.LandingEarnMethodsCarousel })),
+);
+const AdSenseUnit = lazy(() => import('@/components/ads/AdSenseUnit.jsx'));
+const LandingLiveStatsWide = lazy(() => import('@/components/landing/LandingLiveStats.jsx'));
+
+function LandingSectionSkeleton({ className = 'min-h-[12rem]' }) {
+  return <div className={`animate-pulse rounded-2xl bg-slate-200/80 ${className}`} aria-hidden />;
+}
 
 const LANDING_DEFAULTS = {
   landing_hero_top: 'Poznawaj nowych ludzi :)',
@@ -82,7 +90,13 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@700;900&display=swap');
+        .landing-fade-in {
+          animation: landingFadeIn 0.45s ease-out both;
+        }
+        @keyframes landingFadeIn {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
         .logo-text {
           font-family: 'Exo 2', sans-serif;
           font-weight: 900;
@@ -178,38 +192,41 @@ export default function LandingPage() {
         {/* Background grid */}
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0wIDBoNjB2NjBIMHoiLz48cGF0aCBkPSJNNjAgMEgwdjYwIiBzdHJva2U9IiM4YjVjZjYiIHN0cm9rZS1vcGFjaXR5PSIuMDMiIHN0cm9rZS13aWR0aD0iLjUiLz48L2c+PC9zdmc+')] opacity-40 pointer-events-none" />
 
-        <motion.div
-          className="relative max-w-5xl mx-auto"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <LandingBannerCarousel bannerConfig={bannerConfig} />
-        </motion.div>
+        <div className="relative max-w-5xl mx-auto landing-fade-in">
+          <Suspense fallback={<LandingSectionSkeleton className="min-h-[14rem] sm:min-h-[18rem]" />}>
+            <LandingBannerCarousel bannerConfig={bannerConfig} />
+          </Suspense>
+        </div>
       </section>
 
       <section className="py-6 px-4 bg-white border-b border-slate-200">
         <p className="text-center text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">
           Na żywo z platformy
         </p>
-        <LandingLiveStats />
+        <Suspense fallback={<LandingSectionSkeleton className="min-h-[6rem]" />}>
+          <LandingLiveStatsWide />
+        </Suspense>
       </section>
 
       {/* Metody zarobku — pod głównym banerem */}
       <section className="py-4 sm:py-5 border-y border-slate-200 bg-white px-4">
         <div className="max-w-4xl mx-auto">
-          <LandingEarnMethodsCarousel earnConfig={bannerConfig.slides?.earn_methods} />
+          <Suspense fallback={<LandingSectionSkeleton className="min-h-[10rem]" />}>
+            <LandingEarnMethodsCarousel earnConfig={bannerConfig.slides?.earn_methods} />
+          </Suspense>
         </div>
       </section>
 
       {adSense.canShowLanding && !isAuthenticated ? (
         <section className="py-6 px-4 bg-slate-50 border-y border-slate-200" aria-label="Reklama">
           <div className="max-w-3xl mx-auto">
-            <AdSenseUnit
-              clientId={adSense.clientId}
-              slotId={adSense.slotLanding}
-              minHeight={100}
-            />
+            <Suspense fallback={<LandingSectionSkeleton className="min-h-[100px]" />}>
+              <AdSenseUnit
+                clientId={adSense.clientId}
+                slotId={adSense.slotLanding}
+                minHeight={100}
+              />
+            </Suspense>
             <p className="text-[10px] text-center text-slate-400 mt-2">
               Przychód z reklam Google nie jest dzielony z użytkownikami — służy utrzymaniu serwisu.
             </p>
@@ -220,12 +237,7 @@ export default function LandingPage() {
       {/* CTA */}
       <section className="py-24 px-4 bg-slate-100">
         <div className="max-w-3xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="p-12 rounded-3xl bg-gradient-to-br from-purple-100 via-white to-cyan-50 border border-purple-200 relative overflow-hidden"
-          >
+          <div className="p-12 rounded-3xl bg-gradient-to-br from-purple-100 via-white to-cyan-50 border border-purple-200 relative overflow-hidden landing-fade-in">
             <div className="absolute inset-0 bg-gradient-to-br from-purple-100/50 to-cyan-100/50 pointer-events-none" />
             <Shield className="w-12 h-12 mx-auto mb-6 text-purple-500" />
             <h2 className="text-3xl sm:text-4xl font-black mb-4 text-slate-900">{content.landing_cta_title}</h2>
@@ -245,7 +257,7 @@ export default function LandingPage() {
                 </Button>
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
