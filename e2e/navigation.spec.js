@@ -17,7 +17,9 @@ describeNav('VPS — nawigacja layoutu', () => {
     });
     await page.goto('/Dashboard');
     await page.locator('header a[href="/PointsHistory"]').click();
-    await expect(page.getByRole('heading', { name: 'Historia punktów' })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Pełna historia|transakcji/i, {
+      timeout: 25_000,
+    });
   });
 
   test('Menu użytkownika — Strefa gier i Battle Pass', async ({ page }) => {

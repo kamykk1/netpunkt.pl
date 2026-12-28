@@ -16,7 +16,8 @@ describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
 
   test('profil — Moje dane', async ({ page }) => {
     await page.goto('/Profile');
-    await expect(page.getByRole('heading', { name: 'Moje dane' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Dane konta' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(creds.email).first()).toBeVisible();
   });
 

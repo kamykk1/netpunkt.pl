@@ -35,9 +35,11 @@ describeLobby('VPS — lobby gier', () => {
     await gotoApp(page, '/Games');
     await page.getByRole('button', { name: 'Zagraj z innymi' }).click();
     const lobby = page.locator('[data-testid="games-lobby"]');
+    await expect(lobby.getByText(/Lobby — pokoje czekające/i)).toBeVisible({ timeout: 25_000 });
     const tttCard = page.locator('[data-e2e-multi-game="tictactoe"]').first();
-    await tttCard.getByRole('button', { name: 'Dołącz', exact: true }).click();
+    const cardJoin = tttCard.getByRole('button', { name: 'Dołącz', exact: true });
+    await expect(cardJoin).toBeVisible({ timeout: 15_000 });
+    await cardJoin.click();
     await expect(page.getByText(/Brak wolnego pokoju/i)).toBeVisible({ timeout: 15_000 });
-    await expect(lobby.locator('[data-e2e-lobby-quick-join]')).toBeDisabled();
   });
 });

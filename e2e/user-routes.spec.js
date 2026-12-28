@@ -8,7 +8,7 @@ const creds = testAccountCreds();
 const USER_ROUTES = [
   { path: '/EarnAds', title: /Oglądaj reklamy|Zarabiaj/i },
   { path: '/Payments', title: /Wypłaty/ },
-  { path: '/PointsHistory', title: /Historia punktów/ },
+  { path: '/PointsHistory', title: /Pełna historia|transakcji/i },
   { path: '/Missions', title: /Misje/ },
   { path: '/BattlePass', title: /Battle Pass|aktywnego|Sezon/i },
   { path: '/Referrals', title: /Program poleceń/ },
