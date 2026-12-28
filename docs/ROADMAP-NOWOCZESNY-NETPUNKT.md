@@ -15,7 +15,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 |--------|------|
 | Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
 | 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
-| Testy | SQL: settle 4 os.; E2E gry (`run-e2e-games-vps.sh`: Kierki + Brydż multi); rdzeń: `run-e2e-core-vps.sh`; pełny `run-e2e-vps.sh` |
+| Testy | SQL: settle 4 os.; E2E gry (`run-e2e-games-vps.sh`); rdzeń **53** (`run-e2e-core-vps.sh`); extended (`run-e2e-extended-vps.sh`); pełny `run-e2e-vps.sh` |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
@@ -38,6 +38,16 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 - ~~Wspólny layout planszy~~ — `GameBoardShell` w Strefie gier (multiplayer)
 - ~~Ciemny/jasny motyw gier~~ — przełącznik w shellu, `localStorage`
 - ~~Lobby z filtrami i szybkim matchmakingiem~~ — filtr + **Szybkie dołączenie** w nagłówku lobby (`quickJoinLobby`)
+
+## Faza E — jakość i regresja (w toku, grudzień 2026)
+
+| Temat | Stan |
+|--------|------|
+| Rdzeń E2E na VPS | **53/53** — `run-e2e-core-vps.sh` (smoke, auth, nawigacja, trasy, paczka gier) |
+| Copy UI w testach | Dopasowanie EarnAds / PointsHistory / Profil (`CardTitle` ≠ heading) |
+| Paczka extended | `run-e2e-extended-vps.sh` — `extended-*`, `admin-tabs` |
+| Pełna regresja | `run-e2e-vps.sh` (rdzeń + extended + admin, ~102+ z setupem) |
+| CI GitHub Actions | **Do rozważenia** — opcjonalny job po deploy |
 
 ## Wdrożenie na VPS
 
