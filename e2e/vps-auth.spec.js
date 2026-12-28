@@ -17,8 +17,10 @@ describeAuth('VPS — zalogowany użytkownik (konto testowe)', () => {
   test('profil — Moje dane', async ({ page }) => {
     await page.goto('/Profile');
     await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Dane konta' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(creds.email).first()).toBeVisible();
+    await expect(page.getByText(/Sekcja:\s*Dane/i)).toBeVisible({ timeout: 15_000 });
+    // CardTitle renderuje się jako <div>, nie heading
+    await expect(page.getByText('Dane konta', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(creds.email).first()).toBeVisible({ timeout: 15_000 });
   });
 
   test('gry — strefa po zalogowaniu', async ({ page }) => {
