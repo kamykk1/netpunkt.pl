@@ -18,6 +18,7 @@ Krótki audyt (stan po migracjach grudzień 2026). Nowe zmiany w grach **muszą*
 - `user_is_game_room_participant(uuid)` / `_text`
 - `get_game_room_if_participant(uuid)` — pełny pokój bez wycieku stanu do nie-uczestników
 - `list_public_waiting_game_rooms(int)`
+- `game_presence_by_type()` — katalog lobby (wszystkie miejsca z `game_state.players`, migracja `20261229120000`)
 - `settle_game_room`, `join_game_room` (legacy / wybrane typy) — patrz migracje join RPC
 
 ## Edge
