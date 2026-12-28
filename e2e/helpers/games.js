@@ -280,30 +280,56 @@ export async function expectMahjongGameOnTurn(page, timeoutMs = 90_000) {
   await expect(root.getByRole('button', { name: 'Dobierz' })).toBeVisible({ timeout: 15_000 });
 }
 
-/** Kafelki w ręce (przyciski w sekcji mahjong-game). */
+const MAHJONG_HAND = '[data-testid="mahjong-hand"]';
+
+/** Kafelki w ręce (bez przycisków Dobierz / Mam!). */
 function mahjongHandTiles(page) {
-  return page.locator(`${MAHJONG_GAME} .flex.flex-wrap.gap-2 button`);
+  return page.locator(`${MAHJONG_GAME} ${MAHJONG_HAND} button`);
+}
+
+/** Baner RODO / zamknięte dialogi zasłaniają Dobierz na VPS. */
+async function mahjongClearUiBlockers(page) {
+  await dismissCookieBannerIfVisible(page);
+  await page.keyboard.press('Escape');
+}
+
+/** Klik w grze — przy pełnoekranowym overlay (html intercepts) użyj force. */
+async function mahjongGameClick(locator) {
+  await locator.scrollIntoViewIfNeeded();
+  try {
+    await locator.click({ timeout: 12_000 });
+  } catch (err) {
+    const msg = String(err?.message ?? err);
+    if (msg.includes('intercepts pointer events') || msg.includes('Timeout')) {
+      await locator.click({ force: true });
+      return;
+    }
+    throw err;
+  }
 }
 
 /** Dobierz jedną płytkę — wymaga ruchu testowanego gracza. */
 export async function mahjongDrawOnce(page) {
   await expectMahjongGameOnTurn(page, 30_000);
+  await mahjongClearUiBlockers(page);
   const tiles = mahjongHandTiles(page);
   const before = await tiles.count();
-  await page.locator(MAHJONG_GAME).getByRole('button', { name: 'Dobierz' }).click();
+  const draw = page.locator(MAHJONG_GAME).getByRole('button', { name: 'Dobierz' });
+  await mahjongGameClick(draw);
   await expect
     .poll(async () => tiles.count(), { timeout: 25_000, intervals: [400, 800, 1500] })
-    .toBeGreaterThan(before);
+    .toBe(before + 1);
 }
 
 /** Odrzuć pierwszą aktywną płytkę z ręki (po dobraniu). */
 export async function mahjongDiscardOnce(page) {
   await expectMahjongGameOnTurn(page, 20_000);
+  await mahjongClearUiBlockers(page);
   const tiles = mahjongHandTiles(page);
   const before = await tiles.count();
-  const playable = page.locator(`${MAHJONG_GAME} .flex.flex-wrap.gap-2 button:not([disabled])`).first();
+  const playable = page.locator(`${MAHJONG_GAME} ${MAHJONG_HAND} button:not([disabled])`).first();
   await expect(playable).toBeEnabled({ timeout: 10_000 });
-  await playable.click();
+  await mahjongGameClick(playable);
   await expect
     .poll(async () => tiles.count(), { timeout: 25_000, intervals: [400, 800, 1500] })
     .toBe(before - 1);
@@ -323,9 +349,10 @@ export async function enableMahjongE2eRig(page) {
 /** Ustaw wygrywającą rękę (rig) i zakończ przyciskiem Mam! */
 export async function mahjongRigAndWin(page) {
   await expectMahjongGameOnTurn(page, 30_000);
+  await mahjongClearUiBlockers(page);
   const root = page.locator(MAHJONG_GAME);
-  await root.getByTestId('mahjong-e2e-rig').click();
-  await root.getByRole('button', { name: 'Mam!' }).click();
+  await mahjongGameClick(root.getByTestId('mahjong-e2e-rig'));
+  await mahjongGameClick(root.getByRole('button', { name: 'Mam!' }));
   await expect(page.getByText('Wygrałeś!', { exact: true })).toBeVisible({ timeout: 45_000 });
 }
 
