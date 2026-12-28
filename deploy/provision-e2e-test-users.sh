@@ -213,7 +213,8 @@ ensure_slot() {
   if [[ -z "$user_id" ]]; then
     user_id="$(auth_login_user_id "$email" "$pass" || true)"
   fi
-  [[ -n "$user_id" ]] || die "Nie udało się utworzyć ani zalogować: ${email}"
+  [[ -n "$user_id" ]] \
+    || die "Nie udało się utworzyć ani zalogować: ${email} (sprawdź ${AUTH_INTERNAL}/auth/v1/admin/users i SERVICE_ROLE_KEY w stack/.env)"
 
   ensure_user_profile "$user_id" "e2e_gracz_${n}" "E2E Gracz ${n}"
 
@@ -249,8 +250,16 @@ write_env_kv "E2E_TEST_PASSWORD" "$E2E_TEST_PASSWORD" "$E2E_ENV"
 [[ -n "${PLAYWRIGHT_BASE_URL:-}" ]] && write_env_kv "PLAYWRIGHT_BASE_URL" "$PLAYWRIGHT_BASE_URL" "$E2E_ENV"
 write_env_kv "PLAYWRIGHT_SKIP_SERVER" "${PLAYWRIGHT_SKIP_SERVER:-1}" "$E2E_ENV"
 
+info "Konta 2–4: puste E2E_TEST_EMAIL_N → plus alias od ${E2E_TEST_EMAIL} (np. $(derive_default_email 2 "$E2E_TEST_EMAIL" 2>/dev/null || echo '…'))"
+
 for n in 2 3 4; do
   ensure_slot "$n"
 done
 
-info "Zapisano ${E2E_ENV}. Uruchom: sudo bash ${ROOT}/deploy/run-e2e-games-vps.sh"
+info "Zapisano ${E2E_ENV}."
+if [[ -x "${ROOT}/deploy/verify-e2e-test-users.sh" ]]; then
+  bash "${ROOT}/deploy/verify-e2e-test-users.sh"
+else
+  info "Uruchom weryfikację: sudo bash ${ROOT}/deploy/verify-e2e-test-users.sh"
+fi
+info "Testy gier: sudo bash ${ROOT}/deploy/run-e2e-games-vps.sh"

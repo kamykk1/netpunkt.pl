@@ -65,6 +65,7 @@ Dla testów **multi** w `e2e.env`: `E2E_TEST_EMAIL_2` (Mahjong, Makao, KiK); opc
 
 ```bash
 sudo bash /opt/netpunkt-src/deploy/provision-e2e-test-users.sh
+sudo bash /opt/netpunkt-src/deploy/verify-e2e-test-users.sh
 ```
 
 (patrz `deploy/e2e.env.example`).
