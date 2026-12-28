@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,19 +16,11 @@ import { trackGameEvent, recordGameSession } from '@/components/games/gameAnalyt
 import GameChat from '@/components/games/GameChat.jsx';
 import GameRoomAddFriends from '@/components/games/GameRoomAddFriends.jsx';
 import ReportModal from '@/components/games/ReportModal.jsx';
-import BattleshipGame from '@/components/games/BattleshipGame.jsx';
-import TicTacToeGame from '@/components/games/TicTacToeGame.jsx';
-import Connect4Game from '@/components/games/Connect4Game.jsx';
-import ChessGame from '@/components/games/ChessGame.jsx';
-import CheckersGame from '@/components/games/CheckersGame.jsx';
-import LudoGame from '@/components/games/LudoGame.jsx';
-import LiterakiGame from '@/components/games/LiterakiGame.jsx';
-import DominoGame from '@/components/games/DominoGame.jsx';
-import TysiacGame from '@/components/games/TysiacGame.jsx';
-import GomokuGame from '@/components/games/GomokuGame.jsx';
-import ReversiGame from '@/components/games/ReversiGame.jsx';
 import GameRulesDialog from '@/components/games/GameRulesDialog.jsx';
+import * as LazyGames from '@/components/games/lazyGameComponents.js';
 import { usePageSeo } from '@/hooks/usePageSeo';
+import { useJsonLd } from '@/hooks/useJsonLd';
+import { gamesPageJsonLd } from '@/lib/seoJsonLd';
 import { formatNp, formatNpSigned } from '@/lib/netpunktLabels';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { gameAction } from '@/api/gameActions';
@@ -36,19 +28,31 @@ import GameRankings from '@/components/games/GameRankings.jsx';
 import PostGameSummary from '@/components/games/PostGameSummary.jsx';
 import MultiplayerLeaderboard from '@/components/games/MultiplayerLeaderboard.jsx';
 import GameAchievements from '@/components/games/GameAchievements.jsx';
-import QuizGame from '@/components/games/QuizGame.jsx';
-import MemoryGame from '@/components/games/MemoryGame.jsx';
-import MinesweeperGame from '@/components/games/MinesweeperGame.jsx';
-import SnakeGame from '@/components/games/SnakeGame.jsx';
 import ScratchCard from '@/components/games/ScratchCard.jsx';
 import FortuneWheel from '@/components/games/FortuneWheel.jsx';
 import PreGameBanner from '@/components/games/PreGameBanner.jsx';
-import DurenGame from '@/components/games/DurenGame.jsx';
-import MakaoGame from '@/components/games/MakaoGame.jsx';
-import KierkiGame from '@/components/games/KierkiGame.jsx';
-import Game358Game from '@/components/games/Game358Game.jsx';
-import PikiGame from '@/components/games/PikiGame.jsx';
-import KanastaGame from '@/components/games/KanastaGame.jsx';
+import {
+  MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
+} from '@/lib/gameCatalog';
+import { roomOpponentLabel, roomPlayerLabel, playerLabel } from '@/lib/playerDisplay';
+import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
+
+const {
+  BattleshipGame, TicTacToeGame, Connect4Game, ChessGame, CheckersGame, LudoGame,
+  LiterakiGame, DominoGame, TysiacGame, GomokuGame, ReversiGame, DurenGame, MakaoGame,
+  KierkiGame, Game358Game, PikiGame, KanastaGame, RemikGinGame, SkatGame, BridgeGame,
+  KierkiAnulowaneGame, PanGame, BaskaGame, KosciGame, TryktrakGame, PlanowanieGame,
+  KalamburyGame, KulkiGame, MahjongGame, MonopolyGame, PilkaGame, ClassicPackGames,
+  QuizGame, MemoryGame, MinesweeperGame, SnakeGame, PasjansGame, KulkiSoloGame,
+} = LazyGames;
+
+function GameLoadFallback() {
+  return (
+    <div className="flex justify-center items-center py-16" aria-busy="true">
+      <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
+    </div>
+  );
+}
 
 /** Maks. czas oczekiwania na drugiego gracza (lobby + pokój). */
 const WAITING_ROOM_MAX_MS = 5 * 60 * 1000;
@@ -73,28 +77,6 @@ function seatedPlayersFromRoom(room) {
   }
   return room.player2_id && String(room.player2_id).trim() ? 2 : 1;
 }
-import RemikGinGame from '@/components/games/RemikGinGame.jsx';
-import SkatGame from '@/components/games/SkatGame.jsx';
-import BridgeGame from '@/components/games/BridgeGame.jsx';
-import KierkiAnulowaneGame from '@/components/games/KierkiAnulowaneGame.jsx';
-import PanGame from '@/components/games/PanGame.jsx';
-import BaskaGame from '@/components/games/BaskaGame.jsx';
-import KosciGame from '@/components/games/KosciGame.jsx';
-import TryktrakGame from '@/components/games/TryktrakGame.jsx';
-import PlanowanieGame from '@/components/games/PlanowanieGame.jsx';
-import KalamburyGame from '@/components/games/KalamburyGame.jsx';
-import KulkiGame from '@/components/games/KulkiGame.jsx';
-import MahjongGame from '@/components/games/MahjongGame.jsx';
-import MonopolyGame from '@/components/games/MonopolyGame.jsx';
-import PilkaGame from '@/components/games/PilkaGame.jsx';
-import ClassicPackGames from '@/components/games/ClassicPackGames.jsx';
-import PasjansGame from '@/components/games/PasjansGame.jsx';
-import KulkiSoloGame from '@/components/games/KulkiSoloGame.jsx';
-import {
-  MULTIPLAYER_TYPES, MULTI_SUBCATEGORIES, catalogEntries, ENGINE,
-} from '@/lib/gameCatalog';
-import { roomOpponentLabel, roomPlayerLabel, playerLabel } from '@/lib/playerDisplay';
-import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
 
 const MULTI_SECTION_META = {
   planszowe: { icon: '♟️', label: 'Gry planszowe' },
@@ -281,6 +263,8 @@ function SectionHeader({ icon, label, count }) {
 }
 
 export default function Games() {
+  const gamesJsonLd = useMemo(() => gamesPageJsonLd(), []);
+  useJsonLd(gamesJsonLd);
   usePageSeo({
     title: 'Gry online — szachy, literaki, domino | netpunkt.pl',
     description:
@@ -826,7 +810,9 @@ export default function Games() {
             <h1 className="text-xl font-bold text-slate-900">{gameMeta?.name}</h1>
           </div>
           <Card className="bg-slate-200/500 border-purple-200">
-            <CardContent className="p-6">{gameEl}</CardContent>
+            <CardContent className="p-6">
+              <Suspense fallback={<GameLoadFallback />}>{gameEl}</Suspense>
+            </CardContent>
           </Card>
         </div>
       </div>
@@ -891,6 +877,7 @@ export default function Games() {
               <div className="lg:col-span-2">
                 <Card className="bg-slate-200/500 border-purple-200">
                   <CardContent className="p-4">
+                    <Suspense fallback={<GameLoadFallback />}>
                     {activeRoom.game_type === 'battleship' && <BattleshipGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'tictactoe'  && <TicTacToeGame  room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'connect4'   && <Connect4Game   room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
@@ -925,6 +912,7 @@ export default function Games() {
                     {['slownoku', 'mlynek', 'go', 'sznap66', 'bino', 'hex', 'mankala', 'szogi', 'xiangqi', 'wyscigi', 'pasjans_wyscigowy'].includes(activeRoom.game_type) && (
                       <ClassicPackGames room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />
                     )}
+                    </Suspense>
                   </CardContent>
                 </Card>
               </div>
