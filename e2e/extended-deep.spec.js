@@ -20,14 +20,8 @@ describeDeep('VPS — głębsze interakcje', () => {
   });
 
   test('Profil — sekcja Znajomi', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/Profile');
-    const profileNav = page.getByRole('navigation', { name: 'Nawigacja profilu' });
-    if (await profileNav.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await profileNav.getByRole('button', { name: 'Znajomi' }).click();
-    } else {
-      await page.locator('#profile-section-select').selectOption('friends');
-    }
+    await page.goto('/Profile#friends');
+    await expect(page.getByText(/Sekcja:\s*Znajomi/i)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(/Znajomi \(|Brak znajomych/i).first()).toBeVisible({ timeout: 20_000 });
   });
 

@@ -38,7 +38,7 @@ describeCov('VPS — pokrycie interakcji', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/produktach finansowych/i, {
       timeout: 25_000,
     });
-    await page.getByRole('tab', { name: 'Historia', exact: true }).click();
+    await page.getByRole('tab', { name: /^Historia/i }).click();
     await expect(
       page.getByText(/Brak transakcji|transakcj|Łącznie|Potwierdzone|Oczekujące|netPunkt/i).first(),
     ).toBeVisible({ timeout: 20_000 });
