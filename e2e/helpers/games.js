@@ -86,6 +86,18 @@ export async function openCreateRoomDialog(page, gameHeading = 'Kółko i Krzyż
 }
 
 /**
+ * Liczba graczy w dialogu tworzenia (gry >2 os. — np. Makao 2/3/4).
+ * @param {import('@playwright/test').Page} page
+ * @param {number} n
+ */
+export async function setCreateRoomMaxPlayers(page, n) {
+  const dlg = createRoomDialog(page);
+  const btn = dlg.getByRole('button', { name: `${n} graczy`, exact: true });
+  await expect(btn).toBeVisible({ timeout: 10_000 });
+  await btn.click();
+}
+
+/**
  * @param {import('@playwright/test').Page} page
  */
 export async function submitCreateRoom(page) {
@@ -353,4 +365,76 @@ export async function joinGameFromInviteLink(page, joinUrl) {
       `Gość nie wszedł do meczu (plansza 0 komórek). waiting=${waiting} lobby=${lobby} room=${roomId}`,
     );
   }
+}
+
+/**
+ * @param {string} gameTestId — data-testid komponentu gry
+ */
+function cardGameRoot(page, gameTestId) {
+  return page.locator(`[data-testid="${gameTestId}"]`);
+}
+
+/** Widok gry karcianej po starcie — bez wymogu tury. */
+export async function expectCardGameVisible(page, gameTestId, timeoutMs = 90_000) {
+  await expect(cardGameRoot(page, gameTestId)).toBeVisible({ timeout: timeoutMs });
+}
+
+/** Gra karciana + odznaka „Twoja kolej” — gracz na ruchu. */
+export async function expectCardGameOnTurn(page, gameTestId, timeoutMs = 90_000) {
+  await expectCardGameVisible(page, gameTestId, timeoutMs);
+  await expect(cardGameRoot(page, gameTestId).getByText('Twoja kolej', { exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
+}
+
+/** Host — gość dołączył, UI gry widoczne (pierwsza tura hosta). */
+export async function expectHostCardGameStarted(page, gameTestId, timeoutMs = 90_000) {
+  await expect
+    .poll(
+      async () => {
+        const waiting = await page.getByTestId('game-waiting-room').isVisible().catch(() => false);
+        if (waiting) return false;
+        return cardGameRoot(page, gameTestId).isVisible().catch(() => false);
+      },
+      { timeout: timeoutMs, intervals: [500, 1000, 2000] },
+    )
+    .toBeTruthy();
+  await expectCardGameOnTurn(page, gameTestId, 20_000);
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} joinUrl
+ * @param {string} gameTestId
+ */
+export async function joinCardGameFromInviteLink(page, joinUrl, gameTestId) {
+  const url = new URL(joinUrl);
+  const roomId = url.searchParams.get('join_room');
+  expect(roomId).toBeTruthy();
+  await gotoApp(page, `/Games?join_room=${roomId}`);
+  try {
+    await expectCardGameVisible(page, gameTestId, 90_000);
+  } catch {
+    await assertNoJoinFailureToast(page);
+    const waiting = await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false);
+    const inGame = await cardGameRoot(page, gameTestId).isVisible().catch(() => false);
+    throw new Error(
+      `Gość nie wszedł do gry (room=${roomId}, waiting=${waiting}, ui=${gameTestId}:${inGame})`,
+    );
+  }
+}
+
+const MAKAO_GAME = 'makao-game';
+
+/** Makao — dobierz kartę (pełna tura bez zagrania karty). */
+export async function makaoDrawCard(page) {
+  await expectCardGameOnTurn(page, MAKAO_GAME, 30_000);
+  const root = cardGameRoot(page, MAKAO_GAME);
+  const handRow = root.locator('.flex.flex-wrap.gap-2').first();
+  const tiles = handRow.locator('button');
+  const before = await tiles.count();
+  await root.getByRole('button', { name: 'Dobierz kartę' }).click();
+  await expect
+    .poll(async () => handRow.locator('button').count(), { timeout: 25_000, intervals: [400, 800, 1500] })
+    .toBeGreaterThan(before);
 }

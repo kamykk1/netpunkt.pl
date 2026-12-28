@@ -13,6 +13,7 @@ SPECS=(
   e2e/games-karciane-lobby.spec.js
   e2e/games-mahjong-lobby.spec.js
   e2e/games-mahjong-multi.spec.js
+  e2e/games-makao-multi.spec.js
   e2e/multiplayer.spec.js
 )
 
