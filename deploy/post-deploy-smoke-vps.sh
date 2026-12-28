@@ -17,4 +17,14 @@ else
   echo "Mahjong rig nieaktywny — test wygranej pozostanie skipped (OK na produkcji)." >&2
 fi
 
+echo "=== Cron root (informacyjnie) ==="
+CRON_ROOT="$(crontab -l 2>/dev/null || true)"
+for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh; do
+  if printf '%s\n' "$CRON_ROOT" | grep -Fq "$marker"; then
+    echo "OK: cron zawiera $marker"
+  else
+    echo "Brak crona: $marker (opcjonalnie install-*-cron.sh)" >&2
+  fi
+done
+
 echo "=== Smoke zakończony ==="
