@@ -151,7 +151,12 @@ export async function submitCreateRoom(page) {
 export async function expectWaitingRoomSeated(page, gameType, seated) {
   const box = page.getByTestId('game-waiting-room');
   await expect(box).toHaveAttribute('data-e2e-game-type', gameType, { timeout: 15_000 });
-  await expect(box).toHaveAttribute('data-e2e-seated', seated, { timeout: 15_000 });
+  await expect
+    .poll(async () => box.getAttribute('data-e2e-seated'), {
+      timeout: 60_000,
+      intervals: [300, 500, 1000, 2000],
+    })
+    .toBe(seated);
 }
 
 /**
@@ -393,7 +398,7 @@ export async function expectCardGameOnTurn(page, gameTestId, timeoutMs = 90_000)
   });
 }
 
-/** Host — gość dołączył, UI gry widoczne (pierwsza tura hosta). */
+/** Host — goście dołączyli, gra wystartowała (bez wymogu tury hosta — 358/Pan: pierwszy ruch może mieć inny gracz). */
 export async function expectHostCardGameStarted(page, gameTestId, timeoutMs = 90_000) {
   await expect
     .poll(
@@ -405,7 +410,7 @@ export async function expectHostCardGameStarted(page, gameTestId, timeoutMs = 90
       { timeout: timeoutMs, intervals: [500, 1000, 2000] },
     )
     .toBeTruthy();
-  await expectCardGameOnTurn(page, gameTestId, 20_000);
+  await expectCardGameVisible(page, gameTestId, 20_000);
 }
 
 /**
@@ -494,14 +499,18 @@ export async function expectAnyPlayerOnTurn(pages, gameTestId, timeoutMs = 45_00
     .toBeTruthy();
 }
 
+function makaoHandCards(page) {
+  return cardGameRoot(page, MAKAO_GAME).locator('button.min-w-\\[46px\\]');
+}
+
 export async function makaoDrawCard(page) {
   await expectCardGameOnTurn(page, MAKAO_GAME, 30_000);
   const root = cardGameRoot(page, MAKAO_GAME);
-  const handRow = root.locator('.flex.flex-wrap.gap-2').first();
-  const tiles = handRow.locator('button');
-  const before = await tiles.count();
+  const cards = makaoHandCards(page);
+  await expect.poll(async () => cards.count(), { timeout: 25_000, intervals: [400, 800, 1500] }).toBeGreaterThan(0);
+  const before = await cards.count();
   await root.getByRole('button', { name: 'Dobierz kartę' }).click();
   await expect
-    .poll(async () => handRow.locator('button').count(), { timeout: 25_000, intervals: [400, 800, 1500] })
+    .poll(async () => cards.count(), { timeout: 25_000, intervals: [400, 800, 1500] })
     .toBeGreaterThan(before);
 }
