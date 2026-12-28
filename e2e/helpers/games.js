@@ -407,26 +407,87 @@ export async function expectHostCardGameStarted(page, gameTestId, timeoutMs = 90
  * @param {string} joinUrl
  * @param {string} gameTestId
  */
-export async function joinCardGameFromInviteLink(page, joinUrl, gameTestId) {
+async function openJoinRoomLink(page, joinUrl) {
   const url = new URL(joinUrl);
   const roomId = url.searchParams.get('join_room');
   expect(roomId).toBeTruthy();
   await gotoApp(page, `/Games?join_room=${roomId}`);
+  await expect
+    .poll(
+      async () => {
+        const toasts = page.locator('[data-sonner-toast]');
+        const n = await toasts.count();
+        for (let i = 0; i < n; i++) {
+          const text = (await toasts.nth(i).textContent())?.trim() || '';
+          if (text && JOIN_FAILURE_TOAST.test(text)) {
+            throw new Error(`Dołączenie do gry nie powiodło się: ${text}`);
+          }
+        }
+        if (await page.getByTestId('game-waiting-room').isVisible().catch(() => false)) return true;
+        if (await page.locator('[data-testid$="-game"]').first().isVisible().catch(() => false)) return true;
+        return false;
+      },
+      { timeout: 90_000, intervals: [400, 800, 1500, 2000] },
+    )
+    .toBeTruthy();
+}
+
+export async function joinCardGameFromInviteLink(page, joinUrl, gameTestId) {
+  await openJoinRoomLink(page, joinUrl);
   try {
     await expectCardGameVisible(page, gameTestId, 90_000);
   } catch {
-    await assertNoJoinFailureToast(page);
     const waiting = await page.getByText('Oczekiwanie na gracza').isVisible().catch(() => false);
     const inGame = await cardGameRoot(page, gameTestId).isVisible().catch(() => false);
-    throw new Error(
-      `Gość nie wszedł do gry (room=${roomId}, waiting=${waiting}, ui=${gameTestId}:${inGame})`,
-    );
+    throw new Error(`Gość nie wszedł do gry (waiting=${waiting}, ui=${gameTestId}:${inGame})`);
   }
+}
+
+/** Dołączenie linkiem — pokój może zostać w oczekiwaniu (np. 2/3 przed startem). */
+export async function joinCardGameInviteMaybeWaiting(page, joinUrl, gameType, seatedWaiting) {
+  await openJoinRoomLink(page, joinUrl);
+  const waiting = page.getByTestId('game-waiting-room');
+  if (await waiting.isVisible().catch(() => false)) {
+    await expectWaitingRoomSeated(page, gameType, seatedWaiting);
+    return;
+  }
+  await expectCardGameVisible(page, `${gameType === 'game358' ? 'game358' : gameType}-game`, 15_000);
 }
 
 const MAKAO_GAME = 'makao-game';
 
 /** Makao — dobierz kartę (pełna tura bez zagrania karty). */
+/** Lewa karciana — zagraj pierwszą dostępną kartę z ręki (lider lewy może wybrać dowolną). */
+export async function playFirstTrickCard(page, gameTestId) {
+  await expectCardGameOnTurn(page, gameTestId, 30_000);
+  const root = cardGameRoot(page, gameTestId);
+  const card = root.locator('button.min-w-\\[46px\\]:not([disabled])').first();
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await card.click();
+  await expect(cardGameRoot(page, gameTestId).getByText('Twoja kolej', { exact: true }))
+    .toBeHidden({ timeout: 30_000 })
+    .catch(() => {});
+}
+
+/** Czy któraś ze stron ma turę w grze karcianej. */
+export async function expectAnyPlayerOnTurn(pages, gameTestId, timeoutMs = 45_000) {
+  await expect
+    .poll(
+      async () => {
+        for (const p of pages) {
+          const onTurn = await cardGameRoot(p, gameTestId)
+            .getByText('Twoja kolej', { exact: true })
+            .isVisible()
+            .catch(() => false);
+          if (onTurn) return true;
+        }
+        return false;
+      },
+      { timeout: timeoutMs, intervals: [500, 1000, 2000] },
+    )
+    .toBeTruthy();
+}
+
 export async function makaoDrawCard(page) {
   await expectCardGameOnTurn(page, MAKAO_GAME, 30_000);
   const root = cardGameRoot(page, MAKAO_GAME);
