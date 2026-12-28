@@ -58,8 +58,8 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 | Temat | Opis |
 |--------|------|
 | Mahjong do końca meczu | **Zrobione** — `canWin`, Mam!, E2E rig (`MAHJONG_E2E_RIG` / `ALLOW_MAHJONG_E2E_RIG`) |
-| Nowe gry / polerka UX | **Zrobione** — sort lobby (#178); **#180** — liczniki online 3–4 os. (`game_presence_by_type`) |
-| Cashback / partnerzy | **Częściowo** — fallback `network_commission`, `max_rate` w katalogu (#181–#182); cron: `deploy/cashback-sync-cron.example` |
+| Nowe gry / polerka UX | **Zrobione** — sort lobby (#178), liczniki online 3–4 os. (#180) |
+| Cashback / partnerzy | **Częściowo** — UI katalogu (#181–#182); sync VPS: `SYNC_CRON_SECRET` + `run-cashback-sync-vps.sh` (#184) |
 | Bezpieczeństwo | **Zrobione (audyt)** — `docs/GAME-SECURITY-RLS.md`, `verify-game-rls-vps.sh` (#179) |
 
 ## Wdrożenie na VPS
