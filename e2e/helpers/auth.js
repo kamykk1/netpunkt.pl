@@ -94,3 +94,11 @@ export function testAccount3Creds() {
   if (!email || !password) return null;
   return { email, password };
 }
+
+/** Czwarte konto (np. Pan) — opcjonalne. */
+export function testAccount4Creds() {
+  const email = process.env.E2E_TEST_EMAIL_4?.trim();
+  const password = process.env.E2E_TEST_PASSWORD_4;
+  if (!email || !password) return null;
+  return { email, password };
+}

@@ -19,6 +19,7 @@ SPECS=(
   e2e/games-mahjong-multi.spec.js
   e2e/games-makao-multi.spec.js
   e2e/games-game358-multi.spec.js
+  e2e/games-pan-multi.spec.js
   e2e/multiplayer.spec.js
 )
 

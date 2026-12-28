@@ -367,6 +367,12 @@ export async function joinGameFromInviteLink(page, joinUrl) {
   }
 }
 
+/** @param {string} gameType — np. pan, makao, game358 */
+export function cardGameTestId(gameType) {
+  if (gameType === 'game358') return 'game358-game';
+  return `${gameType}-game`;
+}
+
 /**
  * @param {string} gameTestId — data-testid komponentu gry
  */
@@ -451,7 +457,7 @@ export async function joinCardGameInviteMaybeWaiting(page, joinUrl, gameType, se
     await expectWaitingRoomSeated(page, gameType, seatedWaiting);
     return;
   }
-  await expectCardGameVisible(page, `${gameType === 'game358' ? 'game358' : gameType}-game`, 15_000);
+  await expectCardGameVisible(page, cardGameTestId(gameType), 15_000);
 }
 
 const MAKAO_GAME = 'makao-game';
