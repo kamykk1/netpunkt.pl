@@ -7,7 +7,7 @@ export function useJsonLd(graphs) {
   const serialized = graphs ? JSON.stringify(graphs) : '';
 
   useEffect(() => {
-    if (!serialized) return;
+    if (!serialized || serialized === '[]') return;
     let el = document.getElementById(SCRIPT_ID);
     if (!el) {
       el = document.createElement('script');

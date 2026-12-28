@@ -28,7 +28,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 ## Faza C — SEO i wydajność
 
-- Strony publiczne per gra (SSR lub prerender dla crawlerów)
+- ~~Strony publiczne per gra~~ — `/Gra/:slug` (SPA + JSON-LD), `scripts/generate-game-sitemap.mjs`
 - ~~JSON-LD `WebApplication` + `BreadcrumbList`~~ — `useJsonLd`, `/Games` + `/GameRulesHub`
 - ~~Podział bundla (`React.lazy` dla gier)~~ — `lazyGameComponents.js` + `Suspense` w `Games.jsx`
 - Core Web Vitals (LCP obrazów, minimalny JS na landingu)

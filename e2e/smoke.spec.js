@@ -29,6 +29,12 @@ test.describe('Smoke netpunkt.pl', () => {
       await expect(page.getByRole('heading', { name: /Strefa gier/i })).toBeVisible({ timeout: 20_000 });
     });
 
+    test('publiczna strona gry /Gra/chess', async ({ page }) => {
+      await page.goto('/Gra/chess');
+      await expect(page.getByRole('heading', { name: /Szachy/i })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('link', { name: /Zaloguj się i graj/i })).toBeVisible();
+    });
+
     test('strona logowania', async ({ page }) => {
       await page.goto('/login');
       await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });

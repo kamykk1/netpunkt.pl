@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -13,6 +13,8 @@ import LoginPage from '@/pages/Login';
 import BackendStatusBanner from '@/components/BackendStatusBanner';
 import CookieConsentBanner from '@/components/CookieConsentBanner.jsx';
 import { ModeratorRoute } from '@/lib/ModeratorRoute';
+
+const GamePublicLanding = lazy(() => import('@/pages/GamePublicLanding.jsx'));
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -76,6 +78,16 @@ const AppRoutes = () => {
             </LayoutWrapper>
           )
       } />
+      <Route
+        path="/Gra/:gameKey"
+        element={(
+          <LayoutWrapper currentPageName="GameRulesHub">
+            <Suspense fallback={<PageLoadFallback />}>
+              <GamePublicLanding />
+            </Suspense>
+          </LayoutWrapper>
+        )}
+      />
       {Object.entries(Pages).map(([path, Page]) => (
         <Route
           key={path}
