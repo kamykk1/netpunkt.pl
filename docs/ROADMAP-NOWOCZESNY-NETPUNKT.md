@@ -15,13 +15,13 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 |--------|------|
 | Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
 | 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
-| Testy | SQL: settle 4 os., kulki solo; E2E: `games-solo-kulki`, lobby KiK/Makao/358/Mahjong, multi Mahjong + **Dobierz** |
+| Testy | SQL: settle 4 os., kulki solo; E2E paczka `deploy/run-e2e-games-vps.sh` (kulki, KiK lobby, karciane, Mahjong lobby+multi) |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
-2. **358 / Makao / Pan** — silniki MP + E2E lobby (1/3, 1/4×2); dalej: UX, popularity, E2E w trakcie gry
-3. ~~**Mahjong**~~ — E2E lobby, 2 konta, **pełna wymiana tur** (dobierz+odrzut host/gość); dalej: win / regresja lobby karciane
+2. ~~**358 / Makao / Pan**~~ — E2E lobby (`games-karciane-lobby`, Pan `max_players` migracja `…26260000`); dalej: scenariusze w trakcie gry
+3. ~~**Mahjong**~~ — E2E lobby + 2 konta + wymiana tur; dalej: opcjonalnie win / `run-e2e-games-vps.sh` w CI
 4. **Brydż / Kierki** (duże silniki — osobne moduły)
 
 Każda gra: edge `game-action` → migracja triggera → komponent React → wpis w `gameCatalog` → zasady → SEO (opcjonalny URL `/Games?type=…`).
