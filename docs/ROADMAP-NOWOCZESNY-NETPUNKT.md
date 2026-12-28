@@ -60,7 +60,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 | Mahjong do końca meczu | **Zrobione** — `canWin`, Mam!, E2E rig (`MAHJONG_E2E_RIG` / `ALLOW_MAHJONG_E2E_RIG`) |
 | Nowe gry / polerka UX | Sort katalogu (online → pokoje → popularity); szybkie dołączenie → pełniejsze pokoje |
 | Cashback / partnerzy | Sync ofert, UI sklepu (osobne PR-y w main) |
-| Bezpieczeństwo | Audyt RLS, edge — utrzymanie po zmianach w grach |
+| Bezpieczeństwo | `docs/GAME-SECURITY-RLS.md` + `verify-game-rls-vps.sh`; edge po każdej zmianie silnika |
 
 ## Wdrożenie na VPS
 
