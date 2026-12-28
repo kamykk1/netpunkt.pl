@@ -37,6 +37,10 @@ import {
 import { roomOpponentLabel, roomPlayerLabel, playerLabel } from '@/lib/playerDisplay';
 import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
 import GameBoardShell, { readGameBoardTheme, writeGameBoardTheme } from '@/components/games/GameBoardShell.jsx';
+import {
+  waitingRoomTtlMs,
+  isWaitingRoomFresh,
+} from '@/lib/gameWaitingRoomTtl.js';
 
 const {
   BattleshipGame, TicTacToeGame, Connect4Game, ChessGame, CheckersGame, LudoGame,
@@ -53,14 +57,6 @@ function GameLoadFallback() {
       <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
     </div>
   );
-}
-
-/** Maks. czas oczekiwania na drugiego gracza (lobby + pokój). */
-const WAITING_ROOM_MAX_MS = 5 * 60 * 1000;
-
-function isWaitingRoomFresh(room) {
-  if (!room?.created_date) return false;
-  return Date.now() - new Date(room.created_date).getTime() < WAITING_ROOM_MAX_MS;
 }
 
 /** Gracze w pokoju (waiting: `game_state.players`; inaczej tylko player2_id dawało max 2 w UI). */
@@ -310,9 +306,27 @@ export default function Games() {
     refetchInterval: 5000,
   });
 
+  const { data: siteSettings = [] } = useQuery({
+    queryKey: ['siteSettings'],
+    queryFn: () => base44.entities.SiteSettings.list(),
+  });
+
+  const waitingRoomMaxMs = useMemo(() => {
+    const obj = {};
+    siteSettings.forEach((s) => {
+      obj[s.setting_key] = s.setting_value;
+    });
+    return waitingRoomTtlMs(obj);
+  }, [siteSettings]);
+
+  const waitingRoomTtlMin = useMemo(
+    () => Math.round(waitingRoomMaxMs / 60_000),
+    [waitingRoomMaxMs],
+  );
+
   const lobbyRooms = useMemo(
-    () => rooms.filter((r) => !r.is_private && isWaitingRoomFresh(r)),
-    [rooms],
+    () => rooms.filter((r) => !r.is_private && isWaitingRoomFresh(r, waitingRoomMaxMs)),
+    [rooms, waitingRoomMaxMs],
   );
 
   const lobbyRoomsFiltered = useMemo(() => {
@@ -360,7 +374,7 @@ export default function Games() {
   const lobbyWaitLabel = (room) => {
     void lobbyTick;
     if (!room?.created_date) return '';
-    const left = WAITING_ROOM_MAX_MS - (Date.now() - new Date(room.created_date).getTime());
+    const left = waitingRoomMaxMs - (Date.now() - new Date(room.created_date).getTime());
     const sec = Math.max(0, Math.ceil(left / 1000));
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   };
@@ -396,12 +410,7 @@ export default function Games() {
     refetchInterval: 10000,
   });
 
-  const { data: siteSettings = [] } = useQuery({
-    queryKey: ['siteSettings'],
-    queryFn: () => base44.entities.SiteSettings.list()
-  });
-
-  // Porzuć pokoje w statusie waiting starsze niż 5 min (lobby + UI).
+  // Porzuć stare pokoje waiting (TTL z ustawień admina).
   useEffect(() => {
     if (!user) return;
     const run = () => {
@@ -486,11 +495,13 @@ export default function Games() {
     }
     let closed = false;
     const tick = async () => {
-      const left = WAITING_ROOM_MAX_MS - (Date.now() - new Date(activeRoom.created_date).getTime());
+      const left = waitingRoomMaxMs - (Date.now() - new Date(activeRoom.created_date).getTime());
       if (left <= 0) {
         if (!closed) {
           closed = true;
-          toast.info('Minął limit 5 minut oczekiwania na gracza. Pokój został zamknięty.');
+          toast.info(
+            `Minął limit ${waitingRoomTtlMin} min oczekiwania na gracza. Pokój został zamknięty.`,
+          );
           if (activeRoom?.status === 'waiting') {
             try { await base44.rpc('abandon_game_room', { p_room_id: activeRoom.id }); } catch { /* ignore */ }
           }
@@ -505,7 +516,7 @@ export default function Games() {
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [activeRoom, queryClient]);
+  }, [activeRoom, queryClient, waitingRoomMaxMs, waitingRoomTtlMin]);
 
   const createRoom = async (form, invitedFriendId) => {
     if (form.bet_points > 0 && (user.points_balance || 0) < form.bet_points) throw new Error('Niewystarczające punkty');
@@ -878,7 +889,9 @@ export default function Games() {
               <CardContent>
                 <Loader2 className="w-12 h-12 animate-spin text-purple-500 mx-auto mb-4" />
                 <h2 className="text-slate-900 text-xl font-semibold mb-2">Oczekiwanie na gracza...</h2>
-                <p className="text-slate-500 mb-2">Zaproś znajomego lub poczekaj na kogoś z lobby (max 5 min)</p>
+                <p className="text-slate-500 mb-2">
+                  Zaproś znajomego lub poczekaj na kogoś z lobby (max {waitingRoomTtlMin} min)
+                </p>
                 {waitingLeftSec != null && (
                   <p className="text-purple-600 font-mono text-lg mb-4 tabular-nums">
                     Pozostało: {Math.floor(waitingLeftSec / 60)}:{String(waitingLeftSec % 60).padStart(2, '0')}
