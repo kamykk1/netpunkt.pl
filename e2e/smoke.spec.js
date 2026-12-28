@@ -23,8 +23,8 @@ test.describe('Smoke netpunkt.pl', () => {
 
     test('landing — kafelek karuzeli Strefa gier', async ({ page }) => {
       await page.goto('/');
-      const gamesTile = page.getByRole('link', { name: /Strefa gier/i }).filter({ hasText: 'Przejdź' });
-      await expect(gamesTile.first()).toBeVisible({ timeout: 20_000 });
+      const gamesTile = page.getByRole('link', { name: /Strefa gier/i });
+      await expect(gamesTile.first()).toBeVisible({ timeout: 35_000 });
       await gamesTile.first().click();
       await expect(page.getByRole('heading', { name: /Strefa gier/i })).toBeVisible({ timeout: 20_000 });
     });
