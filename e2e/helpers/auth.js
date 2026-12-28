@@ -86,3 +86,11 @@ export function testAccount2Creds() {
   if (!email || !password) return null;
   return { email, password };
 }
+
+/** Trzecie konto (np. 3-5-8) — opcjonalne. */
+export function testAccount3Creds() {
+  const email = process.env.E2E_TEST_EMAIL_3?.trim();
+  const password = process.env.E2E_TEST_PASSWORD_3;
+  if (!email || !password) return null;
+  return { email, password };
+}
