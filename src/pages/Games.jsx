@@ -36,6 +36,7 @@ import {
 } from '@/lib/gameCatalog';
 import { roomOpponentLabel, roomPlayerLabel, playerLabel } from '@/lib/playerDisplay';
 import EloSystemInfo from '@/components/games/EloSystemInfo.jsx';
+import GameBoardShell, { readGameBoardTheme, writeGameBoardTheme } from '@/components/games/GameBoardShell.jsx';
 
 const {
   BattleshipGame, TicTacToeGame, Connect4Game, ChessGame, CheckersGame, LudoGame,
@@ -278,6 +279,7 @@ export default function Games() {
   const joinLinkInFlightRef = useRef(null);
   const joinMutationRef = useRef(null);
   const [mainTab, setMainTab] = useState('multi');
+  const [boardTheme, setBoardTheme] = useState(() => readGameBoardTheme());
   const [soloSub, setSoloSub]     = useState('all');
   const [multiSub, setMultiSub]   = useState('all');
   const [lososSub, setLososSub]   = useState('wheel');  // 'wheel' | 'scratch'
@@ -827,6 +829,13 @@ export default function Games() {
       color: 'from-slate-500 to-slate-700',
     };
     const isWaiting = activeRoom.status === 'waiting';
+    const toggleBoardTheme = () => {
+      setBoardTheme((prev) => {
+        const next = prev === 'dark' ? 'light' : 'dark';
+        writeGameBoardTheme(next);
+        return next;
+      });
+    };
     return (
       <div className="min-h-screen bg-slate-50 py-6">
         <div className="max-w-4xl mx-auto px-4">
@@ -875,8 +884,11 @@ export default function Games() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className="lg:col-span-2">
-                <Card className="bg-slate-200/500 border-purple-200">
-                  <CardContent className="p-4">
+                <GameBoardShell
+                  theme={boardTheme}
+                  onThemeToggle={toggleBoardTheme}
+                  data-testid="game-board-shell"
+                >
                     <Suspense fallback={<GameLoadFallback />}>
                     {activeRoom.game_type === 'battleship' && <BattleshipGame room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
                     {activeRoom.game_type === 'tictactoe'  && <TicTacToeGame  room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />}
@@ -913,8 +925,7 @@ export default function Games() {
                       <ClassicPackGames room={activeRoom} currentUser={user} opponent={opponent} onGameEnd={handleGameEnd} />
                     )}
                     </Suspense>
-                  </CardContent>
-                </Card>
+                </GameBoardShell>
               </div>
               <div>
                 <GameRoomAddFriends room={activeRoom} currentUser={user} opponent={opponent} />
