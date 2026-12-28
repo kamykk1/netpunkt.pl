@@ -1,0 +1,9 @@
+# Cron VPS — zamykanie starych pokoi „waiting” (TTL: Admin → Ustawienia → Gry).
+#
+# 1. Nadaj prawa wykonywania:
+#    sudo chmod +x /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh
+# 2. Test ręczny:
+#    sudo bash /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh
+# 3. sudo crontab -e — wklej linię (co 2 minuty):
+
+*/2 * * * * /bin/bash /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh >> /var/log/netpunkt-abandon-rooms.log 2>&1

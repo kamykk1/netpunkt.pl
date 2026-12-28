@@ -20,6 +20,7 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 | `20261226230000_kulki_solo_session.sql` | Kulki solo: `start_kulki_solo_session`, `kulki_solo_shot` |
 | `20261226250000_game_rooms_prepare_insert_catalog_repair.sql` | Pełna whitelista typów gier (m.in. **mahjong**) w triggerze `game_rooms_prepare_insert` — naprawa **Unknown game type** w E2E / lobby |
 | `20261226260000_game_rooms_prepare_insert_pan_four.sql` | **Pan** — `max_players` do 4 (lobby `1/4`, nie `1/2`) |
+| `20261228160000_game_waiting_room_ttl_setting.sql` | TTL pokoi waiting (`games_waiting_room_ttl_minutes`), `abandon_stale_game_rooms` |
 
 **Edge `game-action` (bez migracji SQL):** po zmianach w `stateRedact.ts` przebuduj funkcję przez `update-vps.sh`.
 
@@ -34,7 +35,16 @@ Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji 
 5. Profil → Znajomi: wyszukiwanie po **loginie** lub e-mailu (wymaga `find_user_by_login`).
 6. Po zmianach w **edge `game-action`** (redakcja stanu gier) — `update-vps.sh` przebudowuje funkcje; bez tego karty/słowa mogą wyciekać w API.
 7. **Kulki solo:** zakładka Gry solo → gra do 50 pkt (migracja `…26230000`).
-8. Opcjonalnie na dev: `psql … -f supabase/tests/game_settle_points_test.sql` oraz `kulki_solo_session_test.sql`.
+8. **TTL lobby:** Admin → Ustawienia → Gry → minuty oczekiwania; stare pokoje znikają z listy (front co ~45 s lub cron — poniżej).
+9. Opcjonalnie na dev: `psql … -f supabase/tests/game_settle_points_test.sql` oraz `kulki_solo_session_test.sql`.
+
+### Cron — porzucanie pokoi bez otwartej Strefy gier
+
+```bash
+sudo chmod +x /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh
+sudo bash /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh
+# crontab: patrz deploy/abandon-stale-game-rooms-cron.example
+```
 
 ## Testy E2E na VPS (Playwright)
 
