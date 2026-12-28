@@ -68,7 +68,7 @@ sudo bash /opt/netpunkt-src/deploy/provision-e2e-test-users.sh
 sudo bash /opt/netpunkt-src/deploy/verify-e2e-test-users.sh
 ```
 
-(patrz `deploy/e2e.env.example`).
+Pełna instrukcja: **`deploy/E2E-KONTA-VPS.md`** i `deploy/e2e.env.example`.
 
 ## Metadane wdrożenia
 
