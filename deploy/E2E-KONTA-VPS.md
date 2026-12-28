@@ -1,6 +1,6 @@
 # Konta testowe E2E na produkcyjnym VPS
 
-Testy Playwright (`run-e2e-games-vps.sh`, `run-e2e-core-vps.sh`) wymagają kont w **Supabase Auth** na **serwerze z Dockerem** (`deploy/stack`), nie na maszynie Cloud Agent bez stacku.
+Testy Playwright (`run-e2e-games-vps.sh`, `run-e2e-core-vps.sh`, `run-e2e-extended-vps.sh`) wymagają kont w **Supabase Auth** na **serwerze z Dockerem** (`deploy/stack`), nie na maszynie Cloud Agent bez stacku.
 
 ## Wymagania
 
@@ -53,9 +53,10 @@ sudo bash /opt/netpunkt-src/deploy/verify-e2e-test-users.sh
 ## 4. Uruchomienie testów
 
 ```bash
-sudo bash /opt/netpunkt-src/deploy/run-e2e-games-vps.sh
-# lub pełniejsza regresja:
-sudo bash /opt/netpunkt-src/deploy/run-e2e-core-vps.sh
+sudo bash /opt/netpunkt-src/deploy/run-e2e-games-vps.sh   # ~21 testów gier (multi + lobby)
+sudo bash /opt/netpunkt-src/deploy/run-e2e-core-vps.sh   # rdzeń: 53 (smoke, auth, trasy, gry)
+sudo bash /opt/netpunkt-src/deploy/run-e2e-extended-vps.sh  # extended-* + admin-tabs
+sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh        # pełna regresja (~102+ z setupem)
 ```
 
 Brak `_3` / `_4` w `e2e.env` → specy 3-5-8 / Pan są **pomijane** (skip), nie psują całej paczki.
