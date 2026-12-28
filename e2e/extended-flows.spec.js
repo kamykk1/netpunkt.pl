@@ -22,7 +22,9 @@ describeFlows('VPS — przepływy użytkownika', () => {
 
   test('Zarabiaj punkty — filtry typów reklam', async ({ page }) => {
     await page.goto('/EarnAds');
-    await expect(page.getByRole('heading', { name: 'Zarabiaj punkty' })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Oglądaj reklamy|Zarabiaj/i, {
+      timeout: 25_000,
+    });
     await page.getByRole('tab', { name: /PTC/i }).click();
     await page.getByRole('tab', { name: /PTR/i }).click();
     await page.getByRole('tab', { name: /PTV/i }).click();
@@ -46,7 +48,9 @@ describeFlows('VPS — przepływy użytkownika', () => {
 
   test('Historia punktów — lista lub pusty stan', async ({ page }) => {
     await page.goto('/PointsHistory');
-    await expect(page.getByRole('heading', { name: 'Historia punktów' })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Pełna historia|transakcji/i, {
+      timeout: 25_000,
+    });
     await expect(page.getByText(/wpis|historia|brak|transakcj/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
@@ -64,7 +68,8 @@ describeFlows('VPS — przepływy użytkownika', () => {
 
   test('Profil — sekcja danych i ustawień', async ({ page }) => {
     await page.goto('/Profile');
-    await expect(page.getByRole('heading', { name: 'Moje dane' })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText('Dane konta', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(creds.email).first()).toBeVisible();
     await expect(page.locator('input, textarea').first()).toBeVisible({ timeout: 15_000 });
   });
