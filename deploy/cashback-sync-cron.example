@@ -2,6 +2,8 @@
 # 1. W deploy/stack/.env: SYNC_CRON_SECRET=... (min. 16 znaków)
 # 2. sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 # 3. Ręcznie: sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
-# 4. sudo crontab -e
+# 4. Instalacja crona (idempotentnie):
+#    sudo bash /opt/netpunkt-src/deploy/install-cashback-sync-cron.sh
+# 5. Lub ręcznie sudo crontab -e:
 
-0 */6 * * * /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh >> /var/log/netpunkt-cashback-sync.log 2>&1
+0 */6 * * * /bin/bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh >> /var/log/netpunkt-cashback-sync.log 2>&1
