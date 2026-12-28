@@ -71,7 +71,7 @@ export default function MahjongGame({ room, currentUser, onGameEnd }) {
 
 function MotionHand({ hand, busy, myTurn, onDiscard }) {
   return (
-    <div className="flex flex-wrap gap-2 justify-center">
+    <div className="flex flex-wrap gap-2 justify-center" data-testid="mahjong-hand">
       {hand.map((t, i) => (
         <Button key={i} size="sm" variant="outline" disabled={busy || !myTurn} onClick={() => onDiscard(t)}>
           {t.rank} {LABEL[t.suit] || t.suit}

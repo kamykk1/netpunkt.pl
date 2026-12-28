@@ -22,7 +22,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.E2E_SERIAL || process.env.CI ? 1 : undefined,
   reporter: [['list']],
-  timeout: 60_000,
+  timeout: process.env.E2E_SERIAL ? 180_000 : 60_000,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173',
     trace: 'on-first-retry',

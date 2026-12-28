@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { testAccountCreds, testAccount2Creds } from './helpers/auth.js';
+import { testAccountCreds, testAccount2Creds, ensureCookieConsentForTests } from './helpers/auth.js';
 import {
   openCreateRoomDialog,
   submitCreateRoom,
@@ -35,6 +35,8 @@ describeMahjongMp('VPS — Mahjong 2-os.', () => {
     const context2 = await browser.newContext({ storageState: 'playwright/.auth/user2.json' });
     const host = await context1.newPage();
     const guest = await context2.newPage();
+    await ensureCookieConsentForTests(host);
+    await ensureCookieConsentForTests(guest);
 
     try {
       await leaveActiveRoom(host);
@@ -80,6 +82,8 @@ describeMahjongMp('VPS — Mahjong 2-os.', () => {
     const context2 = await browser.newContext({ storageState: 'playwright/.auth/user2.json' });
     const host = await context1.newPage();
     const guest = await context2.newPage();
+    await ensureCookieConsentForTests(host);
+    await ensureCookieConsentForTests(guest);
 
     try {
       await enableMahjongE2eRig(host);
