@@ -1131,7 +1131,7 @@ export default function Games() {
                       variant="secondary"
                       className="h-8 text-xs bg-cyan-600 text-white hover:bg-cyan-700"
                       data-e2e-lobby-quick-join
-                      disabled={isLoading || lobbyRoomsFiltered.length === 0}
+                      disabled={isLoading || joinableLobbyRooms.length === 0}
                       onClick={quickJoinLobby}
                     >
                       <Play className="w-3 h-3 mr-1" /> Szybkie dołączenie
