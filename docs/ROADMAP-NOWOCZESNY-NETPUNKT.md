@@ -15,7 +15,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 |--------|------|
 | Ukryty stan kart/słów | **Zrobione** — Literaki/Domino/Tysiąc + karciane (`stateRedact` + `game_view`) |
 | 3–4 graczy | **Zrobione** — RLS, settle, lobby `seated_players` (`…26210000` / `…26220000`) |
-| Testy | SQL: settle 4 os., kulki solo; E2E paczka `deploy/run-e2e-games-vps.sh` (kulki, KiK lobby, karciane, Mahjong lobby+multi) |
+| Testy | SQL: settle 4 os., kulki solo; E2E: `run-e2e-core-vps.sh` (smoke+auth+gry) lub `run-e2e-games-vps.sh`; pełny `run-e2e-vps.sh` (+ extended, admin) |
 
 ## Faza B — gry Kurnik (kolejność biznesowa)
 

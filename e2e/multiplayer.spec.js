@@ -20,7 +20,8 @@ describeMp('VPS — multiplayer', () => {
   test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
   test('tworzenie pokoju — ekran oczekiwania', async ({ page }) => {
-    await openCreateRoomDialog(page);
+    await leaveActiveRoom(page);
+    await openCreateRoomDialog(page, 'Kółko i Krzyżyk', 'tictactoe');
     await submitCreateRoom(page);
     await expect(page.getByRole('button', { name: /Kopiuj link/i })).toBeVisible();
     await leaveActiveRoom(page);
@@ -41,7 +42,8 @@ describeMp('VPS — multiplayer', () => {
     const guest = await context2.newPage();
 
     try {
-      await openCreateRoomDialog(host);
+      await leaveActiveRoom(host);
+      await openCreateRoomDialog(host, 'Kółko i Krzyżyk', 'tictactoe');
       await submitCreateRoom(host);
 
       const joinUrl = await copyJoinLink(host);
