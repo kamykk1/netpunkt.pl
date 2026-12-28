@@ -62,6 +62,7 @@ const DEFAULT_SETTINGS = {
   games_chat_promo_url: '',
   games_chat_promo_interval_min: '15',
   games_chat_promo_on_start: 'true',
+  games_waiting_room_ttl_minutes: '5',
   quiz_enabled: 'true',
   memory_enabled: 'true',
   minesweeper_enabled: 'true',
@@ -746,6 +747,27 @@ export default function AdminSettingsForm({ settings }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div className="mt-2 p-4 rounded-xl bg-cyan-500/5 border border-cyan-500/20 space-y-2">
+            <p className="text-cyan-800 text-sm font-medium">⏱ Lobby multiplayer — czas życia pokoju</p>
+            <p className="text-xs text-slate-500">
+              Po tym czasie bez dołączenia gracza pokój w statusie „waiting” znika z lobby i jest oznaczany jako porzucony
+              (cron co ~45 s na stronie gier + baza).
+            </p>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <Label className="text-slate-600 text-xs">Minuty (1–60)</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={formData.games_waiting_room_ttl_minutes ?? '5'}
+                  onChange={(e) => handleChange('games_waiting_room_ttl_minutes', e.target.value)}
+                  className="bg-white border-cyan-200 w-28"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="mt-2 p-4 rounded-xl bg-purple-500/5 border border-purple-500/20 space-y-3">
             <p className="text-purple-700 text-sm font-medium">💬 Czat w grach — reklama tekstowa (tylko admin)</p>
             <p className="text-xs text-slate-500">

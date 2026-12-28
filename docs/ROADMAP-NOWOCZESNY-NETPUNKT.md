@@ -48,6 +48,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 | Paczka extended | `run-e2e-extended-vps.sh` — `extended-*`, `admin-tabs` |
 | Pełna regresja | `run-e2e-vps.sh` (rdzeń + extended + admin, ~102+ z setupem) |
 | CI GitHub Actions | **Do rozważenia** — opcjonalny job po deploy |
+| TTL pokoi lobby | `games_waiting_room_ttl_minutes` (admin) + `abandon_stale_game_rooms` |
 
 ## Wdrożenie na VPS
 
