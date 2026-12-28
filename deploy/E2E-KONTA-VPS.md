@@ -33,7 +33,9 @@ Test `games-mahjong-multi.spec.js` („wygrana przez Mam!”) wymaga na VPS:
 ALLOW_MAHJONG_E2E_RIG=1
 ```
 
-Po zmianie: `sudo bash /opt/netpunkt-src/deploy/update-vps.sh` (przebudowa kontenera **edge**). Na produkcji bez tej flagi akcja `rig_win_hand` jest odrzucona — test wtedy nie przejdzie.
+Dodatkowo w `/etc/netpunkt/e2e.env`: `MAHJONG_E2E_RIG=1` (Playwright pomija test bez tej zmiennej).
+
+Po zmianie: `sudo bash /opt/netpunkt-src/deploy/update-vps.sh` (przebudowa kontenera **edge**). Bez flag test „wygrana przez Mam!” jest **pomijany** (skip), nie fail.
 
 ## 2. Kod + konta 2–4
 

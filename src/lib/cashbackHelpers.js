@@ -23,6 +23,15 @@ export function parseCommissionPercent(raw) {
  * Stawka widoczna dla użytkownika (procent zwrotu z zakupu).
  * `rate_value` po sync jest już przeliczoną kwotą dla użytkownika — nie mnożymy ponownie przez network_commission.
  */
+/** Procent na karcie sklepu — uwzględnia opcjonalne `max_rate` („do X%”). */
+export function catalogCashbackPercent(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
+  if (!store) return 0;
+  if (store.rate_type !== 'percent') return Number(store.rate_value) || 0;
+  const cap = Number(store.max_rate);
+  if (Number.isFinite(cap) && cap > 0) return cap;
+  return userDisplayedCashbackPercent(store, sharePercent);
+}
+
 export function userDisplayedCashbackPercent(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
   if (!store) return 0;
   if (store.rate_type !== 'percent') return Number(store.rate_value) || 0;
@@ -38,7 +47,7 @@ export function userDisplayedCashbackPercent(store, sharePercent = CASHBACK_USER
 /** Efektywna stawka do sortowania i wyróżnień (procent lub kwota stała). */
 export function effectiveCashbackRate(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
   if (!store) return 0;
-  if (store.rate_type === 'percent') return userDisplayedCashbackPercent(store, sharePercent);
+  if (store.rate_type === 'percent') return catalogCashbackPercent(store, sharePercent);
   return Number(store.rate_value) || 0;
 }
 
