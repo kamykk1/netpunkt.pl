@@ -21,7 +21,7 @@ Pełna przebudowa „jak Kurnik” to wieloetapowy program, nie jeden deploy. Po
 
 1. ~~**Kulki solo**~~ — **zrobione** (`…26230000`)
 2. ~~**358 / Makao / Pan**~~ — lobby + w grze: `games-makao-multi`, `games-game358-multi`, `games-pan-multi` (konta E2E _2…_4 w `e2e.env.example`)
-3. ~~**Mahjong**~~ — E2E lobby + 2 konta + wymiana tur; dalej: opcjonalnie win / `run-e2e-games-vps.sh` w CI
+3. ~~**Mahjong**~~ — lobby, multi, wymiana tur, wygrana + opcjonalny E2E rig
 4. ~~**Brydż / Kierki**~~ — **zrobione** (`games-kierki-multi`, `games-bridge-multi`, lobby Brydż w `games-karciane-lobby`)
 
 Każda gra: edge `game-action` → migracja triggera → komponent React → wpis w `gameCatalog` → zasady → SEO (opcjonalny URL `/Games?type=…`).
@@ -57,7 +57,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 | Temat | Opis |
 |--------|------|
-| Mahjong do końca meczu | Pełna wygrana + opcjonalny E2E (Faza B pkt 3) |
+| Mahjong do końca meczu | **Zrobione** — `canWin`, Mam!, E2E rig (`MAHJONG_E2E_RIG` / `ALLOW_MAHJONG_E2E_RIG`) |
 | Nowe gry / polerka UX | Katalog `gameCatalog.js` — popularity, regulaminy, lazy bundle |
 | Cashback / partnerzy | Sync ofert, UI sklepu (osobne PR-y w main) |
 | Bezpieczeństwo | Audyt RLS, edge — utrzymanie po zmianach w grach |

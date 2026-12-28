@@ -132,6 +132,8 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
+      # Tylko VPS z E2E: ALLOW_MAHJONG_E2E_RIG=1 w deploy/stack/.env (akcja rig_win_hand).
+      ALLOW_MAHJONG_E2E_RIG: ${ALLOW_MAHJONG_E2E_RIG:-0}
     volumes:
       # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki
       # nie mogą być nadpisane — router jest montowany obok.

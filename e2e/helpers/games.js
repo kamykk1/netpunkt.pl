@@ -315,6 +315,20 @@ export async function mahjongDrawAndDiscard(page) {
   await mahjongDiscardOnce(page);
 }
 
+/** Włącza przycisk rig na froncie (edge musi mieć ALLOW_MAHJONG_E2E_RIG=1). */
+export async function enableMahjongE2eRig(page) {
+  await page.evaluate(() => localStorage.setItem('np_e2e_mahjong_rig', '1'));
+}
+
+/** Ustaw wygrywającą rękę (rig) i zakończ przyciskiem Mam! */
+export async function mahjongRigAndWin(page) {
+  await expectMahjongGameOnTurn(page, 30_000);
+  const root = page.locator(MAHJONG_GAME);
+  await root.getByTestId('mahjong-e2e-rig').click();
+  await root.getByRole('button', { name: 'Mam!' }).click();
+  await expect(page.getByText('Wygrałeś!', { exact: true })).toBeVisible({ timeout: 45_000 });
+}
+
 /** @deprecated użyj mahjongDrawAndDiscard */
 export const mahjongHostDrawAndDiscard = mahjongDrawAndDiscard;
 
