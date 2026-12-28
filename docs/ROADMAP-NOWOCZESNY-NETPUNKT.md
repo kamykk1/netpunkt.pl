@@ -37,7 +37,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 - ~~Wspólny layout planszy~~ — `GameBoardShell` w Strefie gier (multiplayer)
 - ~~Ciemny/jasny motyw gier~~ — przełącznik w shellu, `localStorage`
-- Lobby z filtrami i szybkim matchmakingiem
+- ~~Lobby z filtrami i szybkim matchmakingiem~~ — filtr + **Szybkie dołączenie** w nagłówku lobby (`quickJoinLobby`)
 
 ## Wdrożenie na VPS
 

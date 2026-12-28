@@ -345,6 +345,18 @@ export default function Games() {
     else toast.info('Brak wolnego pokoju — utwórz własny.');
   };
 
+  const joinableLobbyRooms = useMemo(
+    () => lobbyRoomsFiltered.filter((r) => r.player1_id !== user?.id),
+    [lobbyRoomsFiltered, user?.id],
+  );
+
+  /** Pierwszy pokój z aktualnego filtra lobby (matchmaking jednym kliknięciem). */
+  const quickJoinLobby = () => {
+    const room = joinableLobbyRooms[0];
+    if (room) joinMutationRef.current?.mutate(room);
+    else toast.info('Brak wolnego pokoju — utwórz własny.');
+  };
+
   const lobbyWaitLabel = (room) => {
     void lobbyTick;
     if (!room?.created_date) return '';
@@ -1106,11 +1118,24 @@ export default function Games() {
               <motion.div ref={lobbyRef} className="scroll-mt-24" data-testid="games-lobby">
               <Card className="bg-slate-200/500 border-purple-200">
                 <CardHeader className="space-y-3">
-                  <CardTitle className="text-slate-900 flex items-center gap-2 text-base">
-                    <Users className="w-4 h-4 text-cyan-600" /> Lobby — pokoje czekające na gracza
-                    {!isLoading && lobbyRooms.length > 0 && (
-                      <Badge className="bg-cyan-100 text-cyan-600 text-xs ml-1">{lobbyRooms.length}</Badge>
-                    )}
+                  <CardTitle className="text-slate-900 flex flex-wrap items-center gap-2 text-base justify-between">
+                    <span className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-cyan-600" /> Lobby — pokoje czekające na gracza
+                      {!isLoading && lobbyRooms.length > 0 && (
+                        <Badge className="bg-cyan-100 text-cyan-600 text-xs">{lobbyRooms.length}</Badge>
+                      )}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      className="h-8 text-xs bg-cyan-600 text-white hover:bg-cyan-700"
+                      data-e2e-lobby-quick-join
+                      disabled={isLoading || lobbyRoomsFiltered.length === 0}
+                      onClick={quickJoinLobby}
+                    >
+                      <Play className="w-3 h-3 mr-1" /> Szybkie dołączenie
+                    </Button>
                   </CardTitle>
                   <div className="flex gap-2 flex-wrap">
                     <button
