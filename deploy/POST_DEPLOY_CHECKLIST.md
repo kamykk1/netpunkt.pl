@@ -49,7 +49,10 @@ sudo chmod 600 /etc/netpunkt/e2e.env
 # Pełny zestaw (serial, HTTPS):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-vps.sh
 
-# Cała paczka gier (solo + lobby + Mahjong + KiK multi):
+# Rdzeń regresji (smoke + auth + nawigacja + gry):
+sudo bash /opt/netpunkt-src/deploy/run-e2e-core-vps.sh
+
+# Tylko gry (solo + lobby + Mahjong + KiK multi):
 sudo bash /opt/netpunkt-src/deploy/run-e2e-games-vps.sh
 
 # Wybrane pliki:
