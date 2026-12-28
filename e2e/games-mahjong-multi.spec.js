@@ -65,6 +65,10 @@ describeMahjongMp('VPS — Mahjong 2-os.', () => {
 
   test('dwa konta — wygrana przez Mam! (E2E rig)', async ({ browser }) => {
     test.skip(
+      process.env.MAHJONG_E2E_RIG !== '1',
+      'Opcjonalnie: MAHJONG_E2E_RIG=1 w e2e.env + ALLOW_MAHJONG_E2E_RIG=1 na edge',
+    );
+    test.skip(
       !creds2 || !fs.existsSync('playwright/.auth/user2.json'),
       'Ustaw E2E_TEST_EMAIL_2 / E2E_TEST_PASSWORD_2 w e2e.env',
     );
