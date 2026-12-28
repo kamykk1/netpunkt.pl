@@ -90,6 +90,32 @@ export function catalogEntries(filterSub = 'all') {
   return entries.filter(([, g]) => g.subcategory === filterSub);
 }
 
+/** Popularność Kurnik-style (0 gdy brak pola w katalogu). */
+export function catalogPopularity(game) {
+  const n = Number(game?.popularity);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * Sortowanie kafelków: najpierw online, potem otwarte pokoje, potem popularity, nazwa PL.
+ */
+export function compareCatalogGames(aKey, aGame, bKey, bGame, { onlineByGame = {}, openRoomsByGame = {} } = {}) {
+  const oa = onlineByGame[aKey] ?? 0;
+  const ob = onlineByGame[bKey] ?? 0;
+  if (ob !== oa) return ob - oa;
+  const ra = openRoomsByGame[aKey] ?? 0;
+  const rb = openRoomsByGame[bKey] ?? 0;
+  if (rb !== ra) return rb - ra;
+  const pa = catalogPopularity(aGame);
+  const pb = catalogPopularity(bGame);
+  if (pb !== pa) return pb - pa;
+  return String(aGame?.name ?? aKey).localeCompare(String(bGame?.name ?? bKey), 'pl');
+}
+
+export function sortCatalogEntries(entries, { onlineByGame = {}, openRoomsByGame = {} } = {}) {
+  return [...entries].sort((a, b) => compareCatalogGames(a[0], a[1], b[0], b[1], { onlineByGame, openRoomsByGame }));
+}
+
 export function isPartyGame(key) {
   return PARTY_GAME_KEYS.includes(key);
 }
