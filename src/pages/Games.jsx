@@ -57,6 +57,22 @@ function isWaitingRoomFresh(room) {
   if (!room?.created_date) return false;
   return Date.now() - new Date(room.created_date).getTime() < WAITING_ROOM_MAX_MS;
 }
+
+/** Gracze w pokoju (waiting: `game_state.players`; inaczej tylko player2_id dawało max 2 w UI). */
+function seatedPlayersFromRoom(room) {
+  if (!room) return 1;
+  if (room.seated_players != null && Number(room.seated_players) > 0) {
+    return Number(room.seated_players);
+  }
+  try {
+    const st = JSON.parse(room.game_state || '{}');
+    const n = st.players?.length;
+    if (typeof n === 'number' && n > 0) return n;
+  } catch {
+    /* ignore */
+  }
+  return room.player2_id && String(room.player2_id).trim() ? 2 : 1;
+}
 import RemikGinGame from '@/components/games/RemikGinGame.jsx';
 import SkatGame from '@/components/games/SkatGame.jsx';
 import BridgeGame from '@/components/games/BridgeGame.jsx';
@@ -850,7 +866,7 @@ export default function Games() {
               className="bg-slate-200/500 border-purple-200 text-center py-12"
               data-testid="game-waiting-room"
               data-e2e-game-type={activeRoom.game_type}
-              data-e2e-seated={`${activeRoom.seated_players ?? (activeRoom.player2_id ? 2 : 1)}/${activeRoom.max_players || 2}`}
+              data-e2e-seated={`${seatedPlayersFromRoom(activeRoom)}/${activeRoom.max_players || 2}`}
             >
               <CardContent>
                 <Loader2 className="w-12 h-12 animate-spin text-purple-500 mx-auto mb-4" />
@@ -1152,7 +1168,7 @@ export default function Games() {
                                 key={room.id}
                                 data-e2e-room-id={room.id}
                                 data-e2e-game-type={room.game_type}
-                                data-e2e-seated={`${room.seated_players ?? (room.player2_id ? 2 : 1)}/${room.max_players || 2}`}
+                                data-e2e-seated={`${seatedPlayersFromRoom(room)}/${room.max_players || 2}`}
                                 className="hover:bg-white/60"
                               >
                                 <td className="py-2.5 pr-2 text-slate-900 font-medium">{meta?.name || room.game_type}</td>
@@ -1162,7 +1178,7 @@ export default function Games() {
                                 <td className="py-2.5 pr-2 text-slate-600">{room.time_per_move > 0 ? `${Math.round(room.time_per_move / 60)} min/ruch` : '—'}</td>
                                 <td className="py-2.5 pr-2 font-mono text-xs text-amber-700">
                                   <span className="text-slate-600">
-                                    {(room.seated_players ?? (room.player2_id ? 2 : 1))}/{room.max_players || 2}
+                                    {seatedPlayersFromRoom(room)}/{room.max_players || 2}
                                   </span>
                                   {' · '}
                                   {lobbyWaitLabel(room)}
