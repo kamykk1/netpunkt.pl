@@ -74,7 +74,7 @@ export default function BridgeGame({ room, currentUser, onGameEnd }) {
   const contract = st.contract;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="bridge-game">
       <div className="flex flex-wrap justify-center gap-2">
         <Badge className="bg-indigo-100 text-indigo-800">Para A: {st.teamTricks?.[0] ?? 0} lew</Badge>
         <Badge className="bg-rose-100 text-rose-800">Para B: {st.teamTricks?.[1] ?? 0} lew</Badge>

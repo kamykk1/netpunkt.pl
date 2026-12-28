@@ -500,6 +500,48 @@ export async function expectAnyPlayerOnTurn(pages, gameTestId, timeoutMs = 45_00
 }
 
 const KIERKI_GAME = 'kierki-game';
+const BRIDGE_GAME = 'bridge-game';
+
+/** Brydż — na swojej turze licytacji: 1♣ jeśli brak oferty, inaczej pas. */
+export async function bridgeAuctionTurn(page) {
+  const root = cardGameRoot(page, BRIDGE_GAME);
+  if (!(await root.isVisible().catch(() => false))) return;
+  if (!(await root.getByText(/Licytacja/).isVisible({ timeout: 800 }).catch(() => false))) return;
+  const pas = root.getByRole('button', { name: 'Pas' });
+  if (!(await pas.isVisible({ timeout: 800 }).catch(() => false))) return;
+  if (!(await pas.isEnabled().catch(() => false))) return;
+  const hasHigh = await root.getByText(/najwyżej:/).isVisible().catch(() => false);
+  if (!hasHigh) {
+    const bid = root.getByRole('button', { name: '1♣', exact: true });
+    if (await bid.isEnabled().catch(() => false)) {
+      await bid.click();
+      return;
+    }
+  }
+  await pas.click();
+}
+
+/** Wszyscy kończą licytację (1♣ + trzy pasy) → widoczny kontrakt. */
+export async function bridgeWaitPlayPhase(pages, timeoutMs = 120_000) {
+  await expect
+    .poll(
+      async () => {
+        for (const p of pages) {
+          await bridgeAuctionTurn(p);
+        }
+        for (const p of pages) {
+          const kontrakt = await cardGameRoot(p, BRIDGE_GAME)
+            .getByText(/^Kontrakt:/)
+            .isVisible()
+            .catch(() => false);
+          if (kontrakt) return true;
+        }
+        return false;
+      },
+      { timeout: timeoutMs, intervals: [500, 1000, 2000] },
+    )
+    .toBeTruthy();
+}
 
 /** Kierki — jeśli widoczna faza pass, zaznacz 3 karty i prześlij. */
 export async function kierkiCompletePassPhase(page) {
