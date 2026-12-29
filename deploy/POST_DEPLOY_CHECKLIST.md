@@ -86,6 +86,8 @@ sudo bash /opt/netpunkt-src/deploy/verify-e2e-test-users.sh
 
 Pełna instrukcja: **`deploy/E2E-KONTA-VPS.md`** i `deploy/e2e.env.example`.
 
+Krótka kolejność po merge: **`deploy/VPS-SZYBKI-DEPLOY.md`**.
+
 Po zmianach w RLS / RPC gier:
 
 ```bash
