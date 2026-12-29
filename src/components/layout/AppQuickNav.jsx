@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { LayoutDashboard, Eye, Gamepad2, Trophy, User, Gift } from 'lucide-react';
+import { LayoutDashboard, Eye, Gamepad2, Trophy, User, Gift, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const QUICK_LINKS = [
   { page: 'Dashboard', label: 'Panel', icon: LayoutDashboard },
   { page: 'EarnAds', label: 'Reklamy', icon: Eye },
   { page: 'Games', label: 'Gry', icon: Gamepad2 },
+  { page: 'Cashback', label: 'Cashback', icon: ShoppingBag },
   { page: 'Tournaments', label: 'Turnieje', icon: Trophy },
   { page: 'Shop', label: 'Nagrody', icon: Gift },
   { page: 'Profile', label: 'Profil', icon: User },
@@ -19,6 +20,7 @@ export default function AppQuickNav({ currentPageName, sectionEnabled }) {
     if (l.page === 'Dashboard') return sectionEnabled('dashboard');
     if (l.page === 'EarnAds') return sectionEnabled('earnads');
     if (l.page === 'Games') return sectionEnabled('games');
+    if (l.page === 'Cashback') return sectionEnabled('cashback');
     if (l.page === 'Tournaments') return sectionEnabled('tournaments');
     if (l.page === 'Shop') return sectionEnabled('shop');
     if (l.page === 'Profile') return sectionEnabled('profile');
