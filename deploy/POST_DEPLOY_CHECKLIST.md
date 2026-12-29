@@ -42,8 +42,8 @@ Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji 
 
 ```bash
 sudo bash /opt/netpunkt-src/deploy/abandon-stale-game-rooms-cron.sh
-sudo bash /opt/netpunkt-src/deploy/install-abandon-stale-game-rooms-cron.sh
-# (ręcznie: deploy/abandon-stale-game-rooms-cron.example)
+sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh
+# (pojedynczo: install-abandon-stale-game-rooms-cron.sh, install-cashback-sync-cron.sh)
 ```
 
 ## Testy E2E na VPS (Playwright)
