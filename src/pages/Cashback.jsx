@@ -291,9 +291,14 @@ export default function Cashback() {
     />
   );
 
-  const pendingPln = transactions.filter((t) => t.status === 'pending').reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
-
   const pointRate = Number(pointRateSetting) || 100;
+  const pendingPlnFromTx = transactions
+    .filter((t) => t.status === 'pending')
+    .reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
+  // Profil trzyma sumę oczekujących PLN (RPC przy zmianie statusu tx) — spójniejsze niż tylko ostatnie 50 tx.
+  const pendingPln = profile && user
+    ? Number(profile.cashback_pending) || 0
+    : pendingPlnFromTx;
   const pendingPoints = Math.floor(pendingPln * pointRate);
 
   const previewGrid = (list, { featured: isFeat }) => (
