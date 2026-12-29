@@ -364,7 +364,7 @@ function AutoSyncPanel() {
           <Toggle label="MyLead (mylead.global)" settingKey="cashback_sync_mylead" hint="Wymaga klucza API MyLead poniżej. Oferty importowane jako sklepy CPA." />
           <Toggle label="Awin" settingKey="cashback_sync_awin" hint="Token + ID wydawcy poniżej. Puste lista ID = pobierz wszystkie programy z konta." />
           <Toggle label="TradeDoubler" settingKey="cashback_sync_tradedoubler" hint="Token + ID witryny poniżej. Puste lista ID = pobierz wszystkie programy z konta." />
-          <Toggle label="WebPartners" settingKey="cashback_sync_webepartners" hint="E-mail konta + klucz API (api2.webepartners.pl) poniżej." />
+          <Toggle label="webepartners.pl" settingKey="cashback_sync_webepartners" hint="Konto na webepartners.pl — e-mail + klucz API (api2.webepartners.pl) poniżej." />
         </div>
         <div className="pt-2 border-t border-slate-100">
           <p className="text-sm font-medium text-slate-900 mb-1">Dane API i programy</p>
@@ -380,9 +380,9 @@ function AutoSyncPanel() {
           <TextField label="TradeDoubler — token VOUCHERS (Account → Manage tokens → system VOUCHERS)" settingKey="tradedoubler_vouchers_token" type="password" />
           <TextField label="TradeDoubler — ID witryny (parametr a= w linkach; opcjonalnie przy pustej liście ID)" settingKey="tradedoubler_site_id" />
           <TextField label="TradeDoubler — identyfikatory feedów (puste = wszystkie z konta)" settingKey="cashback_sync_program_ids_tradedoubler" />
-          <TextField label="WebPartners — e-mail konta" settingKey="webepartners_api_email" />
-          <TextField label="WebPartners — klucz API" settingKey="webepartners_api_key" type="password" />
-          <TextField label="WebPartners — identyfikatory programów (puste = wszystkie)" settingKey="cashback_sync_program_ids_webepartners" />
+          <TextField label="webepartners.pl — e-mail konta" settingKey="webepartners_api_email" />
+          <TextField label="webepartners.pl — klucz API" settingKey="webepartners_api_key" type="password" />
+          <TextField label="webepartners.pl — identyfikatory programów (puste = wszystkie)" settingKey="cashback_sync_program_ids_webepartners" />
         </div>
         <div className="flex items-center gap-3 pt-2">
           <Button onClick={runSync} disabled={syncing || !isOn('cashback_sync_enabled')} className="bg-cyan-600 hover:bg-cyan-700 text-white">

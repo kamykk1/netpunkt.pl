@@ -46,8 +46,8 @@ export const AFFILIATE_NETWORKS = [
   },
   {
     id: 'webepartners',
-    label: 'WebPartners',
-    description: 'API v3 api2.webepartners.pl — programy, kody rabatowe i linki (Basic: e-mail konta + klucz API).',
+    label: 'webepartners.pl',
+    description: 'Sieć webepartners.pl — API v3 (api2.webepartners.pl), programy, kody i linki (Basic: e-mail konta + klucz API).',
     cashbackToggleKey: 'cashback_sync_webepartners',
     shopUses: false,
     credentialKeys: ['webepartners_api_email', 'webepartners_api_key'],
