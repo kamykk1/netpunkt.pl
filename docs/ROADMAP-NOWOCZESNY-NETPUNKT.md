@@ -70,7 +70,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 |--------|------|
 | Cashback — dane partnerskie | **Zrobione (webepartners.pl):** hub — zapis API (#208), sync per sieć, przyciski Zapisz/Sync, komunikaty auth (#211); VPS `verify-webepartners-cashback-vps.sh` |
 | E-maile / kampanie | Szablony + kampanie (#210); Resend w docker-compose, `verify-resend-campaign-vps.sh`, **Policz odbiorców** w panelu |
-| SEO / landing | Utrzymanie CWV, nowe gry w katalogu publicznym |
+| SEO / landing | **W toku:** `sitemap:games` w `npm run build`, `/Games` w sitemap, linki popularnych gier na `/` i GameRulesHub (lazy, CWV) |
 
 ## Wdrożenie na VPS
 
