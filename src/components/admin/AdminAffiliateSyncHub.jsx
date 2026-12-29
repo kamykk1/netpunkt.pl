@@ -191,7 +191,7 @@ export default function AdminAffiliateSyncHub() {
         </h2>
         <p className="text-slate-600 text-sm mt-2 max-w-3xl leading-relaxed">
           Jedno miejsce do pobierania danych z Admitad, MyLead, TradeDoubler, Awin i planowanych integracji
-          (WebPartners, Afin). Cashback aktualizuje sklepy i kupony; sklep partnerski importuje oferty promocyjne.
+          (webepartners.pl, Afin). Cashback aktualizuje sklepy i kupony; sklep partnerski importuje oferty promocyjne.
           Wzorzec katalogu jak w profesjonalnych witrynach cashback — centralny import, moderacja, publikacja.
         </p>
       </motion.div>
@@ -251,7 +251,7 @@ export default function AdminAffiliateSyncHub() {
 
       <Card className="border-emerald-200 bg-emerald-50/40">
         <CardHeader className="pb-2">
-          <CardTitle className="text-base text-slate-900">WebPartners (API v3)</CardTitle>
+          <CardTitle className="text-base text-slate-900">webepartners.pl (API v3)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-slate-600">
           <p className="text-xs leading-relaxed">
@@ -268,11 +268,11 @@ export default function AdminAffiliateSyncHub() {
             Po wpisaniu pól kliknij poza pole lub Tab — wartość zapisuje się automatycznie. Włącz przełącznik „Cashback — import programów” poniżej.
           </p>
           <div className="grid md:grid-cols-2 gap-x-4 bg-white rounded-lg border border-emerald-100 p-3">
-            <TextField label="WebPartners — e-mail konta (login API)" settingKey="webepartners_api_email" />
-            <TextField label="WebPartners — klucz API (hasło Basic)" settingKey="webepartners_api_key" type="password" />
+            <TextField label="webepartners.pl — e-mail konta (login API)" settingKey="webepartners_api_email" />
+            <TextField label="webepartners.pl — klucz API (hasło Basic)" settingKey="webepartners_api_key" type="password" />
             <div className="md:col-span-2">
               <TextField
-                label="WebPartners — ID programów (puste = wszystkie zaakceptowane, relationId=4)"
+                label="webepartners.pl — ID programów (puste = wszystkie zaakceptowane, relationId=4)"
                 settingKey="cashback_sync_program_ids_webepartners"
               />
             </div>
