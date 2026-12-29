@@ -11,7 +11,7 @@ Krótki audyt (stan po migracjach grudzień 2026). Nowe zmiany w grach **muszą*
 | Aktualizacja pokoju | **Brak** polityki `UPDATE` dla użytkowników — ruchy przez edge `game-action` (`service_role`). |
 | Uczestnik 3–4 os. | `user_is_game_room_participant` + `game_room_state_player_ids` (migracja `20261226210000`). |
 | Czat | `game_chats`: SELECT/INSERT tylko dla uczestników pokoju (`20261207280000`). |
-| Porzucanie pokoi | `abandon_stale_game_rooms()` (cron / front co ~45 s), nie kasowanie ręczne z klienta. |
+| Porzucanie pokoi | `abandon_stale_game_rooms()` — lobby **waiting** (tylko host, TTL) oraz **active** bez aktualizacji (`games_stale_active_ttl_minutes`); cron VPS + front co ~45 s. |
 
 ## Kluczowe funkcje (Postgres)
 

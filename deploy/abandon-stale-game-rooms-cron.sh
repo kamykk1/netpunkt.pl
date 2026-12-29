@@ -21,4 +21,4 @@ fi
 count="$("${compose[@]}" exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -tA \
   -c "SELECT public.abandon_stale_game_rooms();" </dev/null | tr -d '[:space:]')"
 
-echo "$(date -Is) abandon_stale_game_rooms → ${count:-0} pokoi"
+echo "$(date -Is) abandon_stale_game_rooms → ${count:-0} pokoi (waiting bez gościa + active bez ruchu)"
