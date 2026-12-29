@@ -17,6 +17,7 @@ import CashbackAzStrip, { firstLetter } from '@/components/cashback/CashbackAzSt
 import {
   CASHBACK_FAQ,
   effectiveCashbackRate,
+  pendingCashbackPoints,
   parseUserSharePercent,
 } from '@/lib/cashbackHelpers';
 import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbackPageConfig';
@@ -291,15 +292,7 @@ export default function Cashback() {
     />
   );
 
-  const pointRate = Number(pointRateSetting) || 100;
-  const pendingPlnFromTx = transactions
-    .filter((t) => t.status === 'pending')
-    .reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
-  // Profil trzyma sumę oczekujących PLN (RPC przy zmianie statusu tx) — spójniejsze niż tylko ostatnie 50 tx.
-  const pendingPln = profile && user
-    ? Number(profile.cashback_pending) || 0
-    : pendingPlnFromTx;
-  const pendingPoints = Math.floor(pendingPln * pointRate);
+  const pendingPoints = pendingCashbackPoints(profile, transactions, pointRateSetting, { loggedIn: !!user });
 
   const previewGrid = (list, { featured: isFeat }) => (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

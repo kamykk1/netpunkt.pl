@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { supabase } from '@/lib/supabase';
 import { CASHBACK_PAGE_CONFIG_KEY, parseCashbackPageConfig } from '@/lib/cashbackPageConfig';
+import { pendingCashbackPoints } from '@/lib/cashbackHelpers';
 
 /** Dane wspólne dla zielonego banera Cashback (lista + strona oferty). */
 export function useCashbackHeroBanner() {
