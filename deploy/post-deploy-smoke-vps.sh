@@ -55,4 +55,17 @@ else
   echo "Resend nie skonfigurowany — OK jeśli nie używasz kampanii; patrz deploy/stack/email-resend.env.example" >&2
 fi
 
+echo "=== Faza G — SEO + maile powitalne (informacyjnie) ==="
+if bash "$ROOT/deploy/verify-seo-landing-vps.sh"; then
+  :
+else
+  echo "SEO smoke — sprawdź sitemap / build; patrz verify-seo-landing-vps.sh" >&2
+fi
+if bash "$ROOT/deploy/verify-transactional-email-vps.sh"; then
+  :
+else
+  echo "Transactional e-mail — Resend lub edge send-welcome-email; patrz POST_DEPLOY_CHECKLIST.md" >&2
+fi
+
 echo "=== Smoke zakończony ==="
+echo "Pełna checklist Fazy G: bash $ROOT/deploy/verify-faza-g-vps.sh"
