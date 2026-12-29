@@ -62,7 +62,15 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 | Cashback / partnerzy | **Zrobione (infra)** — UI + mosty (#197–#198), crony/sekrety (#199–#200); sync **bez 504** — lokalna bramka, sync per sieć, limity CPU edge (#201). **Dane:** sklepy zależą od kluczy API w panelu (np. MyLead `stores:0` przy pustym API) |
 | Bezpieczeństwo | **Zrobione (audyt)** — `docs/GAME-SECURITY-RLS.md`, `verify-game-rls-vps.sh` (#179) |
 
-**Faza F (grudzień 2026):** zamknięta na VPS pod kątem deploy + regresji rdzenia; kolejny krok biznesowy: konfiguracja sieci afiliacyjnych i opcjonalnie `run-e2e-prod-vps.sh` (rdzeń + extended **72**).
+**Faza F (grudzień 2026):** zamknięta na VPS (E2E prod + smoke).
+
+## Faza G — monetyzacja i treść (start)
+
+| Temat | Opis |
+|--------|------|
+| Cashback — dane partnerskie | Klucze API + sync per sieć (panel admin jak `run-cashback-sync-vps.sh`) |
+| E-maile / kampanie | Szablony PL/EN, hub w panelu (`AdminEmailTemplates`, `AdminAffiliateSyncHub`) |
+| SEO / landing | Utrzymanie CWV, nowe gry w katalogu publicznym |
 
 ## Wdrożenie na VPS
 
