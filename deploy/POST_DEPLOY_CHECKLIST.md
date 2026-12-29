@@ -117,6 +117,12 @@ sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
 
 Jeśli zapis się nie udaje: konto musi mieć **Moderator** w Admin → Użytkownicy (`is_moderator` w bazie = `is_admin()` dla RPC).
 
+### Kampanie e-mail (Faza G)
+
+1. **Komunikacja → Szablony emaili** — aktywuj / wygeneruj szablon (PL+EN).
+2. **Kampanie email** — wybierz szablon z listy lub własną treść HTML; temat i znaczniki `{{login}}`, `{{points_balance}}` są podstawiane przy wysyłce.
+3. Wymaga przebudowy edge **`send-campaign`** przez `update-vps.sh` oraz `RESEND_API_KEY` (lub outbox) do realnej dostawy.
+
 Opcjonalny test Mahjong **wygrana** (bez flag test jest pomijany): `ALLOW_MAHJONG_E2E_RIG=1` w `deploy/stack/.env`, `MAHJONG_E2E_RIG=1` w `/etc/netpunkt/e2e.env`, potem `update-vps.sh`. Weryfikacja: `verify-mahjong-e2e-rig-vps.sh`.
 
 ## Metadane wdrożenia
