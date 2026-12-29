@@ -341,9 +341,15 @@ export async function mahjongDrawAndDiscard(page) {
   await mahjongDiscardOnce(page);
 }
 
-/** Włącza przycisk rig na froncie (edge musi mieć ALLOW_MAHJONG_E2E_RIG=1). */
+/** Włącza przycisk rig na froncie (edge musi mieć ALLOW_MAHJONG_E2E_RIG=1). Wywołaj przed pierwszą nawigacją na domenę aplikacji. */
 export async function enableMahjongE2eRig(page) {
-  await page.evaluate(() => localStorage.setItem('np_e2e_mahjong_rig', '1'));
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('np_e2e_mahjong_rig', '1');
+    } catch {
+      /* about:blank / cross-origin — ignoruj */
+    }
+  });
 }
 
 /** Ustaw wygrywającą rękę (rig) i zakończ przyciskiem Mam! */
