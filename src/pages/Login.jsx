@@ -96,6 +96,9 @@ export default function LoginPage() {
             updated_date: new Date().toISOString(),
           });
           if (profileError) throw new Error('Konto zostało utworzone, ale nie udało się zapisać danych. Zaloguj się i uzupełnij profil.');
+
+          const { requestWelcomeEmailAfterSignup } = await import('@/lib/sendWelcomeEmail');
+          void requestWelcomeEmailAfterSignup();
         }
       } else if (mode === 'forgot') {
         const last = Number(sessionStorage.getItem('netpunkt_forgot_at') || 0);

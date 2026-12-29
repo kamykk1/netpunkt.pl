@@ -129,6 +129,7 @@ W panelu: **Zapisz dane API** → **Synchronizuj webepartners.pl** — komunikat
 4. `sudo bash /opt/netpunkt-src/deploy/verify-resend-campaign-vps.sh`
 5. Bez klucza wiadomości trafiają do **email_campaign_outbox** (pending).
 6. Przed masową wysyłką: w edycji kampanii użyj **Policz odbiorców** (RPC po migracji `20261229180000`).
+7. Po rejestracji konta użytkownik dostaje jednorazowy mail **welcome** (`send-welcome-email`) — ten sam `RESEND_API_KEY`.
 
 ### SEO / landing (Faza G)
 

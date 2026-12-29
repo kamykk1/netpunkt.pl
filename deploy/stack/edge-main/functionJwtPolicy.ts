@@ -18,6 +18,7 @@ export const FUNCTION_VERIFY_JWT: Record<string, boolean> = {
   "proxy-sp-products": true,
   "proxy-td-products": true,
   "send-campaign": true,
+  "send-welcome-email": true,
   "send-password-reset": false,
   "public-client-config": false,
   "sync-partner-products": true,
