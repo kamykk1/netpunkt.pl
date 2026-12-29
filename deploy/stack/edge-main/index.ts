@@ -50,13 +50,17 @@ Deno.serve(async (req: Request) => {
   const envVarsObj = { ...Deno.env.toObject(), SUPABASE_FUNCTION_SLUG: serviceName };
   const envVars = Object.keys(envVarsObj).map((k) => [k, envVarsObj[k]]);
 
+  const heavySync = serviceName === "cashback-sync";
   const callWorker = async (r: Request, retriesLeft = MAX_WORKER_RETRIES): Promise<Response> => {
     const retryReq = retriesLeft > 0 ? r.clone() : null;
     try {
       const worker = await EdgeRuntime.userWorkers.create({
         servicePath,
-        memoryLimitMb: 512,
-        workerTimeoutMs: 400_000,
+        memoryLimitMb: heavySync ? 1024 : 512,
+        workerTimeoutMs: heavySync ? 400_000 : 150_000,
+        // Domyślny soft limit CPU (~2 s) ubija długi cashback-sync → 504 z bramki.
+        cpuTimeSoftLimitMs: heavySync ? 180_000 : 30_000,
+        cpuTimeHardLimitMs: heavySync ? 300_000 : 120_000,
         context: { supervisor: { requestAbsentTimeoutMs: 60_000 } },
         noModuleCache: false,
         importMapPath,

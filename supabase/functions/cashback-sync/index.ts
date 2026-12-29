@@ -158,11 +158,22 @@ async function awinJoinedProgrammes(token: string, publisherId: string): Promise
 
 async function awinCoupons(token: string, programIds: string[]) {
   const out: { campaign: Record<string, unknown>; promos: Record<string, unknown>[] }[] = [];
-  for (const aid of programIds) {
+  // API promotions często zwraca 404 per reklamodawca — ograniczamy liczbę zapytań w jednym syncu.
+  const ids = programIds.slice(0, 40);
+  let consecutive404 = 0;
+  for (const aid of ids) {
     const res = await fetch(`https://api.awin.com/advertisers/${aid}/promotions`, { signal: AbortSignal.timeout(15_000),
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) { console.error("awin promotions:", res.status); continue; }
+    if (!res.ok) {
+      console.error("awin promotions:", res.status);
+      if (res.status === 404) {
+        consecutive404 += 1;
+        if (consecutive404 >= 5) break;
+      }
+      continue;
+    }
+    consecutive404 = 0;
     const data = await res.json();
     out.push({ campaign: { id: aid, name: data.advertiserName ?? `Awin ${aid}` }, promos: data.promotions ?? [] });
   }
@@ -658,13 +669,28 @@ Deno.serve(async (req: Request) => {
       return json(req, { ok: true, message: "Auto-sync wyłączony (cashback_sync_enabled != true)" });
     }
 
+    const url = new URL(req.url);
+    let onlyNetwork: string | null = url.searchParams.get("network");
+    if (!onlyNetwork && req.method === "POST") {
+      const ct = req.headers.get("content-type") ?? "";
+      if (ct.includes("application/json")) {
+        try {
+          const body = await req.json() as { network?: string };
+          if (typeof body?.network === "string" && body.network.trim()) {
+            onlyNetwork = body.network.trim();
+          }
+        } catch {
+          /* puste body OK */
+        }
+      }
+    }
+
     const autoCreate = get("cashback_auto_import_stores", "false") === "true";
     const shareRatio = parseShareRatio(get("cashback_user_share_percent", "45"));
     const translatePl = get("cashback_translate_to_pl", "true") === "true";
     const summary: Record<string, unknown>[] = [];
-    // Bramka zrywa połączenie po 150 s bezczynności — pilnujemy własnego
-    // deadline'u (135 s), by zdążyć zapisać postęp i zwrócić odpowiedź.
-    const deadline = Date.now() + 135_000;
+    // Jeden sync na sieć (cron VPS) = krótszy budżet; pełny = wszystkie sieci po kolei w osobnych requestach.
+    const deadline = Date.now() + (onlyNetwork ? 90_000 : 120_000);
     const outOfTime = () => Date.now() >= deadline;
 
     const runMylead = async () => {
@@ -1075,9 +1101,17 @@ Deno.serve(async (req: Request) => {
     // Sieci pominięte w poprzednim syncu (limicie czasu) idą pierwsze —
     // dzięki rotacji każda sieć odświeża się cyklicznie mimo budżetu 150 s.
     let order = ["mylead", "awin", "tradedoubler", "webepartners", "admitad"];
+    if (onlyNetwork) {
+      if (!order.includes(onlyNetwork)) {
+        return json(req, { error: `Nieznana sieć: ${onlyNetwork}` }, 400);
+      }
+      order = [onlyNetwork];
+    }
     try {
       const prio = JSON.parse(get("cashback_sync_priority", "[]"));
-      if (Array.isArray(prio)) order = [...prio.filter((n: string) => order.includes(n)), ...order.filter((n: string) => !prio.includes(n))];
+      if (Array.isArray(prio) && !onlyNetwork) {
+        order = [...prio.filter((n: string) => order.includes(n)), ...order.filter((n: string) => !prio.includes(n))];
+      }
     } catch { /* domyślna kolejność */ }
     const runners: Record<string, () => Promise<void>> = {
       mylead: runMylead,

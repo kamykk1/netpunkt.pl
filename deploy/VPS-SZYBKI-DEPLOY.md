@@ -49,7 +49,7 @@ sudo bash /opt/netpunkt-src/deploy/verify-mahjong-e2e-rig-vps.sh
 sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
 ```
 
-Oczekiwane zakończenie: linia `cashback-sync OK` (sync może trwać kilka minut). Ostrzeżenie Vite o chunk >500 kB przy buildzie nie blokuje wdrożenia.
+Skrypt woła **bramkę lokalną** (`127.0.0.1:8000`), **po jednej sieci afiliacyjnej** na request — unika 504 (limit CPU edge). Oczekiwane: `cashback-sync OK`. **504** z panelu admin: `fix-vps-nginx-api-proxy.sh`. Ostrzeżenie Vite o chunk >500 kB nie blokuje wdrożenia.
 
 ## 6. Regresja E2E (przed większym release)
 
