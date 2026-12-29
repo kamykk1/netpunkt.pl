@@ -49,6 +49,8 @@ sudo bash /opt/netpunkt-src/deploy/verify-mahjong-e2e-rig-vps.sh
 sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
 ```
 
+Oczekiwane zakończenie: linia `cashback-sync OK` (sync może trwać kilka minut). Ostrzeżenie Vite o chunk >500 kB przy buildzie nie blokuje wdrożenia.
+
 ## 6. Regresja E2E (przed większym release)
 
 Wymaga `/etc/netpunkt/e2e.env` (konta testowe) — patrz `E2E-KONTA-VPS.md`.
