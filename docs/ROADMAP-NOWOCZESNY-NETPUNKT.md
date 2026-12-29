@@ -64,13 +64,17 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 **Faza F (grudzień 2026):** zamknięta na VPS (E2E prod + smoke).
 
-## Faza G — monetyzacja i treść (start)
+## Faza G — monetyzacja i treść
 
-| Temat | Opis |
-|--------|------|
-| Cashback — dane partnerskie | **Zrobione (webepartners.pl):** hub — zapis API (#208), sync per sieć, przyciski Zapisz/Sync, komunikaty auth (#211); VPS `verify-webepartners-cashback-vps.sh` |
-| E-maile / kampanie | Szablony + kampanie (#210); Resend w docker-compose, `verify-resend-campaign-vps.sh`, **Policz odbiorców** w panelu |
-| SEO / landing | **W toku:** `sitemap:games` w `npm run build`, `/Games` w sitemap, linki popularnych gier na `/` i GameRulesHub (lazy, CWV) |
+**Kod (main, grudzień 2026):** zamknięty (#208–#213). Została **weryfikacja na prod** (sekrety + jednorazowe testy).
+
+| Temat | Stan (dev) | Do potwierdzenia na VPS |
+|--------|------------|-------------------------|
+| Cashback — webepartners.pl | **Zrobione** — zapis API, sync per sieć (#208, #211) | Klucze w panelu → `verify-webepartners-cashback-vps.sh` → sync → aktywacja sklepów |
+| E-maile / kampanie | **Zrobione** — szablony, wysyłka, segmenty (#210, #212) | `RESEND_API_KEY` → `verify-resend-campaign-vps.sh` → szkic + **Policz odbiorców** + test wysyłki |
+| SEO / landing | **Zrobione** — sitemap w build, `/Games`, linki na `/` (#213) | Po deploy: `verify-seo-landing-vps.sh` lub ręcznie `sitemap.xml` + sekcja gier na `/` |
+
+**Opcjonalnie później (poza zamknięciem Fazy G):** automatyczny e-mail powitalny przy rejestracji (szablon `welcome` jest, brak triggera transakcyjnego); `lastmod` na statycznych URL w sitemap poza blokiem gier.
 
 ## Wdrożenie na VPS
 
