@@ -29,6 +29,7 @@ import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 import FinancialEditorialSection from '@/components/financial/FinancialEditorialSection.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
+import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
 
 function productOutboundUrl(product) {
   return sanitizeExternalUrl(product?.lead_url || product?.tracking_url);
@@ -381,6 +382,7 @@ export default function FinancialCenter() {
   const [spSyncResult, setSpSyncResult] = useState(null);
 
   const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  const cashbackBridge = useCashbackHeroBanner();
   const isModerator = user?.role === 'admin' || user?.is_moderator === true;
   const { data: settings = [] } = useQuery({ queryKey: ['siteSettings'], queryFn: () => base44.entities.SiteSettings.list() });
 
@@ -673,6 +675,36 @@ export default function FinancialCenter() {
             Czas weryfikacji: 1–14 dni roboczych.
           </div>
         </div>
+
+        <Link
+          to="/Cashback"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 p-4 rounded-xl border border-emerald-200 bg-emerald-50/90 hover:border-emerald-400 transition-colors"
+          data-testid="financial-cashback-bridge"
+        >
+          <div className="flex items-start gap-3">
+            <Ticket className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-slate-900 font-semibold text-sm">Cashback ze sklepów internetowych</p>
+              <p className="text-slate-600 text-xs mt-0.5">
+                Zwrot netPunktów za zakupy u partnerów — osobna ścieżka niż wnioski bankowe w tym centrum.
+                {cashbackBridge.storeCount > 0 && ` Aktywnych sklepów: ${cashbackBridge.storeCount}.`}
+              </p>
+            </div>
+          </div>
+          {user && cashbackBridge.pendingPoints > 0 ? (
+            <div className="flex items-center gap-2 sm:flex-shrink-0">
+              <span className="text-slate-600 text-xs">Oczekuje:</span>
+              <NetPunktAmount
+                value={cashbackBridge.pendingPoints}
+                showWord={false}
+                numberClassName="text-base font-bold text-amber-700"
+                iconClassName="w-4 h-4 text-amber-600"
+              />
+            </div>
+          ) : (
+            <span className="text-emerald-700 text-sm font-semibold sm:flex-shrink-0">Zobacz sklepy →</span>
+          )}
+        </Link>
 
         <FinancialEditorialSection />
 
