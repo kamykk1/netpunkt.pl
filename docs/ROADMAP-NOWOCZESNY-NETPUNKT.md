@@ -59,7 +59,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 |--------|------|
 | Mahjong do końca meczu | **Zrobione** — `canWin`, Mam!, E2E rig (`MAHJONG_E2E_RIG` / `ALLOW_MAHJONG_E2E_RIG`) |
 | Nowe gry / polerka UX | **Zrobione** — sort lobby (#178), liczniki online 3–4 os. (#180) |
-| Cashback / partnerzy | **Częściowo** — UI stawki + portfel oczekujący (#181–#182, #193, baner wspólny helper); sync: `run-cashback-sync-vps.sh`, `vps-install-service-crons.sh` (#187–#190); smoke: `POST_DEPLOY_CHECKLIST.md`, `VPS-SZYBKI-DEPLOY.md` (#186, #194); **VPS prod:** oba crony + RLS OK |
+| Cashback / partnerzy | **Częściowo** — UI stawki + portfel (#181–#182, #193, #195); sync: `verify-cashback-sync-vps.sh` (#196), crony (#187–#190); most Centrum Finansowe → Cashback; **VPS prod:** crony + RLS OK |
 | Bezpieczeństwo | **Zrobione (audyt)** — `docs/GAME-SECURITY-RLS.md`, `verify-game-rls-vps.sh` (#179) |
 
 ## Wdrożenie na VPS
