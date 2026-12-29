@@ -12,6 +12,13 @@ if [[ ! -f "$ROOT/deploy/vps-install-service-crons.sh" ]]; then
   echo "  sudo bash $ROOT/deploy/vps-git-sync.sh main && sudo bash $ROOT/deploy/update-vps.sh" >&2
 fi
 
+echo "=== npm audit (high+) ==="
+if (cd "$ROOT" && npm audit --audit-level=high); then
+  echo "OK: brak podatności high/critical w lockfile"
+else
+  echo "UWAGA: npm audit zgłasza high/critical — zmerguj fix zależności (npm audit fix) i update-vps." >&2
+fi
+
 echo "=== RLS gier ==="
 bash "$ROOT/deploy/verify-game-rls-vps.sh"
 
