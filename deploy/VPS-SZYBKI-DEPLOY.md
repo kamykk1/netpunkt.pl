@@ -49,6 +49,8 @@ sudo bash /opt/netpunkt-src/deploy/verify-mahjong-e2e-rig-vps.sh
 sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
 ```
 
+Skrypt woła **bramkę lokalną** (`127.0.0.1:8000`) — unika 504 z publicznego nginx/CDN. Sync trwa do kilku minut. Błąd **504** z panelu admin: `fix-vps-nginx-api-proxy.sh` (timeout 600 s).
+
 ## 6. Regresja E2E (przed większym release)
 
 Wymaga `/etc/netpunkt/e2e.env` (konta testowe) — patrz `E2E-KONTA-VPS.md`.
