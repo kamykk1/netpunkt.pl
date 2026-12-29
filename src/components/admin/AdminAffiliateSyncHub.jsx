@@ -81,7 +81,8 @@ export default function AdminAffiliateSyncHub() {
   });
 
   const get = (key, def = '') => settings.find((s) => s.setting_key === key)?.setting_value ?? def;
-  const isOn = (key) => (draft[key] ?? get(key, 'false')) === 'true';
+  const getVal = (key, def = '') => draft[key] ?? get(key, def);
+  const isOn = (key) => getVal(key, 'false') === 'true';
 
   const saveSetting = useMutation({
     mutationFn: async ({ key, value }) => {
@@ -119,7 +120,7 @@ export default function AdminAffiliateSyncHub() {
 
   const networkRows = useMemo(
     () => AFFILIATE_NETWORKS.map((net) => {
-      const cred = credentialsOk(net, get);
+      const cred = credentialsOk(net, getVal);
       return { ...net, cred };
     }),
     [settings, draft],
