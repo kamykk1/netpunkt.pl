@@ -20,6 +20,7 @@ if bash "$ROOT/deploy/verify-mahjong-e2e-rig-vps.sh"; then
   :
 else
   echo "Mahjong rig nieaktywny — test wygranej pozostanie skipped (OK na produkcji)." >&2
+  echo "  Pełny rig: MAHJONG_E2E_RIG=1 w /etc/netpunkt/e2e.env + update-vps.sh" >&2
 fi
 
 echo "=== Cron root (informacyjnie) ==="
