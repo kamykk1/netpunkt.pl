@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { loadAdminSiteSettings, shouldSkipEmptySecretSave } from '@/lib/siteSettingsSave';
+import {
+  loadAdminSiteSettings,
+  shouldSkipEmptySecretSave,
+  categoryForAffiliateHubSetting,
+  patchSiteSettingsQueryRow,
+} from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2, Plus, Pencil, Trash2, Check, X, Eye, EyeOff, ShieldCheck, RefreshCw } from 'lucide-react';
@@ -242,29 +247,39 @@ function AutoSyncPanel() {
   const get = (key, def = '') => settings.find(s => s.setting_key === key)?.setting_value ?? def;
   const isOn = (key) => (draft[key] ?? get(key, 'false')) === 'true';
 
-  React.useEffect(() => {
-    const next = {};
-    for (const key of SYNC_KEYS) {
-      next[key] = settings.find((s) => s.setting_key === key)?.setting_value ?? '';
-    }
-    setDraft(next);
-  }, [settings]);
-
   const saveSetting = useMutation({
     mutationFn: async ({ key, value }) => {
       const { error } = await supabase.rpc('admin_upsert_site_setting', {
         p_key: key,
         p_value: value ?? '',
-        p_category: 'cashback',
+        p_category: categoryForAffiliateHubSetting(key),
       });
       if (error) throw error;
     },
     onSuccess: (_, { key, value }) => {
-      queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
+      queryClient.setQueryData(['cashbackSyncSettings'], (old) => patchSiteSettingsQueryRow(old, key, value));
+      queryClient.setQueryData(['affiliateSyncHubSettings'], (old) => patchSiteSettingsQueryRow(old, key, value));
       setDraft((d) => ({ ...d, [key]: value }));
+      queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['affiliateSyncHubSettings'] });
     },
     onError: (err) => toast.error(err?.message || 'Błąd zapisu.'),
   });
+
+  React.useEffect(() => {
+    setDraft((prev) => {
+      const next = {};
+      for (const key of SYNC_KEYS) {
+        const server = settings.find((s) => s.setting_key === key)?.setting_value ?? '';
+        if (saveSetting.isPending && prev[key] !== undefined && prev[key] !== server) {
+          next[key] = prev[key];
+        } else {
+          next[key] = server;
+        }
+      }
+      return next;
+    });
+  }, [settings, saveSetting.isPending]);
 
   const runSync = async () => {
     setSyncing(true);
@@ -308,6 +323,17 @@ function AutoSyncPanel() {
     </div>
   );
 
+  const commitFieldSave = (settingKey, val) => {
+    if (shouldSkipEmptySecretSave(settingKey, val)) return;
+    const saved = get(settingKey, '');
+    if (val !== saved) {
+      saveSetting.mutate(
+        { key: settingKey, value: val },
+        { onSuccess: () => toast.success('Zapisano.') },
+      );
+    }
+  };
+
   const TextField = ({ label, settingKey, type = 'text' }) => (
     <div className="py-1.5">
       <Label className="text-xs text-slate-500">{label}</Label>
@@ -315,12 +341,11 @@ function AutoSyncPanel() {
         type={type}
         value={draft[settingKey] ?? ''}
         onChange={(e) => setDraft((d) => ({ ...d, [settingKey]: e.target.value }))}
-        onBlur={(e) => {
-          const val = e.target.value;
-          if (shouldSkipEmptySecretSave(settingKey, val)) return;
-          const saved = get(settingKey, '');
-          if (val !== saved) {
-            saveSetting.mutate({ key: settingKey, value: val });
+        onBlur={(e) => commitFieldSave(settingKey, e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.currentTarget.blur();
           }
         }}
         disabled={saveSetting.isPending}

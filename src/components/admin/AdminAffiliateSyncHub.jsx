@@ -12,7 +12,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { supabase } from '@/lib/supabase';
-import { loadAdminSiteSettings, shouldSkipEmptySecretSave } from '@/lib/siteSettingsSave';
+import {
+  loadAdminSiteSettings,
+  shouldSkipEmptySecretSave,
+  categoryForAffiliateHubSetting,
+  patchSiteSettingsQueryRow,
+} from '@/lib/siteSettingsSave';
 import { AFFILIATE_NETWORKS } from '@/lib/affiliateNetworks';
 import { runUnifiedAffiliateSync } from '@/lib/affiliateSyncClient';
 import { navigateAdminTab } from '@/lib/adminPanelNav';
@@ -78,31 +83,39 @@ export default function AdminAffiliateSyncHub() {
   const get = (key, def = '') => settings.find((s) => s.setting_key === key)?.setting_value ?? def;
   const isOn = (key) => (draft[key] ?? get(key, 'false')) === 'true';
 
-  React.useEffect(() => {
-    const next = {};
-    for (const key of SYNC_KEYS) {
-      next[key] = settings.find((s) => s.setting_key === key)?.setting_value ?? '';
-    }
-    setDraft(next);
-  }, [settings]);
-
   const saveSetting = useMutation({
     mutationFn: async ({ key, value }) => {
-      const category = key.startsWith('affiliate_') || key.startsWith('admitad_') ? 'affiliate' : 'cashback';
       const { error } = await supabase.rpc('admin_upsert_site_setting', {
         p_key: key,
         p_value: value ?? '',
-        p_category: category,
+        p_category: categoryForAffiliateHubSetting(key),
       });
       if (error) throw error;
     },
     onSuccess: (_, { key, value }) => {
+      queryClient.setQueryData(['affiliateSyncHubSettings'], (old) => patchSiteSettingsQueryRow(old, key, value));
+      queryClient.setQueryData(['cashbackSyncSettings'], (old) => patchSiteSettingsQueryRow(old, key, value));
+      setDraft((d) => ({ ...d, [key]: value }));
       queryClient.invalidateQueries({ queryKey: ['affiliateSyncHubSettings'] });
       queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
-      setDraft((d) => ({ ...d, [key]: value }));
     },
     onError: (err) => toast.error(err?.message || 'Błąd zapisu.'),
   });
+
+  React.useEffect(() => {
+    setDraft((prev) => {
+      const next = {};
+      for (const key of SYNC_KEYS) {
+        const server = settings.find((s) => s.setting_key === key)?.setting_value ?? '';
+        if (saveSetting.isPending && prev[key] !== undefined && prev[key] !== server) {
+          next[key] = prev[key];
+        } else {
+          next[key] = server;
+        }
+      }
+      return next;
+    });
+  }, [settings, saveSetting.isPending]);
 
   const networkRows = useMemo(
     () => AFFILIATE_NETWORKS.map((net) => {
@@ -155,6 +168,17 @@ export default function AdminAffiliateSyncHub() {
     </div>
   );
 
+  const commitFieldSave = (settingKey, val) => {
+    if (shouldSkipEmptySecretSave(settingKey, val)) return;
+    const saved = get(settingKey, '');
+    if (val !== saved) {
+      saveSetting.mutate(
+        { key: settingKey, value: val },
+        { onSuccess: () => toast.success('Zapisano.') },
+      );
+    }
+  };
+
   const TextField = ({ label, settingKey, type = 'text' }) => (
     <div className="py-1.5">
       <Label className="text-xs text-slate-500">{label}</Label>
@@ -162,11 +186,12 @@ export default function AdminAffiliateSyncHub() {
         type={type}
         value={draft[settingKey] ?? ''}
         onChange={(e) => setDraft((d) => ({ ...d, [settingKey]: e.target.value }))}
-        onBlur={(e) => {
-          const val = e.target.value;
-          if (shouldSkipEmptySecretSave(settingKey, val)) return;
-          const saved = get(settingKey, '');
-          if (val !== saved) saveSetting.mutate({ key: settingKey, value: val });
+        onBlur={(e) => commitFieldSave(settingKey, e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
         }}
         disabled={saveSetting.isPending}
         className="bg-white border-slate-300"
@@ -265,7 +290,7 @@ export default function AdminAffiliateSyncHub() {
               api2.webepartners.pl/swagger
             </a>
             . Autoryzacja <strong>Basic</strong>: login = e-mail konta w panelu webepartners.pl, hasło = klucz API (menu API).
-            Po wpisaniu pól kliknij poza pole lub Tab — wartość zapisuje się automatycznie. Włącz przełącznik „Cashback — import programów” poniżej.
+            Po wpisaniu kliknij poza pole, Tab lub Enter — pojawi się komunikat „Zapisano.”. Włącz przełącznik „Cashback — import programów” w sekcji sieci.
           </p>
           <div className="grid md:grid-cols-2 gap-x-4 bg-white rounded-lg border border-emerald-100 p-3">
             <TextField label="webepartners.pl — e-mail konta (login API)" settingKey="webepartners_api_email" />
