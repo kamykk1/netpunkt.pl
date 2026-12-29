@@ -165,7 +165,15 @@ async function awinCoupons(token: string, programIds: string[]) {
     const res = await fetch(`https://api.awin.com/advertisers/${aid}/promotions`, { signal: AbortSignal.timeout(15_000),
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) { console.error("awin promotions:", res.status); continue; }
+    if (!res.ok) {
+      console.error("awin promotions:", res.status);
+      if (res.status === 404) {
+        consecutive404 += 1;
+        if (consecutive404 >= 5) break;
+      }
+      continue;
+    }
+    consecutive404 = 0;
     const data = await res.json();
     out.push({ campaign: { id: aid, name: data.advertiserName ?? `Awin ${aid}` }, promos: data.promotions ?? [] });
   }
