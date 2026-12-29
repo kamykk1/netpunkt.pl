@@ -152,6 +152,8 @@ sudo bash /opt/netpunkt-src/deploy/install-postfix-local-mta-vps.sh
 
 W `deploy/stack/.env`: `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `ADMIN_EMAIL=noreply@twoja-domena.pl` → `update-vps.sh`.
 
+Weryfikacja: `sudo bash /opt/netpunkt-src/deploy/verify-smtp-outbound-vps.sh` — SPF/DKIM: `deploy/docs/SMTP-DNS-VPS.md`.
+
 ### Porzucanie pustych lobby (5 min)
 
 Cron: `install-abandon-stale-game-rooms-cron.sh`. Ręcznie: `run-abandon-empty-lobbies-vps.sh`.  
