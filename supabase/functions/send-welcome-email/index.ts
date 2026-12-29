@@ -9,6 +9,30 @@ import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
 
 const methods = "POST, OPTIONS";
 
+type WelcomeKind = "user" | "advertiser";
+
+const KIND_CONFIG: Record<
+  WelcomeKind,
+  {
+    templateKey: string;
+    sentColumn: "welcome_email_sent_at" | "welcome_advertiser_email_sent_at";
+    defaultSubject: string;
+    requireAdvertiser?: boolean;
+  }
+> = {
+  user: {
+    templateKey: "welcome",
+    sentColumn: "welcome_email_sent_at",
+    defaultSubject: "Witaj na netpunkt.pl",
+  },
+  advertiser: {
+    templateKey: "welcome_advertiser",
+    sentColumn: "welcome_advertiser_email_sent_at",
+    defaultSubject: "Konto reklamodawcy — netpunkt.pl",
+    requireAdvertiser: true,
+  },
+};
+
 async function readRegistrationBonus(service: ReturnType<typeof createClient>): Promise<number> {
   const { data } = await service
     .from("site_settings")
@@ -17,6 +41,13 @@ async function readRegistrationBonus(service: ReturnType<typeof createClient>): 
     .maybeSingle();
   const n = Number(data?.setting_value);
   return Number.isFinite(n) && n >= 0 ? n : 50;
+}
+
+function parseKind(body: unknown): WelcomeKind {
+  const kind = (body && typeof body === "object" && "kind" in body)
+    ? String((body as { kind?: string }).kind || "user")
+    : "user";
+  return kind === "advertiser" ? "advertiser" : "user";
 }
 
 Deno.serve(async (req: Request) => {
@@ -35,6 +66,10 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Unauthorized" }, 401, methods);
   }
 
+  const body = await req.json().catch(() => ({}));
+  const kind = parseKind(body);
+  const cfg = KIND_CONFIG[kind];
+
   const userClient = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -45,7 +80,7 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Unauthorized" }, 401, methods);
   }
 
-  const rl = await distributedRateLimit(`welcome-email:${user.id}`, 5, 60 * 60_000);
+  const rl = await distributedRateLimit(`welcome-email:${user.id}:${kind}`, 5, 60 * 60_000);
   if (!rl.allowed) {
     return jsonCors(req, { error: "Rate limit" }, 429, methods);
   }
@@ -57,7 +92,9 @@ Deno.serve(async (req: Request) => {
 
   const { data: profile } = await service
     .from("user_profiles")
-    .select("id, display_name, login, points_balance, membership_level, referral_code, welcome_email_sent_at")
+    .select(
+      "id, display_name, login, points_balance, membership_level, referral_code, company_name, is_advertiser, welcome_email_sent_at, welcome_advertiser_email_sent_at",
+    )
     .eq("id", user.id)
     .maybeSingle();
 
@@ -65,15 +102,20 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Profile not found" }, 404, methods);
   }
 
-  if (profile.welcome_email_sent_at) {
+  if (cfg.requireAdvertiser && !profile.is_advertiser) {
+    return jsonCors(req, { error: "Not an advertiser" }, 403, methods);
+  }
+
+  const alreadySent = profile[cfg.sentColumn];
+  if (alreadySent) {
     return jsonCors(req, { ok: true, skipped: true, reason: "already_sent" }, 200, methods);
   }
 
   const claim = await service
     .from("user_profiles")
-    .update({ welcome_email_sent_at: new Date().toISOString() })
+    .update({ [cfg.sentColumn]: new Date().toISOString() })
     .eq("id", user.id)
-    .is("welcome_email_sent_at", null)
+    .is(cfg.sentColumn, null)
     .select("id");
 
   if (!claim.data?.length) {
@@ -83,11 +125,11 @@ Deno.serve(async (req: Request) => {
   const { data: template } = await service
     .from("email_templates")
     .select("body_pl, html_content, subject_pl, subject, is_active")
-    .eq("template_key", "welcome")
+    .eq("template_key", cfg.templateKey)
     .maybeSingle();
 
   if (!template?.is_active) {
-    await service.from("user_profiles").update({ welcome_email_sent_at: null }).eq("id", user.id);
+    await service.from("user_profiles").update({ [cfg.sentColumn]: null }).eq("id", user.id);
     return jsonCors(req, { ok: true, skipped: true, reason: "template_inactive" }, 200, methods);
   }
 
@@ -98,12 +140,14 @@ Deno.serve(async (req: Request) => {
 
   const bonusPoints = await readRegistrationBonus(service);
   const htmlSource = template.body_pl || template.html_content || "";
-  const subjectTemplate = template.subject_pl || template.subject || "Witaj na netpunkt.pl";
+  const subjectTemplate = template.subject_pl || template.subject || cfg.defaultSubject;
   const level = profile.membership_level ?? 1;
+  const displayName = profile.display_name || user.email?.split("@")[0] || "Użytkowniku";
+  const companyName = (profile.company_name || "").trim() || displayName;
 
   const vars = {
     site_url: siteUrl,
-    display_name: profile.display_name || user.email?.split("@")[0] || "Użytkowniku",
+    display_name: displayName,
     email: user.email,
     login: profile.login || "",
     points_balance: profile.points_balance ?? 0,
@@ -111,6 +155,7 @@ Deno.serve(async (req: Request) => {
     membership_name: membershipLevelName(level),
     referral_code: profile.referral_code || "",
     bonus_points: bonusPoints,
+    company_name: companyName,
   };
 
   const html = sanitizeCampaignEmailHtml(applyEmailPlaceholders(htmlSource, vars));
@@ -118,7 +163,7 @@ Deno.serve(async (req: Request) => {
 
   const mail = await sendCampaignEmail(user.email, subject, html);
   if (!mail.ok) {
-    await service.from("user_profiles").update({ welcome_email_sent_at: null }).eq("id", user.id);
+    await service.from("user_profiles").update({ [cfg.sentColumn]: null }).eq("id", user.id);
     return jsonCors(req, {
       ok: false,
       configured: Boolean(Deno.env.get("RESEND_API_KEY")?.trim()),
@@ -126,5 +171,5 @@ Deno.serve(async (req: Request) => {
     }, 503, methods);
   }
 
-  return jsonCors(req, { ok: true, sent: true }, 200, methods);
+  return jsonCors(req, { ok: true, sent: true, kind }, 200, methods);
 });
