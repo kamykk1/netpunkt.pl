@@ -2,9 +2,10 @@
 # Wywołuje edge cashback-sync z sekretem crona (jak Admin → synchronizacja).
 #
 #   sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
+#   sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh mylead awin
 #
-# Domyślnie: lokalna bramka 127.0.0.1:GATEWAY_PORT (omija publiczny nginx / CDN → mniej 504).
-# Publiczny URL: CASHBACK_SYNC_USE_PUBLIC=1
+# Domyślnie: lokalna bramka + **jedna sieć na request** (unika CPU limit edge → 504).
+# Wszystkie sieci naraz (stare zachowanie): CASHBACK_SYNC_SINGLE_REQUEST=1
 #
 # Wymaga w deploy/stack/.env: SYNC_CRON_SECRET (≥16 znaków), PUBLIC_ORIGIN lub API_EXTERNAL_URL (Host).
 set -euo pipefail
@@ -39,20 +40,55 @@ fi
 PUBLIC_HOST="${BASE#*://}"
 PUBLIC_HOST="${PUBLIC_HOST%%/*}"
 
-CURL_HEADERS=(-H "X-Sync-Cron-Secret: $SECRET" -H "Content-Type: application/json")
-
 if [[ "${CASHBACK_SYNC_USE_PUBLIC:-0}" == "1" ]]; then
-  URL="${BASE%/}/functions/v1/cashback-sync"
-  echo "$(date -Is) POST $URL (publiczny URL)"
+  BASE_URL="${BASE%/}/functions/v1/cashback-sync"
+  echo "$(date -Is) POST $BASE_URL (publiczny URL)"
+  CURL_EXTRA=()
 else
-  URL="http://127.0.0.1:${GATEWAY_PORT}/functions/v1/cashback-sync"
-  CURL_HEADERS+=(-H "Host: ${PUBLIC_HOST}")
-  echo "$(date -Is) POST $URL (bramka lokalna, Host: ${PUBLIC_HOST})"
+  BASE_URL="http://127.0.0.1:${GATEWAY_PORT}/functions/v1/cashback-sync"
+  echo "$(date -Is) sync przez bramkę lokalną (Host: ${PUBLIC_HOST})"
+  CURL_EXTRA=(-H "Host: ${PUBLIC_HOST}")
 fi
 
-curl -fsS -X POST "$URL" \
-  "${CURL_HEADERS[@]}" \
-  --max-time "${CASHBACK_SYNC_TIMEOUT_SEC:-600}"
+sync_one() {
+  local net="${1:-}"
+  local url="$BASE_URL"
+  local body="{}"
+  if [[ -n "$net" ]]; then
+    url="${BASE_URL}?network=${net}"
+    body="{\"network\":\"${net}\"}"
+    echo "$(date -Is) POST $url"
+  else
+    echo "$(date -Is) POST $url (wszystkie sieci — wymaga CASHBACK_SYNC_SINGLE_REQUEST=1)"
+  fi
+  curl -fsS -X POST "$url" \
+    "${CURL_EXTRA[@]}" \
+    -H "X-Sync-Cron-Secret: $SECRET" \
+    -H "Content-Type: application/json" \
+    -d "$body" \
+    --max-time "${CASHBACK_SYNC_TIMEOUT_SEC:-300}"
+  echo
+}
 
-echo
+FAIL=0
+if [[ "${CASHBACK_SYNC_SINGLE_REQUEST:-0}" == "1" ]]; then
+  sync_one "" || FAIL=1
+else
+  NETWORKS=("$@")
+  if [[ ${#NETWORKS[@]} -eq 0 ]]; then
+    NETWORKS=(mylead awin tradedoubler webepartners admitad)
+  fi
+  for net in "${NETWORKS[@]}"; do
+  if ! sync_one "$net"; then
+      echo "UWAGA: sync $net nie powiódł się" >&2
+      FAIL=1
+    fi
+  done
+fi
+
+if [[ "$FAIL" -ne 0 ]]; then
+  echo "Cashback-sync zakończony z błędami (sprawdź docker logs netpunkt-edge --tail 80)" >&2
+  exit 1
+fi
+
 echo "$(date -Is) cashback-sync OK"
