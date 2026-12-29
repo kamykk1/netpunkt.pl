@@ -47,4 +47,14 @@ sudo bash /opt/netpunkt-src/deploy/verify-mahjong-e2e-rig-vps.sh
 sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
 ```
 
+## 6. Regresja E2E (przed większym release)
+
+Wymaga `/etc/netpunkt/e2e.env` (konta testowe) — patrz `E2E-KONTA-VPS.md`.
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/run-e2e-prod-vps.sh
+```
+
+Rdzeń + extended (bez pełnego `run-e2e-vps.sh` z całą paczką gier multi).
+
 Powiązane: `POST_DEPLOY_CHECKLIST.md`, `E2E-KONTA-VPS.md`.
