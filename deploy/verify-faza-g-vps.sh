@@ -41,4 +41,5 @@ if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi
 
-echo "Faza G — podstawowa weryfikacja VPS OK ($BASE_URL)."
+echo "Faza G — weryfikacja VPS OK ($BASE_URL)."
+echo "Opcjonalnie: RESEND_API_KEY w .env + update-vps; REQUIRE_RESEND=1 dla twardego checku Resend."

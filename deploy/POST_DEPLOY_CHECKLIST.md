@@ -119,7 +119,15 @@ Opcjonalnie z testem sync webepartners (wymaga kluczy w panelu):
 sudo RUN_WEBEPARTNERS_SYNC=1 bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
 ```
 
-Składowe: `verify-seo-landing-vps.sh`, `verify-transactional-email-vps.sh` (Resend + `send-welcome-email`).
+Składowe: sitemap (`verify-seo-landing-vps.sh`), edge `send-welcome-email` (`verify-transactional-email-vps.sh`). **Brak `RESEND_API_KEY` nie psuje exit kodu** — dopisz gdy chcesz realne maile:
+
+```bash
+# deploy/stack/.env — wzór: email-resend.env.example
+RESEND_API_KEY=re_...
+CAMPAIGN_FROM_EMAIL=noreply@twoja-zweryfikowana-domena.pl
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+REQUIRE_RESEND=1 sudo bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
+```
 
 ### webepartners.pl (Faza G — katalog cashback)
 
