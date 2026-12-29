@@ -181,6 +181,8 @@ export default function AdvertiserRegister() {
       } catch {
         /* powiadomienie pomocnicze — nie blokuj sukcesu rejestracji */
       }
+      const { requestWelcomeAdvertiserEmail } = await import('@/lib/sendWelcomeEmail');
+      void requestWelcomeAdvertiserEmail();
       setStep(5);
     },
     onError: () => toast.error('Błąd podczas rejestracji, spróbuj ponownie')
