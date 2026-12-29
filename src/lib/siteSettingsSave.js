@@ -82,6 +82,9 @@ export const AFFILIATE_SECRET_KEYS = [
   'affiliate_postback_secret',
   'affiliate_postback_secret_admitad',
   'affiliate_postback_secret_mylead',
+  'webepartners_api_email',
+  'webepartners_api_key',
+  'afin_api_key',
 ];
 
 /** Klucze SP ładowane tylko przez admin_get_site_settings (nie z publicznej listy). */
@@ -115,9 +118,29 @@ export const SETTINGS_FORM_PROTECTED_KEYS = [
 
 const PROTECTED_KEY_SET = new Set(SETTINGS_FORM_PROTECTED_KEYS);
 
+/** Kategoria site_settings dla huba synchronizacji / cashback engine. */
+export function categoryForAffiliateHubSetting(key) {
+  if (
+    key.startsWith('webepartners_')
+    || key.startsWith('afin_')
+    || key.startsWith('affiliate_')
+    || key.startsWith('admitad_')
+  ) {
+    return 'affiliate';
+  }
+  return 'cashback';
+}
+
+/** Po zapisie pojedynczego pola — odśwież wiersz w cache react-query (bez migania pustego pola). */
+export function patchSiteSettingsQueryRow(rows, key, value) {
+  const filtered = (rows ?? []).filter((s) => s.setting_key !== key);
+  return [...filtered, { setting_key: key, setting_value: value ?? '' }];
+}
+
 /** Nie nadpisuj sekretów pustym stringiem przy zapisie całego formularza. */
 export function shouldSkipEmptySecretSave(key, value) {
   if (value !== '' && value != null) return false;
+  if (/_api_email$/i.test(key)) return false;
   if (PROTECTED_KEY_SET.has(key)) return true;
   return /api_key|api_token|client_secret|client_id|_password|postback_secret|private_key|campaign_id/i.test(
     key,
