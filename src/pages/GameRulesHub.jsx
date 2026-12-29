@@ -6,6 +6,7 @@ import { useJsonLd } from '@/hooks/useJsonLd';
 import { gameRulesHubJsonLd } from '@/lib/seoJsonLd';
 import { GAME_RULES } from '@/lib/gameRulesContent';
 import { publicGamePath } from '@/lib/publicGameLanding';
+import { MULTIPLAYER_GAME_CATALOG, sortCatalogEntries } from '@/lib/gameCatalog';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
@@ -23,6 +24,12 @@ export default function GameRulesHub() {
   });
 
   const entries = Object.entries(GAME_RULES);
+  const popularMulti = useMemo(
+    () => sortCatalogEntries(Object.entries(MULTIPLAYER_GAME_CATALOG))
+      .filter(([key]) => GAME_RULES[key])
+      .slice(0, 14),
+    [],
+  );
   const [open, setOpen] = useState(entries[0]?.[0] ?? '');
 
   return (
@@ -44,6 +51,23 @@ export default function GameRulesHub() {
             </Button>
           </div>
         </header>
+
+        {popularMulti.length > 0 && (
+          <div className="mb-8 rounded-2xl border border-purple-100 bg-purple-50/50 p-4 sm:p-5">
+            <p className="text-sm font-semibold text-slate-900 mb-2">Multiplayer — strony SEO</p>
+            <div className="flex flex-wrap gap-2">
+              {popularMulti.map(([key, cat]) => (
+                <Link
+                  key={key}
+                  to={publicGamePath(key)}
+                  className="text-xs sm:text-sm px-2.5 py-1 rounded-full bg-white border border-purple-200 text-purple-800 hover:bg-purple-100"
+                >
+                  {cat?.name ?? GAME_RULES[key]?.title ?? key}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         <Accordion type="single" collapsible value={open} onValueChange={setOpen} className="bg-white border border-slate-200 rounded-2xl px-4 sm:px-6">
           {entries.map(([key, game]) => (

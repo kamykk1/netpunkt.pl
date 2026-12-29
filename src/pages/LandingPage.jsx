@@ -20,6 +20,7 @@ const LandingEarnMethodsCarousel = lazy(() =>
 );
 const AdSenseUnit = lazy(() => import('@/components/ads/AdSenseUnit.jsx'));
 const LandingLiveStatsWide = lazy(() => import('@/components/landing/LandingLiveStats.jsx'));
+const LandingPopularGamesLinks = lazy(() => import('@/components/landing/LandingPopularGamesLinks.jsx'));
 
 function LandingSectionSkeleton({ className = 'min-h-[12rem]' }) {
   return <div className={`animate-pulse rounded-2xl bg-slate-200/80 ${className}`} aria-hidden />;
@@ -233,6 +234,10 @@ export default function LandingPage() {
           </div>
         </section>
       ) : null}
+
+      <Suspense fallback={<LandingSectionSkeleton className="min-h-[8rem]" />}>
+        <LandingPopularGamesLinks />
+      </Suspense>
 
       {/* CTA */}
       <section className="py-24 px-4 bg-slate-100">

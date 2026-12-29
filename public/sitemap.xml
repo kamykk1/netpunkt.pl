@@ -45,6 +45,12 @@
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
+  <!-- static-extra -->
+  <url>
+    <loc>https://netpunkt.pl/Games</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
   <!-- game-landings -->
   <url>
     <loc>https://netpunkt.pl/Gra/pasjans</loc>
