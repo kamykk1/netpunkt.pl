@@ -144,6 +144,19 @@ Test tylko webepartners na VPS (po uzupełnieniu kluczy):
 `sudo bash /opt/netpunkt-src/deploy/verify-webepartners-cashback-vps.sh`  
 W panelu: **Zapisz dane API** → **Synchronizuj webepartners.pl** — komunikat o auth przy złym haśle.
 
+### MTA (Postfix) — wysyłka bez Resend
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/install-postfix-local-mta-vps.sh
+```
+
+W `deploy/stack/.env`: `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `ADMIN_EMAIL=noreply@twoja-domena.pl` → `update-vps.sh`.
+
+### Porzucanie pustych lobby (5 min)
+
+Cron: `install-abandon-stale-game-rooms-cron.sh`. Ręcznie: `run-abandon-empty-lobbies-vps.sh`.  
+TTL w panelu: **Ustawienia → Gry** (`games_waiting_room_ttl_minutes`, domyślnie 5). Zamykane są pokoje **waiting** z **tylko hostem** (nikt nie dołączył).
+
 ### Kampanie e-mail (Faza G)
 
 1. **Komunikacja → Szablony emaili** — aktywuj / wygeneruj szablon (PL+EN).

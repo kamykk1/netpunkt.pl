@@ -4,10 +4,17 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { resolveGameRules } from '@/lib/gameRulesContent';
+import { usePublicLegalSettings, parseGameRulesOverrides } from '@/hooks/usePublicLegalSettings';
 import { MULTIPLAYER_GAME_CATALOG } from '@/lib/gameCatalog';
 
 export default function GameRulesDialog({ open, onClose, gameKey, onPlay, catalogDesc = '' }) {
-  const rules = resolveGameRules(gameKey, catalogDesc || MULTIPLAYER_GAME_CATALOG[gameKey]?.desc);
+  const { data: legal } = usePublicLegalSettings();
+  const overrides = parseGameRulesOverrides(legal?.legal_game_rules_json);
+  const rules = resolveGameRules(
+    gameKey,
+    catalogDesc || MULTIPLAYER_GAME_CATALOG[gameKey]?.desc,
+    overrides,
+  );
   if (!rules) return null;
 
   return (
