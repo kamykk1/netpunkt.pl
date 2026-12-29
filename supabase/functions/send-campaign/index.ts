@@ -4,6 +4,7 @@ import { buildCorsHeaders, jsonCors } from "../_shared/cors.ts";
 import { requireAllowedOrigin } from "../_shared/requireAllowedOrigin.ts";
 import { sendCampaignEmail } from "../_shared/sendCampaignEmail.ts";
 import { sanitizeCampaignEmailHtml } from "../_shared/sanitizeEmailHtml.ts";
+import { applyEmailPlaceholders } from "../_shared/emailPlaceholders.ts";
 
 const methods = "POST, OPTIONS";
 
@@ -55,20 +56,36 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { error: "Campaign not found" }, 404, methods);
   }
 
-  let template: { html_content?: string; subject?: string } | null = null;
+  let template: {
+    html_content?: string | null;
+    body_pl?: string | null;
+    subject?: string | null;
+    subject_pl?: string | null;
+  } | null = null;
   if (campaign.template_id) {
     const { data } = await supabase
       .from("email_templates")
-      .select("html_content, subject")
+      .select("html_content, body_pl, subject, subject_pl")
       .eq("id", campaign.template_id)
       .maybeSingle();
     template = data;
   }
 
-  const htmlBase = sanitizeCampaignEmailHtml(
-    template?.html_content || campaign.subject || "Wiadomość z netpunkt.pl",
-  );
-  const subject = campaign.subject || template?.subject || "Kampania netpunkt";
+  const htmlSource =
+    (campaign.content && String(campaign.content).trim())
+    || template?.body_pl
+    || template?.html_content
+    || "<p>Wiadomość z netpunkt.pl</p>";
+  const htmlBase = sanitizeCampaignEmailHtml(htmlSource);
+  const subjectTemplate =
+    campaign.subject
+    || template?.subject_pl
+    || template?.subject
+    || "Kampania netpunkt";
+  const siteUrl =
+    Deno.env.get("PUBLIC_ORIGIN")?.replace(/\/$/, "")
+    || Deno.env.get("SITE_URL")?.replace(/\/$/, "")
+    || "https://netpunkt.pl";
 
   await supabase
     .from("email_campaigns")
@@ -89,20 +106,42 @@ Deno.serve(async (req: Request) => {
     return jsonCors(req, { ok: true, sent: 0, message: "No recipients" }, 200, methods);
   }
 
+  const profileById = new Map<string, {
+    display_name?: string | null;
+    login?: string | null;
+    points_balance?: number | null;
+    membership_level?: number | null;
+  }>();
+  const userIds = [...new Set(list.map((r) => r.user_id).filter(Boolean))] as string[];
+  if (userIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from("user_profiles")
+      .select("id, display_name, login, points_balance, membership_level")
+      .in("id", userIds);
+    for (const p of profiles ?? []) {
+      profileById.set(p.id, p);
+    }
+  }
+
   let sent = 0;
   let queued = 0;
 
   for (const r of list) {
-    const escName = (r.display_name || "Użytkowniku").replace(/[&<>"']/g, (c: string) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c] || c);
-    const escFirstName = escName.split(" ")[0];
-    const escEmail = (r.email || "").replace(/[&<>"']/g, (c: string) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c] || c);
-
     if (!r.email) continue;
 
-    const personalized = String(htmlBase)
-      .replace(/\{\{first_name\}\}/g, escFirstName)
-      .replace(/\{\{name\}\}/g, escName)
-      .replace(/\{\{email\}\}/g, escEmail);
+    const profile = r.user_id ? profileById.get(r.user_id) : undefined;
+    const displayName = profile?.display_name || r.display_name || "Użytkowniku";
+    const personalization = {
+      site_url: siteUrl,
+      display_name: displayName,
+      email: r.email,
+      login: profile?.login || displayName.split(/\s+/)[0] || "",
+      points_balance: profile?.points_balance ?? 0,
+      membership_level: profile?.membership_level ?? 1,
+    };
+
+    const personalized = applyEmailPlaceholders(htmlBase, personalization);
+    const personalizedSubject = applyEmailPlaceholders(subjectTemplate, personalization);
 
     const { data: outboxRow, error: outboxErr } = await supabase
       .from("email_campaign_outbox")
@@ -110,7 +149,7 @@ Deno.serve(async (req: Request) => {
         campaign_id,
         user_id: r.user_id ?? null,
         recipient: r.email,
-        subject,
+        subject: personalizedSubject,
         html_body: personalized,
         status: "pending",
       })
@@ -119,7 +158,7 @@ Deno.serve(async (req: Request) => {
 
     if (outboxErr || !outboxRow?.id) continue;
 
-    const mail = await sendCampaignEmail(r.email, subject, personalized);
+    const mail = await sendCampaignEmail(r.email, personalizedSubject, personalized);
     if (mail.ok) {
       sent++;
       await supabase.from("email_campaign_outbox").update({

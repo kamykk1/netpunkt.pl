@@ -23,6 +23,7 @@ export default function AdminEmailCampaigns() {
     title: '',
     subject: '',
     content: '',
+    template_id: '',
     points_reward: '',
     target_segment: 'all',
     partner_slug: '',
@@ -40,6 +41,11 @@ export default function AdminEmailCampaigns() {
   const { data: campaigns = [], isLoading } = useQuery({
     queryKey: ['emailCampaigns'],
     queryFn: () => base44.entities.EmailCampaign.list('-created_date')
+  });
+
+  const { data: emailTemplates = [] } = useQuery({
+    queryKey: ['emailTemplatesForCampaigns'],
+    queryFn: () => base44.entities.EmailTemplate.list(),
   });
 
   const createMutation = useMutation({
@@ -94,10 +100,24 @@ export default function AdminEmailCampaigns() {
       title: '',
       subject: '',
       content: '',
+      template_id: '',
       points_reward: '',
       target_segment: 'all',
       partner_slug: '',
     });
+  };
+
+  const applyTemplateById = (templateId) => {
+    if (!templateId) return;
+    const tpl = emailTemplates.find((t) => t.id === templateId);
+    if (!tpl) return;
+    setFormData((p) => ({
+      ...p,
+      template_id: templateId,
+      subject: tpl.subject_pl || tpl.subject || p.subject,
+      content: tpl.body_pl || tpl.html_content || p.content,
+    }));
+    toast.success('Wstawiono treść szablonu (PL).');
   };
 
   const handleEdit = (campaign) => {
@@ -106,6 +126,7 @@ export default function AdminEmailCampaigns() {
       title: campaign.title || campaign.name || '',
       subject: campaign.subject || '',
       content: campaign.content || '',
+      template_id: campaign.template_id || '',
       points_reward: campaign.points_reward || '',
       target_segment: campaign.target_segment || 'all',
       partner_slug: campaign.partner_slug || '',
@@ -115,10 +136,16 @@ export default function AdminEmailCampaigns() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const hasBody = String(formData.content || '').trim().length > 0 || String(formData.template_id || '').trim();
+    if (!hasBody) {
+      toast.error('Dodaj treść HTML lub wybierz szablon z listy.');
+      return;
+    }
     const data = {
       name: formData.title,
       subject: formData.subject,
       content: formData.content || null,
+      template_id: formData.template_id || null,
       points_reward: parseInt(formData.points_reward, 10) || 0,
       status: 'draft',
       target_segment: formData.target_segment || 'all',
@@ -264,11 +291,35 @@ export default function AdminEmailCampaigns() {
               {editingCampaign ? 'Edytuj kampanię' : 'Nowa kampania email'}
             </DialogTitle>
             <DialogDescription className="text-slate-500">
-              Użytkownicy otrzymają punkty za przeczytanie wiadomości.
+              Użytkownicy otrzymają punkty za przeczytanie wiadomości. Możesz użyć szablonu z zakładki Szablony emaili
+              (znaczniki {'{{login}}'}, {'{{points_balance}}'} itd. są podstawiane przy wysyłce).
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-slate-600">Szablon (opcjonalnie)</Label>
+              <select
+                value={formData.template_id}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (!id) {
+                    setFormData((p) => ({ ...p, template_id: '' }));
+                    return;
+                  }
+                  applyTemplateById(id);
+                }}
+                className="w-full rounded-md border border-purple-200 bg-slate-100 px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="">— Własna treść HTML —</option>
+                {emailTemplates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.template_key || t.id})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="space-y-2">
               <Label className="text-slate-600">Tytuł kampanii *</Label>
               <Input
@@ -290,13 +341,13 @@ export default function AdminEmailCampaigns() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-slate-600">Treść (HTML) *</Label>
+              <Label className="text-slate-600">Treść (HTML) — wymagane bez szablonu</Label>
               <Textarea
                 value={formData.content}
                 onChange={(e) => setFormData(p => ({ ...p, content: e.target.value }))}
                 className="bg-slate-100 border-purple-200 text-slate-900"
                 rows={6}
-                required
+                placeholder="Możesz edytować treść po wyborze szablonu lub wkleić własny HTML."
               />
             </div>
 
