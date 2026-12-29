@@ -63,6 +63,7 @@ const DEFAULT_SETTINGS = {
   games_chat_promo_interval_min: '15',
   games_chat_promo_on_start: 'true',
   games_waiting_room_ttl_minutes: '5',
+  games_stale_active_ttl_minutes: '30',
   quiz_enabled: 'true',
   memory_enabled: 'true',
   minesweeper_enabled: 'true',
@@ -751,17 +752,28 @@ export default function AdminSettingsForm({ settings }) {
             <p className="text-cyan-800 text-sm font-medium">⏱ Lobby multiplayer — czas życia pokoju</p>
             <p className="text-xs text-slate-500">
               Po tym czasie bez dołączenia gracza pokój w statusie „waiting” znika z lobby i jest oznaczany jako porzucony
-              (cron co ~45 s na stronie gier + baza).
+              (cron co ~2 min na VPS + strona gier co ~45 s). Liczba graczy = unikalne ID, nie długość JSON z testów.
             </p>
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
-                <Label className="text-slate-600 text-xs">Minuty (1–60)</Label>
+                <Label className="text-slate-600 text-xs">Lobby — minuty (1–60)</Label>
                 <Input
                   type="number"
                   min={1}
                   max={60}
                   value={formData.games_waiting_room_ttl_minutes ?? '5'}
                   onChange={(e) => handleChange('games_waiting_room_ttl_minutes', e.target.value)}
+                  className="bg-white border-cyan-200 w-28"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-slate-600 text-xs">Mecz active bez ruchu — minuty (5–1440)</Label>
+                <Input
+                  type="number"
+                  min={5}
+                  max={1440}
+                  value={formData.games_stale_active_ttl_minutes ?? '30'}
+                  onChange={(e) => handleChange('games_stale_active_ttl_minutes', e.target.value)}
                   className="bg-white border-cyan-200 w-28"
                 />
               </div>
