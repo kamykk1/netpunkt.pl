@@ -4,7 +4,8 @@ import { createPageUrl } from '@/utils';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { useJsonLd } from '@/hooks/useJsonLd';
 import { gameRulesHubJsonLd } from '@/lib/seoJsonLd';
-import { GAME_RULES } from '@/lib/gameRulesContent';
+import { GAME_RULES, resolveAllGameRules } from '@/lib/gameRulesContent';
+import { usePublicLegalSettings, parseGameRulesOverrides } from '@/hooks/usePublicLegalSettings';
 import { publicGamePath } from '@/lib/publicGameLanding';
 import { MULTIPLAYER_GAME_CATALOG, sortCatalogEntries } from '@/lib/gameCatalog';
 import {
@@ -14,6 +15,11 @@ import { Button } from '@/components/ui/button';
 
 /** Publiczny katalog zasad gier — treść edukacyjna widoczna bez logowania (AdSense / SEO). */
 export default function GameRulesHub() {
+  const { data: legal } = usePublicLegalSettings();
+  const rulesMap = useMemo(
+    () => resolveAllGameRules(parseGameRulesOverrides(legal?.legal_game_rules_json)),
+    [legal?.legal_game_rules_json],
+  );
   const rulesJsonLd = useMemo(() => gameRulesHubJsonLd(), []);
   useJsonLd(rulesJsonLd);
   usePageSeo({
@@ -23,7 +29,7 @@ export default function GameRulesHub() {
     canonicalPath: '/GameRulesHub',
   });
 
-  const entries = Object.entries(GAME_RULES);
+  const entries = Object.entries(rulesMap);
   const popularMulti = useMemo(
     () => sortCatalogEntries(Object.entries(MULTIPLAYER_GAME_CATALOG))
       .filter(([key]) => GAME_RULES[key])

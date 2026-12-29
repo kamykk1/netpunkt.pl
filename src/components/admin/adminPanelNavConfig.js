@@ -250,6 +250,14 @@ export const ADMIN_NAV_GROUPS = [
         icon: BookOpen,
         keywords: 'dokumentacja pomoc instrukcja',
       },
+      {
+        value: 'legal-docs',
+        label: 'Regulamin i zasady',
+        shortLabel: 'Prawne',
+        icon: FileText,
+        keywords: 'regulamin polityka prywatność zasady gier rodo',
+        description: 'Polityka prywatności, regulamin, zasady gier (HTML / JSON)',
+      },
     ],
   },
 ];

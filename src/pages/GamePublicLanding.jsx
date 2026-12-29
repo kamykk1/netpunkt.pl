@@ -5,12 +5,23 @@ import { usePageSeo } from '@/hooks/usePageSeo';
 import { useJsonLd } from '@/hooks/useJsonLd';
 import { gamePublicLandingJsonLd } from '@/lib/seoJsonLd';
 import { resolvePublicGame, publicGamePath } from '@/lib/publicGameLanding';
+import { resolveGameRules } from '@/lib/gameRulesContent';
+import { usePublicLegalSettings, parseGameRulesOverrides } from '@/hooks/usePublicLegalSettings';
 import { Button } from '@/components/ui/button';
 
 /** Publiczna strona gry (SEO) — bez logowania, CTA do rejestracji. */
 export default function GamePublicLanding() {
   const { gameKey: rawSlug } = useParams();
-  const resolved = useMemo(() => resolvePublicGame(rawSlug), [rawSlug]);
+  const { data: legal } = usePublicLegalSettings();
+  const resolved = useMemo(() => {
+    const base = resolvePublicGame(rawSlug);
+    if (!base) return null;
+    const overrides = parseGameRulesOverrides(legal?.legal_game_rules_json);
+    return {
+      ...base,
+      rules: resolveGameRules(base.key, base.catalog?.desc ?? '', overrides),
+    };
+  }, [rawSlug, legal?.legal_game_rules_json]);
   const jsonLd = useMemo(
     () => (resolved ? gamePublicLandingJsonLd(resolved) : []),
     [resolved],

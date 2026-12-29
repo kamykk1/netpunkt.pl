@@ -52,6 +52,7 @@ import AdminAffiliateSyncHub from '@/components/admin/AdminAffiliateSyncHub.jsx'
 import AdminCashbackEngine from '@/components/admin/AdminCashbackEngine.jsx';
 import AdminAppUpdater from '@/components/admin/AdminAppUpdater.jsx';
 import AdminGuides from '@/components/admin/AdminGuides.jsx';
+import AdminLegalDocuments from '@/components/admin/AdminLegalDocuments.jsx';
 import AdminEconomyKpi from '@/components/admin/AdminEconomyKpi.jsx';
 import AdminPanelSidebar from '@/components/admin/AdminPanelSidebar.jsx';
 import AdminPanelOverview from '@/components/admin/AdminPanelOverview.jsx';
@@ -752,6 +753,10 @@ export default function AdminPanel() {
           </TabsContent>
 
           {/* Guides Tab */}
+          <TabsContent value="legal-docs" className="mt-0">
+            <AdminLegalDocuments />
+          </TabsContent>
+
           <TabsContent value="guides" className="mt-0">
             <AdminGuides />
           </TabsContent>

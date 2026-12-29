@@ -475,12 +475,35 @@ for (const rules of Object.values(GAME_RULES)) {
   }
 }
 
-/** Dopisuje skrócony opis z katalogu, jeśli gra nie ma pola summary. */
-export function resolveGameRules(gameKey, catalogDesc = '') {
-  const rules = GAME_RULES[gameKey] || GAME_RULES.party_card;
-  if (!rules) return null;
+function mergeRuleEntry(base, override) {
+  if (!override || typeof override !== 'object') return base;
+  const sections = Array.isArray(override.sections) ? override.sections : base.sections;
+  return {
+    ...base,
+    title: override.title || base.title,
+    summary: override.summary ?? base.summary,
+    sections: sections?.length ? sections : base.sections,
+  };
+}
+
+/** Dopisuje skrócony opis z katalogu; overrides z admina (legal_game_rules_json). */
+export function resolveGameRules(gameKey, catalogDesc = '', overridesMap = null) {
+  const base = GAME_RULES[gameKey] || GAME_RULES.party_card;
+  if (!base) return null;
+  const over = overridesMap?.[gameKey];
+  const rules = mergeRuleEntry(base, over);
   return {
     ...rules,
     summary: rules.summary || catalogDesc || rules.sections?.[0]?.body || '',
   };
+}
+
+/** Wszystkie gry z nadpisaniami admina. */
+export function resolveAllGameRules(overridesMap = null) {
+  const keys = Object.keys(GAME_RULES);
+  const out = {};
+  for (const key of keys) {
+    out[key] = resolveGameRules(key, '', overridesMap);
+  }
+  return out;
 }
