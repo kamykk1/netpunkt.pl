@@ -23,6 +23,13 @@ else
   echo "  Pełny rig: MAHJONG_E2E_RIG=1 w /etc/netpunkt/e2e.env + update-vps.sh" >&2
 fi
 
+echo "=== Cashback sync (konfiguracja) ==="
+if bash "$ROOT/deploy/verify-cashback-sync-vps.sh"; then
+  :
+else
+  echo "Cashback sync wymaga SYNC_CRON_SECRET + update-vps — patrz UWAGA powyżej." >&2
+fi
+
 echo "=== Cron root (informacyjnie) ==="
 CRON_ROOT="$(crontab -l 2>/dev/null || true)"
 for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh; do

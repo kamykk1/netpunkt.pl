@@ -102,7 +102,7 @@ Po `update-vps.sh` możesz uruchomić zbiorczy smoke:
 sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
 ```
 
-**Cashback — sync ofert:** `SYNC_CRON_SECRET` w `deploy/stack/.env` → `update-vps.sh` → `run-cashback-sync-vps.sh` → `install-cashback-sync-cron.sh` (lub `cashback-sync-cron.example`).
+**Cashback — sync ofert:** `SYNC_CRON_SECRET` w `deploy/stack/.env` → `update-vps.sh` → `verify-cashback-sync-vps.sh` → `run-cashback-sync-vps.sh` → `install-cashback-sync-cron.sh` (lub `vps-install-service-crons.sh`).
 
 Opcjonalny test Mahjong **wygrana** (bez flag test jest pomijany): `ALLOW_MAHJONG_E2E_RIG=1` w `deploy/stack/.env`, `MAHJONG_E2E_RIG=1` w `/etc/netpunkt/e2e.env`, potem `update-vps.sh`. Weryfikacja: `verify-mahjong-e2e-rig-vps.sh`.
 

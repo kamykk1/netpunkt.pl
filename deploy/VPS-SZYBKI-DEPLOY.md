@@ -24,7 +24,11 @@ sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh
 sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
 ```
 
-Oczekiwane: `update_policies = 0`, crony abandon + cashback w `crontab -l`.
+Oczekiwane: `update_policies = 0`, crony abandon + cashback w `crontab -l`, sekcja cashback-sync w smoke (sekret + edge).
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/verify-cashback-sync-vps.sh
+```
 
 ## 4. Mahjong E2E 6/6 (opcjonalnie)
 
