@@ -16,20 +16,25 @@ fi
 
 if grep -q 'location /functions/v1/' "$SITE"; then
   echo "OK: w $SITE jest już location /functions/v1/"
-  if ! grep -q 'proxy_read_timeout 300s' "$SITE"; then
-    echo "Uzupełniam proxy_read_timeout 300s (import afiliacji / długie edge)…"
+  if ! grep -q 'proxy_read_timeout 600s' "$SITE" && ! grep -q 'proxy_read_timeout 300s' "$SITE"; then
+    echo "Uzupełniam proxy_read_timeout 600s (cashback-sync / długie edge)…"
     cp -a "$SITE" "${SITE}.bak.timeout.$(date +%Y%m%d%H%M%S)"
     python3 - "$SITE" <<'PY'
 import sys
 path = sys.argv[1]
 text = open(path, encoding="utf-8").read()
-needle = "        proxy_read_timeout 300s;"
+needle = "        proxy_read_timeout 600s;"
 if needle in text:
     sys.exit(0)
+if "        proxy_read_timeout 300s;" in text:
+    text = text.replace("        proxy_read_timeout 300s;", "        proxy_read_timeout 600s;")
+    text = text.replace("        proxy_send_timeout 300s;", "        proxy_send_timeout 600s;")
+    open(path, "w", encoding="utf-8").write(text)
+    sys.exit(0)
 insert = (
-    "        proxy_read_timeout 300s;\n"
+    "        proxy_read_timeout 600s;\n"
     "        proxy_connect_timeout 30s;\n"
-    "        proxy_send_timeout 300s;\n"
+    "        proxy_send_timeout 600s;\n"
 )
 marker = "    location /functions/v1/ {"
 idx = text.find(marker)
@@ -53,9 +58,9 @@ path, port = sys.argv[1], sys.argv[2]
     location /functions/v1/ {{
         proxy_pass http://127.0.0.1:{port};
         proxy_http_version 1.1;
-        proxy_read_timeout 300s;
+        proxy_read_timeout 600s;
         proxy_connect_timeout 30s;
-        proxy_send_timeout 300s;
+        proxy_send_timeout 600s;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

@@ -3,8 +3,10 @@
 #
 #   sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
 #
-# Wymaga w deploy/stack/.env: PUBLIC_ORIGIN (lub API_EXTERNAL_URL), SYNC_CRON_SECRET (≥16 znaków).
-# Po pierwszej zmianie sekretu: sudo bash deploy/update-vps.sh (przebudowa kontenera edge).
+# Domyślnie: lokalna bramka 127.0.0.1:GATEWAY_PORT (omija publiczny nginx / CDN → mniej 504).
+# Publiczny URL: CASHBACK_SYNC_USE_PUBLIC=1
+#
+# Wymaga w deploy/stack/.env: SYNC_CRON_SECRET (≥16 znaków), PUBLIC_ORIGIN lub API_EXTERNAL_URL (Host).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,6 +24,7 @@ set +a
 
 BASE="${PUBLIC_ORIGIN:-${API_EXTERNAL_URL:-}}"
 SECRET="${SYNC_CRON_SECRET:-}"
+GATEWAY_PORT="${GATEWAY_PORT:-8000}"
 
 if [[ -z "${BASE// }" ]]; then
   echo "Ustaw PUBLIC_ORIGIN lub API_EXTERNAL_URL w $ENV_FILE" >&2
@@ -33,12 +36,22 @@ if [[ ${#SECRET} -lt 16 ]]; then
   exit 1
 fi
 
-URL="${BASE%/}/functions/v1/cashback-sync"
-echo "$(date -Is) POST $URL"
+PUBLIC_HOST="${BASE#*://}"
+PUBLIC_HOST="${PUBLIC_HOST%%/*}"
+
+CURL_HEADERS=(-H "X-Sync-Cron-Secret: $SECRET" -H "Content-Type: application/json")
+
+if [[ "${CASHBACK_SYNC_USE_PUBLIC:-0}" == "1" ]]; then
+  URL="${BASE%/}/functions/v1/cashback-sync"
+  echo "$(date -Is) POST $URL (publiczny URL)"
+else
+  URL="http://127.0.0.1:${GATEWAY_PORT}/functions/v1/cashback-sync"
+  CURL_HEADERS+=(-H "Host: ${PUBLIC_HOST}")
+  echo "$(date -Is) POST $URL (bramka lokalna, Host: ${PUBLIC_HOST})"
+fi
 
 curl -fsS -X POST "$URL" \
-  -H "X-Sync-Cron-Secret: $SECRET" \
-  -H "Content-Type: application/json" \
+  "${CURL_HEADERS[@]}" \
   --max-time "${CASHBACK_SYNC_TIMEOUT_SEC:-600}"
 
 echo

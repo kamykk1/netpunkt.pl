@@ -662,9 +662,9 @@ Deno.serve(async (req: Request) => {
     const shareRatio = parseShareRatio(get("cashback_user_share_percent", "45"));
     const translatePl = get("cashback_translate_to_pl", "true") === "true";
     const summary: Record<string, unknown>[] = [];
-    // Bramka zrywa połączenie po 150 s bezczynności — pilnujemy własnego
-    // deadline'u (135 s), by zdążyć zapisać postęp i zwrócić odpowiedź.
-    const deadline = Date.now() + 135_000;
+    // Bramka nginx (VPS) ma proxy_read_timeout 600 s — pilnujemy deadline'u (~4 min),
+    // by zdążyć zapisać postęp i zwrócić JSON zamiast 504.
+    const deadline = Date.now() + 240_000;
     const outOfTime = () => Date.now() >= deadline;
 
     const runMylead = async () => {
