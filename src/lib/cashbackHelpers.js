@@ -44,6 +44,18 @@ export function userDisplayedCashbackPercent(store, sharePercent = CASHBACK_USER
   return 0;
 }
 
+/**
+ * Oczekujące netPunktów (baner / portfel): suma PLN z profilu × kurs, fallback na listę transakcji.
+ */
+export function pendingCashbackPoints(profile, transactions, pointRate, { loggedIn = false } = {}) {
+  const rate = Number(pointRate) || 100;
+  const pendingPlnFromTx = (transactions ?? [])
+    .filter((t) => t.status === 'pending')
+    .reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
+  const pendingPln = loggedIn && profile ? Number(profile.cashback_pending) || 0 : pendingPlnFromTx;
+  return Math.floor(pendingPln * rate);
+}
+
 /** Efektywna stawka do sortowania i wyróżnień (procent lub kwota stała). */
 export function effectiveCashbackRate(store, sharePercent = CASHBACK_USER_SHARE_DEFAULT_PERCENT) {
   if (!store) return 0;
