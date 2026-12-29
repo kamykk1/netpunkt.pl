@@ -50,6 +50,9 @@ describeCov('VPS — pokrycie interakcji', () => {
   test('Offerwall — widok programów lub pusty stan', async ({ page }) => {
     await page.goto('/Offerwall');
     await expect(page.getByRole('heading', { name: 'Offerwall' })).toBeVisible({ timeout: 25_000 });
+    const cashbackBridge = page.getByTestId('offerwall-cashback-bridge');
+    await expect(cashbackBridge).toBeVisible({ timeout: 20_000 });
+    await expect(cashbackBridge.getByText(/Cashback ze sklepów/i)).toBeVisible();
     await expect(page.getByText(/Programy partnerskie|Brak aktywnych programów/i).first()).toBeVisible({
       timeout: 25_000,
     });

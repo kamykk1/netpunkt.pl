@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -8,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Loader2, CheckCircle, XCircle, Clock,
-  Search, TrendingUp,
+  Search, TrendingUp, ArrowRight,
 } from 'lucide-react';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import NetPunktIcon from '@/components/NetPunktIcon.jsx';
@@ -183,9 +184,18 @@ export default function PartnerTransactionsPanel({ userId }) {
 
       <Card className="bg-slate-200/500 border-purple-200">
         <CardHeader className="pb-3">
-          <CardTitle className="text-slate-900 flex items-center gap-2">
-            <NetPunktIcon className="w-5 h-5 text-amber-500" />
-            Transakcje partnerskie
+          <CardTitle className="text-slate-900 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2">
+              <NetPunktIcon className="w-5 h-5 text-amber-500" />
+              Transakcje partnerskie
+            </span>
+            <Link
+              to="/Cashback"
+              className="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1"
+            >
+              Katalog cashback
+              <ArrowRight className="w-3 h-3" />
+            </Link>
           </CardTitle>
         </CardHeader>
         <CardContent>

@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
-  ClipboardList, Coins, Loader2, CheckCircle2, Award, ChevronRight,
+  ClipboardList, Coins, Loader2, CheckCircle2, Award, ChevronRight, Ticket,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,7 @@ import { buildCatalogOfferUrl } from '@/lib/offerwall/buildEntryUrl';
 import { openExternalUrl } from '@/lib/safeUrl';
 import { CATEGORY_LABELS, OFFER_CATEGORIES } from '@/lib/offerwall/constants';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import { useCashbackHeroBanner } from '@/hooks/useCashbackHeroBanner';
 
 export default function Offerwall() {
   const [selectedNetworkId, setSelectedNetworkId] = useState(null);
@@ -27,6 +29,7 @@ export default function Offerwall() {
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
+  const cashbackBridge = useCashbackHeroBanner();
 
   const { data: networks = [], isLoading: networksLoading } = useQuery({
     queryKey: ['offerwallNetworks'],
@@ -136,6 +139,36 @@ export default function Offerwall() {
           )} color="text-yellow-600" />
           <StatCard icon={CheckCircle2} label="Dzisiaj" value={todayCompletions} color="text-cyan-600" />
         </div>
+
+        <Link
+          to="/Cashback"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8 p-4 rounded-xl border border-emerald-200 bg-emerald-50/90 hover:border-emerald-400 transition-colors"
+          data-testid="offerwall-cashback-bridge"
+        >
+          <div className="flex items-start gap-3">
+            <Ticket className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-slate-900 font-semibold text-sm">Cashback ze sklepów</p>
+              <p className="text-slate-600 text-xs mt-0.5">
+                Zwrot netPunktów za zakupy online (afiliacja sklepowa), obok ankiet i ofert offerwall.
+                {cashbackBridge.storeCount > 0 && ` Sklepów w katalogu: ${cashbackBridge.storeCount}.`}
+              </p>
+            </div>
+          </div>
+          {user && cashbackBridge.pendingPoints > 0 ? (
+            <div className="flex items-center gap-2 sm:flex-shrink-0">
+              <span className="text-slate-600 text-xs">Oczekuje:</span>
+              <NetPunktAmount
+                value={cashbackBridge.pendingPoints}
+                showWord={false}
+                numberClassName="text-base font-bold text-amber-700"
+                iconClassName="w-4 h-4 text-amber-600"
+              />
+            </div>
+          ) : (
+            <span className="text-emerald-700 text-sm font-semibold sm:flex-shrink-0">Zobacz sklepy →</span>
+          )}
+        </Link>
 
         {!selectedNetwork ? (
           <>
