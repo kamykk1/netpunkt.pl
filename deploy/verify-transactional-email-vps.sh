@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Smoke: edge send-welcome-email (wymagane) + Resend (opcjonalne do włączenia wysyłki).
+# Smoke: edge send-welcome-email (wymagane) + Resend lub SMTP (wysyłka).
 #
 #   sudo bash /opt/netpunkt-src/deploy/verify-transactional-email-vps.sh
-#   REQUIRE_RESEND=1 ...  — exit 1 gdy brak RESEND_API_KEY
+#   REQUIRE_OUTBOUND=1 ...  — exit 1 gdy brak RESEND i SMTP na edge
 #
 set -euo pipefail
 
@@ -22,14 +22,14 @@ else
   warn "Brak $FUNC_SRC — zrób vps-git-sync main"
 fi
 
-echo "=== Resend (kampanie + transactional) ==="
+echo "=== Kanał wysyłki (Resend lub SMTP) ==="
 if bash "$ROOT/deploy/verify-resend-campaign-vps.sh"; then
-  ok "Resend skonfigurowany"
+  ok "Wysyłka skonfigurowana (Resend lub SMTP)"
 else
-  if [[ "${REQUIRE_RESEND:-0}" == "1" ]]; then
-    warn "Brak RESEND_API_KEY — dopisz do deploy/stack/.env (email-resend.env.example) i update-vps.sh"
+  if [[ "${REQUIRE_OUTBOUND:-${REQUIRE_RESEND:-0}}" == "1" ]]; then
+    warn "Brak RESEND_API_KEY i SMTP — patrz deploy/stack/email-outbound.env.example"
   else
-    info "Brak RESEND_API_KEY — edge OK, ale maile nie wyjdą na zewnątrz do czasu konfiguracji"
+    info "Brak kanału wysyłki — edge OK, ale maile nie wyjdą do czasu Resend lub SMTP"
   fi
 fi
 
@@ -45,7 +45,24 @@ fi
 
 post_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
   -X POST "$BASE_URL/functions/v1/send-welcome-email" \
-  -H "Content-Type: domain/json" \
+  -H "Content-Type: application/json" \
   -H "Origin: $BASE_URL" \
   -d '{}' || echo "000")"
-# Napraw typo - should be application/json
+if [[ "$post_code" == "401" ]]; then
+  ok "POST bez JWT → 401 (funkcja żyje, wymaga logowania)"
+elif [[ "$post_code" == "404" ]]; then
+  warn "POST → 404 — brak funkcji na bramce edge"
+else
+  warn "POST bez JWT → $post_code (oczekiwano 401)"
+fi
+
+if [[ "$FAIL" -ne 0 ]]; then
+  echo "Transactional e-mail — napraw błędy edge powyżej; wysyłka: email-outbound.env.example." >&2
+  exit 1
+fi
+
+if [[ "${REQUIRE_OUTBOUND:-${REQUIRE_RESEND:-0}}" != "1" ]]; then
+  echo "Edge gotowy. Włącz wysyłkę: RESEND_API_KEY lub SMTP_HOST w deploy/stack/.env + update-vps.sh."
+else
+  echo "Kanał wysyłki (Resend lub SMTP) gotowy dla welcome i kampanii."
+fi
