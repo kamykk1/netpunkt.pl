@@ -14,7 +14,9 @@ Jeśli `vps-install-service-crons.sh: No such file` — **zawsze najpierw krok 1
 ## 2. Crony serwisowe (lobby TTL + cashback)
 
 ```bash
-# deploy/stack/.env — SYNC_CRON_SECRET=... (min. 16 znaków) przed sync cashback
+# Sekret crona (jeśli smoke: „SYNC_CRON_SECRET musi mieć ≥16 znaków”):
+sudo bash /opt/netpunkt-src/deploy/ensure-sync-cron-secret-vps.sh
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh
 ```
 
