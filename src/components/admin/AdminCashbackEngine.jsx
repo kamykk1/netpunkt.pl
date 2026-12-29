@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { callEdgeFunction } from '@/lib/functionsHttp';
 import { loadAdminSiteSettings, shouldSkipEmptySecretSave } from '@/lib/siteSettingsSave';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -18,6 +17,7 @@ import AdminCashbackPageEditor from '@/components/admin/AdminCashbackPageEditor.
 import AdminCashbackCategories from '@/components/admin/AdminCashbackCategories.jsx';
 import { FALLBACK_CASHBACK_CATEGORIES } from '@/lib/cashbackCategories';
 import { navigateAdminTab } from '@/lib/adminPanelNav';
+import { runCashbackNetworkSync } from '@/lib/affiliateSyncClient';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 
 const emptyStore = {
@@ -198,17 +198,21 @@ function TxStatusControls({ tx }) {
 const SYNC_KEYS = [
   'cashback_sync_enabled', 'cashback_last_sync_at', 'cashback_auto_import_stores',
   'cashback_sync_admitad', 'cashback_sync_awin', 'cashback_sync_tradedoubler', 'cashback_sync_mylead',
+  'cashback_sync_webepartners',
   'cashback_sync_program_ids_admitad', 'cashback_sync_program_ids_awin',
   'cashback_sync_program_ids_tradedoubler', 'cashback_sync_program_ids_mylead',
+  'cashback_sync_program_ids_webepartners',
   'admitad_client_id', 'admitad_client_secret', 'awin_api_token', 'tradedoubler_api_token',
   'mylead_api_key', 'mylead_campaign_id', 'awin_publisher_id', 'tradedoubler_site_id',
-  'tradedoubler_vouchers_token', 'cashback_point_rate', 'cashback_user_share_percent',
+  'tradedoubler_vouchers_token', 'webepartners_api_email', 'webepartners_api_key',
+  'cashback_point_rate', 'cashback_user_share_percent',
   'cashback_translate_to_pl',
 ];
 
 const CASHBACK_SECRET_KEYS = [
   'admitad_client_id', 'admitad_client_secret', 'awin_api_token', 'tradedoubler_api_token',
   'tradedoubler_vouchers_token', 'mylead_api_key', 'mylead_campaign_id',
+  'webepartners_api_email', 'webepartners_api_key',
 ];
 
 function AutoSyncPanel() {
@@ -266,11 +270,7 @@ function AutoSyncPanel() {
     setSyncing(true);
     setLastResult(null);
     try {
-      const session = (await supabase.auth.getSession()).data?.session;
-      const data = await callEdgeFunction('/functions/v1/cashback-sync', {
-        method: 'GET',
-        token: session?.access_token,
-      });
+      const data = await runCashbackNetworkSync();
       setLastResult(data);
       queryClient.invalidateQueries({ queryKey: ['adminCashbackStores'] });
       queryClient.invalidateQueries({ queryKey: ['cashbackSyncSettings'] });
@@ -364,6 +364,7 @@ function AutoSyncPanel() {
           <Toggle label="MyLead (mylead.global)" settingKey="cashback_sync_mylead" hint="Wymaga klucza API MyLead poniżej. Oferty importowane jako sklepy CPA." />
           <Toggle label="Awin" settingKey="cashback_sync_awin" hint="Token + ID wydawcy poniżej. Puste lista ID = pobierz wszystkie programy z konta." />
           <Toggle label="TradeDoubler" settingKey="cashback_sync_tradedoubler" hint="Token + ID witryny poniżej. Puste lista ID = pobierz wszystkie programy z konta." />
+          <Toggle label="WebPartners" settingKey="cashback_sync_webepartners" hint="E-mail konta + klucz API (api2.webepartners.pl) poniżej." />
         </div>
         <div className="pt-2 border-t border-slate-100">
           <p className="text-sm font-medium text-slate-900 mb-1">Dane API i programy</p>
@@ -379,6 +380,9 @@ function AutoSyncPanel() {
           <TextField label="TradeDoubler — token VOUCHERS (Account → Manage tokens → system VOUCHERS)" settingKey="tradedoubler_vouchers_token" type="password" />
           <TextField label="TradeDoubler — ID witryny (parametr a= w linkach; opcjonalnie przy pustej liście ID)" settingKey="tradedoubler_site_id" />
           <TextField label="TradeDoubler — identyfikatory feedów (puste = wszystkie z konta)" settingKey="cashback_sync_program_ids_tradedoubler" />
+          <TextField label="WebPartners — e-mail konta" settingKey="webepartners_api_email" />
+          <TextField label="WebPartners — klucz API" settingKey="webepartners_api_key" type="password" />
+          <TextField label="WebPartners — identyfikatory programów (puste = wszystkie)" settingKey="cashback_sync_program_ids_webepartners" />
         </div>
         <div className="flex items-center gap-3 pt-2">
           <Button onClick={runSync} disabled={syncing || !isOn('cashback_sync_enabled')} className="bg-cyan-600 hover:bg-cyan-700 text-white">

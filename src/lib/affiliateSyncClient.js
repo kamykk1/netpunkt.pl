@@ -7,13 +7,37 @@ function apiBase() {
   return base;
 }
 
+/** Kolejność jak deploy/run-cashback-sync-vps.sh — jedna sieć na request (unika 504 / limit CPU edge). */
+export const CASHBACK_SYNC_NETWORK_ORDER = [
+  'mylead',
+  'awin',
+  'tradedoubler',
+  'webepartners',
+  'admitad',
+];
+
 /** Synchronizacja sklepów cashback + kuponów (edge cashback-sync). */
-export async function runCashbackNetworkSync() {
+export async function runCashbackNetworkSync({ networks = CASHBACK_SYNC_NETWORK_ORDER } = {}) {
   const session = (await supabase.auth.getSession()).data?.session;
-  return callEdgeFunction('/functions/v1/cashback-sync', {
-    method: 'GET',
-    token: session?.access_token,
-  });
+  const merged = { ok: true, networks: [], synced_at: null };
+  for (const network of networks) {
+    const data = await callEdgeFunction(
+      `/functions/v1/cashback-sync?network=${encodeURIComponent(network)}`,
+      {
+        method: 'POST',
+        token: session?.access_token,
+        body: { network },
+      },
+    );
+    if (Array.isArray(data?.networks) && data.networks.length > 0) {
+      merged.networks.push(...data.networks);
+    } else if (data?.message && !data?.networks?.length) {
+      merged.networks.push({ network, status: 'skipped', hint: data.message });
+    }
+    if (data?.synced_at) merged.synced_at = data.synced_at;
+    if (data?.ok === false || data?.error) merged.ok = false;
+  }
+  return merged;
 }
 
 /** Import ofert do sklepu partnerskiego (edge proxy-affiliate-products). */
