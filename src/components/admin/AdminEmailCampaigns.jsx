@@ -13,12 +13,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   Mail, Plus, Send, Eye, MousePointer,
-  Loader2, Pencil, Trash2, Users, Target
+  Loader2, Pencil, Trash2, Users, Target, FileText,
 } from 'lucide-react';
+import { navigateAdminTab } from '@/lib/adminPanelNav';
 
 export default function AdminEmailCampaigns() {
   const [showForm, setShowForm] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState(null);
+  const [recipientPreview, setRecipientPreview] = useState(null);
+  const [countingRecipients, setCountingRecipients] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     subject: '',
@@ -95,7 +98,30 @@ export default function AdminEmailCampaigns() {
     onError: (e) => toast.error(e.message || 'Błąd wysyłki'),
   });
 
+  const countRecipients = async () => {
+    const id = editingCampaign?.id;
+    if (!id) {
+      toast.info('Zapisz kampanię jako szkic, potem policz odbiorców.');
+      return;
+    }
+    setCountingRecipients(true);
+    setRecipientPreview(null);
+    try {
+      const { data, error } = await supabase.rpc('admin_count_campaign_recipients', {
+        p_campaign_id: id,
+      });
+      if (error) throw error;
+      setRecipientPreview(data ?? 0);
+      toast.success(`Szacowana liczba odbiorców: ${data ?? 0}`);
+    } catch (err) {
+      toast.error(err?.message || 'Nie udało się policzyć odbiorców.');
+    } finally {
+      setCountingRecipients(false);
+    }
+  };
+
   const resetForm = () => {
+    setRecipientPreview(null);
     setFormData({
       title: '',
       subject: '',
@@ -186,13 +212,24 @@ export default function AdminEmailCampaigns() {
             <Mail className="w-5 h-5 text-cyan-600" />
             Kampanie Email
           </CardTitle>
-          <Button
-            onClick={() => { setEditingCampaign(null); resetForm(); setShowForm(true); }}
-            className="bg-gradient-to-r from-purple-600 to-cyan-600"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Nowa kampania
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="border-purple-200 text-purple-700"
+              onClick={() => navigateAdminTab('templates')}
+            >
+              <FileText className="w-4 h-4 mr-2" />
+              Szablony e-mail
+            </Button>
+            <Button
+              onClick={() => { setEditingCampaign(null); resetForm(); setShowForm(true); }}
+              className="bg-gradient-to-r from-purple-600 to-cyan-600"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Nowa kampania
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -367,13 +404,42 @@ export default function AdminEmailCampaigns() {
               <Label className="text-slate-600 flex items-center gap-1.5"><Target className="w-4 h-4 text-cyan-600" /> Grupa docelowa</Label>
               <select
                 value={formData.target_segment}
-                onChange={(e) => setFormData(p => ({ ...p, target_segment: e.target.value }))}
+                onChange={(e) => {
+                  setRecipientPreview(null);
+                  setFormData((p) => ({ ...p, target_segment: e.target.value }));
+                }}
                 className="w-full bg-slate-100 border border-purple-200 text-slate-900 rounded-md px-3 py-2"
               >
                 <option value="all">Wszyscy użytkownicy</option>
                 <option value="confirmed_partners">Użytkownicy z potwierdzonymi transakcjami partnerskimi</option>
                 <option value="advertisers">Tylko reklamodawcy</option>
               </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-cyan-200 text-cyan-800"
+                onClick={countRecipients}
+                disabled={countingRecipients || !editingCampaign?.id}
+              >
+                {countingRecipients ? (
+                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                ) : (
+                  <Users className="w-4 h-4 mr-1" />
+                )}
+                Policz odbiorców
+              </Button>
+              {recipientPreview != null && (
+                <span className="text-sm text-slate-600">
+                  Odbiorców: <strong>{recipientPreview}</strong>
+                </span>
+              )}
+              {!editingCampaign?.id && (
+                <span className="text-xs text-slate-500">Zapisz szkic, aby policzyć grupę docelową.</span>
+              )}
             </div>
 
             {formData.target_segment === 'confirmed_partners' && (

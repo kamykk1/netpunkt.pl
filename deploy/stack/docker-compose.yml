@@ -136,6 +136,8 @@ services:
       ALLOW_MAHJONG_E2E_RIG: ${ALLOW_MAHJONG_E2E_RIG:-0}
       # Cron / serwis: cashback-sync, affiliate-sync (nagłówek X-Sync-Cron-Secret).
       SYNC_CRON_SECRET: ${SYNC_CRON_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CAMPAIGN_FROM_EMAIL: ${CAMPAIGN_FROM_EMAIL:-}
     volumes:
       # Tylko jeden mount na /home/deno/functions (ro). Osobne pliki wewnątrz tego ścieżki
       # nie mogą być nadpisane — router jest montowany obok.
