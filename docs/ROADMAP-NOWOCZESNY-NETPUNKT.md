@@ -43,7 +43,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 | Temat | Stan |
 |--------|------|
-| Rdzeń E2E na VPS | **53/53** — `run-e2e-core-vps.sh` (smoke, auth, nawigacja, trasy, paczka gier) |
+| Rdzeń E2E na VPS | **54/54** z rigiem Mahjonga (`MAHJONG_E2E_RIG=1`); bez flagi test wygranej jest pomijany — `run-e2e-core-vps.sh` |
 | Copy UI w testach | Dopasowanie EarnAds / PointsHistory / Profil (`CardTitle` ≠ heading) |
 | Paczka extended | **72** — `run-e2e-extended-vps.sh` |
 | Produkcja (core+extended) | `run-e2e-prod-vps.sh` (53+72 z setupem) |
@@ -57,10 +57,12 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 | Temat | Opis |
 |--------|------|
-| Mahjong do końca meczu | **Zrobione** — `canWin`, Mam!, E2E rig (`MAHJONG_E2E_RIG` / `ALLOW_MAHJONG_E2E_RIG`) |
+| Mahjong do końca meczu | **Zrobione** — `canWin`, Mam!, E2E rig; VPS **6/6** na `games-mahjong-multi.spec.js` (#202 `addInitScript` dla `localStorage`) |
 | Nowe gry / polerka UX | **Zrobione** — sort lobby (#178), liczniki online 3–4 os. (#180) |
-| Cashback / partnerzy | **Częściowo** — UI + mosty (#197–#198); sync: `ensure-sync-cron-secret-vps.sh` (#199), `verify`/`run-cashback-sync-vps` (#196); **VPS prod:** crony + RLS + `SYNC_CRON_SECRET` w edge OK |
+| Cashback / partnerzy | **Zrobione (infra)** — UI + mosty (#197–#198), crony/sekrety (#199–#200); sync **bez 504** — lokalna bramka, sync per sieć, limity CPU edge (#201). **Dane:** sklepy zależą od kluczy API w panelu (np. MyLead `stores:0` przy pustym API) |
 | Bezpieczeństwo | **Zrobione (audyt)** — `docs/GAME-SECURITY-RLS.md`, `verify-game-rls-vps.sh` (#179) |
+
+**Faza F (grudzień 2026):** zamknięta na VPS pod kątem deploy + regresji rdzenia; kolejny krok biznesowy: konfiguracja sieci afiliacyjnych i opcjonalnie `run-e2e-prod-vps.sh` (rdzeń + extended **72**).
 
 ## Wdrożenie na VPS
 
