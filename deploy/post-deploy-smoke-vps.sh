@@ -48,4 +48,11 @@ for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh; do
   fi
 done
 
+echo "=== Kampanie e-mail (Resend, informacyjnie) ==="
+if bash "$ROOT/deploy/verify-resend-campaign-vps.sh"; then
+  :
+else
+  echo "Resend nie skonfigurowany — OK jeśli nie używasz kampanii; patrz deploy/stack/email-resend.env.example" >&2
+fi
+
 echo "=== Smoke zakończony ==="

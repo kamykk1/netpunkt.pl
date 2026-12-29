@@ -125,7 +125,9 @@ W panelu: **Zapisz dane API** → **Synchronizuj webepartners.pl** — komunikat
 
 1. **Komunikacja → Szablony emaili** — aktywuj / wygeneruj szablon (PL+EN).
 2. **Kampanie email** — wybierz szablon z listy lub własną treść HTML; temat i znaczniki `{{login}}`, `{{points_balance}}` są podstawiane przy wysyłce.
-3. Wymaga przebudowy edge **`send-campaign`** przez `update-vps.sh` oraz `RESEND_API_KEY` (lub outbox) do realnej dostawy.
+3. **Resend:** skopiuj `deploy/stack/email-resend.env.example` → dopisz `RESEND_API_KEY` (i opcjonalnie `CAMPAIGN_FROM_EMAIL`) do `deploy/stack/.env`, potem `update-vps.sh`.
+4. Weryfikacja: `sudo bash /opt/netpunkt-src/deploy/verify-resend-campaign-vps.sh`
+5. Bez klucza wiadomości zostają w **email_campaign_outbox** (status pending).
 
 Opcjonalny test Mahjong **wygrana** (bez flag test jest pomijany): `ALLOW_MAHJONG_E2E_RIG=1` w `deploy/stack/.env`, `MAHJONG_E2E_RIG=1` w `/etc/netpunkt/e2e.env`, potem `update-vps.sh`. Weryfikacja: `verify-mahjong-e2e-rig-vps.sh`.
 
