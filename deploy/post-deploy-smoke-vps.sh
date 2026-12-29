@@ -7,6 +7,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+if [[ ! -f "$ROOT/deploy/vps-install-service-crons.sh" ]]; then
+  echo "UWAGA: checkout na VPS jest stary (brak vps-install-service-crons.sh)." >&2
+  echo "  sudo bash $ROOT/deploy/vps-git-sync.sh main && sudo bash $ROOT/deploy/update-vps.sh" >&2
+fi
+
 echo "=== RLS gier ==="
 bash "$ROOT/deploy/verify-game-rls-vps.sh"
 
@@ -23,7 +28,7 @@ for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh; do
   if printf '%s\n' "$CRON_ROOT" | grep -Fq "$marker"; then
     echo "OK: cron zawiera $marker"
   else
-    echo "Brak crona: $marker (opcjonalnie install-*-cron.sh)" >&2
+    echo "Brak crona: $marker — po sync kodu: sudo bash $ROOT/deploy/vps-install-service-crons.sh" >&2
   fi
 done
 

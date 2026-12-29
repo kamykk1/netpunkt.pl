@@ -1,0 +1,46 @@
+# VPS — szybki deploy po merge (netpunkt.pl)
+
+Ścieżka domyślna: `/opt/netpunkt-src`.
+
+## 1. Kod + build
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/vps-git-sync.sh main
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+```
+
+Jeśli `vps-install-service-crons.sh: No such file` — **zawsze najpierw krok 1** (stary checkout).
+
+## 2. Crony serwisowe (lobby TTL + cashback)
+
+```bash
+# deploy/stack/.env — SYNC_CRON_SECRET=... (min. 16 znaków) przed sync cashback
+sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh
+```
+
+## 3. Smoke
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
+```
+
+Oczekiwane: `update_policies = 0`, crony abandon + cashback w `crontab -l`.
+
+## 4. Mahjong E2E 6/6 (opcjonalnie)
+
+```bash
+# deploy/stack/.env
+ALLOW_MAHJONG_E2E_RIG=1
+# /etc/netpunkt/e2e.env
+MAHJONG_E2E_RIG=1
+sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-mahjong-e2e-rig-vps.sh
+```
+
+## 5. Cashback sync ręcznie
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
+```
+
+Powiązane: `POST_DEPLOY_CHECKLIST.md`, `E2E-KONTA-VPS.md`.
