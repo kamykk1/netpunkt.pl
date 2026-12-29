@@ -51,6 +51,8 @@ sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
 
 Skrypt woła **bramkę lokalną** (`127.0.0.1:8000`), **po jednej sieci afiliacyjnej** na request — unika 504 (limit CPU edge). Oczekiwane: `cashback-sync OK`. **504** z panelu admin: `fix-vps-nginx-api-proxy.sh`. Ostrzeżenie Vite o chunk >500 kB nie blokuje wdrożenia.
 
+Klucze **webepartners.pl** (e-mail + API) zapisuj w panelu **Partnerzy → Synchronizacja sieci** (toast „Zapisano.”), nie w „Programy partnerskie”. Szczegóły: `POST_DEPLOY_CHECKLIST.md` → sekcja webepartners.
+
 ## 6. Regresja E2E (przed większym release)
 
 Wymaga `/etc/netpunkt/e2e.env` (konta testowe) — patrz `E2E-KONTA-VPS.md`.

@@ -21,6 +21,9 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 | `20261226250000_game_rooms_prepare_insert_catalog_repair.sql` | Pełna whitelista typów gier (m.in. **mahjong**) w triggerze `game_rooms_prepare_insert` — naprawa **Unknown game type** w E2E / lobby |
 | `20261226260000_game_rooms_prepare_insert_pan_four.sql` | **Pan** — `max_players` do 4 (lobby `1/4`, nie `1/2`) |
 | `20261228160000_game_waiting_room_ttl_setting.sql` | TTL pokoi waiting (`games_waiting_room_ttl_minutes`), `abandon_stale_game_rooms` |
+| `20261225120000_affiliate_sync_hub_keys.sql` | Przełączniki sync **webepartners.pl** / Afin, `webepartners_api_key` |
+| `20261225180000_webepartners_api_email.sql` | `webepartners_api_email` (login Basic Auth API v3) |
+| `20261229130000_hide_webepartners_afin_settings.sql` | RLS: credentiale webepartners/afin tylko dla moderatora |
 
 **Edge `game-action` (bez migracji SQL):** po zmianach w `stateRedact.ts` przebuduj funkcję przez `update-vps.sh`.
 
@@ -103,6 +106,16 @@ sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
 ```
 
 **Cashback — sync ofert:** pusty sekret → `ensure-sync-cron-secret-vps.sh` → `update-vps.sh` → `verify-cashback-sync-vps.sh` → `run-cashback-sync-vps.sh` (cron: `vps-install-service-crons.sh`).
+
+### webepartners.pl (Faza G — katalog cashback)
+
+1. Panel admin → **Partnerzy i sklep** → **Synchronizacja sieci**.
+2. Karta **webepartners.pl (API v3)** — wpisz **e-mail konta** i **klucz API** (menu API w panelu webepartners). Zapis: klik poza pole, Tab lub Enter → toast **„Zapisano.”** (#208).
+3. W tabeli sieci włącz **Cashback — import programów** dla webepartners.pl.
+4. **Synchronizuj cashback + sklep** lub na VPS: `sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh` (sieć `webepartners` osobno jak w skrypcie).
+5. **Cashback i kupony** — zatwierdź i włącz nowe sklepy (auto-import dodaje jako nieaktywne).
+
+Jeśli zapis się nie udaje: konto musi mieć **Moderator** w Admin → Użytkownicy (`is_moderator` w bazie = `is_admin()` dla RPC).
 
 Opcjonalny test Mahjong **wygrana** (bez flag test jest pomijany): `ALLOW_MAHJONG_E2E_RIG=1` w `deploy/stack/.env`, `MAHJONG_E2E_RIG=1` w `/etc/netpunkt/e2e.env`, potem `update-vps.sh`. Weryfikacja: `verify-mahjong-e2e-rig-vps.sh`.
 
