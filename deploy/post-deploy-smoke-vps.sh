@@ -28,6 +28,7 @@ if bash "$ROOT/deploy/verify-cashback-sync-vps.sh"; then
   :
 else
   echo "Cashback sync wymaga SYNC_CRON_SECRET + update-vps — patrz UWAGA powyżej." >&2
+  echo "  sudo bash $ROOT/deploy/ensure-sync-cron-secret-vps.sh && sudo bash $ROOT/deploy/update-vps.sh" >&2
 fi
 
 echo "=== Cron root (informacyjnie) ==="
