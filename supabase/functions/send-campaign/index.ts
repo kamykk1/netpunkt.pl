@@ -195,6 +195,8 @@ Deno.serve(async (req: Request) => {
     sent,
     queued,
     total: list.length,
-    hint: queued > 0 ? "Część wiadomości w kolejce — ustaw RESEND_API_KEY na VPS lub wyślij z outbox." : undefined,
+    hint: queued > 0
+      ? "Część wiadomości w kolejce — ustaw RESEND_API_KEY lub SMTP_HOST na VPS (email-outbound.env.example)."
+      : undefined,
   }, 200, methods);
 });

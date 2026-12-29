@@ -119,14 +119,15 @@ Opcjonalnie z testem sync webepartners (wymaga kluczy w panelu):
 sudo RUN_WEBEPARTNERS_SYNC=1 bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
 ```
 
-Składowe: sitemap (`verify-seo-landing-vps.sh`), edge `send-welcome-email` (`verify-transactional-email-vps.sh`). **Brak `RESEND_API_KEY` nie psuje exit kodu** — dopisz gdy chcesz realne maile:
+Składowe: sitemap (`verify-seo-landing-vps.sh`), edge `send-welcome-email` (`verify-transactional-email-vps.sh`). **Brak kanału wysyłki nie psuje exit kodu** — Resend **albo** SMTP serwera (wzór: `email-outbound.env.example`):
 
 ```bash
-# deploy/stack/.env — wzór: email-resend.env.example
-RESEND_API_KEY=re_...
-CAMPAIGN_FROM_EMAIL=noreply@twoja-zweryfikowana-domena.pl
+# Opcja B — bez Resend, przez Postfix/relay na VPS:
+SMTP_HOST=127.0.0.1
+SMTP_PORT=25
+ADMIN_EMAIL=noreply@twoja-domena.pl
 sudo bash /opt/netpunkt-src/deploy/update-vps.sh
-REQUIRE_RESEND=1 sudo bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
+REQUIRE_OUTBOUND=1 sudo bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
 ```
 
 ### webepartners.pl (Faza G — katalog cashback)
@@ -147,11 +148,11 @@ W panelu: **Zapisz dane API** → **Synchronizuj webepartners.pl** — komunikat
 
 1. **Komunikacja → Szablony emaili** — aktywuj / wygeneruj szablon (PL+EN).
 2. **Kampanie email** — wybierz szablon z listy lub własną treść HTML; temat i znaczniki `{{login}}`, `{{points_balance}}` są podstawiane przy wysyłce.
-3. **Resend:** dopisz `RESEND_API_KEY` (i opcjonalnie `CAMPAIGN_FROM_EMAIL`) do `deploy/stack/.env` — wzór: `deploy/stack/email-resend.env.example`, potem `update-vps.sh`.
+3. **Wysyłka:** `RESEND_API_KEY` **lub** `SMTP_HOST` (+ port/user jak GoTrue) — `deploy/stack/email-outbound.env.example`, potem `update-vps.sh`.
 4. `sudo bash /opt/netpunkt-src/deploy/verify-resend-campaign-vps.sh`
-5. Bez klucza wiadomości trafiają do **email_campaign_outbox** (pending).
+5. Bez kanału wiadomości trafiają do **email_campaign_outbox** (pending).
 6. Przed masową wysyłką: w edycji kampanii użyj **Policz odbiorców** (RPC po migracji `20261229180000`).
-7. Po rejestracji: jednorazowy **welcome** (`send-welcome-email`), po aktywacji reklamodawcy **welcome_advertiser** (`kind: advertiser`) — ten sam `RESEND_API_KEY`.
+7. Po rejestracji: **welcome** / **welcome_advertiser** — ten sam kanał co kampanie (Resend lub SMTP).
 
 ### SEO / landing (Faza G)
 
