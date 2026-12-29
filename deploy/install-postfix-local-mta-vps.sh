@@ -35,6 +35,16 @@ postconf -e 'smtp_tls_security_level = may'
 systemctl enable postfix
 systemctl restart postfix
 
+if command -v newaliases >/dev/null 2>&1; then
+  newaliases 2>/dev/null || true
+fi
+
+ifaces="$(postconf -h inet_interfaces 2>/dev/null || true)"
+if [[ "$ifaces" != "loopback-only" ]]; then
+  echo "UWAGA: inet_interfaces=$ifaces (oczekiwano loopback-only). Uruchom ponownie postconf z tego skryptu." >&2
+  exit 1
+fi
+
 echo "OK: Postfix nasłuchuje na 127.0.0.1 (loopback-only)."
 echo "Test: echo test | mail -s 'netpunkt MTA' root"
 echo "Następnie: SMTP_HOST=127.0.0.1 SMTP_PORT=25 w deploy/stack/.env + update-vps.sh"

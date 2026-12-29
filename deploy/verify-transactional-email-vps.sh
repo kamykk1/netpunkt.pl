@@ -25,6 +25,9 @@ fi
 echo "=== Kanał wysyłki (Resend lub SMTP) ==="
 if bash "$ROOT/deploy/verify-resend-campaign-vps.sh"; then
   ok "Wysyłka skonfigurowana (Resend lub SMTP)"
+  if [[ -x "$ROOT/deploy/verify-smtp-outbound-vps.sh" ]]; then
+    bash "$ROOT/deploy/verify-smtp-outbound-vps.sh" || info "Szczegóły SMTP — verify-smtp-outbound-vps.sh"
+  fi
 else
   if [[ "${REQUIRE_OUTBOUND:-${REQUIRE_RESEND:-0}}" == "1" ]]; then
     warn "Brak RESEND_API_KEY i SMTP — patrz deploy/stack/email-outbound.env.example"
