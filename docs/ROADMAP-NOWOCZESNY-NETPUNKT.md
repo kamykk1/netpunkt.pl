@@ -74,7 +74,7 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 | E-maile / kampanie | **Zrobione** — szablony, wysyłka, segmenty (#210, #212) | `RESEND_API_KEY` → `verify-resend-campaign-vps.sh` → szkic + **Policz odbiorców** + test wysyłki |
 | SEO / landing | **Zrobione** — sitemap w build, `/Games`, linki na `/` (#213) | Po deploy: `verify-seo-landing-vps.sh` lub ręcznie `sitemap.xml` + sekcja gier na `/` |
 
-**Opcjonalnie później (poza zamknięciem Fazy G):** automatyczny e-mail powitalny przy rejestracji (szablon `welcome` jest, brak triggera transakcyjnego); `lastmod` na statycznych URL w sitemap poza blokiem gier.
+**Po Fazie G (feature):** automatyczny e-mail powitalny przy rejestracji — `send-welcome-email` + `welcome_email_sent_at` (wymaga Resend jak kampanie).
 
 ## Wdrożenie na VPS
 

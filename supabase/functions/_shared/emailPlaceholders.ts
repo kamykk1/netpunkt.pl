@@ -32,6 +32,8 @@ export type EmailPersonalizationVars = {
   points_balance?: string | number;
   membership_level?: string | number;
   membership_name?: string;
+  referral_code?: string;
+  bonus_points?: string | number;
 };
 
 /** Podmienia znaczniki {{…}} w temacie i HTML (wartości escapowane). */
@@ -53,6 +55,8 @@ export function applyEmailPlaceholders(
   const membershipName = escapeHtmlText(
     vars.membership_name || membershipLevelName(levelNum),
   );
+  const referralCode = escapeHtmlText(vars.referral_code || "");
+  const bonusPoints = escapeHtmlText(String(vars.bonus_points ?? "0"));
 
   return String(template)
     .replace(/\{\{site_url\}\}/g, siteUrl)
@@ -63,5 +67,7 @@ export function applyEmailPlaceholders(
     .replace(/\{\{login\}\}/g, login)
     .replace(/\{\{points_balance\}\}/g, points)
     .replace(/\{\{membership_level\}\}/g, level)
-    .replace(/\{\{membership_name\}\}/g, membershipName);
+    .replace(/\{\{membership_name\}\}/g, membershipName)
+    .replace(/\{\{referral_code\}\}/g, referralCode)
+    .replace(/\{\{bonus_points\}\}/g, bonusPoints);
 }
