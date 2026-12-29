@@ -68,8 +68,8 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 | Temat | Opis |
 |--------|------|
-| Cashback — dane partnerskie | Klucze API + sync per sieć (panel admin jak `run-cashback-sync-vps.sh`); **webepartners.pl** — zapis e-maila + klucza w hubie (#208) |
-| E-maile / kampanie | Szablony PL/EN (`AdminEmailTemplates`); kampanie z wyborem szablonu + poprawna treść HTML w `send-campaign` |
+| Cashback — dane partnerskie | **Zrobione (webepartners.pl):** hub — zapis API (#208), sync per sieć, przyciski Zapisz/Sync, komunikaty auth (#211); VPS `verify-webepartners-cashback-vps.sh` |
+| E-maile / kampanie | **W toku:** szablony PL/EN + kampanie z szablonem (#210); kolejno: RESEND na VPS, test wysyłki, segmenty |
 | SEO / landing | Utrzymanie CWV, nowe gry w katalogu publicznym |
 
 ## Wdrożenie na VPS

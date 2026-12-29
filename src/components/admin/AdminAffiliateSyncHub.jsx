@@ -19,7 +19,7 @@ import {
   patchSiteSettingsQueryRow,
 } from '@/lib/siteSettingsSave';
 import { AFFILIATE_NETWORKS } from '@/lib/affiliateNetworks';
-import { runUnifiedAffiliateSync } from '@/lib/affiliateSyncClient';
+import { runUnifiedAffiliateSync, runCashbackNetworkSync } from '@/lib/affiliateSyncClient';
 import { navigateAdminTab } from '@/lib/adminPanelNav';
 
 const SYNC_KEYS = [
@@ -59,6 +59,7 @@ function credentialsOk(network, getVal) {
 export default function AdminAffiliateSyncHub() {
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
+  const [webepSyncing, setWebepSyncing] = useState(false);
   const [lastReport, setLastReport] = useState(null);
   const [draft, setDraft] = useState({});
 
@@ -125,6 +126,60 @@ export default function AdminAffiliateSyncHub() {
     }),
     [settings, draft],
   );
+
+  const saveWebepartnersFields = async () => {
+    const keys = [
+      'webepartners_api_email',
+      'webepartners_api_key',
+      'cashback_sync_program_ids_webepartners',
+    ];
+    try {
+      for (const key of keys) {
+        const val = draft[key] ?? get(key, '');
+        if (shouldSkipEmptySecretSave(key, val)) continue;
+        if (val !== get(key, '')) {
+          await saveSetting.mutateAsync({ key, value: val });
+        }
+      }
+      toast.success('Zapisano dane webepartners.pl.');
+    } catch (err) {
+      toast.error(err?.message || 'Błąd zapisu webepartners.');
+    }
+  };
+
+  const syncWebepartnersOnly = async () => {
+    if (getVal('cashback_sync_webepartners', 'false') !== 'true') {
+      toast.warning('Włącz „Cashback — import programów” dla webepartners.pl w sekcji sieci.');
+      return;
+    }
+    const webepNet = AFFILIATE_NETWORKS.find((n) => n.id === 'webepartners');
+    if (!webepNet || credentialsOk(webepNet, getVal) !== 'ok') {
+      toast.warning('Uzupełnij e-mail i klucz API webepartners, potem Zapisz dane API.');
+      return;
+    }
+    setWebepSyncing(true);
+    try {
+      const data = await runCashbackNetworkSync({ networks: ['webepartners'] });
+      const net = data.networks?.find((n) => n.network === 'webepartners');
+      setLastReport({ cashback: data });
+      queryClient.invalidateQueries({ queryKey: ['adminCashbackStores'] });
+      if (!net) {
+        toast.warning(data.message || 'Brak wyniku dla webepartners.');
+        return;
+      }
+      if (net.status === 'auth_failed' || net.status === 'error' || net.status === 'not_configured') {
+        toast.error(net.hint || net.message || `Sync webepartners: ${net.status}`);
+        return;
+      }
+      const n = net.stores ?? net.programmes ?? 0;
+      if (n > 0) toast.success(`webepartners.pl: zsynchronizowano (programy/sklepy: ${n}).`);
+      else toast.warning(net.hint || 'Sync OK, ale 0 programów — sprawdź relationId=4 w panelu webepartners.');
+    } catch (err) {
+      toast.error(err?.message || 'Błąd synchronizacji webepartners.');
+    } finally {
+      setWebepSyncing(false);
+    }
+  };
 
   const runSyncAll = async () => {
     setSyncing(true);
@@ -301,6 +356,41 @@ export default function AdminAffiliateSyncHub() {
                 label="webepartners.pl — ID programów (puste = wszystkie zaakceptowane, relationId=4)"
                 settingKey="cashback_sync_program_ids_webepartners"
               />
+            </div>
+            <div className="md:col-span-2 flex flex-wrap gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-emerald-300 text-emerald-800"
+                onClick={saveWebepartnersFields}
+                disabled={saveSetting.isPending}
+              >
+                Zapisz dane API
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                onClick={syncWebepartnersOnly}
+                disabled={webepSyncing || syncing}
+              >
+                {webepSyncing ? (
+                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 mr-1" />
+                )}
+                Synchronizuj webepartners.pl
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="text-emerald-800"
+                onClick={() => navigateAdminTab('cashback-engine')}
+              >
+                Zatwierdź sklepy w Cashback →
+              </Button>
             </div>
           </div>
         </CardContent>
