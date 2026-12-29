@@ -26,6 +26,9 @@ jobs:
       - name: Instalacja zależności
         run: npm ci
 
+      - name: npm audit (high+)
+        run: npm audit --audit-level=high
+
       - name: ESLint
         run: npm run lint
 
