@@ -117,6 +117,10 @@ sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
 
 Jeśli zapis się nie udaje: konto musi mieć **Moderator** w Admin → Użytkownicy (`is_moderator` w bazie = `is_admin()` dla RPC).
 
+Test tylko webepartners na VPS (po uzupełnieniu kluczy):  
+`sudo bash /opt/netpunkt-src/deploy/verify-webepartners-cashback-vps.sh`  
+W panelu: **Zapisz dane API** → **Synchronizuj webepartners.pl** — komunikat o auth przy złym haśle.
+
 ### Kampanie e-mail (Faza G)
 
 1. **Komunikacja → Szablony emaili** — aktywuj / wygeneruj szablon (PL+EN).

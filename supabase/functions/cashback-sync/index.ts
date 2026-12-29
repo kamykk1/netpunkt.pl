@@ -304,10 +304,21 @@ const WEBEP_API = "https://api2.webepartners.pl";
 const WEBEP_RELATION_ACCEPTED = 4;
 
 function webepBasicAuth(email: string, apiKey: string): string {
-  return `Basic ${btoa(`${email.trim()}:${apiKey.trim()}`)}`;
+  const raw = `${email.trim()}:${apiKey.trim()}`;
+  const bytes = new TextEncoder().encode(raw);
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return `Basic ${btoa(binary)}`;
 }
 
-async function webepartnersFetch<T>(email: string, apiKey: string, path: string): Promise<T | null> {
+type WebepFetchFail = { ok: false; status: number; body: string };
+type WebepFetchOk<T> = { ok: true; data: T };
+
+async function webepartnersFetch<T>(
+  email: string,
+  apiKey: string,
+  path: string,
+): Promise<WebepFetchOk<T> | WebepFetchFail> {
   const res = await fetch(`${WEBEP_API}${path}`, {
     headers: {
       Authorization: webepBasicAuth(email, apiKey),
@@ -316,10 +327,11 @@ async function webepartnersFetch<T>(email: string, apiKey: string, path: string)
     signal: AbortSignal.timeout(45_000),
   });
   if (!res.ok) {
-    console.error(`webepartners ${path}:`, res.status, await res.text());
-    return null;
+    const body = await res.text();
+    console.error(`webepartners ${path}:`, res.status, body);
+    return { ok: false, status: res.status, body };
   }
-  return await res.json() as T;
+  return { ok: true, data: await res.json() as T };
 }
 
 interface WebepProgram {
@@ -347,14 +359,24 @@ interface WebepVoucher {
   relationId?: number | null;
 }
 
-async function webepartnersPrograms(email: string, apiKey: string): Promise<WebepProgram[]> {
-  const data = await webepartnersFetch<WebepProgram[]>(email, apiKey, "/Wydawca/GetPrograms");
-  return Array.isArray(data) ? data : [];
+async function webepartnersPrograms(
+  email: string,
+  apiKey: string,
+): Promise<{ programmes: WebepProgram[]; apiError?: WebepFetchFail }> {
+  const res = await webepartnersFetch<WebepProgram[]>(email, apiKey, "/Wydawca/GetPrograms");
+  if (!res.ok) return { programmes: [], apiError: res };
+  const data = res.data;
+  return { programmes: Array.isArray(data) ? data : [] };
 }
 
-async function webepartnersVouchers(email: string, apiKey: string): Promise<WebepVoucher[]> {
-  const data = await webepartnersFetch<WebepVoucher[]>(email, apiKey, "/Wydawca/GetVouchers");
-  return Array.isArray(data) ? data : [];
+async function webepartnersVouchers(
+  email: string,
+  apiKey: string,
+): Promise<{ vouchers: WebepVoucher[]; apiError?: WebepFetchFail }> {
+  const res = await webepartnersFetch<WebepVoucher[]>(email, apiKey, "/Wydawca/GetVouchers");
+  if (!res.ok) return { vouchers: [], apiError: res };
+  const data = res.data;
+  return { vouchers: Array.isArray(data) ? data : [] };
 }
 
 function webepCommissionLabel(p: WebepProgram): string | null {
@@ -1023,8 +1045,8 @@ Deno.serve(async (req: Request) => {
 
     const runWebepartners = async () => {
       if (get("cashback_sync_webepartners", "false") !== "true") return;
-      const email = get("webepartners_api_email");
-      const apiKey = get("webepartners_api_key");
+      const email = get("webepartners_api_email").trim();
+      const apiKey = get("webepartners_api_key").trim();
       const manualIds = get("cashback_sync_program_ids_webepartners")
         .split(",").map((s) => s.trim()).filter(Boolean);
       if (!email || !apiKey) {
@@ -1036,7 +1058,18 @@ Deno.serve(async (req: Request) => {
         return;
       }
       try {
-        const programmes = await webepartnersPrograms(email, apiKey);
+        const { programmes, apiError: programsApiError } = await webepartnersPrograms(email, apiKey);
+        if (programsApiError) {
+          const auth = programsApiError.status === 401 || programsApiError.status === 403;
+          summary.push({
+            network: "webepartners",
+            status: auth ? "auth_failed" : "error",
+            hint: auth
+              ? "Odrzucone logowanie API — sprawdź e-mail konta i klucz API (Basic Auth)"
+              : `API GetPrograms HTTP ${programsApiError.status}`,
+          });
+          return;
+        }
         const accepted = programmes.filter((p) => p.relationId === WEBEP_RELATION_ACCEPTED);
         const filtered = manualIds.length
           ? accepted.filter((p) => manualIds.includes(String(p.programId ?? "")))
@@ -1064,9 +1097,11 @@ Deno.serve(async (req: Request) => {
             networkCommission: comm,
           });
         }
-        const vouchers = outOfTime() ? [] : await webepartnersVouchers(email, apiKey);
+        const voucherResult = outOfTime()
+          ? { vouchers: [] as WebepVoucher[] }
+          : await webepartnersVouchers(email, apiKey);
         const cpons: CouponUpsert[] = [];
-        for (const v of vouchers) {
+        for (const v of voucherResult.vouchers) {
           if (v.relationId != null && v.relationId !== WEBEP_RELATION_ACCEPTED) continue;
           const pid = String(v.programId ?? "");
           if (!pid) continue;
@@ -1085,11 +1120,18 @@ Deno.serve(async (req: Request) => {
           });
         }
         const r = await syncNetworkStoresCoupons(admin, "webepartners", stores, cpons, autoCreate, shareRatio, translatePl, outOfTime);
+        const hint =
+          filtered.length === 0 && programmes.length > 0
+            ? "Brak programów z relationId=4 (zaakceptowane) — zaakceptuj programy w panelu webepartners.pl"
+            : filtered.length === 0 && programmes.length === 0
+              ? "API zwróciło 0 programów — sprawdź konto wydawcy"
+              : undefined;
         summary.push({
           network: "webepartners",
           status: "ok",
           programmes: filtered.length,
           programmesTotal: programmes.length,
+          ...(hint ? { hint } : {}),
           ...r,
         });
       } catch (err) {
