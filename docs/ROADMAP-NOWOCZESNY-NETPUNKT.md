@@ -66,15 +66,14 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 ## Faza G — monetyzacja i treść
 
-**Kod (main, grudzień 2026):** zamknięty (#208–#213). Została **weryfikacja na prod** (sekrety + jednorazowe testy).
+**Kod (main, grudzień 2026):** zamknięty (#208–#216). Została **weryfikacja na prod** — jeden skrypt: `deploy/verify-faza-g-vps.sh`.
 
 | Temat | Stan (dev) | Do potwierdzenia na VPS |
 |--------|------------|-------------------------|
-| Cashback — webepartners.pl | **Zrobione** — zapis API, sync per sieć (#208, #211) | Klucze w panelu → `verify-webepartners-cashback-vps.sh` → sync → aktywacja sklepów |
-| E-maile / kampanie | **Zrobione** — szablony, wysyłka, segmenty (#210, #212) | `RESEND_API_KEY` → `verify-resend-campaign-vps.sh` → szkic + **Policz odbiorców** + test wysyłki |
-| SEO / landing | **Zrobione** — sitemap w build, `/Games`, linki na `/` (#213) | Po deploy: `verify-seo-landing-vps.sh` lub ręcznie `sitemap.xml` + sekcja gier na `/` |
-
-**Po Fazie G (feature):** automatyczny e-mail powitalny przy rejestracji — `send-welcome-email` + `welcome_email_sent_at` (wymaga Resend jak kampanie).
+| Cashback — webepartners.pl | **Zrobione** (#208, #211) | Klucze → opcj. `RUN_WEBEPARTNERS_SYNC=1 verify-faza-g-vps.sh` lub `verify-webepartners-cashback-vps.sh` |
+| E-maile / kampanie | **Zrobione** (#210, #212) | `RESEND_API_KEY` → szkic kampanii + **Policz odbiorców** |
+| Maile powitalne | **Zrobione** (#215, #216) | `verify-transactional-email-vps.sh` (wchodzi w `verify-faza-g-vps.sh`) |
+| SEO / landing | **Zrobione** (#213, #214) | `verify-seo-landing-vps.sh` |
 
 ## Wdrożenie na VPS
 

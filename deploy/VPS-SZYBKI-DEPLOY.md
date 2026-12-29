@@ -53,6 +53,12 @@ Skrypt woła **bramkę lokalną** (`127.0.0.1:8000`), **po jednej sieci afiliacy
 
 Klucze **webepartners.pl** (e-mail + API) zapisuj w panelu **Partnerzy → Synchronizacja sieci** (toast „Zapisano.”), nie w „Programy partnerskie”. Szczegóły: `POST_DEPLOY_CHECKLIST.md` → sekcja webepartners.
 
+Po deploy (Faza G — SEO, Resend, maile powitalne):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
+```
+
 ## 6. Regresja E2E (przed większym release)
 
 Wymaga `/etc/netpunkt/e2e.env` (konta testowe) — patrz `E2E-KONTA-VPS.md`.

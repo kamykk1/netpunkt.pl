@@ -107,6 +107,20 @@ sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
 
 **Cashback — sync ofert:** pusty sekret → `ensure-sync-cron-secret-vps.sh` → `update-vps.sh` → `verify-cashback-sync-vps.sh` → `run-cashback-sync-vps.sh` (cron: `vps-install-service-crons.sh`).
 
+### Faza G — szybki smoke (po `update-vps.sh`)
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
+```
+
+Opcjonalnie z testem sync webepartners (wymaga kluczy w panelu):
+
+```bash
+sudo RUN_WEBEPARTNERS_SYNC=1 bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
+```
+
+Składowe: `verify-seo-landing-vps.sh`, `verify-transactional-email-vps.sh` (Resend + `send-welcome-email`).
+
 ### webepartners.pl (Faza G — katalog cashback)
 
 1. Panel admin → **Partnerzy i sklep** → **Synchronizacja sieci**.
