@@ -69,11 +69,7 @@ export function useCashbackHeroBanner() {
   const copy = pageConfig.content;
   const pointRate = Number(settingsRows.find((s) => s.setting_key === 'cashback_point_rate')?.setting_value ?? '100') || 100;
 
-  const pendingPlnFromTx = transactions
-    .filter((t) => t.status === 'pending')
-    .reduce((sum, t) => sum + Number(t.cashback_amount || 0), 0);
-  const pendingPln = profile && user ? Number(profile.cashback_pending) || 0 : pendingPlnFromTx;
-  const pendingPoints = Math.floor(pendingPln * pointRate);
+  const pendingPoints = pendingCashbackPoints(profile, transactions, pointRate, { loggedIn: !!user });
 
   const referralLink = profile?.referral_code
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/#/Referrals?ref=${profile.referral_code}`
