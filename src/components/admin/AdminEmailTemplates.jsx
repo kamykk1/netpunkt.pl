@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Mail, Plus, Pencil, Loader2, Eye, Wand2, Copy } from 'lucide-react';
+import { Mail, Plus, Pencil, Loader2, Eye, Wand2, Copy, Send } from 'lucide-react';
+import { navigateAdminTab } from '@/lib/adminPanelNav';
 import { placeholdersForTemplateKey } from '@/lib/emailTemplatePlaceholders';
 import { buildDefaultTemplateFields } from '@/lib/emailDefaultTemplates';
 import { NETPUNKT_EMAIL_LOGO_URL, NETPUNKT_BOLT_LOGO_URL } from '@/lib/emailLayout';
@@ -225,13 +226,24 @@ Użyj nagłówka z ikoną punktów (piorun) ${emailShowBolt ? NETPUNKT_BOLT_LOGO
             <Mail className="w-5 h-5 text-cyan-600" />
             Szablony emaili
           </CardTitle>
-          <Button
-            onClick={() => { setEditingTemplate(null); resetForm(); setShowForm(true); }}
-            className="bg-gradient-to-r from-purple-600 to-cyan-600"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Nowy szablon
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="border-purple-200 text-purple-700"
+              onClick={() => navigateAdminTab('emails')}
+            >
+              <Send className="w-4 h-4 mr-2" />
+              Kampanie e-mail
+            </Button>
+            <Button
+              onClick={() => { setEditingTemplate(null); resetForm(); setShowForm(true); }}
+              className="bg-gradient-to-r from-purple-600 to-cyan-600"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Nowy szablon
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
