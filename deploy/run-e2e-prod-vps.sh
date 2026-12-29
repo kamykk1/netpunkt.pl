@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Paczka produkcyjna: rdzeń (53) + extended (72) — bez duplikacji pojedynczych speców z pełnego run-e2e-vps.sh.
+# Paczka produkcyjna: rdzeń (54 z MAHJONG_E2E_RIG=1, inaczej 53 + 1 skip) + extended (72).
 #
 #   sudo bash /opt/netpunkt-src/deploy/run-e2e-prod-vps.sh
 #
