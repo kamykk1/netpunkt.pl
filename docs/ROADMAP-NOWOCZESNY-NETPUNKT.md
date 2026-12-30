@@ -66,19 +66,39 @@ Każda gra: edge `game-action` → migracja triggera → komponent React → wpi
 
 ## Faza G — monetyzacja i treść
 
-**Kod (main, grudzień 2026):** zamknięty (#208–#216). Została **weryfikacja na prod** — jeden skrypt: `deploy/verify-faza-g-vps.sh`.
+**Kod (main, grudzień 2026):** zamknięty (#208–#216, operacje #220–#227). **Weryfikacja na prod:** `run-post-merge-checklist-vps.sh` (wewnątrz m.in. `verify-faza-g-vps.sh`).
 
 | Temat | Stan (dev) | Do potwierdzenia na VPS |
 |--------|------------|-------------------------|
 | Cashback — webepartners.pl | **Zrobione** (#208, #211) | Klucze → opcj. `RUN_WEBEPARTNERS_SYNC=1 verify-faza-g-vps.sh` lub `verify-webepartners-cashback-vps.sh` |
-| E-maile / kampanie | **Zrobione** (#210, #212) | `RESEND_API_KEY` → szkic kampanii + **Policz odbiorców** |
+| E-maile / kampanie | **Zrobione** (#210, #212) | `RESEND_API_KEY` **lub** SMTP/Postfix (#220–#222): `verify-smtp-outbound-vps.sh` |
 | Maile powitalne | **Zrobione** (#215, #216) | `verify-transactional-email-vps.sh` (wchodzi w `verify-faza-g-vps.sh`) |
+| Regulamin / polityka / zasady | **Zrobione** (#220) | Admin → **Regulamin i zasady** |
 | SEO / landing | **Zrobione** (#213, #214) | `verify-seo-landing-vps.sh` |
+| Czyste lobby (E2E) | **Zrobione** (#223–#225) | przycisk Admin lub `run-abandon-empty-lobbies-vps.sh` |
+
+**Faza G — domknięcie operacyjne:** jeden przebieg na VPS po `update-vps.sh`:
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
+```
+
+## Faza H — kolejne kroki (propozycja)
+
+| Temat | Priorytet |
+|--------|-----------|
+| Regresja prod | `run-e2e-prod-vps.sh` po checklistie Fazy G |
+| Dane cashback | klucze partnerów + sync + publikacja sklepów w panelu |
+| Treści CMS | wypełnienie `legal_*` i banerów landing w adminie |
+| Nowe gry / AI szablony | backlog produktowy — osobne zadania |
 
 ## Wdrożenie na VPS
 
 ```bash
+sudo bash /opt/netpunkt-src/deploy/vps-git-sync.sh main
 sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
+# jeśli edge 401/CORS:
 bash /opt/netpunkt-src/deploy/fix-vps-edge-functions.sh
 bash /opt/netpunkt-src/deploy/fix-vps-gateway.sh
 ```
