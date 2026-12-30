@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Info, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import NetPunktIcon from '@/components/NetPunktIcon.jsx';
 
 /**
  * Wyjaśnienie systemu ELO netPunkt (K=32, start 1000, tylko tryb rankingowy).
@@ -9,21 +10,34 @@ export default function EloSystemInfo({ compact = false, className = '' }) {
   const [open, setOpen] = useState(!compact);
 
   const body = (
-    <div className="text-sm text-slate-600 space-y-2 leading-relaxed">
+    <div className="text-sm text-slate-600 space-y-3 leading-relaxed">
       <p>
-        <strong className="text-slate-800">ELO</strong> to rating umiejętności w grach rankingowych.
-        Startujesz z <strong className="text-slate-800">1000 punktów</strong>. Po każdej rozstrzygniętej partii
-        w trybie <strong className="text-slate-800">🏆 Rankingowa (ELO)</strong> rating rośnie lub maleje.
+        <strong className="text-slate-800">ELO</strong> to twój ranking umiejętności w trybie{' '}
+        <strong className="text-slate-800">🏆 Rankingowa (ELO)</strong> — zaczynasz od{' '}
+        <strong className="text-slate-800">1000 punktów</strong>, a po każdej zakończonej partii punkty rosną lub spadają.
       </p>
-      <p>
-        Serwer liczy zmianę według klasyki szachowej: oczekiwany wynik zależy od różnicy ratingów przeciwników
-        (wzór logistyczny 400), a maksymalny skok jednej partii to około <strong className="text-slate-800">±32</strong>.
-        Wygrana ze słabszym rywalem daje mniej punktów niż z silniejszym; przegrana z mocniejszym — mniejszą stratę.
-      </p>
-      <ul className="list-disc pl-5 space-y-1 text-slate-600">
-        <li>Wygrana = 1 pkt wzoru, remis = 0,5, przegrana = 0.</li>
-        <li>Rating nie spada poniżej 0; szczyt sezonu zapisywany jest na profilu (ligi brąz → diament).</li>
-        <li>Gry towarzyskie, solo i pojedynki o netPunkty <em>bez</em> trybu rankingowego nie zmieniają ELO.</li>
+      <ul className="space-y-2 text-slate-600 list-none pl-0">
+        <li>
+          <span className="text-slate-800 font-medium">• Jak liczymy punkty:</span>{' '}
+          bierzemy wzór znany z szachów i porównujemy siłę obu graczy (maksymalnie zyskasz lub stracisz ok. 32 punkty za mecz).
+        </li>
+        <li>
+          <span className="text-slate-800 font-medium">• Ryzyko i nagroda:</span>{' '}
+          pokonanie słabszego daje mało punktów rankingowych, wygrana z mocniejszym przeciwnikiem — sporo; przegrana z faworytem boli mniej.
+        </li>
+        <li>
+          <span className="text-slate-800 font-medium">• Wynik meczu:</span> wygrana to 1, remis 0,5, przegrana 0.
+        </li>
+        <li>
+          <span className="text-slate-800 font-medium">• Bezpieczeństwo i nagrody:</span>{' '}
+          rating nie spadnie poniżej 0, a twój najwyższy wynik w sezonie zostaje na profilu (ligi od brązu do diamentu).
+        </li>
+        <li className="flex flex-wrap items-center gap-1">
+          <span className="text-slate-800 font-medium">• Co się nie liczy:</span>
+          <span>mecze towarzyskie, solo i pojedynki o</span>
+          <NetPunktIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+          <span>netPunkty poza trybem rankingowym nie zmieniają rankingu.</span>
+        </li>
       </ul>
     </div>
   );
@@ -50,7 +64,7 @@ export default function EloSystemInfo({ compact = false, className = '' }) {
     <Card className={`bg-cyan-50/60 border-cyan-200 ${className}`}>
       <CardContent className="p-4">
         <p className="text-cyan-900 font-semibold flex items-center gap-2 mb-2">
-          <Info className="w-4 h-4" /> System ocen ELO
+          <Info className="w-4 h-4" /> Jak działa ranking ELO?
         </p>
         {body}
       </CardContent>

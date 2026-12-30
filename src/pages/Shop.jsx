@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
+import ShopProductShowcase from '@/components/shop/ShopProductShowcase.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getShopPaymentOptions } from '@/lib/shopPricing';
 import {
@@ -79,6 +81,41 @@ export default function Shop() {
 
   const pointRate = parseFloat(getSetting('point_rate', '0.10'));
 
+  const { data: bestsellerRows = [] } = useQuery({
+    queryKey: ['shopBestsellers'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_shop_bestseller_product_ids', { p_limit: 3 });
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 60_000,
+  });
+
+  const promotedProducts = useMemo(
+    () => products
+      .filter((p) => p.shop_promoted && p.status === 'active')
+      .sort((a, b) => (a.shop_promoted_sort || 99) - (b.shop_promoted_sort || 99)),
+    [products],
+  );
+
+  const bestsellerProducts = useMemo(() => {
+    const ids = bestsellerRows
+      .filter((r) => Number(r.purchase_score) > 0)
+      .map((r) => r.product_id);
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return ids.map((id) => byId.get(id)).filter(Boolean);
+  }, [bestsellerRows, products]);
+
+  const handleSeeMore = (product) => {
+    setActiveType('all');
+    window.requestAnimationFrame(() => {
+      document.getElementById(`shop-product-${product.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    });
+  };
+
   const filteredProducts = products.filter(p => {
     if (activeType === 'all') return true;
     if (activeType === 'marketplace') return isMarketplaceProductType(p.product_type);
@@ -118,6 +155,19 @@ export default function Shop() {
             </div>
           </div>
         </motion.div>
+
+        <ShopProductShowcase
+          title="Promowane"
+          subtitle="Wybrane przez administratora"
+          products={promotedProducts}
+          onSeeMore={handleSeeMore}
+        />
+        <ShopProductShowcase
+          title="Najczęściej kupowane"
+          subtitle="Na podstawie kliknięć „Kup” i zamówień"
+          products={bestsellerProducts}
+          onSeeMore={handleSeeMore}
+        />
 
         {/* Tabs */}
         <Tabs value={activeType} onValueChange={setActiveType} className="mb-6">
@@ -164,11 +214,12 @@ export default function Shop() {
               return (
                 <motion.div
                   key={product.id}
+                  id={`shop-product-${product.id}`}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                 >
-                  <Card className={`bg-slate-200/500 border-purple-200 overflow-hidden group ${!affordable ? 'opacity-60' : ''}`}>
+                  <Card className={`bg-slate-200/500 border-purple-200 overflow-hidden group scroll-mt-24 ${!affordable ? 'opacity-60' : ''}`}>
                     {product.image_url ? (
                       <div className="relative h-40 overflow-hidden">
                         <img 

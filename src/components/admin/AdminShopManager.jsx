@@ -75,9 +75,11 @@ const EMPTY_FORM = {
   item_value: '',
   status: 'active',
   category: '',
+  shop_promoted: false,
+  shop_promoted_sort: '',
 };
 
-function ProductForm({ initial, onSave, onCancel, isPending }) {
+function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }) {
   const [form, setForm] = useState(() => ({
     ...EMPTY_FORM,
     ...(initial || {}),
@@ -122,6 +124,10 @@ function ProductForm({ initial, onSave, onCancel, isPending }) {
       gallery_images: isMarketplace ? galleryParsed : [],
       external_item_id: form.external_item_id?.trim() || null,
       source_price_text: form.source_price_text?.trim() || null,
+      shop_promoted: !!form.shop_promoted,
+      shop_promoted_sort: form.shop_promoted
+        ? Number(form.shop_promoted_sort) || 1
+        : null,
     });
   };
 
@@ -332,6 +338,37 @@ function ProductForm({ initial, onSave, onCancel, isPending }) {
         </div>
       )}
 
+      <div className="p-3 rounded-xl border border-purple-200 bg-purple-50/40 space-y-3">
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={!!form.shop_promoted}
+            onChange={(e) => set('shop_promoted', e.target.checked)}
+            disabled={!form.shop_promoted && promotedSlotsUsed >= 3}
+          />
+          <span>
+            <span className="text-sm font-medium text-slate-800 block">Promowany kafelek na /Shop</span>
+            <span className="text-xs text-slate-500">
+              Do 3 produktów ze zdjęciem i przyciskiem „Zobacz więcej” ({promotedSlotsUsed}/3 zajęte).
+            </span>
+          </span>
+        </label>
+        {form.shop_promoted && (
+          <div className="space-y-1.5 max-w-[120px]">
+            <Label className="text-slate-600 text-xs">Kolejność (1–3)</Label>
+            <Input
+              type="number"
+              min={1}
+              max={3}
+              value={form.shop_promoted_sort || 1}
+              onChange={(e) => set('shop_promoted_sort', e.target.value)}
+              className="bg-white border-purple-200"
+            />
+          </div>
+        )}
+      </div>
+
       {/* Image + Category */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
@@ -411,6 +448,15 @@ export default function AdminShopManager() {
   };
 
   const handleSave = (data) => {
+    if (data.shop_promoted) {
+      const otherPromoted = products.filter(
+        (p) => p.shop_promoted && p.id !== editingProduct?.id,
+      );
+      if (otherPromoted.length >= 3) {
+        toast.error('Już są 3 promowane produkty — odznacz jeden z nich.');
+        return;
+      }
+    }
     if (editingProduct) {
       updateMutation.mutate({ id: editingProduct.id, data });
     } else {
@@ -456,6 +502,9 @@ export default function AdminShopManager() {
             onSave={handleSave}
             onCancel={() => { setShowForm(false); setEditingProduct(null); }}
             isPending={createMutation.isPending || updateMutation.isPending}
+            promotedSlotsUsed={products.filter(
+              (p) => p.shop_promoted && p.id !== editingProduct?.id,
+            ).length}
           />
         </CardContent>
       </Card>
