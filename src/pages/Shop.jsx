@@ -19,6 +19,7 @@ import {
   isMarketplaceProductType,
   MARKETPLACE_PORTAL_LABELS,
   parseGalleryImages,
+  logShopProductSourceClick,
 } from '@/lib/marketplaceShop';
 
 const PRODUCT_TYPE_CONFIG = {
@@ -262,6 +263,7 @@ export default function Shop() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="block mt-2"
+                              onClick={() => logShopProductSourceClick(product.id)}
                             >
                               <Button variant="outline" className="w-full border-orange-500/30 text-orange-600">
                                 <ExternalLink className="w-4 h-4 mr-2" />

@@ -24,6 +24,7 @@ import {
   parseGalleryImages,
   productTypeToPortal,
 } from '@/lib/marketplaceShop';
+import AdminShopAnalytics from '@/components/admin/AdminShopAnalytics.jsx';
 
 const PRODUCT_TYPES = [
   { value: 'vip',           label: 'VIP',           icon: Crown,      color: 'text-yellow-600' },
@@ -463,6 +464,8 @@ export default function AdminShopManager() {
 
   return (
     <div className="space-y-4">
+      <AdminShopAnalytics variant="marketplace" />
+
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-3">
         {[
