@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getSupabaseUrl, getAnonKey } from '@/lib/supabase';
+import { getSupabaseUrl, getAnonKey, supabase } from '@/lib/supabase';
 import { supabaseFunctionHeaders } from '@/lib/functionHeaders';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -421,6 +421,23 @@ export default function AdminSettingsForm({ settings }) {
     },
   });
 
+  const abandonStaleRoomsMutation = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('abandon_stale_game_rooms');
+      if (error) throw error;
+      return Number(data ?? 0);
+    },
+    onSuccess: (closed) => {
+      const msg =
+        closed > 0
+          ? `Zamknięto ${closed} wiszących pokoi (lobby + mecze bez ruchu).`
+          : 'Brak pokoi do zamknięcia przy obecnych TTL.';
+      toast.success(msg);
+      queryClient.invalidateQueries({ queryKey: ['gameRooms'] });
+    },
+    onError: (err) => toast.error(err?.message || 'Nie udało się wyczyścić lobby.'),
+  });
+
   const handleSubmit = (e) => {
     e.preventDefault();
     saveMutation.mutate(formData);
@@ -778,6 +795,22 @@ export default function AdminSettingsForm({ settings }) {
                 />
               </div>
             </div>
+            <p className="text-xs text-slate-500 pt-1">
+              Zapisz ustawienia TTL przed ręcznym czyszczeniem — funkcja używa wartości już w bazie (nie z niesubmitowanego formularza).
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="border-cyan-300 text-cyan-900 hover:bg-cyan-50"
+              disabled={abandonStaleRoomsMutation.isPending}
+              onClick={() => abandonStaleRoomsMutation.mutate()}
+            >
+              {abandonStaleRoomsMutation.isPending ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : null}
+              Wyczyść wiszące pokoje teraz
+            </Button>
           </div>
 
           <div className="mt-2 p-4 rounded-xl bg-purple-500/5 border border-purple-500/20 space-y-3">
