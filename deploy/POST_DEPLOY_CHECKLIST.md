@@ -24,12 +24,21 @@ Skrypt sam stosuje **wszystkie** pliki z `supabase/migrations/` przez `install-d
 | `20261225120000_affiliate_sync_hub_keys.sql` | Przełączniki sync **webepartners.pl** / Afin, `webepartners_api_key` |
 | `20261225180000_webepartners_api_email.sql` | `webepartners_api_email` (login Basic Auth API v3) |
 | `20261229130000_hide_webepartners_afin_settings.sql` | RLS: credentiale webepartners/afin tylko dla moderatora |
+| `20261230220000_legal_content_and_lobby_abandon.sql` | CMS: `legal_*` (polityka, regulamin, zasady gier); lobby seat count |
+| `20261230230000_abandon_stale_server_update_flag.sql` | Cron `abandon_stale` + flaga `netpunkt.game_room_server_update` |
+| `20261231020000_game_stale_active_and_distinct_players.sql` | Porzucanie **active** bez ruchu; unikalni gracze z `game_state` |
 
 **Edge `game-action` (bez migracji SQL):** po zmianach w `stateRedact.ts` przebuduj funkcję przez `update-vps.sh`.
 
 Nowsze zmiany frontu (lobby E2E, regulamin/czat) nie wymagają osobnej migracji — wystarczy `update-vps.sh` z aktualnym `main`.
 
 ## Po deploy — szybka weryfikacja
+
+Zbiorczo (po `vps-git-sync` + `update-vps.sh`):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
+```
 
 1. Strona główna: liczniki „na żywo”, link **Strefa gier**.
 2. Gry: lobby z tabelą, czat z filtrem linków.

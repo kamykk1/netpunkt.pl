@@ -53,11 +53,13 @@ Skrypt woła **bramkę lokalną** (`127.0.0.1:8000`), **po jednej sieci afiliacy
 
 Klucze **webepartners.pl** (e-mail + API) zapisuj w panelu **Partnerzy → Synchronizacja sieci** (toast „Zapisano.”), nie w „Programy partnerskie”. Szczegóły: `POST_DEPLOY_CHECKLIST.md` → sekcja webepartners.
 
-Po deploy (Faza G — SEO, Resend, maile powitalne):
+Po deploy (Faza G + lobby + smoke — jeden skrypt):
 
 ```bash
-sudo bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
+sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
 ```
+
+Sam Faza G: `verify-faza-g-vps.sh`. Lobby: `run-abandon-empty-lobbies-vps.sh` lub **Admin → Ustawienia → Gry → Wyczyść wiszące pokoje**.
 
 ## 6. Regresja E2E (przed większym release)
 
