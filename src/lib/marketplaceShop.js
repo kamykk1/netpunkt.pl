@@ -57,6 +57,13 @@ export async function importShopProductFromPortal({ portal, itemIdOrUrl, mirrorI
   return json;
 }
 
+/** Rejestruje klik w link do portalu (statystyki admina). */
+export async function logShopProductSourceClick(productId) {
+  if (!productId) return;
+  const { error } = await supabase.rpc('log_shop_product_click', { p_product_id: productId });
+  if (error) console.warn('log_shop_product_click:', error.message);
+}
+
 export function productTypeToPortal(productType) {
   if (productType === 'aliexpress' || productType === 'temu' || productType === 'allegro' || productType === 'custom') {
     return productType;

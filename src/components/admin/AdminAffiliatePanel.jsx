@@ -24,6 +24,7 @@ import {
 
 import { openExternalUrl, sanitizeExternalUrl } from '@/lib/safeUrl';
 import { navigateAdminTab } from '@/lib/adminPanelNav';
+import AdminShopAnalytics from '@/components/admin/AdminShopAnalytics.jsx';
 
 function affiliateApiBase() {
   const base = (getSupabaseUrl() || import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
@@ -378,6 +379,9 @@ export default function AdminAffiliatePanel() {
           <TabsTrigger value="orders" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
             Zamówienia {pendingOrders.length > 0 && <Badge className="ml-1 bg-amber-500 text-white text-[10px]">{pendingOrders.length}</Badge>}
           </TabsTrigger>
+          <TabsTrigger value="stats" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
+            Statystyki
+          </TabsTrigger>
         </TabsList>
 
         <OfferFilters
@@ -491,6 +495,10 @@ export default function AdminAffiliatePanel() {
               )}
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="stats" className="mt-4">
+          <AdminShopAnalytics variant="partner" />
         </TabsContent>
       </Tabs>
 

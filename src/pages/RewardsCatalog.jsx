@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import { getProductSourceUrl, logShopProductSourceClick } from '@/lib/marketplaceShop';
 
 const PRODUCT_TYPE_CONFIG = {
   vip:           { name: 'VIP',           icon: Crown,      color: 'from-yellow-500 to-amber-600',  badge: 'bg-yellow-100 text-yellow-300' },
@@ -128,10 +129,16 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
               affordable ? <><ShoppingCart className="w-4 h-4 mr-2" /> Wymień punkty</> : <><Lock className="w-4 h-4 mr-2" /> Brak netPunktów</>}
           </Button>
 
-          {product.aliexpress_url && (
-            <a href={product.aliexpress_url} target="_blank" rel="noopener noreferrer" className="block mt-2">
+          {getProductSourceUrl(product) && (
+            <a
+              href={getProductSourceUrl(product)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block mt-2"
+              onClick={() => logShopProductSourceClick(product.id)}
+            >
               <Button variant="outline" size="sm" className="w-full border-orange-500/30 text-orange-600 bg-transparent">
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> AliExpress
+                <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> Źródło produktu
               </Button>
             </a>
           )}
