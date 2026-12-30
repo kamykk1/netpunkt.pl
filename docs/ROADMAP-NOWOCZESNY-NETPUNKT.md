@@ -88,7 +88,7 @@ sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
 | Temat | Priorytet |
 |--------|-----------|
 | Regresja prod | `run-e2e-prod-vps.sh` po checklistie Fazy G |
-| Dane cashback | klucze partnerów + sync + publikacja sklepów w panelu |
+| Dane cashback | klucze w panelu → `verify-affiliate-hub-vps.sh` → `verify-webepartners-cashback-vps.sh` |
 | Treści CMS | wypełnienie `legal_*` i banerów landing w adminie |
 | Nowe gry / AI szablony | backlog produktowy — osobne zadania |
 
