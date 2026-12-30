@@ -81,6 +81,22 @@ export default function AdminLegalDocuments() {
 
   const set = (key, value) => setForm((p) => ({ ...p, [key]: value }));
 
+  const confirmOverwrite = (message) => {
+    if (typeof window === 'undefined') return true;
+    return window.confirm(message);
+  };
+
+  const loadCatalogRulesJson = () => {
+    if (!confirmOverwrite('Zastąpić pole JSON pełnym katalogiem zasad z kodu? Zapisz dopiero po edycji.')) return;
+    set('legal_game_rules_json', JSON.stringify(GAME_RULES, null, 2));
+    toast.message('Wczytano katalog zasad — edytuj i kliknij Zapisz.');
+  };
+
+  const clearRulesOverrides = () => {
+    if (!confirmOverwrite('Wyczyścić nadpisania zasad (zostanie sam katalog w kodzie)?')) return;
+    set('legal_game_rules_json', '{}');
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-16">
@@ -140,6 +156,14 @@ export default function AdminLegalDocuments() {
                 placeholder="<section><h2>…</h2><p>…</p></section>"
               />
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => set('legal_privacy_html', '')}
+            >
+              Wyczyść HTML — pokaż wbudowaną politykę
+            </Button>
           </TabsContent>
 
           <TabsContent value="terms" className="space-y-3 mt-4">
@@ -158,6 +182,14 @@ export default function AdminLegalDocuments() {
                 onChange={(e) => set('legal_terms_html', e.target.value)}
               />
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => set('legal_terms_html', '')}
+            >
+              Wyczyść HTML — pokaż wbudowany regulamin
+            </Button>
           </TabsContent>
 
           <TabsContent value="rules" className="space-y-3 mt-4">
@@ -172,6 +204,14 @@ export default function AdminLegalDocuments() {
               onChange={(e) => set('legal_game_rules_json', e.target.value)}
               placeholder={EXAMPLE_RULES_JSON}
             />
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={loadCatalogRulesJson}>
+                Wczytaj pełny katalog zasad z kodu
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={clearRulesOverrides}>
+                Wyczyść nadpisania ({'{}'})
+              </Button>
+            </div>
           </TabsContent>
         </Tabs>
 
