@@ -20,6 +20,7 @@ import {
   MARKETPLACE_PORTAL_LABELS,
   parseGalleryImages,
   logShopProductSourceClick,
+  logShopProductPurchaseClick,
 } from '@/lib/marketplaceShop';
 
 const PRODUCT_TYPE_CONFIG = {
@@ -223,7 +224,10 @@ export default function Shop() {
                       </div>
 
                       <Button
-                        onClick={() => setSelectedProduct(product)}
+                        onClick={() => {
+                          logShopProductPurchaseClick(product.id);
+                          setSelectedProduct(product);
+                        }}
                         disabled={!affordable}
                         className={`w-full ${affordable 
                           ? `bg-gradient-to-r ${config.color} hover:opacity-90` 

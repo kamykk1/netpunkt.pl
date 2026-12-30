@@ -15,7 +15,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
-import { getProductSourceUrl, logShopProductSourceClick } from '@/lib/marketplaceShop';
+import {
+  getProductSourceUrl,
+  logShopProductSourceClick,
+  logShopProductPurchaseClick,
+} from '@/lib/marketplaceShop';
 
 const PRODUCT_TYPE_CONFIG = {
   vip:           { name: 'VIP',           icon: Crown,      color: 'from-yellow-500 to-amber-600',  badge: 'bg-yellow-100 text-yellow-300' },
@@ -64,7 +68,12 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
               className="text-yellow-600"
             />
           </div>
-          <Button onClick={() => onBuy(product)} disabled={!affordable || alreadyOwned}
+          <Button
+            onClick={() => {
+              logShopProductPurchaseClick(product.id);
+              onBuy(product);
+            }}
+            disabled={!affordable || alreadyOwned}
             size="sm" className={`${affordable && !alreadyOwned ? `bg-gradient-to-r ${config.color}` : 'bg-slate-200'} text-slate-900 min-w-24`}>
             {alreadyOwned ? <><Check className="w-3.5 h-3.5 mr-1" /> Masz</> :
               affordable ? <><ShoppingCart className="w-3.5 h-3.5 mr-1" /> Kup</> : <><Lock className="w-3.5 h-3.5 mr-1" /> Za mało</>}
@@ -123,7 +132,12 @@ function ProductCard({ product, user, onBuy, viewMode, pointRate }) {
             )}
           </div>
 
-          <Button onClick={() => onBuy(product)} disabled={!affordable || alreadyOwned}
+          <Button
+            onClick={() => {
+              logShopProductPurchaseClick(product.id);
+              onBuy(product);
+            }}
+            disabled={!affordable || alreadyOwned}
             className={`w-full ${affordable && !alreadyOwned ? `bg-gradient-to-r ${config.color} hover:opacity-90` : 'bg-slate-200 cursor-not-allowed'} text-slate-900`}>
             {alreadyOwned ? <><Check className="w-4 h-4 mr-2" /> Już posiadasz</> :
               affordable ? <><ShoppingCart className="w-4 h-4 mr-2" /> Wymień punkty</> : <><Lock className="w-4 h-4 mr-2" /> Brak netPunktów</>}
