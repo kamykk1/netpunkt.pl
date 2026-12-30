@@ -3,7 +3,7 @@
 #
 #   sudo bash /opt/netpunkt-src/deploy/install-abandon-stale-game-rooms-cron.sh
 #
-# TTL pokoi: Admin → Ustawienia → Gry (`games_waiting_room_ttl_minutes`).
+# TTL: Admin → Gry (`games_waiting_room_ttl_minutes`, `games_stale_active_ttl_minutes`).
 set -euo pipefail
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then

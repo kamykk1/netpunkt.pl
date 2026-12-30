@@ -157,7 +157,7 @@ Weryfikacja: `sudo bash /opt/netpunkt-src/deploy/verify-smtp-outbound-vps.sh` �
 ### Porzucanie pustych lobby (5 min)
 
 Cron: `install-abandon-stale-game-rooms-cron.sh`. Ręcznie: `run-abandon-empty-lobbies-vps.sh`.  
-TTL w panelu: **Ustawienia → Gry** — `games_waiting_room_ttl_minutes` (lobby, domyślnie 5) oraz `games_stale_active_ttl_minutes` (wiszące mecze **active**, domyślnie 30). Jednorazowo na VPS: `sudo bash /opt/netpunkt-src/deploy/run-abandon-empty-lobbies-vps.sh` po migracji.
+TTL w panelu: **Ustawienia → Gry** — `games_waiting_room_ttl_minutes` (lobby, domyślnie 5) oraz `games_stale_active_ttl_minutes` (wiszące mecze **active**, domyślnie 30). Jednorazowo: `sudo bash /opt/netpunkt-src/deploy/run-abandon-empty-lobbies-vps.sh` (statystyki + abandon). Weryfikacja: `verify-game-lobby-cleanup-vps.sh`.
 
 ### Kampanie e-mail (Faza G)
 

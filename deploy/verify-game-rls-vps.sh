@@ -40,6 +40,8 @@ WHERE n.nspname = 'public'
     'list_public_waiting_game_rooms',
     'user_is_game_room_participant',
     'abandon_stale_game_rooms',
+    'game_room_distinct_participant_count',
+    'game_stale_active_ttl_minutes',
     'game_waiting_room_ttl_minutes'
   )
 ORDER BY 1;
