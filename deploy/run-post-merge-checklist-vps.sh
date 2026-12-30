@@ -38,6 +38,14 @@ if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi
 
+echo ""
+echo "=== Partnerzy / cashback (informacyjnie) ==="
+if [[ -x "$ROOT/deploy/verify-affiliate-hub-vps.sh" ]]; then
+  bash "$ROOT/deploy/verify-affiliate-hub-vps.sh" || info "Partnerzy — uzupełnij klucze w panelu"
+fi
+
+echo ""
 echo "Checklist post-merge OK."
 echo "Panel: Admin → Ustawienia → Gry → Wyczyść wiszące pokoje (jeśli coś zostało)."
 echo "Regulamin: Admin → Regulamin i zasady."
+echo "Opcjonalnie E2E prod: sudo bash $ROOT/deploy/run-e2e-prod-vps.sh (długo, wymaga /etc/netpunkt/e2e.env)."

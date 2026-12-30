@@ -149,6 +149,8 @@ REQUIRE_OUTBOUND=1 sudo bash /opt/netpunkt-src/deploy/verify-faza-g-vps.sh
 
 Jeśli zapis się nie udaje: konto musi mieć **Moderator** w Admin → Użytkownicy (`is_moderator` w bazie = `is_admin()` dla RPC).
 
+Podgląd konfiguracji (bez sekretów): `sudo bash /opt/netpunkt-src/deploy/verify-affiliate-hub-vps.sh`
+
 Test tylko webepartners na VPS (po uzupełnieniu kluczy):  
 `sudo bash /opt/netpunkt-src/deploy/verify-webepartners-cashback-vps.sh`  
 W panelu: **Zapisz dane API** → **Synchronizuj webepartners.pl** — komunikat o auth przy złym haśle.
