@@ -43,6 +43,9 @@ verify_jwt = true
 [functions.proxy-shop-purchase]
 verify_jwt = true
 
+[functions.import-shop-product]
+verify_jwt = true
+
 [functions.shop-stripe-webhook]
 verify_jwt = false
 

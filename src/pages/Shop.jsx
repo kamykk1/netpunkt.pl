@@ -14,6 +14,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getShopPaymentOptions } from '@/lib/shopPricing';
+import {
+  getProductSourceUrl,
+  isMarketplaceProductType,
+  MARKETPLACE_PORTAL_LABELS,
+  parseGalleryImages,
+} from '@/lib/marketplaceShop';
 
 const PRODUCT_TYPE_CONFIG = {
   vip: { name: 'VIP', icon: Crown, color: 'from-yellow-500 to-amber-600' },
@@ -21,6 +27,9 @@ const PRODUCT_TYPE_CONFIG = {
   voucher: { name: 'Voucher', icon: Gift, color: 'from-emerald-500 to-teal-500' },
   physical: { name: 'Fizyczny', icon: ShoppingBag, color: 'from-blue-500 to-indigo-500' },
   aliexpress: { name: 'AliExpress', icon: Tag, color: 'from-orange-500 to-red-500' },
+  temu: { name: 'Temu', icon: Tag, color: 'from-red-500 to-rose-600' },
+  allegro: { name: 'Allegro', icon: Tag, color: 'from-orange-400 to-amber-600' },
+  custom: { name: 'Sklep', icon: ShoppingBag, color: 'from-slate-500 to-slate-700' },
   avatar: { name: 'Awatar', icon: Star, color: 'from-pink-500 to-rose-600' },
   chat_emoji: { name: 'Emotki', icon: Star, color: 'from-violet-500 to-purple-600' },
   profile_frame: { name: 'Ramka', icon: Crown, color: 'from-cyan-500 to-blue-600' },
@@ -70,6 +79,7 @@ export default function Shop() {
 
   const filteredProducts = products.filter(p => {
     if (activeType === 'all') return true;
+    if (activeType === 'marketplace') return isMarketplaceProductType(p.product_type);
     return p.product_type === activeType;
   });
 
@@ -122,8 +132,8 @@ export default function Shop() {
             <TabsTrigger value="voucher" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900">
               <Gift className="w-4 h-4 mr-1" /> Vouchery
             </TabsTrigger>
-            <TabsTrigger value="aliexpress" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900">
-              <Tag className="w-4 h-4 mr-1" /> AliExpress
+            <TabsTrigger value="marketplace" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900">
+              <Tag className="w-4 h-4 mr-1" /> Portale (AE / Temu / Allegro)
             </TabsTrigger>
             <TabsTrigger value="avatar" className="data-[state=active]:bg-purple-500 data-[state=active]:text-slate-900">
               <Star className="w-4 h-4 mr-1" /> Awatary
@@ -228,19 +238,39 @@ export default function Shop() {
                         )}
                       </Button>
 
-                      {product.aliexpress_url && (
-                        <a 
-                          href={product.aliexpress_url} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="block mt-2"
-                        >
-                          <Button variant="outline" className="w-full border-orange-500/30 text-orange-600">
-                            <ExternalLink className="w-4 h-4 mr-2" />
-                            Zobacz na AliExpress
-                          </Button>
-                        </a>
-                      )}
+                      {(() => {
+                        const sourceUrl = getProductSourceUrl(product);
+                        if (!sourceUrl) return null;
+                        const portalLabel = MARKETPLACE_PORTAL_LABELS[product.product_type] || 'źródle';
+                        const gallery = parseGalleryImages(product.gallery_images);
+                        return (
+                          <>
+                            {gallery.length > 1 && (
+                              <div className="flex gap-1 overflow-x-auto mb-2 pb-1">
+                                {gallery.slice(0, 5).map((src) => (
+                                  <img
+                                    key={src}
+                                    src={src}
+                                    alt=""
+                                    className="h-10 w-10 rounded object-cover border border-purple-200 shrink-0"
+                                  />
+                                ))}
+                              </div>
+                            )}
+                            <a
+                              href={sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block mt-2"
+                            >
+                              <Button variant="outline" className="w-full border-orange-500/30 text-orange-600">
+                                <ExternalLink className="w-4 h-4 mr-2" />
+                                Zobacz w {portalLabel}
+                              </Button>
+                            </a>
+                          </>
+                        );
+                      })()}
                     </CardContent>
                   </Card>
                 </motion.div>

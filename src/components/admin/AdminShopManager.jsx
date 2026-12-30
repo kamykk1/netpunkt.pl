@@ -17,6 +17,13 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  importShopProductFromPortal,
+  isMarketplaceProductType,
+  MARKETPLACE_PORTAL_LABELS,
+  parseGalleryImages,
+  productTypeToPortal,
+} from '@/lib/marketplaceShop';
 
 const PRODUCT_TYPES = [
   { value: 'vip',           label: 'VIP',           icon: Crown,      color: 'text-yellow-600' },
@@ -24,6 +31,9 @@ const PRODUCT_TYPES = [
   { value: 'voucher',       label: 'Voucher',       icon: Gift,       color: 'text-emerald-600' },
   { value: 'physical',      label: 'Fizyczny',      icon: ShoppingBag, color: 'text-blue-600' },
   { value: 'aliexpress',    label: 'AliExpress',    icon: Tag,        color: 'text-orange-600' },
+  { value: 'temu',          label: 'Temu',          icon: Tag,        color: 'text-red-600' },
+  { value: 'allegro',       label: 'Allegro',       icon: Tag,        color: 'text-orange-500' },
+  { value: 'custom',        label: 'Indywidualny',  icon: Package,    color: 'text-slate-600' },
   { value: 'avatar',        label: 'Awatar',        icon: Star,       color: 'text-pink-600' },
   { value: 'chat_emoji',    label: 'Emotki czatu',  icon: Star,       color: 'text-violet-400' },
   { value: 'profile_frame', label: 'Ramka profilu', icon: Crown,      color: 'text-cyan-600' },
@@ -35,6 +45,9 @@ const TYPE_COLOR = {
   voucher: 'bg-emerald-100 text-emerald-600 border-emerald-500/30',
   physical: 'bg-blue-100 text-blue-600 border-blue-500/30',
   aliexpress: 'bg-orange-100 text-orange-600 border-orange-500/30',
+  temu: 'bg-red-100 text-red-700 border-red-500/30',
+  allegro: 'bg-orange-50 text-orange-700 border-orange-400/30',
+  custom: 'bg-slate-100 text-slate-700 border-slate-400/30',
   avatar: 'bg-pink-100 text-pink-600 border-pink-500/30',
   chat_emoji: 'bg-violet-500/20 text-violet-400 border-violet-500/30',
   profile_frame: 'bg-cyan-100 text-cyan-600 border-cyan-200',
@@ -49,6 +62,11 @@ const EMPTY_FORM = {
   stock: null,
   image_url: '',
   aliexpress_url: '',
+  source_url: '',
+  source_portal: '',
+  external_item_id: '',
+  gallery_images: '[]',
+  source_price_text: '',
   vip_days: '',
   boost_multiplier: '',
   boost_hours: '',
@@ -59,15 +77,36 @@ const EMPTY_FORM = {
 };
 
 function ProductForm({ initial, onSave, onCancel, isPending }) {
-  const [form, setForm] = useState(initial || EMPTY_FORM);
+  const [form, setForm] = useState(() => ({
+    ...EMPTY_FORM,
+    ...(initial || {}),
+    gallery_images: initial?.gallery_images != null
+      ? JSON.stringify(parseGalleryImages(initial.gallery_images), null, 2)
+      : '[]',
+  }));
+  const [importInput, setImportInput] = useState('');
+  const [importing, setImporting] = useState(false);
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
   const selectedType = PRODUCT_TYPES.find(t => t.value === form.product_type);
+  const isMarketplace = isMarketplaceProductType(form.product_type);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.name.trim()) { toast.error('Podaj nazwę produktu'); return; }
     if (!form.points_price || form.points_price <= 0) { toast.error('Cena w punktach musi być większa od 0'); return; }
+    let galleryParsed = [];
+    if (isMarketplace) {
+      try {
+        galleryParsed = JSON.parse(form.gallery_images || '[]');
+        if (!Array.isArray(galleryParsed)) throw new Error('not array');
+      } catch {
+        toast.error('Galeria musi być poprawnym JSON (tablica URL)');
+        return;
+      }
+    }
+    const sourceUrl = (form.source_url || form.aliexpress_url || '').trim();
+    const portal = productTypeToPortal(form.product_type);
     onSave({
       ...form,
       points_price: Number(form.points_price),
@@ -76,7 +115,46 @@ function ProductForm({ initial, onSave, onCancel, isPending }) {
       vip_days: form.vip_days ? Number(form.vip_days) : null,
       boost_multiplier: form.boost_multiplier ? Number(form.boost_multiplier) : null,
       boost_hours: form.boost_hours ? Number(form.boost_hours) : null,
+      source_portal: isMarketplace ? portal : null,
+      source_url: isMarketplace ? sourceUrl : form.source_url,
+      aliexpress_url: form.product_type === 'aliexpress' ? sourceUrl : form.aliexpress_url,
+      gallery_images: isMarketplace ? galleryParsed : [],
+      external_item_id: form.external_item_id?.trim() || null,
+      source_price_text: form.source_price_text?.trim() || null,
     });
+  };
+
+  const runImport = async () => {
+    if (!importInput.trim()) {
+      toast.error('Wpisz numer przedmiotu lub link');
+      return;
+    }
+    setImporting(true);
+    try {
+      const portal = productTypeToPortal(form.product_type);
+      const data = await importShopProductFromPortal({
+        portal,
+        itemIdOrUrl: importInput.trim(),
+        mirrorImages: true,
+      });
+      set('name', data.name || form.name);
+      set('description', data.description || form.description);
+      set('image_url', data.image_url || form.image_url);
+      set('source_url', data.source_url || '');
+      set('aliexpress_url', data.aliexpress_url || (portal === 'aliexpress' ? data.source_url : ''));
+      set('external_item_id', data.external_item_id || '');
+      set('source_price_text', data.source_price_text || '');
+      set('source_portal', data.source_portal || portal);
+      set('gallery_images', JSON.stringify(data.gallery_images || [], null, 2));
+      if (data.warnings?.length) {
+        toast.message(data.warnings.join(' '));
+      }
+      toast.success('Zaimportowano dane ze strony — sprawdź i zapisz produkt.');
+    } catch (e) {
+      toast.error(e?.message || 'Import nie powiódł się');
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -176,11 +254,62 @@ function ProductForm({ initial, onSave, onCancel, isPending }) {
         </div>
       )}
 
-      {form.product_type === 'aliexpress' && (
-        <div className="p-3 rounded-xl bg-orange-500/5 border border-orange-500/20">
-          <Label className="text-orange-300 text-xs font-semibold uppercase tracking-wide block mb-2">Link AliExpress</Label>
-          <Input value={form.aliexpress_url} onChange={e => set('aliexpress_url', e.target.value)}
-            placeholder="https://aliexpress.com/..." className="bg-slate-100 border-orange-500/30 text-slate-900" />
+      {isMarketplace && (
+        <div className="p-4 rounded-xl bg-orange-500/5 border border-orange-500/20 space-y-3">
+          <p className="text-sm font-medium text-orange-900">
+            Portal: {MARKETPLACE_PORTAL_LABELS[form.product_type] || form.product_type}
+          </p>
+          <p className="text-xs text-slate-500">
+            Wpisz numer aukcji / ID przedmiotu lub pełny link — system pobierze tytuł, opis i zdjęcia (możesz edytować przed zapisem).
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={importInput}
+              onChange={(e) => setImportInput(e.target.value)}
+              placeholder="np. 1005001234567890 lub https://…"
+              className="flex-1 min-w-[200px] bg-slate-100 border-orange-500/30 text-slate-900"
+            />
+            <Button type="button" variant="secondary" disabled={importing} onClick={runImport}>
+              {importing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Pobierz ze strony
+            </Button>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-slate-600 text-xs">Link docelowy (po imporcie)</Label>
+              <Input
+                value={form.source_url || form.aliexpress_url || ''}
+                onChange={(e) => {
+                  set('source_url', e.target.value);
+                  if (form.product_type === 'aliexpress') set('aliexpress_url', e.target.value);
+                }}
+                placeholder="https://…"
+                className="bg-slate-100 border-orange-500/30 text-slate-900"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-slate-600 text-xs">ID zewnętrzne</Label>
+              <Input
+                value={form.external_item_id || ''}
+                onChange={(e) => set('external_item_id', e.target.value)}
+                className="bg-slate-100 border-orange-500/30 text-slate-900"
+              />
+            </div>
+          </div>
+          {form.source_price_text && (
+            <p className="text-xs text-slate-600">
+              Cena ze strony (informacyjnie): <strong>{form.source_price_text}</strong> — ustaw własną cenę w netPunktach poniżej.
+            </p>
+          )}
+          <div className="space-y-1.5">
+            <Label className="text-slate-600 text-xs">Galeria zdjęć (JSON tablica URL)</Label>
+            <Textarea
+              value={form.gallery_images}
+              onChange={(e) => set('gallery_images', e.target.value)}
+              rows={3}
+              className="font-mono text-xs bg-slate-100 border-orange-500/30"
+            />
+          </div>
         </div>
       )}
 
@@ -298,7 +427,11 @@ export default function AdminShopManager() {
     setShowForm(true);
   };
 
-  const filtered = filterType === 'all' ? products : products.filter(p => p.product_type === filterType);
+  const filtered = filterType === 'all'
+    ? products
+    : filterType === 'marketplace'
+      ? products.filter((p) => isMarketplaceProductType(p.product_type))
+      : products.filter((p) => p.product_type === filterType);
 
   const stats = {
     total: products.length,
@@ -317,6 +450,7 @@ export default function AdminShopManager() {
         </CardHeader>
         <CardContent>
           <ProductForm
+            key={editingProduct?.id ?? 'new'}
             initial={editingProduct}
             onSave={handleSave}
             onCancel={() => { setShowForm(false); setEditingProduct(null); }}
@@ -348,7 +482,7 @@ export default function AdminShopManager() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
-          {[{ value: 'all', label: 'Wszystkie' }, ...PRODUCT_TYPES.map(t => ({ value: t.value, label: t.label }))].map(f => (
+          {[{ value: 'all', label: 'Wszystkie' }, { value: 'marketplace', label: 'Portale' }, ...PRODUCT_TYPES.map(t => ({ value: t.value, label: t.label }))].map(f => (
             <button
               key={f.value}
               onClick={() => setFilterType(f.value)}
