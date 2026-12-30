@@ -57,11 +57,24 @@ export async function importShopProductFromPortal({ portal, itemIdOrUrl, mirrorI
   return json;
 }
 
-/** Rejestruje klik w link do portalu (statystyki admina). */
+/** Klik w „Zobacz w portalu” — tylko statystyki admina. */
 export async function logShopProductSourceClick(productId) {
   if (!productId) return;
-  const { error } = await supabase.rpc('log_shop_product_click', { p_product_id: productId });
+  const { error } = await supabase.rpc('log_shop_product_click', {
+    p_product_id: productId,
+    p_click_kind: 'source_link',
+  });
   if (error) console.warn('log_shop_product_click:', error.message);
+}
+
+/** Klik w przycisk „Kup” — zakup w statystykach admina. */
+export async function logShopProductPurchaseClick(productId) {
+  if (!productId) return;
+  const { error } = await supabase.rpc('log_shop_product_click', {
+    p_product_id: productId,
+    p_click_kind: 'purchase_click',
+  });
+  if (error) console.warn('log_shop_product_purchase_click:', error.message);
 }
 
 export function productTypeToPortal(productType) {

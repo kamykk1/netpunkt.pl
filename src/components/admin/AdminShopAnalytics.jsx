@@ -42,8 +42,9 @@ export function MarketplaceShopAnalytics({ days }) {
       purchases: acc.purchases + Number(r.purchase_count || 0),
       clicksP: acc.clicksP + Number(r.clicks_period || 0),
       purchasesP: acc.purchasesP + Number(r.purchases_period || 0),
+      fulfilled: acc.fulfilled + Number(r.orders_fulfilled || 0),
     }),
-    { clicks: 0, purchases: 0, clicksP: 0, purchasesP: 0 },
+    { clicks: 0, purchases: 0, clicksP: 0, purchasesP: 0, fulfilled: 0 },
   );
 
   if (error) {
@@ -58,19 +59,18 @@ export function MarketplaceShopAnalytics({ days }) {
     <div className="space-y-4">
       <motionHint />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <SummaryTile label="Kliknięcia w link (łącznie)" value={totals.clicks} icon={MousePointerClick} />
-        <SummaryTile label="Zakupy w netPunktach (łącznie)" value={totals.purchases} icon={ShoppingCart} />
+        <SummaryTile label="Kliknięcia w link źródłowy" value={totals.clicks} icon={MousePointerClick} sub="„Zobacz w …”" />
+        <SummaryTile label="Zakupy — klik „Kup”" value={totals.purchases} icon={ShoppingCart} sub="łącznie" />
         <SummaryTile
-          label={`Kliknięcia (${days} dni)`}
-          value={totals.clicksP}
+          label={`„Kup” (${days} dni)`}
+          value={totals.purchasesP}
           icon={TrendingUp}
-          sub="„Zobacz w portalu”"
         />
         <SummaryTile
-          label={`Zakupy (${days} dni)`}
-          value={totals.purchasesP}
+          label="Opłacone zamówienia"
+          value={totals.fulfilled}
           icon={BarChart3}
-          sub="zamówienia bez anulowanych"
+          sub="po zaksięgowaniu w systemie"
         />
       </div>
 
@@ -88,9 +88,10 @@ export function MarketplaceShopAnalytics({ days }) {
                 <TableHead>Produkt</TableHead>
                 <TableHead>Portal</TableHead>
                 <TableHead className="text-right">Kliknięcia</TableHead>
-                <TableHead className="text-right">Zakupy</TableHead>
-                <TableHead className="text-right">Klik. ({days}d)</TableHead>
-                <TableHead className="text-right">Zak. ({days}d)</TableHead>
+                <TableHead className="text-right">Klik „Kup”</TableHead>
+                <TableHead className="text-right">Opłacone</TableHead>
+                <TableHead className="text-right">Link ({days}d)</TableHead>
+                <TableHead className="text-right">Kup ({days}d)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -100,6 +101,7 @@ export function MarketplaceShopAnalytics({ days }) {
                   <TableCell className="text-slate-600">{r.source_portal || r.product_type}</TableCell>
                   <TableCell className="text-right">{r.click_count}</TableCell>
                   <TableCell className="text-right">{r.purchase_count}</TableCell>
+                  <TableCell className="text-right text-slate-500">{r.orders_fulfilled ?? 0}</TableCell>
                   <TableCell className="text-right text-slate-500">{r.clicks_period}</TableCell>
                   <TableCell className="text-right text-slate-500">{r.purchases_period}</TableCell>
                 </TableRow>
@@ -124,12 +126,12 @@ export function PartnerShopAnalytics({ days }) {
 
   const totals = rows.reduce(
     (acc, r) => ({
-      clicks: acc.clicks + Number(r.click_count || 0),
+      purchases: acc.purchases + Number(r.purchase_click_count ?? r.click_count ?? 0),
       confirmed: acc.confirmed + Number(r.confirmed_count || 0),
-      clicksP: acc.clicksP + Number(r.clicks_period || 0),
+      purchasesP: acc.purchasesP + Number(r.purchases_period ?? r.clicks_period ?? 0),
       confirmedP: acc.confirmedP + Number(r.confirmed_period || 0),
     }),
-    { clicks: 0, confirmed: 0, clicksP: 0, confirmedP: 0 },
+    { purchases: 0, confirmed: 0, purchasesP: 0, confirmedP: 0 },
   );
 
   if (error) {
@@ -143,14 +145,12 @@ export function PartnerShopAnalytics({ days }) {
   return (
     <div className="space-y-4">
       <p className="text-xs text-slate-500">
-        Kliknięcia = przejścia przez link afiliacyjny (status <code className="text-[10px]">redirect</code>).
-        Zakupy potwierdzone = postback sieci (<code className="text-[10px]">confirmed</code> / <code className="text-[10px]">approved</code>).
-        Zakup poza portalem nie zawsze wraca do systemu.
+        Zakupy = kliknięcie przycisku „Kup na…” (link afiliacyjny). Potwierdzenia = postback sieci, gdy dostępny.
       </p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <SummaryTile label="Kliknięcia (łącznie)" value={totals.clicks} icon={MousePointerClick} />
-        <SummaryTile label="Potwierdzone zakupy" value={totals.confirmed} icon={ShoppingCart} />
-        <SummaryTile label={`Kliknięcia (${days} dni)`} value={totals.clicksP} icon={TrendingUp} />
+        <SummaryTile label="Zakupy — klik „Kup na…”" value={totals.purchases} icon={ShoppingCart} />
+        <SummaryTile label="Potwierdzone (postback)" value={totals.confirmed} icon={MousePointerClick} />
+        <SummaryTile label={`„Kup na…” (${days} dni)`} value={totals.purchasesP} icon={TrendingUp} />
         <SummaryTile label={`Potwierdzone (${days} dni)`} value={totals.confirmedP} icon={BarChart3} />
       </div>
 
@@ -159,7 +159,7 @@ export function PartnerShopAnalytics({ days }) {
           <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
         </div>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-slate-500">Brak kliknięć w oferty partnerskie — najpierw użytkownicy muszą kliknąć „Kup na…”.</p>
+        <p className="text-sm text-slate-500">Brak zakupów — użytkownicy muszą kliknąć „Kup na AliExpress / Allegro”.</p>
       ) : (
         <div className="rounded-xl border border-orange-200 overflow-x-auto bg-white">
           <Table>
@@ -168,10 +168,10 @@ export function PartnerShopAnalytics({ days }) {
                 <TableHead>Oferta</TableHead>
                 <TableHead>Marketplace</TableHead>
                 <TableHead>Sieć</TableHead>
-                <TableHead className="text-right">Kliknięcia</TableHead>
+                <TableHead className="text-right">Klik „Kup na…”</TableHead>
                 <TableHead className="text-right">Potwierdzone</TableHead>
                 <TableHead className="text-right">Zam. pkt.</TableHead>
-                <TableHead className="text-right">Klik. ({days}d)</TableHead>
+                <TableHead className="text-right">Kup ({days}d)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -180,10 +180,10 @@ export function PartnerShopAnalytics({ days }) {
                   <TableCell className="font-medium max-w-[220px] truncate">{r.offer_name}</TableCell>
                   <TableCell>{r.marketplace}</TableCell>
                   <TableCell className="text-slate-500 text-xs">{r.source_network}</TableCell>
-                  <TableCell className="text-right">{r.click_count}</TableCell>
+                  <TableCell className="text-right">{r.purchase_click_count ?? r.click_count}</TableCell>
                   <TableCell className="text-right">{r.confirmed_count}</TableCell>
                   <TableCell className="text-right">{r.in_app_order_count}</TableCell>
-                  <TableCell className="text-right text-slate-500">{r.clicks_period}</TableCell>
+                  <TableCell className="text-right text-slate-500">{r.purchases_period ?? r.clicks_period}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -197,7 +197,8 @@ export function PartnerShopAnalytics({ days }) {
 function motionHint() {
   return (
     <p className="text-xs text-slate-500">
-      Kliknięcie liczy się po przycisku „Zobacz w …” w sklepie punktowym. Zakupy = zamówienia <code className="text-[10px]">shop_orders</code> (bez anulowanych).
+      Widok tylko dla moderatora. <strong>Kliknięcia</strong> = „Zobacz w portalu”. <strong>Zakupy</strong> = klik „Kup”.
+      Kolumna „Opłacone” to zaksięgowane zamówienia po udanej płatności punktami / Stripe.
     </p>
   );
 }
