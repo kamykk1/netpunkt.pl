@@ -22,6 +22,14 @@ fi
 echo "=== RLS gier ==="
 bash "$ROOT/deploy/verify-game-rls-vps.sh"
 
+echo "=== Lobby / wiszące mecze (informacyjnie) ==="
+if [[ -x "$ROOT/deploy/verify-game-lobby-cleanup-vps.sh" ]]; then
+  RUN_ABANDON=0 bash "$ROOT/deploy/verify-game-lobby-cleanup-vps.sh" || \
+    echo "Lobby cleanup — uruchom update-vps.sh, potem RUN_ABANDON=1 deploy/run-abandon-empty-lobbies-vps.sh" >&2
+else
+  echo "Brak verify-game-lobby-cleanup-vps.sh — zaktualizuj repo (vps-git-sync main)." >&2
+fi
+
 echo "=== Mahjong E2E rig (opcjonalnie) ==="
 if bash "$ROOT/deploy/verify-mahjong-e2e-rig-vps.sh"; then
   :
