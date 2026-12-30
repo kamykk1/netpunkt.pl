@@ -24,7 +24,15 @@ run_step() {
 }
 
 run_step "SEO / landing" bash "$ROOT/deploy/verify-seo-landing-vps.sh"
-run_step "E-mail (Resend + send-welcome-email)" bash "$ROOT/deploy/verify-transactional-email-vps.sh"
+run_step "E-mail (Resend/SMTP + send-welcome-email)" bash "$ROOT/deploy/verify-transactional-email-vps.sh"
+
+echo ""
+echo "=== Lobby / wiszące mecze (informacyjnie) ==="
+if [[ -x "$ROOT/deploy/verify-game-lobby-cleanup-vps.sh" ]]; then
+  RUN_ABANDON=0 bash "$ROOT/deploy/verify-game-lobby-cleanup-vps.sh" || echo "INFO: update-vps + run-abandon-empty-lobbies-vps.sh" >&2
+else
+  echo "INFO: po vps-git-sync — verify-game-lobby-cleanup-vps.sh (Admin też: Wyczyść wiszące pokoje)"
+fi
 
 echo ""
 echo "=== webepartners.pl (opcjonalnie, wymaga kluczy API) ==="
