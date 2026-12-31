@@ -47,7 +47,20 @@ code="$(curl -sS -o /tmp/netpunkt-shop-prices-sync.json -w '%{http_code}' -X POS
   "${CURL_EXTRA[@]}" \
   -H "x-shop-prices-secret: ${SECRET}")"
 echo "HTTP $code"
-head -c 500 /tmp/netpunkt-shop-prices-sync.json 2>/dev/null; echo
+head -c 800 /tmp/netpunkt-shop-prices-sync.json 2>/dev/null; echo
+if command -v python3 >/dev/null 2>&1 && [[ -f /tmp/netpunkt-shop-prices-sync.json ]]; then
+  python3 -c "
+import json
+with open('/tmp/netpunkt-shop-prices-sync.json') as f:
+    d = json.load(f)
+ok = sum(1 for r in d.get('results', []) if r.get('ok'))
+fail = sum(1 for r in d.get('results', []) if not r.get('ok'))
+print(f'Podsumowanie: {ok} OK, {fail} błędów (max_per_run={d.get(\"max_per_run\")})')
+for r in d.get('results', []):
+    if not r.get('ok'):
+        print(f\"  - {r.get('id')}: {r.get('error')}\")
+" 2>/dev/null || true
+fi
 
 if [[ "$code" != "200" ]]; then
   echo "Jeśli 500: sudo bash $ROOT/deploy/diagnose-shop-prices-sync-vps.sh" >&2

@@ -52,6 +52,7 @@ Deno.serve(async (req) => {
       .eq("status", "active")
       .in("product_type", ["aliexpress", "temu", "allegro", "custom"])
       .eq("auto_points_price", true)
+      .order("updated_date", { ascending: true, nullsFirst: true })
       .limit(MAX_PER_RUN);
 
     if (listErr) {

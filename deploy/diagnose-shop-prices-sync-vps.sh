@@ -28,6 +28,8 @@ grep -n "sync-shop-product-prices" "$ROOT/deploy/stack/edge-main/index.ts" 2>/de
 
 echo "=== Lekki moduł cen (bez media sync) ==="
 [[ -f "$ROOT/supabase/functions/_shared/shopProductPriceSync.ts" ]] && echo "OK: shopProductPriceSync.ts" || echo "BRAK — pull main + update-vps"
+grep -q 'updated_date' "$ROOT/supabase/functions/_shared/shopProductPriceSync.ts" 2>/dev/null \
+  && echo "OK: updated_date w sync cen (#243)" || echo "UWAGA: nadal updated_at? — pull main"
 
 echo "=== Ostatnie logi edge (szukaj sync-shop-product-prices) ==="
 if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx netpunkt-edge; then
