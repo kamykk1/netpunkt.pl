@@ -36,6 +36,11 @@ const DEFAULT_TEMPLATES = [
     name: 'Alert sklepu (watch / lista życzeń)',
     variables: '{{alert_title}}, {{alert_message}}, {{alert_url}}, {{cta_block}}, {{full_name}}',
   },
+  {
+    template_key: 'shop_weekly_digest',
+    name: 'Cotygodniowy digest sklepu',
+    variables: '{{digest_title}}, {{digest_message}}, {{product_list}}, {{shop_url}}, {{cta_block}}, {{full_name}}',
+  },
 ];
 
 export default function AdminEmailTemplates() {

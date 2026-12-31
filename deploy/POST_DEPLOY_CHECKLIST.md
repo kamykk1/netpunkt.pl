@@ -205,6 +205,8 @@ Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, status
 
 Maile statusów zamówień (`shop_order_status`, migracja `20261231210000`) i alertów watch / lista życzeń (`shop_product_alert`, migracja `20261231230000`; kolejka `20261231220000`): **Admin → Szablony e-mail**, Resend lub SMTP (`verify-transactional-email-vps.sh`). Cron `run-shop-alert-emails-vps.sh` (co 15 min) lub pole `alert_emails` w odpowiedzi `sync-shop-product-prices`.
 
+Cotygodniowy digest (pon 08:00, `run-shop-weekly-digest-vps.sh`): in-app + opcjonalnie e-mail (`shop_weekly_digest`, `shop_weekly_digest_send_email` w ustawieniach sklepu w adminie, migracja `20261231240000`).
+
 ## Metadane wdrożenia
 
 Po `update-vps.sh` w `site_settings`: `app_deployed_git_sha`, `app_deployed_at`, `app_deployed_branch`.
