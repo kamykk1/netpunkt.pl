@@ -56,6 +56,10 @@ else
   warn "Ustaw ADMIN_EMAIL lub CAMPAIGN_FROM_EMAIL w deploy/stack/.env"
 fi
 
+if [[ "$smtp_host" == "127.0.0.1" || "$smtp_host" == "localhost" ]] && [[ "$smtp_port" == "587" ]]; then
+  warn "Lokalny Postfix używa portu 25 — ustaw SMTP_PORT=25 w deploy/stack/.env (587 daje „Connection closed unexpectedly” na edge)"
+fi
+
 edge_smtp=""
 if command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx netpunkt-edge; then
   edge_smtp="$(docker inspect netpunkt-edge --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \

@@ -64,7 +64,7 @@ services:
       GOTRUE_MAILER_AUTOCONFIRM: ${GOTRUE_MAILER_AUTOCONFIRM:-false}
       GOTRUE_SMTP_ADMIN_EMAIL: ${ADMIN_EMAIL}
       GOTRUE_SMTP_HOST: ${SMTP_HOST:-localhost}
-      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-25}
       GOTRUE_SMTP_USER: ${SMTP_USER:-}
       GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
       GOTRUE_SMTP_SENDER_NAME: netpunkt
@@ -140,7 +140,7 @@ services:
       CAMPAIGN_FROM_EMAIL: ${CAMPAIGN_FROM_EMAIL:-}
       # Alternatywa dla Resend: ten sam SMTP co GoTrue (kampanie + welcome)
       SMTP_HOST: ${SMTP_HOST:-localhost}
-      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_PORT: ${SMTP_PORT:-25}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
