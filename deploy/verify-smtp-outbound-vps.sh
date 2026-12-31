@@ -97,10 +97,15 @@ send_test="${SEND_TEST:-0}"
 
 if [[ "$send_test" == "1" && -n "${test_to// }" ]]; then
   if command -v mail >/dev/null 2>&1; then
-    if ! echo "Test SMTP netpunkt $(date -Is)" | mail -s "netpunkt SMTP test" "$test_to"; then
+    mail_from="${from_email:-}"
+    [[ -z "${mail_from// }" ]] && mail_from="noreply@netpunkt.pl"
+    if ! echo "Test SMTP netpunkt $(date -Is)" | mail -r "$mail_from" -s "netpunkt SMTP test" "$test_to"; then
       warn "mail(1) nie wysłał wiadomości na $test_to"
     else
-      ok "Wysłano test na $test_to — od razu: journalctl -u postfix -n 15 --no-pager | grep -iE 'gmail|status='"
+      ok "Wysłano test z -r $mail_from na $test_to — journalctl -u postfix -n 15 | grep -iE 'gmail|status='"
+      if [[ "$test_to" == *@gmail.com ]] || [[ "$test_to" == *@googlemail.com ]]; then
+        info "Gmail bounce 5.7.26 (SPF/DKIM)? configure-postfix-outbound-domain-vps.sh + verify-spf-dkim-dns-vps.sh"
+      fi
     fi
   else
     warn "Brak mail(1) — apt install mailutils; lub: sudo bash $0 --test-email adres"

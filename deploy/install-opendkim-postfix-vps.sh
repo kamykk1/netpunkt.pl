@@ -130,7 +130,12 @@ if ! systemctl restart opendkim; then
   journalctl -xeu opendkim.service --no-pager -n 30 >&2 || true
   exit 1
 fi
-systemctl restart postfix
+CONFIGURE_DOMAIN="$ROOT/deploy/configure-postfix-outbound-domain-vps.sh"
+if [[ -x "$CONFIGURE_DOMAIN" ]]; then
+  bash "$CONFIGURE_DOMAIN" "$DOMAIN"
+else
+  systemctl restart postfix
+fi
 
 PUB_IP=""
 if command -v curl >/dev/null 2>&1; then
