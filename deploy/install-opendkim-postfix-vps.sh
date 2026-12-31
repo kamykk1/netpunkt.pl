@@ -106,8 +106,30 @@ for line in \
   fi
 done
 
+FIX_SERVICE="$ROOT/deploy/fix-opendkim-service-vps.sh"
+if [[ -x "$FIX_SERVICE" ]]; then
+  bash "$FIX_SERVICE"
+else
+  mkdir -p /etc/systemd/system/opendkim.service.d
+  cat >/etc/systemd/system/opendkim.service.d/override.conf <<'OVR'
+[Service]
+Type=simple
+TimeoutStartSec=120
+OVR
+  systemctl daemon-reload
+fi
+
 systemctl enable opendkim
-systemctl restart opendkim
+if ! opendkim -n -x /etc/opendkim.conf 2>/tmp/opendkim-test.log; then
+  echo "OpenDKIM konfiguracja — błąd (opendkim -n):" >&2
+  cat /tmp/opendkim-test.log >&2
+  exit 1
+fi
+if ! systemctl restart opendkim; then
+  echo "opendkim nie wystartował — journalctl -xeu opendkim.service" >&2
+  journalctl -xeu opendkim.service --no-pager -n 30 >&2 || true
+  exit 1
+fi
 systemctl restart postfix
 
 PUB_IP=""
@@ -126,10 +148,15 @@ else
   echo "   v=spf1 ip4:TWOJ_PUBLICZNY_IP_VPS ~all"
 fi
 echo ""
-echo "2) DKIM (TXT na nazwie ${SELECTOR}._domainkey.${DOMAIN}):"
+echo "2) DKIM (TXT na nazwie ${SELECTOR}._domainkey.${DOMAIN} w Simply):"
 if [[ -f "$KEY_DIR/${SELECTOR}.txt" ]]; then
   cat "$KEY_DIR/${SELECTOR}.txt"
   echo ""
+  echo "   --- jedna linia do wklejenia w Simply (pole Wartość) ---"
+  sed -n 's/.*( "\(.*\)" )/\1/p' "$KEY_DIR/${SELECTOR}.txt" 2>/dev/null \
+    | tr -d '\n' | sed 's/"[[:space:]]*"//g' || true
+  echo ""
+  echo "   (albo: grep -oP 'v=DKIM1[^"]+' $KEY_DIR/${SELECTOR}.txt | tr -d '\\n')"
 else
   echo "   (brak pliku ${SELECTOR}.txt — sprawdź $KEY_DIR)"
 fi
