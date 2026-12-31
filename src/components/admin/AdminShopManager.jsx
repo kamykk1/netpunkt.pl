@@ -83,12 +83,17 @@ const EMPTY_FORM = {
   shop_promoted_sort: '',
   allow_points_payment: true,
   auto_points_price: true,
+  estimated_delivery_days: '',
+  delivery_estimate_text: '',
 };
 
 function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }) {
   const [form, setForm] = useState(() => ({
     ...EMPTY_FORM,
     ...(initial || {}),
+    estimated_delivery_days: initial?.estimated_delivery_days != null
+      ? String(initial.estimated_delivery_days)
+      : '',
     gallery_images: initial?.gallery_images != null
       ? JSON.stringify(parseGalleryImages(initial.gallery_images), null, 2)
       : '[]',
@@ -141,6 +146,10 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
         : null,
       allow_points_payment: isMarketplace ? form.allow_points_payment !== false : true,
       auto_points_price: isMarketplace ? form.auto_points_price !== false : true,
+      estimated_delivery_days: isMarketplace && form.estimated_delivery_days !== ''
+        ? Number(form.estimated_delivery_days)
+        : null,
+      delivery_estimate_text: isMarketplace ? (form.delivery_estimate_text?.trim() || null) : null,
     });
   };
 
@@ -356,6 +365,28 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
               Cena ze strony (informacyjnie): <strong>{form.source_price_text}</strong> — ustaw własną cenę w netPunktach poniżej.
             </p>
           )}
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-slate-600 text-xs">Szac. dni dostawy</Label>
+              <Input
+                type="number"
+                min="1"
+                value={form.estimated_delivery_days}
+                onChange={(e) => set('estimated_delivery_days', e.target.value)}
+                className="bg-slate-100 border-orange-500/30"
+                placeholder="np. 14"
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className="text-slate-600 text-xs">Tekst dostawy (opcjonalnie)</Label>
+              <Input
+                value={form.delivery_estimate_text || ''}
+                onChange={(e) => set('delivery_estimate_text', e.target.value)}
+                className="bg-slate-100 border-orange-500/30"
+                placeholder="np. 10–21 dni z Chin"
+              />
+            </div>
+          </div>
           <div className="space-y-1.5">
             <Label className="text-slate-600 text-xs">Galeria zdjęć (JSON tablica URL)</Label>
             <Textarea

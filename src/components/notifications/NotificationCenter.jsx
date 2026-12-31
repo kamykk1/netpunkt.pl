@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -27,11 +28,25 @@ const typeConfig = {
   game_invite: { icon: Gamepad2, color: 'text-cyan-600', bg: 'bg-cyan-100' },
   order_update: { icon: Package, color: 'text-emerald-600', bg: 'bg-emerald-100' },
   shop_product_unavailable: { icon: AlertTriangle, color: 'text-orange-600', bg: 'bg-orange-100' },
+  shop_product_available: { icon: Package, color: 'text-teal-600', bg: 'bg-teal-100' },
 };
+
+function resolveNotificationHref(notif) {
+  const link = String(notif?.link || '').trim();
+  if (link.startsWith('/')) return link;
+  if (notif?.reference_type === 'shop_order' || link.startsWith('shop_order:')) {
+    return '/Profile#shop-orders';
+  }
+  if (notif?.reference_type === 'shop_product' || link.startsWith('shop_product:')) {
+    return '/Shop';
+  }
+  return null;
+}
 
 export default function NotificationCenter({ userId }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications', userId],
@@ -144,9 +159,26 @@ export default function NotificationCenter({ userId }) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <p className={`text-sm font-medium ${!notif.is_read ? 'text-slate-900' : 'text-slate-600'}`}>
+                          <button
+                            type="button"
+                            className={`text-sm font-medium text-left hover:underline ${!notif.is_read ? 'text-slate-900' : 'text-slate-600'}`}
+                            onClick={() => {
+                              const href = resolveNotificationHref(notif);
+                              if (href) {
+                                setOpen(false);
+                                if (href.includes('#')) {
+                                  const [path, hash] = href.split('#');
+                                  navigate(path);
+                                  window.location.hash = hash;
+                                } else {
+                                  navigate(href);
+                                }
+                              }
+                              if (!notif.is_read) markReadMutation.mutate(notif.id);
+                            }}
+                          >
                             {notif.title}
-                          </p>
+                          </button>
                           {!notif.is_read && (
                             <div className="w-2 h-2 rounded-full bg-purple-500 shrink-0 mt-1.5" />
                           )}

@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import AvatarPicker from '@/components/profile/AvatarPicker.jsx';
 import InventoryPanel from '@/components/profile/InventoryPanel.jsx';
 import ShopOrdersPanel from '@/components/shop/ShopOrdersPanel.jsx';
+import ShopWatchesPanel from '@/components/shop/ShopWatchesPanel.jsx';
 import AchievementsPanel from '@/components/achievements/AchievementsPanel.jsx';
 import GameStatsSection from '@/components/games/GameStatsSection.jsx';
 import EloHistoryChart from '@/components/games/EloHistoryChart.jsx';
@@ -244,6 +245,10 @@ export default function Profile() {
 
           {activeTab === 'shop-orders' && user?.id && (
             <ShopOrdersPanel userId={user.id} />
+          )}
+
+          {activeTab === 'shop-watches' && user?.id && (
+            <ShopWatchesPanel />
           )}
 
           {activeTab === 'inventory' && (

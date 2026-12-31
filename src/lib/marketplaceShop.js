@@ -70,12 +70,21 @@ export async function syncShopProductMediaAdmin(productId) {
 
 /** Zalogowany użytkownik: odśwież zdjęcia gdy są zewnętrzne lub przeterminowane (max raz na tydzień). */
 /** Powiadomienie gdy produkt stanie się niedostępny (trigger w bazie). */
-export async function subscribeShopProductAvailabilityWatch(productId) {
+/** @param {'unavailable'|'available'} watchMode */
+export async function subscribeShopProductAvailabilityWatch(productId, watchMode = 'unavailable') {
   if (!productId) throw new Error('Brak produktu');
   const { error } = await supabase.rpc('subscribe_shop_product_availability_watch', {
     p_product_id: productId,
+    p_watch_mode: watchMode,
   });
   if (error) throw new Error(error.message);
+}
+
+export async function toggleShopWishlist(productId) {
+  if (!productId) throw new Error('Brak produktu');
+  const { data, error } = await supabase.rpc('toggle_shop_wishlist', { p_product_id: productId });
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 export async function ensureShopProductMedia(productId) {

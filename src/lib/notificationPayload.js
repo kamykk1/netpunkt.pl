@@ -11,12 +11,14 @@ export function buildNotificationInsert({
   referenceType,
   priority,
   isRead = false,
+  link: linkOverride,
 }) {
   const refType = referenceType || 'other';
-  const link =
+  const link = linkOverride || (
     referenceId != null && referenceId !== ''
       ? `${refType}:${referenceId}`
-      : null;
+      : null
+  );
 
   return {
     user_id: userId,

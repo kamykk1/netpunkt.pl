@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { parseGalleryImages, parseGalleryImageMeta } from '@/lib/marketplaceShop';
+import React, { useMemo, useRef, useState } from 'react';
+import { parseGalleryImages, parseGalleryImageMeta, ensureShopProductMedia } from '@/lib/marketplaceShop';
 
 /**
  * Galeria produktu sklepu portali — z polskimi podpisami napisów ze zdjęć (AI).
@@ -21,6 +21,14 @@ export default function ShopProductGallery({ product, compact = false, className
   }, [product]);
 
   const [active, setActive] = useState(0);
+  const retriedMirror = useRef(false);
+
+  const onImgError = async () => {
+    if (retriedMirror.current || !product?.id) return;
+    retriedMirror.current = true;
+    await ensureShopProductMedia(product.id);
+  };
+
   if (!urls.length) return null;
 
   const currentUrl = urls[Math.min(active, urls.length - 1)];
@@ -38,6 +46,7 @@ export default function ShopProductGallery({ product, compact = false, className
           alt={product?.name || 'Zdjęcie produktu'}
           className={`w-full object-contain ${mainHeight}`}
           loading="lazy"
+          onError={onImgError}
         />
         {(caption || lines.length > 0) && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/75 via-black/50 to-transparent px-3 pt-8 pb-2 text-white text-xs sm:text-sm">

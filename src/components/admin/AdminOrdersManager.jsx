@@ -13,13 +13,41 @@ import {
   User, Coins, Eye, Search, MapPin, Phone
 } from 'lucide-react';
 import { sendNotification } from '@/components/notifications/notificationHelpers.jsx';
+import {
+  SHOP_ORDER_STATUSES,
+  STATUS_MESSAGE_TEMPLATES,
+} from '@/lib/shopOrderStatusTemplates';
+import {
+  detectTrackingCarrier,
+  isValidHttpUrl,
+  trackingCarrierLabel,
+} from '@/lib/shopTrackingCarrier';
 
-const STATUS_CONFIG = {
-  pending: { color: 'bg-amber-100 text-amber-600 border-amber-500/30', label: 'Oczekujące', icon: Clock },
-  processing: { color: 'bg-blue-100 text-blue-600 border-blue-500/30', label: 'W realizacji', icon: Package },
-  completed: { color: 'bg-emerald-100 text-emerald-600 border-emerald-500/30', label: 'Zrealizowane', icon: CheckCircle },
-  cancelled: { color: 'bg-red-100 text-red-500 border-red-500/30', label: 'Anulowane', icon: XCircle },
+const STATUS_ICON = {
+  pending: Clock,
+  processing: Package,
+  ordered_at_supplier: Package,
+  shipped: Package,
+  delivered: CheckCircle,
+  completed: CheckCircle,
+  cancelled: XCircle,
+  awaiting_payment: Clock,
 };
+
+const STATUS_CONFIG = Object.fromEntries(
+  Object.entries(SHOP_ORDER_STATUSES).map(([key, { label }]) => [
+    key,
+    {
+      label,
+      icon: STATUS_ICON[key] || Clock,
+      color: key === 'cancelled'
+        ? 'bg-red-100 text-red-500 border-red-500/30'
+        : key === 'completed' || key === 'delivered'
+          ? 'bg-emerald-100 text-emerald-600 border-emerald-500/30'
+          : 'bg-amber-100 text-amber-600 border-amber-500/30',
+    },
+  ]),
+);
 
 function StatusBadge({ status }) {
   const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
@@ -41,14 +69,25 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
 
   if (!order) return null;
 
+  const applyTemplate = () => {
+    const tpl = STATUS_MESSAGE_TEMPLATES[status];
+    if (tpl) setStatusMessage(tpl);
+  };
+
   const handleSave = async () => {
+    const tr = trackingUrl?.trim();
+    if (tr && !isValidHttpUrl(tr)) {
+      toast.error('Link śledzenia musi być poprawnym URL (http/https).');
+      return;
+    }
     setSaving(true);
     try {
       await onUpdateStatus(order.id, {
         status,
         admin_note: adminNote,
         status_message: statusMessage,
-        tracking_url: trackingUrl,
+        tracking_url: tr || null,
+        tracking_carrier: tr ? detectTrackingCarrier(tr) : null,
       });
       onClose();
     } finally {
@@ -147,7 +186,14 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
           {/* Status update */}
           <div className="space-y-2">
             <label className="text-sm text-slate-500">Zmień status</label>
-            <Select value={status} onValueChange={setStatus}>
+            <Select
+              value={status}
+              onValueChange={(v) => {
+                setStatus(v);
+                const tpl = STATUS_MESSAGE_TEMPLATES[v];
+                if (tpl && !statusMessage.trim()) setStatusMessage(tpl);
+              }}
+            >
               <SelectTrigger className="bg-white border-purple-200 text-slate-900">
                 <SelectValue />
               </SelectTrigger>
@@ -159,8 +205,13 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
             </Select>
           </div>
 
-          <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
             <label className="text-sm text-slate-500">Komunikat dla użytkownika</label>
+            <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={applyTemplate}>
+              Wstaw szablon
+            </Button>
+          </div>
+          <div className="space-y-2">
             <Textarea
               value={statusMessage}
               onChange={(e) => setStatusMessage(e.target.value)}
@@ -178,6 +229,11 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
               placeholder="https://..."
               className="bg-white border-purple-200 text-slate-900"
             />
+            {trackingUrl?.trim() && (
+              <p className="text-xs text-slate-500">
+                Przewoźnik: {trackingCarrierLabel(detectTrackingCarrier(trackingUrl))}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -219,12 +275,13 @@ export default function AdminOrdersManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, status, admin_note, status_message, tracking_url }) =>
+    mutationFn: ({ id, status, admin_note, status_message, tracking_url, tracking_carrier }) =>
       base44.entities.ShopOrder.update(id, {
         status,
         admin_note,
         status_message: status_message?.trim() || null,
         tracking_url: tracking_url?.trim() || null,
+        tracking_carrier: tracking_carrier || null,
         updated_date: new Date().toISOString(),
         ...(status === 'completed' || status === 'cancelled' ? { completed_date: new Date().toISOString() } : {}),
       }),
@@ -232,19 +289,9 @@ export default function AdminOrdersManager() {
       queryClient.invalidateQueries({ queryKey: ['shopOrders'] });
       toast.success('Zamówienie zaktualizowane!');
       if (data?.user_id) {
-        const statusLabels = {
-          pending: 'oczekuje',
-          processing: 'w realizacji',
-          completed: 'zrealizowane',
-          cancelled: 'anulowane',
-          awaiting_payment: 'oczekuje na płatność',
-        };
-        const label = statusLabels[data.status] || data.status;
-        const parts = [
-          `Zamówienie „${data.product_name}” — status: ${label}.`,
-        ];
+        const label = SHOP_ORDER_STATUSES[data.status]?.label || data.status;
+        const parts = [`Zamówienie „${data.product_name}” — ${label}.`];
         if (data.status_message) parts.push(data.status_message);
-        if (data.tracking_url) parts.push(`Śledzenie: ${data.tracking_url}`);
         await sendNotification({
           userId: data.user_id,
           userEmail: data.user_email,
@@ -253,6 +300,7 @@ export default function AdminOrdersManager() {
           message: parts.join(' '),
           referenceId: data.id,
           referenceType: 'shop_order',
+          link: '/Profile#shop-orders',
           sendEmail: true,
         });
       }
@@ -310,15 +358,45 @@ export default function AdminOrdersManager() {
         })}
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-        <Input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Szukaj po produkcie, emailu, ID..."
-          className="pl-9 bg-white border-purple-200 text-slate-900 placeholder:text-slate-500"
-        />
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <Input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Szukaj po produkcie, emailu, ID..."
+            className="pl-9 bg-white border-purple-200 text-slate-900 placeholder:text-slate-500"
+          />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="border-purple-200 shrink-0"
+          onClick={() => {
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const header = ['id', 'product_name', 'user_email', 'status', 'points', 'tracking_url', 'created_date'];
+            const lines = [header.join(',')];
+            for (const o of orders) {
+              lines.push([
+                o.id,
+                o.product_name,
+                o.user_email,
+                o.status,
+                o.points_cost ?? o.points_paid,
+                o.tracking_url,
+                o.created_date,
+              ].map(esc).join(','));
+            }
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `shop-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+          }}
+        >
+          Eksport CSV
+        </Button>
       </div>
 
       {/* Orders list */}

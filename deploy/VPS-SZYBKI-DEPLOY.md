@@ -20,7 +20,22 @@ sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh
 ```
 
-## 3. Smoke
+## 3. Crony sklepu (ceny + digest tygodniowy)
+
+Po migracji `20261231180000_shop_platform_enhancements` ustaw w **Admin → Ustawienia** (lub `site_settings`):
+`shop_prices_cron_secret` i `shop_weekly_digest_secret` (≥16 znaków każdy).
+
+```bash
+# co 6 h — odświeżanie cen i historia
+0 */6 * * * curl -sS -X POST https://netpunkt.pl/functions/v1/sync-shop-product-prices -H "x-shop-prices-secret: TWÓJ_SECRET" >/dev/null
+
+# poniedziałek 08:00 — digest obserwacji (opcjonalnie)
+0 8 * * 1 curl -sS -X POST https://netpunkt.pl/functions/v1/send-shop-weekly-digest -H "x-shop-digest-secret: TWÓJ_SECRET" >/dev/null
+```
+
+Smoke: `bash deploy/verify-shop-orders-flow-vps.sh`
+
+## 4. Smoke ogólny
 
 ```bash
 sudo bash /opt/netpunkt-src/deploy/post-deploy-smoke-vps.sh
@@ -32,7 +47,7 @@ Oczekiwane: `update_policies = 0`, crony abandon + cashback w `crontab -l`, sekc
 sudo bash /opt/netpunkt-src/deploy/verify-cashback-sync-vps.sh
 ```
 
-## 4. Mahjong E2E 6/6 (opcjonalnie)
+## 5. Mahjong E2E 6/6 (opcjonalnie)
 
 ```bash
 # deploy/stack/.env
@@ -43,7 +58,7 @@ sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 sudo bash /opt/netpunkt-src/deploy/verify-mahjong-e2e-rig-vps.sh
 ```
 
-## 5. Cashback sync ręcznie
+## 6. Cashback sync ręcznie
 
 ```bash
 sudo bash /opt/netpunkt-src/deploy/run-cashback-sync-vps.sh
@@ -61,7 +76,7 @@ sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
 
 Sam Faza G: `verify-faza-g-vps.sh`. Lobby: `run-abandon-empty-lobbies-vps.sh` lub **Admin → Ustawienia → Gry → Wyczyść wiszące pokoje**.
 
-## 6. Regresja E2E (przed większym release)
+## 7. Regresja E2E (przed większym release)
 
 Wymaga `/etc/netpunkt/e2e.env` (konta testowe) — patrz `E2E-KONTA-VPS.md`.
 
