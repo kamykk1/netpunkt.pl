@@ -33,7 +33,7 @@ export async function syncShopProductPriceById(
   const now = new Date().toISOString();
   const patch: Record<string, unknown> = {
     source_price_text: sourcePrice,
-    updated_at: now,
+    updated_date: now,
     import_metadata: {
       ...(typeof row.import_metadata === "object" && row.import_metadata ? row.import_metadata : {}),
       last_price_sync_at: now,

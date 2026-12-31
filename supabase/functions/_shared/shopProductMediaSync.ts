@@ -190,7 +190,7 @@ export async function syncShopProductMediaById(
     images_synced_at: now,
     source_price_text: sourcePrice,
     import_metadata,
-    updated_at: now,
+    updated_date: now,
   };
 
   let plnEst: number | null = null;
