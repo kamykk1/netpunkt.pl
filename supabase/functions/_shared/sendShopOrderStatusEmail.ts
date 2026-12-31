@@ -2,7 +2,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { applyEmailPlaceholders, membershipLevelName } from "./emailPlaceholders.ts";
 import { sanitizeCampaignEmailHtml } from "./sanitizeEmailHtml.ts";
 import { sendCampaignEmail } from "./sendCampaignEmail.ts";
-import { buildShopOrderStatusEmail } from "./shopOrderStatusEmail.ts";
+import { loadShopOrderStatusEmail } from "./loadShopOrderStatusEmail.ts";
 
 type ProfileSlice = {
   display_name?: string | null;
@@ -21,10 +21,17 @@ function siteUrlFromEnv(): string {
 
 /** Wysyła mail transakcyjny o zamówieniu (Resend/SMTP jak kampanie). */
 export async function sendShopOrderStatusEmail(
-  _service: SupabaseClient,
+  service: SupabaseClient,
   userEmail: string,
   profile: ProfileSlice | null,
-  opts: Parameters<typeof buildShopOrderStatusEmail>[0],
+  opts: {
+    productName: string;
+    status: string;
+    statusMessage?: string | null;
+    trackingUrl?: string | null;
+    trackingCarrier?: string | null;
+    orderId?: string;
+  },
 ): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
   if (!userEmail?.trim()) return { ok: false, skipped: true, error: "no_email" };
   if (profile && profile.email_notifications === false) {
@@ -34,8 +41,13 @@ export async function sendShopOrderStatusEmail(
   const siteUrl = siteUrlFromEnv();
   const level = profile?.membership_level ?? 1;
   const displayName = profile?.display_name || userEmail.split("@")[0] || "Użytkowniku";
-  const { subject, body } = buildShopOrderStatusEmail({
-    ...opts,
+  const { subject, body } = await loadShopOrderStatusEmail(service, {
+    productName: opts.productName,
+    status: opts.status,
+    statusMessage: opts.statusMessage,
+    trackingUrl: opts.trackingUrl,
+    trackingCarrier: opts.trackingCarrier,
+    orderId: opts.orderId,
     profileUrl: `${siteUrl}/Profile#shop-orders`,
   });
 

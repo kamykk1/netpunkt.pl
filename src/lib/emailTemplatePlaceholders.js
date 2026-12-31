@@ -45,6 +45,14 @@ export const EMAIL_TEMPLATE_EXTRA_PLACEHOLDERS = {
     { tag: '{{previous_level}}', label: 'Poprzedni poziom członkostwa' },
     { tag: '{{benefits}}', label: 'Skrót korzyści po awansie' },
   ],
+  shop_order_status: [
+    { tag: '{{product_name}}', label: 'Nazwa produktu' },
+    { tag: '{{order_ref}}', label: 'Skrócony numer zamówienia (6 znaków)' },
+    { tag: '{{status_label}}', label: 'Etykieta statusu po polsku' },
+    { tag: '{{status_message}}', label: 'Komunikat dla użytkownika' },
+    { tag: '{{tracking_block}}', label: 'Blok HTML z przyciskiem śledzenia (auto)' },
+    { tag: '{{profile_url}}', label: 'Link do sekcji zamówień w profilu' },
+  ],
 };
 
 export function placeholdersForTemplateKey(templateKey) {

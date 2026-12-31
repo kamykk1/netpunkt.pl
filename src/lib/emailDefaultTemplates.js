@@ -102,6 +102,24 @@ const INNER = {
   <a href="{{site_url}}/Profile" style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View profile</a>
 </p>`,
   },
+  shop_order_status: {
+    pl: `<p>Produkt: <strong>{{product_name}}</strong></p>
+<p style="color:#94a3b8;font-size:12px;margin:0 0 12px">Nr zamówienia: <strong>{{order_ref}}</strong></p>
+<p style="color:#e2e8f0;line-height:1.6;margin:0 0 8px">Status: <strong>{{status_label}}</strong></p>
+<p style="color:#cbd5e1;line-height:1.6;margin:0 0 16px">{{status_message}}</p>
+{{tracking_block}}
+<p style="margin:8px 0 0">
+  <a href="{{profile_url}}" style="color:#06b6d4;text-decoration:none;font-weight:600">Zobacz zamówienie w profilu</a>
+</p>`,
+    en: `<p>Product: <strong>{{product_name}}</strong></p>
+<p style="color:#94a3b8;font-size:12px;margin:0 0 12px">Order: <strong>{{order_ref}}</strong></p>
+<p style="color:#e2e8f0;line-height:1.6;margin:0 0 8px">Status: <strong>{{status_label}}</strong></p>
+<p style="color:#cbd5e1;line-height:1.6;margin:0 0 16px">{{status_message}}</p>
+{{tracking_block}}
+<p style="margin:8px 0 0">
+  <a href="{{profile_url}}" style="color:#06b6d4;text-decoration:none;font-weight:600">View order in profile</a>
+</p>`,
+  },
 };
 
 const HEADINGS = {
@@ -112,6 +130,7 @@ const HEADINGS = {
   password_reset: { pl: 'Reset hasła', en: 'Password reset' },
   referral_bonus: { pl: 'Bonus za polecenie', en: 'Referral bonus' },
   level_up: { pl: 'Awans poziomu', en: 'Level up' },
+  shop_order_status: { pl: 'Aktualizacja zamówienia', en: 'Order update' },
 };
 
 const SUBJECTS = {
@@ -122,6 +141,10 @@ const SUBJECTS = {
   password_reset: { pl: 'Reset hasła — netpunkt.pl', en: 'Password reset — netpunkt.pl' },
   referral_bonus: { pl: 'Bonus za polecenie — netpunkt.pl', en: 'Referral bonus — netpunkt.pl' },
   level_up: { pl: 'Awans poziomu — netpunkt.pl', en: 'Level up — netpunkt.pl' },
+  shop_order_status: {
+    pl: 'Zamówienie {{order_ref}} — {{status_label}}',
+    en: 'Order {{order_ref}} — {{status_label}}',
+  },
 };
 
 /**
