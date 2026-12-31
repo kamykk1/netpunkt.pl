@@ -45,6 +45,12 @@ export const EMAIL_TEMPLATE_EXTRA_PLACEHOLDERS = {
     { tag: '{{previous_level}}', label: 'Poprzedni poziom członkostwa' },
     { tag: '{{benefits}}', label: 'Skrót korzyści po awansie' },
   ],
+  shop_product_alert: [
+    { tag: '{{alert_title}}', label: 'Tytuł powiadomienia (np. dostępność, spadek ceny)' },
+    { tag: '{{alert_message}}', label: 'Treść komunikatu' },
+    { tag: '{{alert_url}}', label: 'Docelowy link (URL)' },
+    { tag: '{{cta_block}}', label: 'Przycisk CTA (HTML — wstawiany automatycznie)' },
+  ],
   shop_order_status: [
     { tag: '{{product_name}}', label: 'Nazwa produktu' },
     { tag: '{{order_ref}}', label: 'Skrócony numer zamówienia (6 znaków)' },

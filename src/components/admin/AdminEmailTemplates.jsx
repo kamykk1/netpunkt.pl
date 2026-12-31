@@ -31,6 +31,11 @@ const DEFAULT_TEMPLATES = [
     name: 'Status zamówienia sklepu',
     variables: '{{product_name}}, {{order_ref}}, {{status_label}}, {{status_message}}, {{tracking_block}}, {{profile_url}}, {{full_name}}',
   },
+  {
+    template_key: 'shop_product_alert',
+    name: 'Alert sklepu (watch / lista życzeń)',
+    variables: '{{alert_title}}, {{alert_message}}, {{alert_url}}, {{cta_block}}, {{full_name}}',
+  },
 ];
 
 export default function AdminEmailTemplates() {

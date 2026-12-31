@@ -102,6 +102,12 @@ const INNER = {
   <a href="{{site_url}}/Profile" style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View profile</a>
 </p>`,
   },
+  shop_product_alert: {
+    pl: `<p style="color:#cbd5e1;line-height:1.6;margin:0 0 16px">{{alert_message}}</p>
+{{cta_block}}`,
+    en: `<p style="color:#cbd5e1;line-height:1.6;margin:0 0 16px">{{alert_message}}</p>
+{{cta_block}}`,
+  },
   shop_order_status: {
     pl: `<p>Produkt: <strong>{{product_name}}</strong></p>
 <p style="color:#94a3b8;font-size:12px;margin:0 0 12px">Nr zamówienia: <strong>{{order_ref}}</strong></p>
@@ -131,6 +137,7 @@ const HEADINGS = {
   referral_bonus: { pl: 'Bonus za polecenie', en: 'Referral bonus' },
   level_up: { pl: 'Awans poziomu', en: 'Level up' },
   shop_order_status: { pl: 'Aktualizacja zamówienia', en: 'Order update' },
+  shop_product_alert: { pl: 'Alert ze sklepu', en: 'Shop alert' },
 };
 
 const SUBJECTS = {
@@ -144,6 +151,10 @@ const SUBJECTS = {
   shop_order_status: {
     pl: 'Zamówienie {{order_ref}} — {{status_label}}',
     en: 'Order {{order_ref}} — {{status_label}}',
+  },
+  shop_product_alert: {
+    pl: '{{alert_title}} — netpunkt.pl',
+    en: '{{alert_title}} — netpunkt.pl',
   },
 };
 
