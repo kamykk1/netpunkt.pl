@@ -50,6 +50,8 @@ echo "HTTP $code"
 head -c 500 /tmp/netpunkt-shop-prices-sync.json 2>/dev/null; echo
 
 if [[ "$code" != "200" ]]; then
+  echo "Jeśli 500: sudo bash $ROOT/deploy/diagnose-shop-prices-sync-vps.sh" >&2
+  echo "Upewnij się: vps-git-sync main + update-vps.sh (edge + migracje)." >&2
   exit 1
 fi
 echo "sync-shop-product-prices OK"
