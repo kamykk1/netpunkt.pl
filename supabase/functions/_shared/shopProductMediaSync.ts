@@ -10,6 +10,7 @@ import { translateToPolishIfNeeded } from "./translateToPolish.ts";
 import { resolveLlmConfig, type LlmConfig } from "./llm.ts";
 import { extractPolishImageCaptions, fetchImageBytes } from "./marketplaceImageVision.ts";
 import { computeMarketplacePointsPrice, loadMarketplacePricingSettings } from "./marketplaceShopPricing.ts";
+import { checkPriceJumpAlert, recordShopPriceHistory } from "./shopPriceHistory.ts";
 
 export type GalleryImageMeta = {
   url: string;
@@ -192,13 +193,27 @@ export async function syncShopProductMediaById(
     updated_at: now,
   };
 
+  let plnEst: number | null = null;
   if (row.auto_points_price !== false && sourcePrice) {
     const pricing = await loadMarketplacePricingSettings(service);
     const computed = computeMarketplacePointsPrice(String(sourcePrice), pricing);
     if (computed) {
       patch.points_price = computed.points;
+      plnEst = computed.plnWithFee;
     }
   }
+
+  const { data: settingsJump } = await service.from("site_settings").select("setting_value")
+    .eq("setting_key", "shop_price_jump_alert_percent").maybeSingle();
+  const jumpPct = parseFloat(settingsJump?.setting_value ?? "20") || 20;
+  await checkPriceJumpAlert(
+    service,
+    productId,
+    String(row.name || ""),
+    row.source_price_text ? String(row.source_price_text) : null,
+    sourcePrice ? String(sourcePrice) : null,
+    jumpPct,
+  );
 
   const { data: updated, error: upErr } = await service
     .from("shop_products")
@@ -208,6 +223,16 @@ export async function syncShopProductMediaById(
     .single();
 
   if (upErr) throw new Error(upErr.message);
+
+  if (updated && patch.points_price != null) {
+    await recordShopPriceHistory(
+      service,
+      productId,
+      sourcePrice ? String(sourcePrice) : null,
+      Number(patch.points_price),
+      plnEst,
+    );
+  }
 
   return { product: updated, warnings: enriched.warnings };
 }

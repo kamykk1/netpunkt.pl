@@ -5,15 +5,20 @@ import { Loader2, Package, ExternalLink, Truck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
+import { SHOP_ORDER_STATUSES } from '@/lib/shopOrderStatusTemplates';
+import { trackingCarrierLabel } from '@/lib/shopTrackingCarrier';
 import { format } from 'date-fns';
 import { pl } from 'date-fns/locale';
 
-const STATUS_LABELS = {
-  pending: { label: 'Oczekuje realizacji', className: 'bg-amber-100 text-amber-800' },
-  processing: { label: 'W realizacji', className: 'bg-blue-100 text-blue-800' },
-  completed: { label: 'Zrealizowane', className: 'bg-emerald-100 text-emerald-800' },
-  cancelled: { label: 'Anulowane', className: 'bg-red-100 text-red-700' },
-  awaiting_payment: { label: 'Oczekuje płatności', className: 'bg-slate-200 text-slate-700' },
+const STATUS_CLASS = {
+  pending: 'bg-amber-100 text-amber-800',
+  processing: 'bg-blue-100 text-blue-800',
+  ordered_at_supplier: 'bg-indigo-100 text-indigo-800',
+  shipped: 'bg-sky-100 text-sky-800',
+  delivered: 'bg-emerald-100 text-emerald-800',
+  completed: 'bg-emerald-100 text-emerald-800',
+  cancelled: 'bg-red-100 text-red-700',
+  awaiting_payment: 'bg-slate-200 text-slate-700',
 };
 
 export default function ShopOrdersPanel({ userId }) {
@@ -49,7 +54,8 @@ export default function ShopOrdersPanel({ userId }) {
           <p className="text-slate-500 text-sm">Nie masz jeszcze zamówień ze sklepu.</p>
         ) : (
           orders.map((order) => {
-            const st = STATUS_LABELS[order.status] || STATUS_LABELS.pending;
+            const stLabel = SHOP_ORDER_STATUSES[order.status]?.label || order.status;
+            const stClass = STATUS_CLASS[order.status] || STATUS_CLASS.pending;
             const pts = order.points_cost ?? order.points_paid ?? 0;
             return (
               <div
@@ -66,7 +72,7 @@ export default function ShopOrdersPanel({ userId }) {
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-slate-900">{order.product_name}</h3>
-                    <Badge className={st.className}>{st.label}</Badge>
+                    <Badge className={stClass}>{stLabel}</Badge>
                   </div>
                   <p className="text-xs text-slate-500">
                     {order.created_date
@@ -90,6 +96,11 @@ export default function ShopOrdersPanel({ userId }) {
                     >
                       <Truck className="w-4 h-4" />
                       Śledź przesyłkę
+                      {order.tracking_carrier && (
+                        <span className="text-slate-500 font-normal">
+                          ({trackingCarrierLabel(order.tracking_carrier)})
+                        </span>
+                      )}
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   )}

@@ -7,7 +7,28 @@ import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 /**
  * Create an in-app notification and optionally send email.
  */
-export async function sendNotification({ userId, userEmail, type, title, message, referenceId, referenceType, sendEmail = false }) {
+export async function sendNotification({
+  userId,
+  userEmail,
+  type,
+  title,
+  message,
+  referenceId,
+  referenceType,
+  sendEmail = false,
+  link,
+}) {
+  let emailOn = sendEmail;
+  if (emailOn && userId) {
+  try {
+      const rows = await base44.entities.User.filter({ id: userId }, null, 1);
+      const profile = rows?.[0];
+      if (profile && profile.email_notifications === false) emailOn = false;
+    } catch {
+      /* zostaw sendEmail jak podano */
+    }
+  }
+
   await base44.entities.Notification.create(
     buildNotificationInsert({
       userId,
@@ -17,11 +38,12 @@ export async function sendNotification({ userId, userEmail, type, title, message
       message,
       referenceId,
       referenceType,
+      link,
       priority: ['campaign_budget_low', 'system'].includes(type) ? 'high' : 'medium',
     }),
   );
 
-  if (sendEmail && userEmail) {
+  if (emailOn && userEmail) {
     const safeTitle = String(title).replace(/</g, '&lt;');
     const safeMessage = String(message).replace(/</g, '&lt;');
     const body = wrapNetpunktEmailBody({

@@ -62,6 +62,7 @@ export async function loadMarketplacePricingSettings(
       "shop_marketplace_service_fee_percent",
       "shop_fx_usd_pln",
       "shop_fx_eur_pln",
+      "shop_use_nbp_fx",
     ]);
 
   const map = Object.fromEntries((data || []).map((r) => [r.setting_key, r.setting_value]));

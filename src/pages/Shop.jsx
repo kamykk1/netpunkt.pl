@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { 
   ShoppingBag, Star, Zap, Gift, Crown, Tag,
-  Loader2, ShoppingCart, ExternalLink
+  Loader2, ShoppingCart, ExternalLink, Heart
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import {
   logShopProductPurchaseClick,
   ensureShopProductMedia,
   subscribeShopProductAvailabilityWatch,
+  toggleShopWishlist,
 } from '@/lib/marketplaceShop';
 import { getEffectiveShopPlnPrice, getEffectiveShopPointsPrice } from '@/lib/marketplaceShopPricing';
 import ShopPriceDisplay from '@/components/shop/ShopPriceDisplay.jsx';
@@ -336,26 +337,77 @@ export default function Shop() {
                             )}
                           </div>
                         )}
+                        {isMarketplaceProductType(product.product_type) && product.source_price_text && (
+                          <p className="text-[11px] text-slate-500 mt-2 leading-snug">
+                            Porównanie: tutaj płacisz netPunktami z opłatą serwisową i obsługą zamówienia;
+                            na portalu zewnętrznym płacisz samodzielnie (możliwe cło i opłaty lokalne).
+                          </p>
+                        )}
+                        {isMarketplaceProductType(product.product_type)
+                          && (product.estimated_delivery_days || product.delivery_estimate_text) && (
+                          <p className="text-xs text-slate-600 mt-1">
+                            Szac. dostawa:{' '}
+                            {product.delivery_estimate_text
+                              || `ok. ${product.estimated_delivery_days} dni roboczych`}
+                          </p>
+                        )}
                       </div>
 
                       {user?.id && isMarketplaceProductType(product.product_type) && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="w-full mb-2 text-xs text-slate-600 hover:text-purple-700"
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            try {
-                              await subscribeShopProductAvailabilityWatch(product.id);
-                              toast.success('Powiadomimy Cię, gdy produkt stanie się niedostępny.');
-                            } catch (err) {
-                              toast.error(err?.message || 'Nie udało się zapisać obserwacji');
-                            }
-                          }}
-                        >
-                          Powiadom, gdy produkt będzie niedostępny
-                        </Button>
+                        <div className="flex flex-col gap-1 mb-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="w-full text-xs text-slate-600"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                const r = await toggleShopWishlist(product.id);
+                                toast.success(r?.in_wishlist ? 'Dodano do listy życzeń.' : 'Usunięto z listy życzeń.');
+                              } catch (err) {
+                                toast.error(err?.message || 'Lista życzeń');
+                              }
+                            }}
+                          >
+                            <Heart className="w-3.5 h-3.5 mr-1" />
+                            Lista życzeń
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="w-full text-xs text-slate-600"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                await subscribeShopProductAvailabilityWatch(product.id, 'unavailable');
+                                toast.success('Powiadomimy, gdy produkt stanie się niedostępny.');
+                              } catch (err) {
+                                toast.error(err?.message || 'Obserwacja');
+                              }
+                            }}
+                          >
+                            Powiadom, gdy niedostępny
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="w-full text-xs text-slate-600"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                await subscribeShopProductAvailabilityWatch(product.id, 'available');
+                                toast.success('Powiadomimy, gdy produkt wróci do sklepu.');
+                              } catch (err) {
+                                toast.error(err?.message || 'Obserwacja');
+                              }
+                            }}
+                          >
+                            Powiadom, gdy znów dostępny
+                          </Button>
+                        </div>
                       )}
 
                       <Button

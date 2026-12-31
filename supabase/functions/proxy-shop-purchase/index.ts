@@ -9,6 +9,8 @@ import {
 } from "../_shared/shopPurchaseFulfill.ts";
 import { isMarketplaceShopProductType } from "../_shared/marketplaceProductTypes.ts";
 import { computeMarketplacePointsPrice, loadMarketplacePricingSettings } from "../_shared/marketplaceShopPricing.ts";
+import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
+import { validateMarketplaceDelivery } from "../_shared/deliveryValidate.ts";
 
 const methods = "POST, OPTIONS";
 const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
@@ -43,6 +45,11 @@ Deno.serve(async (req: Request) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) {
       return corsJson(req, { error: "Unauthorized" }, 401);
+    }
+
+    const purchaseRl = await distributedRateLimit(`shop-purchase:${user.id}`, 30, 60 * 60_000);
+    if (!purchaseRl.allowed) {
+      return corsJson(req, { error: "Zbyt wiele prób zakupu. Spróbuj za godzinę." }, 429);
     }
 
     const body = await req.json().catch(() => ({}));
@@ -178,6 +185,11 @@ Deno.serve(async (req: Request) => {
           await releaseStock();
           return corsJson(req, { error: `Uzupełnij pole dostawy: ${key}` }, 400);
         }
+      }
+      const deliveryErr = validateMarketplaceDelivery(delivery_details || {});
+      if (deliveryErr) {
+        await releaseStock();
+        return corsJson(req, { error: deliveryErr }, 400);
       }
     }
 
@@ -402,7 +414,7 @@ Deno.serve(async (req: Request) => {
           `Przyjęliśmy zamówienie „${product.name}”. Powiadomimy Cię o postępach realizacji i o linku śledzenia, gdy będzie dostępny.`,
         reference_id: createdOrder.id,
         reference_type: "shop_order",
-        link: `shop_order:${createdOrder.id}`,
+        link: "/Profile#shop-orders",
         priority: "medium",
         is_read: false,
       });

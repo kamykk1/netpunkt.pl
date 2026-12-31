@@ -49,6 +49,12 @@ verify_jwt = true
 [functions.sync-shop-product-media]
 verify_jwt = true
 
+[functions.sync-shop-product-prices]
+verify_jwt = false
+
+[functions.send-shop-weekly-digest]
+verify_jwt = false
+
 [functions.shop-stripe-webhook]
 verify_jwt = false
 

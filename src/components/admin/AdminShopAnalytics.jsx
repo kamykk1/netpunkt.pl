@@ -36,6 +36,15 @@ export function MarketplaceShopAnalytics({ days }) {
     },
   });
 
+  const { data: funnel } = useQuery({
+    queryKey: ['adminShopFunnel', days],
+    queryFn: async () => {
+      const { data, error: rpcErr } = await supabase.rpc('admin_shop_purchase_funnel', { p_days: days });
+      if (rpcErr) throw rpcErr;
+      return data;
+    },
+  });
+
   const totals = rows.reduce(
     (acc, r) => ({
       clicks: acc.clicks + Number(r.click_count || 0),
@@ -57,7 +66,16 @@ export function MarketplaceShopAnalytics({ days }) {
 
   return (
     <div className="space-y-4">
-      <motionHint />
+      {funnel && (
+        <div className="rounded-lg border border-purple-200 bg-purple-50/50 p-3 text-xs text-slate-700 space-y-1">
+          <p className="font-semibold text-purple-900">Lejek zakupowy ({days} dni)</p>
+          <p>Klik „Zobacz w portalu”: <strong>{funnel.clicks_source}</strong></p>
+          <p>Klik „Kup”: <strong>{funnel.clicks_purchase}</strong></p>
+          <p>Utworzone zamówienia: <strong>{funnel.orders_created}</strong></p>
+          <p>Wysłane / zakończone: <strong>{funnel.orders_shipped_or_done}</strong></p>
+          <p>Szac. opłata serwisowa (PLN): <strong>{funnel.estimated_service_fee_pln}</strong></p>
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <SummaryTile label="Kliknięcia w link źródłowy" value={totals.clicks} icon={MousePointerClick} sub="„Zobacz w …”" />
         <SummaryTile label="Zakupy — klik „Kup”" value={totals.purchases} icon={ShoppingCart} sub="łącznie" />
