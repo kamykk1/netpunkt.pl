@@ -55,6 +55,9 @@ verify_jwt = false
 [functions.send-shop-weekly-digest]
 verify_jwt = false
 
+[functions.send-shop-product-alert-emails]
+verify_jwt = false
+
 [functions.shop-stripe-webhook]
 verify_jwt = false
 
