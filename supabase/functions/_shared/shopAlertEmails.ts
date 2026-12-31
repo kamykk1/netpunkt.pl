@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { applyEmailPlaceholders, escapeHtmlText, membershipLevelName } from "./emailPlaceholders.ts";
+import { applyEmailPlaceholders, membershipLevelName } from "./emailPlaceholders.ts";
 import { sanitizeCampaignEmailHtml } from "./sanitizeEmailHtml.ts";
 import { sendCampaignEmail } from "./sendCampaignEmail.ts";
-import { wrapNetpunktEmailBody } from "./emailLayout.ts";
+import { loadShopProductAlertEmail } from "./loadShopProductAlertEmail.ts";
 
 const SHOP_ALERT_TYPES = new Set([
   "shop_product_available",
@@ -42,19 +42,6 @@ async function resolveUserEmail(
   return { email: authData.user.email, profile: profile || null };
 }
 
-function buildAlertHtml(title: string, message: string, ctaHref: string, ctaLabel: string): string {
-  const safeMsg = escapeHtmlText(message);
-  const inner = `<p style="color:#cbd5e1;line-height:1.6;margin:0 0 16px">${safeMsg}</p>
-<p style="margin:16px 0 0">
-  <a href="${ctaHref}" style="display:inline-block;background:#7c3aed;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${ctaLabel}</a>
-</p>`;
-  return wrapNetpunktEmailBody({
-    heading: escapeHtmlText(title),
-    innerHtml: inner,
-    showAccountLine: true,
-  });
-}
-
 export async function sendShopAlertEmailToUser(
   service: SupabaseClient,
   userId: string,
@@ -65,7 +52,12 @@ export async function sendShopAlertEmailToUser(
 
   const siteUrl = siteUrlFromEnv();
   const href = opts.link.startsWith("http") ? opts.link : `${siteUrl}${opts.link.startsWith("/") ? "" : "/"}${opts.link}`;
-  const bodyTpl = buildAlertHtml(opts.title, opts.message, href, "Otwórz w netpunkt.pl");
+  const { subject: subjectTpl, body: bodyTpl } = await loadShopProductAlertEmail(service, {
+    title: opts.title,
+    message: opts.message,
+    alertUrl: href,
+    ctaLabel: "Otwórz w netpunkt.pl",
+  });
   const level = resolved.profile?.membership_level ?? 1;
   const displayName = resolved.profile?.display_name || resolved.email.split("@")[0] || "Użytkowniku";
   const vars = {
@@ -79,7 +71,8 @@ export async function sendShopAlertEmailToUser(
     referral_code: resolved.profile?.referral_code || "",
   };
   const html = sanitizeCampaignEmailHtml(applyEmailPlaceholders(bodyTpl, vars));
-  const subject = applyEmailPlaceholders(opts.subject, vars);
+  const subjectBase = subjectTpl || opts.subject;
+  const subject = applyEmailPlaceholders(subjectBase, vars);
   const mail = await sendCampaignEmail(resolved.email, subject, html);
   return mail.ok ? { ok: true } : { ok: false, error: mail.error };
 }
