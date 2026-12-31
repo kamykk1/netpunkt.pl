@@ -132,6 +132,13 @@ function collectImageUrls(html: string, jsonLd: Record<string, unknown> | null):
     }
   }
 
+  for (const m of html.matchAll(/(?:https?:)?\/\/[^"'\s<>]*alicdn\.com[^"'\s<>]+\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s<>]*)?/gi)) {
+    let u = m[0];
+    if (u.startsWith("//")) u = `https:${u}`;
+    if (u.length < 500) urls.add(u);
+    if (urls.size >= 12) break;
+  }
+
   for (const m of html.matchAll(/https:\/\/[^"'\s<>]+\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s<>]*)?/gi)) {
     const u = m[0];
     if (u.length < 500 && !u.includes("sprite") && !u.includes("icon")) urls.add(u);

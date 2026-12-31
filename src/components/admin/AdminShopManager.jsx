@@ -22,7 +22,9 @@ import {
   isMarketplaceProductType,
   MARKETPLACE_PORTAL_LABELS,
   parseGalleryImages,
+  parseGalleryImageMeta,
   productTypeToPortal,
+  syncShopProductMediaAdmin,
 } from '@/lib/marketplaceShop';
 import AdminShopAnalytics from '@/components/admin/AdminShopAnalytics.jsx';
 import { AdminSwitch } from '@/components/admin/AdminToggle';
@@ -92,6 +94,10 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
   }));
   const [importInput, setImportInput] = useState('');
   const [importing, setImporting] = useState(false);
+  const [mediaSyncing, setMediaSyncing] = useState(false);
+  const [galleryImageMeta, setGalleryImageMeta] = useState(() =>
+    parseGalleryImageMeta(initial?.gallery_image_meta),
+  );
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
   const selectedType = PRODUCT_TYPES.find(t => t.value === form.product_type);
@@ -125,6 +131,7 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
       source_url: isMarketplace ? sourceUrl : form.source_url,
       aliexpress_url: form.product_type === 'aliexpress' ? sourceUrl : form.aliexpress_url,
       gallery_images: isMarketplace ? galleryParsed : [],
+      gallery_image_meta: isMarketplace ? galleryImageMeta : [],
       external_item_id: form.external_item_id?.trim() || null,
       source_price_text: form.source_price_text?.trim() || null,
       shop_promoted: !!form.shop_promoted,
@@ -157,6 +164,7 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
       set('source_price_text', data.source_price_text || '');
       set('source_portal', data.source_portal || portal);
       set('gallery_images', JSON.stringify(data.gallery_images || [], null, 2));
+      setGalleryImageMeta(parseGalleryImageMeta(data.gallery_image_meta));
       if (data.warnings?.length) {
         toast.message(data.warnings.join(' '));
       }
@@ -165,6 +173,32 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
       toast.error(e?.message || 'Import nie powiódł się');
     } finally {
       setImporting(false);
+    }
+  };
+
+  const runMediaSync = async () => {
+    if (!initial?.id) {
+      toast.error('Najpierw zapisz produkt, potem użyj synchronizacji zdjęć.');
+      return;
+    }
+    setMediaSyncing(true);
+    try {
+      const result = await syncShopProductMediaAdmin(initial.id);
+      const p = result.product;
+      if (p) {
+        set('name', p.name || form.name);
+        set('description', p.description || form.description);
+        set('image_url', p.image_url || form.image_url);
+        set('gallery_images', JSON.stringify(parseGalleryImages(p.gallery_images), null, 2));
+        setGalleryImageMeta(parseGalleryImageMeta(p.gallery_image_meta));
+        set('source_price_text', p.source_price_text || form.source_price_text);
+      }
+      if (result.warnings?.length) toast.message(result.warnings.join(' '));
+      toast.success('Zsynchronizowano zdjęcia i tłumaczenia ze strony źródłowej.');
+    } catch (e) {
+      toast.error(e?.message || 'Synchronizacja nie powiodła się');
+    } finally {
+      setMediaSyncing(false);
     }
   };
 
@@ -283,6 +317,10 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
             <Button type="button" variant="secondary" disabled={importing} onClick={runImport}>
               {importing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               Pobierz ze strony
+            </Button>
+            <Button type="button" variant="outline" disabled={mediaSyncing || !initial?.id} onClick={runMediaSync}>
+              {mediaSyncing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Image className="w-4 h-4 mr-2" />}
+              Odśwież zdjęcia (PL)
             </Button>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">

@@ -14,6 +14,7 @@ import {
 import { getShopPaymentOptions } from '@/lib/shopPricing';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getProductSourceUrl, MARKETPLACE_PORTAL_LABELS } from '@/lib/marketplaceShop';
+import ShopProductGallery from '@/components/shop/ShopProductGallery.jsx';
 
 const fieldClass = 'bg-white border-2 border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-purple-500';
 
@@ -133,13 +134,7 @@ export default function MarketplaceShopPurchaseDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {product.image_url && (
-            <img
-              src={product.image_url}
-              alt=""
-              className="w-full max-h-40 object-contain rounded-lg border border-slate-200 bg-slate-50"
-            />
-          )}
+          <ShopProductGallery product={product} />
 
           <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">Cena przedmiotu</p>

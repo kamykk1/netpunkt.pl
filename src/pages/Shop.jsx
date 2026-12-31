@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { 
   ShoppingBag, Star, Zap, Gift, Crown, Tag,
@@ -15,6 +15,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
 import MarketplaceShopPurchaseDialog from '@/components/shop/MarketplaceShopPurchaseDialog.jsx';
 import ShopProductShowcase from '@/components/shop/ShopProductShowcase.jsx';
+import ShopProductGallery from '@/components/shop/ShopProductGallery.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getShopPaymentOptions } from '@/lib/shopPricing';
 import {
@@ -24,6 +25,7 @@ import {
   parseGalleryImages,
   logShopProductSourceClick,
   logShopProductPurchaseClick,
+  ensureShopProductMedia,
 } from '@/lib/marketplaceShop';
 
 const PRODUCT_TYPE_CONFIG = {
@@ -65,10 +67,34 @@ export default function Shop() {
     queryFn: () => base44.auth.me()
   });
 
+  const queryClient = useQueryClient();
+
   const { data: products = [], isLoading } = useQuery({
     queryKey: ['shopProducts'],
     queryFn: () => base44.entities.ShopProduct.filter({ status: 'active' })
   });
+
+  const marketplaceProductIds = useMemo(
+    () => products.filter((p) => isMarketplaceProductType(p.product_type)).map((p) => p.id).join(','),
+    [products],
+  );
+
+  useEffect(() => {
+    if (!user?.id || !marketplaceProductIds) return;
+    let cancelled = false;
+    (async () => {
+      let refreshed = false;
+      for (const id of marketplaceProductIds.split(',').slice(0, 6)) {
+        if (cancelled || !id) break;
+        const res = await ensureShopProductMedia(id);
+        if (res?.ok) refreshed = true;
+      }
+      if (refreshed && !cancelled) {
+        queryClient.invalidateQueries({ queryKey: ['shopProducts'] });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.id, marketplaceProductIds, queryClient]);
 
   const { data: settings = [] } = useQuery({
     queryKey: ['siteSettings'],
@@ -222,15 +248,21 @@ export default function Shop() {
                   transition={{ delay: index * 0.05 }}
                 >
                   <Card className={`bg-slate-200/500 border-purple-200 overflow-hidden group scroll-mt-24 ${!affordable ? 'opacity-60' : ''}`}>
-                    {product.image_url ? (
-                      <div className="relative h-40 overflow-hidden">
-                        <img 
-                          src={product.image_url} 
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a2e] to-transparent" />
-                        <Badge className={`absolute top-3 left-3 bg-gradient-to-r ${config.color} text-slate-900`}>
+                    {product.image_url || (isMarketplaceProductType(product.product_type) && parseGalleryImages(product.gallery_images).length) ? (
+                      <div className="relative">
+                        {isMarketplaceProductType(product.product_type) ? (
+                          <ShopProductGallery product={product} compact className="[&_img]:group-hover:scale-105 [&_img]:transition-transform" />
+                        ) : (
+                          <div className="relative h-40 overflow-hidden">
+                            <img
+                              src={product.image_url}
+                              alt={product.name}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a2e] to-transparent" />
+                          </div>
+                        )}
+                        <Badge className={`absolute top-3 left-3 z-10 bg-gradient-to-r ${config.color} text-slate-900`}>
                           <Icon className="w-3 h-3 mr-1" />
                           {config.name}
                         </Badge>
@@ -300,21 +332,8 @@ export default function Shop() {
                         const sourceUrl = getProductSourceUrl(product);
                         if (!sourceUrl) return null;
                         const portalLabel = MARKETPLACE_PORTAL_LABELS[product.product_type] || 'źródle';
-                        const gallery = parseGalleryImages(product.gallery_images);
                         return (
                           <>
-                            {gallery.length > 1 && (
-                              <div className="flex gap-1 overflow-x-auto mb-2 pb-1">
-                                {gallery.slice(0, 5).map((src) => (
-                                  <img
-                                    key={src}
-                                    src={src}
-                                    alt=""
-                                    className="h-10 w-10 rounded object-cover border border-purple-200 shrink-0"
-                                  />
-                                ))}
-                              </div>
-                            )}
                             <a
                               href={sourceUrl}
                               target="_blank"
