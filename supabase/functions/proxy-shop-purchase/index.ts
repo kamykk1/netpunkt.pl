@@ -11,6 +11,7 @@ import { isMarketplaceShopProductType } from "../_shared/marketplaceProductTypes
 import { computeMarketplacePointsPrice, loadMarketplacePricingSettings } from "../_shared/marketplaceShopPricing.ts";
 import { distributedRateLimit } from "../_shared/distributedRateLimit.ts";
 import { validateMarketplaceDelivery } from "../_shared/deliveryValidate.ts";
+import { sendShopOrderStatusEmail } from "../_shared/sendShopOrderStatusEmail.ts";
 
 const methods = "POST, OPTIONS";
 const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
@@ -92,7 +93,7 @@ Deno.serve(async (req: Request) => {
     // Fetch user profile (server-side)
     const { data: profile, error: profileError } = await serviceClient
       .from("user_profiles")
-      .select("points_balance, is_blocked, fraud_score, owned_avatars, owned_emojis, owned_frames, vip_until, boost_until, active_boost_multiplier")
+      .select("points_balance, is_blocked, fraud_score, owned_avatars, owned_emojis, owned_frames, vip_until, boost_until, active_boost_multiplier, display_name, login, membership_level, referral_code, email_notifications")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -406,18 +407,27 @@ Deno.serve(async (req: Request) => {
     if (!isMarketplace) {
       await applyShopProductBenefits(serviceClient, user.id, product, profile);
     } else if (createdOrder?.id) {
+      const placedMsg =
+        `Przyjęliśmy zamówienie „${product.name}”. Powiadomimy Cię o postępach realizacji i o linku śledzenia, gdy będzie dostępny.`;
       await serviceClient.from("notifications").insert({
         user_id: user.id,
         type: "order_update",
         title: "Zamówienie złożone",
-        message:
-          `Przyjęliśmy zamówienie „${product.name}”. Powiadomimy Cię o postępach realizacji i o linku śledzenia, gdy będzie dostępny.`,
+        message: placedMsg,
         reference_id: createdOrder.id,
         reference_type: "shop_order",
         link: "/Profile#shop-orders",
         priority: "medium",
         is_read: false,
       });
+      if (user.email) {
+        await sendShopOrderStatusEmail(serviceClient, user.email, profile, {
+          productName: product.name,
+          status: "pending",
+          statusMessage: placedMsg,
+          orderId: createdOrder.id,
+        });
+      }
     }
 
     return corsJson(req, {

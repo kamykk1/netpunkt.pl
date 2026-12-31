@@ -199,7 +199,9 @@ Po `update-vps.sh` (migracje do `20261231180000_shop_platform_enhancements`):
 5. `sudo bash /opt/netpunkt-src/deploy/verify-shop-platform-vps.sh` — sekrety + sync cen + digest
 6. `BASE_URL=https://twoja-domena.pl bash /opt/netpunkt-src/deploy/verify-shop-orders-flow-vps.sh` — 401 na zły secret cen
 
-Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, statusy), analityka — lejek zakupowy.
+Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, statusy, maile z linkiem śledzenia), admin sklep — **Historia cen (portale)**, analityka — lejek zakupowy.
+
+Maile statusów zamówień sklepu (złożenie + aktualizacja z panelu) używają tego samego kanału co powitalne: Resend lub SMTP (`verify-transactional-email-vps.sh`).
 
 ## Metadane wdrożenia
 

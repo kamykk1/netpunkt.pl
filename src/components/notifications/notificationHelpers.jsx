@@ -1,6 +1,7 @@
 
 import { base44 } from '@/api/base44Client';
 import { wrapNetpunktEmailBody } from '@/lib/emailLayout';
+import { buildShopOrderStatusEmail } from '@/lib/shopOrderStatusEmail';
 import { buildNotificationInsert } from '@/lib/notificationPayload';
 import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 
@@ -17,6 +18,7 @@ export async function sendNotification({
   referenceType,
   sendEmail = false,
   link,
+  shopOrderEmail,
 }) {
   let emailOn = sendEmail;
   if (emailOn && userId) {
@@ -44,17 +46,25 @@ export async function sendNotification({
   );
 
   if (emailOn && userEmail) {
-    const safeTitle = String(title).replace(/</g, '&lt;');
-    const safeMessage = String(message).replace(/</g, '&lt;');
-    const body = wrapNetpunktEmailBody({
-      heading: safeTitle,
-      innerHtml: `<p style="color:#cbd5e1;line-height:1.6">${safeMessage}</p>`,
-      showAccountLine: true,
-    });
+    let subject = title;
+    let body;
+    if (type === 'order_update' && shopOrderEmail) {
+      const built = buildShopOrderStatusEmail(shopOrderEmail);
+      subject = built.subject;
+      body = built.body;
+    } else {
+      const safeTitle = String(title).replace(/</g, '&lt;');
+      const safeMessage = String(message).replace(/</g, '&lt;');
+      body = wrapNetpunktEmailBody({
+        heading: safeTitle,
+        innerHtml: `<p style="color:#cbd5e1;line-height:1.6">${safeMessage}</p>`,
+        showAccountLine: true,
+      });
+    }
     const mail = await base44.integrations.Core.SendEmail({
       to: userEmail,
       from_name: 'netpunkt.pl',
-      subject: title,
+      subject,
       body,
     });
     if (mail?.success === false && mail?.configured === false) {
