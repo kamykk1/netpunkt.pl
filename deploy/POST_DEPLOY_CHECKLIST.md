@@ -188,6 +188,18 @@ TTL w panelu: **Ustawienia → Gry** — `games_waiting_room_ttl_minutes` (lobby
 
 Opcjonalny test Mahjong **wygrana** (bez flag test jest pomijany): `ALLOW_MAHJONG_E2E_RIG=1` w `deploy/stack/.env`, `MAHJONG_E2E_RIG=1` w `/etc/netpunkt/e2e.env`, potem `update-vps.sh`. Weryfikacja: `verify-mahjong-e2e-rig-vps.sh`.
 
+### Sklep marketplace (#236–#238)
+
+Po `update-vps.sh` (migracje do `20261231180000_shop_platform_enhancements`):
+
+1. `sudo bash /opt/netpunkt-src/deploy/ensure-shop-cron-secrets-vps.sh`
+2. `sudo bash /opt/netpunkt-src/deploy/verify-shop-cron-secrets-vps.sh`
+3. `sudo bash /opt/netpunkt-src/deploy/run-shop-prices-sync-vps.sh` — oczekiwane: `sync-shop-product-prices OK`
+4. `sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh` — crony sync cen (co 6 h) i digest (pon 08:00)
+5. `BASE_URL=https://twoja-domena.pl bash /opt/netpunkt-src/deploy/verify-shop-orders-flow-vps.sh` — 401 na zły secret cen
+
+Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, statusy), analityka — lejek zakupowy.
+
 ## Metadane wdrożenia
 
 Po `update-vps.sh` w `site_settings`: `app_deployed_git_sha`, `app_deployed_at`, `app_deployed_branch`.

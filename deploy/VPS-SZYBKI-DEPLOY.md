@@ -22,18 +22,16 @@ sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh
 
 ## 3. Crony sklepu (ceny + digest tygodniowy)
 
-Po migracji `20261231180000_shop_platform_enhancements` ustaw w **Admin → Ustawienia** (lub `site_settings`):
-`shop_prices_cron_secret` i `shop_weekly_digest_secret` (≥16 znaków każdy).
+Po migracji `20261231180000_shop_platform_enhancements`:
 
 ```bash
-# co 6 h — odświeżanie cen i historia
-0 */6 * * * curl -sS -X POST https://netpunkt.pl/functions/v1/sync-shop-product-prices -H "x-shop-prices-secret: TWÓJ_SECRET" >/dev/null
-
-# poniedziałek 08:00 — digest obserwacji (opcjonalnie)
-0 8 * * 1 curl -sS -X POST https://netpunkt.pl/functions/v1/send-shop-weekly-digest -H "x-shop-digest-secret: TWÓJ_SECRET" >/dev/null
+sudo bash /opt/netpunkt-src/deploy/ensure-shop-cron-secrets-vps.sh
+sudo bash /opt/netpunkt-src/deploy/verify-shop-cron-secrets-vps.sh
+sudo bash /opt/netpunkt-src/deploy/run-shop-prices-sync-vps.sh
+sudo bash /opt/netpunkt-src/deploy/vps-install-service-crons.sh   # dodaje crony sklepu
 ```
 
-Smoke: `bash deploy/verify-shop-orders-flow-vps.sh`
+Smoke: `bash deploy/verify-shop-orders-flow-vps.sh` (publiczny URL) lub w stacku `run-shop-prices-sync-vps.sh`.
 
 ## 4. Smoke ogólny
 

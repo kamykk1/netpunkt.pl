@@ -38,6 +38,18 @@ else
   echo "  Pełny rig: MAHJONG_E2E_RIG=1 w /etc/netpunkt/e2e.env + update-vps.sh" >&2
 fi
 
+echo "=== Sklep marketplace (crony cen, informacyjnie) ==="
+if bash "$ROOT/deploy/verify-shop-cron-secrets-vps.sh"; then
+  :
+else
+  echo "Sklep — sekrety cronów: sudo bash $ROOT/deploy/ensure-shop-cron-secrets-vps.sh" >&2
+fi
+if bash "$ROOT/deploy/verify-shop-orders-flow-vps.sh" 2>/dev/null; then
+  :
+else
+  echo "Sklep — edge sync cen (opcjonalny publiczny smoke z BASE_URL)." >&2
+fi
+
 echo "=== Cashback sync (konfiguracja) ==="
 if bash "$ROOT/deploy/verify-cashback-sync-vps.sh"; then
   :
@@ -48,7 +60,7 @@ fi
 
 echo "=== Cron root (informacyjnie) ==="
 CRON_ROOT="$(crontab -l 2>/dev/null || true)"
-for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh; do
+for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh run-shop-prices-sync-vps.sh; do
   if printf '%s\n' "$CRON_ROOT" | grep -Fq "$marker"; then
     echo "OK: cron zawiera $marker"
   else
