@@ -49,9 +49,12 @@ else
   fi
 
   dkim_name="${SELECTOR}._domainkey.${DOMAIN}"
-  dkim="$(dig +short TXT "$dkim_name" @8.8.8.8 2>/dev/null | tr -d '"' | paste -sd '' - || true)"
-  if echo "$dkim" | grep -qi 'v=DKIM1'; then
-    ok "DKIM TXT ${dkim_name}"
+  # dig może zwrócić wiele fragmentów TXT w kilku liniach — sklej bez spacji.
+  dkim="$(dig +short TXT "$dkim_name" @8.8.8.8 2>/dev/null | tr -d '"' | tr -d '\n' | tr -d '[:space:]' || true)"
+  if echo "$dkim" | grep -qi 'v=DKIM1' && echo "$dkim" | grep -q 'AQAB'; then
+    ok "DKIM TXT ${dkim_name} (pełny klucz, końcówka AQAB)"
+  elif echo "$dkim" | grep -qi 'v=DKIM1'; then
+    warn "DKIM bez pełnego klucza (brak końcówki AQAB) — w Simply wklej całą linię z print-dkim / perl; usuń stary rekord"
   else
     warn "Brak DKIM w DNS (${dkim_name}) — install-opendkim-postfix-vps.sh"
   fi
