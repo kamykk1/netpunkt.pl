@@ -9,6 +9,7 @@ import {
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
+import MarketplaceShopPurchaseDialog from '@/components/shop/MarketplaceShopPurchaseDialog.jsx';
 import { getShopPaymentOptions } from '@/lib/shopPricing';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import {
   getProductSourceUrl,
+  isMarketplaceProductType,
   logShopProductSourceClick,
   logShopProductPurchaseClick,
 } from '@/lib/marketplaceShop';
@@ -184,6 +186,7 @@ export default function RewardsCatalog() {
   const catalogTitle = getSetting('reward_catalog_title', 'Katalog Nagród');
   const partnerShopMenuEnabled = getSetting('section_partner_shop_enabled', 'true') !== 'false';
   const pointRate = parseFloat(getSetting('point_rate', '0.10'));
+  const marketplacePointsEnabled = getSetting('shop_marketplace_points_enabled', 'true');
 
   const filtered = useMemo(() => {
     return rawProducts.filter(p => {
@@ -364,13 +367,24 @@ export default function RewardsCatalog() {
         )}
       </div>
 
-      <ShopPurchaseDialog
-        product={selectedProduct}
-        user={user}
-        pointRate={pointRate}
-        open={!!selectedProduct}
-        onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
-      />
+      {selectedProduct && isMarketplaceProductType(selectedProduct.product_type) ? (
+        <MarketplaceShopPurchaseDialog
+          product={selectedProduct}
+          user={user}
+          pointRate={pointRate}
+          marketplacePointsEnabled={marketplacePointsEnabled}
+          open
+          onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
+        />
+      ) : (
+        <ShopPurchaseDialog
+          product={selectedProduct}
+          user={user}
+          pointRate={pointRate}
+          open={!!selectedProduct}
+          onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
+        />
+      )}
 
     </div>
   );

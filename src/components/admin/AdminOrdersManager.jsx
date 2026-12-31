@@ -72,7 +72,9 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
               <p className="text-sm text-slate-500">{order.product_type}</p>
               <div className="flex items-center gap-1 mt-1">
                 <Coins className="w-3.5 h-3.5 text-yellow-600" />
-                <span className="text-yellow-600 font-bold text-sm">{(order.points_cost || 0).toLocaleString()} netPunktów</span>
+                <span className="text-yellow-600 font-bold text-sm">
+                  {(order.points_cost ?? order.points_paid ?? 0).toLocaleString()} netPunktów
+                </span>
               </div>
             </div>
           </div>
@@ -90,28 +92,41 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
           </div>
 
           {/* Delivery details if any */}
-          {(details.full_name || details.address || details.phone) && (
-            <div className="p-3 bg-white rounded-lg space-y-1">
-              <p className="text-xs text-slate-500 uppercase tracking-wider mb-2">Dane dostawy</p>
+          {(details.full_name || details.street_address || details.address || details.phone_number || details.phone) && (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
+              <p className="text-xs text-slate-700 font-semibold uppercase tracking-wider mb-2">Dane dostawy</p>
               {details.full_name && (
                 <div className="flex items-center gap-2 text-sm">
                   <User className="w-3.5 h-3.5 text-slate-500" />
-                  <span className="text-slate-600">{details.full_name}</span>
+                  <span className="text-slate-900">{details.full_name}</span>
                 </div>
               )}
-              {details.address && (
-                <div className="flex items-center gap-2 text-sm">
-                  <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                  <span className="text-slate-600">{details.address}</span>
+              {(details.street_address || details.address) && (
+                <div className="flex items-start gap-2 text-sm">
+                  <MapPin className="w-3.5 h-3.5 text-slate-500 mt-0.5" />
+                  <span className="text-slate-900">
+                    {details.street_address || details.address}
+                    {(details.postal_code || details.city) && (
+                      <>, {details.postal_code} {details.city}</>
+                    )}
+                  </span>
                 </div>
               )}
-              {details.phone && (
+              {(details.phone_number || details.phone) && (
                 <div className="flex items-center gap-2 text-sm">
                   <Phone className="w-3.5 h-3.5 text-slate-500" />
-                  <span className="text-slate-600">{details.phone}</span>
+                  <span className="text-slate-900">{details.phone_number || details.phone}</span>
                 </div>
               )}
+              {details.email && (
+                <p className="text-sm text-slate-800 ml-5">{details.email}</p>
+              )}
             </div>
+          )}
+          {order.source_url && (
+            <a href={order.source_url} target="_blank" rel="noopener noreferrer" className="text-sm text-purple-700 underline">
+              Link produktu (źródło)
+            </a>
           )}
 
           {/* Notes */}

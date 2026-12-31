@@ -59,6 +59,7 @@ import AdminPanelOverview from '@/components/admin/AdminPanelOverview.jsx';
 import { findAdminNavItem } from '@/components/admin/adminPanelNavConfig';
 import { fetchAdminUserProfiles } from '@/lib/adminUsersClient';
 import { fetchAdminDashboardStats3d } from '@/lib/adminSubscriptionsClient';
+import { supabase } from '@/lib/supabase';
 
 function readSavedAdminTab() {
   try {
@@ -196,6 +197,21 @@ export default function AdminPanel() {
   const pointRate = parseFloat(getSetting('point_rate', '0.10'));
   const totalPointsEarned = allViews.reduce((sum, v) => sum + (v.reward_earned || 0), 0);
   const pendingPayments = paymentRequests.filter(p => p.status === 'pending');
+
+  const { data: fulfillmentCounts } = useQuery({
+    queryKey: ['adminPendingFulfillment'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_pending_payments_and_orders_count');
+      if (error) throw error;
+      return data;
+    },
+    enabled: Boolean(user?.is_moderator || user?.role === 'admin'),
+    refetchInterval: 60_000,
+  });
+  const pendingWithdrawals = Number(fulfillmentCounts?.withdrawals_pending ?? pendingPayments.length);
+  const pendingShopOrders = Number(fulfillmentCounts?.shop_orders_pending ?? 0);
+  const pendingFulfillmentTotal = Number(fulfillmentCounts?.total ?? pendingWithdrawals + pendingShopOrders);
+
   const totalUsers = users.length;
   const activeAds = ads.filter(a => a.status === 'active').length;
 
@@ -311,8 +327,11 @@ export default function AdminPanel() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-slate-500 text-sm">Oczekujące wypłaty</p>
-                  <p className="text-2xl font-bold text-amber-600">{pendingPayments.length}</p>
+                  <p className="text-slate-500 text-sm">Nowe wypłaty / zamówienia</p>
+                  <p className="text-2xl font-bold text-amber-600">{pendingFulfillmentTotal}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    wypłaty: {pendingWithdrawals} · zamówienia sklepu: {pendingShopOrders}
+                  </p>
                 </div>
                 <CreditCard className="w-8 h-8 text-amber-600" />
               </div>
@@ -365,7 +384,11 @@ export default function AdminPanel() {
                   /* ignore */
                 }
               }}
-              badges={{ pendingPayments: pendingPayments.length }}
+              badges={{
+                pendingFulfillment: pendingFulfillmentTotal,
+                pendingShopOrders,
+                pendingPayments: pendingWithdrawals,
+              }}
             />
             <div className="flex-1 min-w-0 w-full">
               {(() => {
@@ -398,7 +421,11 @@ export default function AdminPanel() {
                   /* ignore */
                 }
               }}
-              badges={{ pendingPayments: pendingPayments.length }}
+              badges={{
+                pendingFulfillment: pendingFulfillmentTotal,
+                pendingShopOrders,
+                pendingPayments: pendingWithdrawals,
+              }}
             />
           </TabsContent>
 
@@ -511,9 +538,17 @@ export default function AdminPanel() {
 
           {/* Payments Tab */}
           <TabsContent value="payments" className="mt-0">
+            <Card className="bg-amber-50 border-amber-200 mb-4">
+              <CardContent className="p-4 text-sm text-slate-800">
+                <strong>{pendingFulfillmentTotal}</strong> nowych zleceń łącznie:{' '}
+                <strong>{pendingWithdrawals}</strong> wniosków o wypłatę netPunktów,{' '}
+                <strong>{pendingShopOrders}</strong> zamówień ze sklepu (w tym produkty z portali).
+                Zamówienia nagród obsługujesz w zakładce „Zamówienia nagród”.
+              </CardContent>
+            </Card>
             <Card className="bg-slate-200/500 border-purple-200">
               <CardHeader>
-                <CardTitle className="text-slate-900">Wnioski o wypłatę</CardTitle>
+                <CardTitle className="text-slate-900">Wnioski o wypłatę netPunktów</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto">

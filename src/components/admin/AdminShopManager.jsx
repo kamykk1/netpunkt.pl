@@ -25,6 +25,8 @@ import {
   productTypeToPortal,
 } from '@/lib/marketplaceShop';
 import AdminShopAnalytics from '@/components/admin/AdminShopAnalytics.jsx';
+import { AdminSwitch } from '@/components/admin/AdminToggle';
+import { upsertSiteSetting } from '@/lib/siteSettingsSave';
 
 const PRODUCT_TYPES = [
   { value: 'vip',           label: 'VIP',           icon: Crown,      color: 'text-yellow-600' },
@@ -77,6 +79,7 @@ const EMPTY_FORM = {
   category: '',
   shop_promoted: false,
   shop_promoted_sort: '',
+  allow_points_payment: true,
 };
 
 function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }) {
@@ -128,6 +131,7 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
       shop_promoted_sort: form.shop_promoted
         ? Number(form.shop_promoted_sort) || 1
         : null,
+      allow_points_payment: isMarketplace ? form.allow_points_payment !== false : true,
     });
   };
 
@@ -338,6 +342,17 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
         </div>
       )}
 
+      {isMarketplace && (
+        <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50/60">
+          <AdminSwitch
+            label="Zapłata netPunktami za ten produkt"
+            description="Wyłącz, jeśli produkt ma być tylko informacyjny lub obsługiwany ręcznie"
+            checked={form.allow_points_payment !== false}
+            onCheckedChange={(v) => set('allow_points_payment', v)}
+          />
+        </div>
+      )}
+
       <div className="p-3 rounded-xl border border-purple-200 bg-purple-50/40 space-y-3">
         <label className="flex items-start gap-2 cursor-pointer">
           <input
@@ -406,6 +421,21 @@ export default function AdminShopManager() {
   const { data: products = [], isLoading } = useQuery({
     queryKey: ['allShopProducts'],
     queryFn: () => base44.entities.ShopProduct.list('-created_date'),
+  });
+
+  const { data: settings = [] } = useQuery({
+    queryKey: ['siteSettings'],
+    queryFn: () => base44.entities.SiteSettings.list(),
+  });
+  const marketplacePointsGlobal = settings.find((s) => s.setting_key === 'shop_marketplace_points_enabled')?.setting_value !== 'false';
+
+  const marketplaceSettingMutation = useMutation({
+    mutationFn: (enabled) => upsertSiteSetting('shop_marketplace_points_enabled', String(enabled), 'shop'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      toast.success('Zapisano ustawienie płatności punktami (portale).');
+    },
+    onError: (e) => toast.error(e.message),
   });
 
   const createMutation = useMutation({
@@ -513,6 +543,18 @@ export default function AdminShopManager() {
 
   return (
     <div className="space-y-4">
+      <Card className="border-emerald-200 bg-emerald-50/40">
+        <CardContent className="p-4">
+          <AdminSwitch
+            label="Sklep zewnętrzny: płatność netPunktami"
+            description="Gdy wyłączone, użytkownicy nie mogą opłacić produktów z portali całą kwotą punktów (globalnie)."
+            checked={marketplacePointsGlobal}
+            onCheckedChange={(v) => marketplaceSettingMutation.mutate(v)}
+            disabled={marketplaceSettingMutation.isPending}
+          />
+        </CardContent>
+      </Card>
+
       <AdminShopAnalytics variant="marketplace" />
 
       {/* Stats row */}
