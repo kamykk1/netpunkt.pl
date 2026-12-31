@@ -19,6 +19,7 @@ import ProfileSectionNav, { profileTabFromHash, getProfileSectionLabel } from '@
 import { toast } from 'sonner';
 import AvatarPicker from '@/components/profile/AvatarPicker.jsx';
 import InventoryPanel from '@/components/profile/InventoryPanel.jsx';
+import ShopOrdersPanel from '@/components/shop/ShopOrdersPanel.jsx';
 import AchievementsPanel from '@/components/achievements/AchievementsPanel.jsx';
 import GameStatsSection from '@/components/games/GameStatsSection.jsx';
 import EloHistoryChart from '@/components/games/EloHistoryChart.jsx';
@@ -239,6 +240,10 @@ export default function Profile() {
                 <p className="text-slate-500 text-sm text-center">Widoczne w górnym pasku i w grach multiplayer.</p>
               </CardContent>
             </Card>
+          )}
+
+          {activeTab === 'shop-orders' && user?.id && (
+            <ShopOrdersPanel userId={user.id} />
           )}
 
           {activeTab === 'inventory' && (

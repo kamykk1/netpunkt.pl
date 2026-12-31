@@ -9,6 +9,7 @@ import { mirrorShopProductImages, isHostedShopImageUrl } from "./shopProductImag
 import { translateToPolishIfNeeded } from "./translateToPolish.ts";
 import { resolveLlmConfig, type LlmConfig } from "./llm.ts";
 import { extractPolishImageCaptions, fetchImageBytes } from "./marketplaceImageVision.ts";
+import { computeMarketplacePointsPrice, loadMarketplacePricingSettings } from "./marketplaceShopPricing.ts";
 
 export type GalleryImageMeta = {
   url: string;
@@ -178,17 +179,26 @@ export async function syncShopProductMediaById(
     last_media_sync_at: now,
   };
 
-  const patch = {
+  const sourcePrice = draft.source_price_text ?? row.source_price_text;
+  const patch: Record<string, unknown> = {
     name: enriched.name,
     description: enriched.description,
     image_url: enriched.image_url,
     gallery_images: enriched.gallery_images,
     gallery_image_meta: enriched.gallery_image_meta,
     images_synced_at: now,
-    source_price_text: draft.source_price_text ?? row.source_price_text,
+    source_price_text: sourcePrice,
     import_metadata,
     updated_at: now,
   };
+
+  if (row.auto_points_price !== false && sourcePrice) {
+    const pricing = await loadMarketplacePricingSettings(service);
+    const computed = computeMarketplacePointsPrice(String(sourcePrice), pricing);
+    if (computed) {
+      patch.points_price = computed.points;
+    }
+  }
 
   const { data: updated, error: upErr } = await service
     .from("shop_products")

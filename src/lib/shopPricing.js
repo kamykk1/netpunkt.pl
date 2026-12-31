@@ -3,7 +3,9 @@
  * @param pointRate PLN za 1 punkt (np. 0.10)
  */
 export function getShopPaymentOptions(product, pointRate, options = {}) {
-  const pointsPrice = Math.max(0, Number(product?.points_price) || 0);
+  const pointsPrice = options.pointsPrice != null
+    ? Math.max(0, Number(options.pointsPrice) || 0)
+    : Math.max(0, Number(product?.points_price) || 0);
   const cashGrosze = Math.max(0, Number(product?.cash_price) || 0);
   const rate = Number(pointRate) > 0 ? Number(pointRate) : 0.1;
   const pointGrosze = Math.round(rate * 100);

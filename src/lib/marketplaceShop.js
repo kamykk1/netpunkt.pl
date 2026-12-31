@@ -69,6 +69,15 @@ export async function syncShopProductMediaAdmin(productId) {
 }
 
 /** Zalogowany użytkownik: odśwież zdjęcia gdy są zewnętrzne lub przeterminowane (max raz na tydzień). */
+/** Powiadomienie gdy produkt stanie się niedostępny (trigger w bazie). */
+export async function subscribeShopProductAvailabilityWatch(productId) {
+  if (!productId) throw new Error('Brak produktu');
+  const { error } = await supabase.rpc('subscribe_shop_product_availability_watch', {
+    p_product_id: productId,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function ensureShopProductMedia(productId) {
   if (!productId) return { skipped: true };
   try {

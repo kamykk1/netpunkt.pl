@@ -8,6 +8,7 @@ import {
   orderStatusForProductType,
 } from "../_shared/shopPurchaseFulfill.ts";
 import { isMarketplaceShopProductType } from "../_shared/marketplaceProductTypes.ts";
+import { computeMarketplacePointsPrice, loadMarketplacePricingSettings } from "../_shared/marketplaceShopPricing.ts";
 
 const methods = "POST, OPTIONS";
 const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
@@ -57,7 +58,7 @@ Deno.serve(async (req: Request) => {
     // Fetch product (server-side, cannot be tampered with)
     const { data: product, error: productError } = await serviceClient
       .from("shop_products")
-      .select("id, name, points_price, cash_price, product_type, stock, vip_days, boost_multiplier, boost_hours, item_key, item_value, status, image_url, source_url, aliexpress_url, allow_points_payment")
+      .select("id, name, points_price, cash_price, product_type, stock, vip_days, boost_multiplier, boost_hours, item_key, item_value, status, image_url, source_url, aliexpress_url, allow_points_payment, source_price_text, auto_points_price")
       .eq("id", product_id)
       .maybeSingle();
 
@@ -105,7 +106,12 @@ Deno.serve(async (req: Request) => {
     const isMarketplace = isMarketplaceShopProductType(product.product_type);
     const pointGrosze = Math.round(pointRate * 100);
 
-    const pointsPrice = Math.max(0, Number(product.points_price) || 0);
+    let pointsPrice = Math.max(0, Number(product.points_price) || 0);
+    if (isMarketplaceShopProductType(product.product_type) && product.auto_points_price !== false && product.source_price_text) {
+      const pricing = await loadMarketplacePricingSettings(serviceClient);
+      const computed = computeMarketplacePointsPrice(String(product.source_price_text), pricing);
+      if (computed) pointsPrice = computed.points;
+    }
     const productCashGrosze = Math.max(0, Number(product.cash_price) || 0);
     const totalGrosze = productCashGrosze > 0
       ? productCashGrosze
@@ -365,7 +371,11 @@ Deno.serve(async (req: Request) => {
       orderPayload.delivery_details = delivery_details;
       orderPayload.notes = typeof delivery_details.notes === "string" ? delivery_details.notes : "";
     }
-    const { error: orderError } = await serviceClient.from("shop_orders").insert(orderPayload);
+    const { data: createdOrder, error: orderError } = await serviceClient
+      .from("shop_orders")
+      .insert(orderPayload)
+      .select("id")
+      .single();
 
     if (orderError) {
       await releaseStock();
@@ -383,6 +393,19 @@ Deno.serve(async (req: Request) => {
 
     if (!isMarketplace) {
       await applyShopProductBenefits(serviceClient, user.id, product, profile);
+    } else if (createdOrder?.id) {
+      await serviceClient.from("notifications").insert({
+        user_id: user.id,
+        type: "order_update",
+        title: "Zamówienie złożone",
+        message:
+          `Przyjęliśmy zamówienie „${product.name}”. Powiadomimy Cię o postępach realizacji i o linku śledzenia, gdy będzie dostępny.`,
+        reference_id: createdOrder.id,
+        reference_type: "shop_order",
+        link: `shop_order:${createdOrder.id}`,
+        priority: "medium",
+        is_read: false,
+      });
     }
 
     return corsJson(req, {

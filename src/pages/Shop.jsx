@@ -26,7 +26,10 @@ import {
   logShopProductSourceClick,
   logShopProductPurchaseClick,
   ensureShopProductMedia,
+  subscribeShopProductAvailabilityWatch,
 } from '@/lib/marketplaceShop';
+import { getEffectiveShopPlnPrice, getEffectiveShopPointsPrice } from '@/lib/marketplaceShopPricing';
+import ShopPriceDisplay from '@/components/shop/ShopPriceDisplay.jsx';
 
 const PRODUCT_TYPE_CONFIG = {
   vip: { name: 'VIP', icon: Crown, color: 'from-yellow-500 to-amber-600' },
@@ -108,6 +111,12 @@ export default function Shop() {
 
   const pointRate = parseFloat(getSetting('point_rate', '0.10'));
   const marketplacePointsEnabled = getSetting('shop_marketplace_points_enabled', 'true');
+  const marketplacePricingOpts = useMemo(() => ({
+    pointRate,
+    serviceFeePercent: parseFloat(getSetting('shop_marketplace_service_fee_percent', '5')) || 5,
+    fxUsdPln: parseFloat(getSetting('shop_fx_usd_pln', '4')) || 4,
+    fxEurPln: parseFloat(getSetting('shop_fx_eur_pln', '4.3')) || 4.3,
+  }), [settings, pointRate]);
 
   const { data: bestsellerRows = [] } = useQuery({
     queryKey: ['shopBestsellers'],
@@ -150,8 +159,20 @@ export default function Shop() {
     return p.product_type === activeType;
   });
 
+  const shopOptsFor = (product) => {
+    const effPts = isMarketplaceProductType(product?.product_type)
+      ? getEffectiveShopPointsPrice(product, marketplacePricingOpts)
+      : undefined;
+    return getShopPaymentOptions(product, pointRate, {
+      pointsPrice: effPts,
+      allowPointsPayment: isMarketplaceProductType(product?.product_type)
+        ? product?.allow_points_payment !== false && marketplacePointsEnabled !== false && marketplacePointsEnabled !== 'false'
+        : true,
+    });
+  };
+
   const canPurchase = (product) => {
-    const opts = getShopPaymentOptions(product, pointRate);
+    const opts = shopOptsFor(product);
     const balance = user?.points_balance || 0;
     if (opts.allowsCash) return true;
     if (opts.allowsPoints && balance >= opts.pointsPrice) return true;
@@ -293,20 +314,49 @@ export default function Shop() {
                         <p className="text-cyan-600 text-sm mb-2">Unikalna ramka dla Twojego profilu</p>
                       )}
                       
-                      <div className="flex items-center justify-between mb-4">
-                        <NetPunktAmount
-                          value={product.points_price}
-                          showWord={false}
-                          numberClassName="font-bold text-lg text-yellow-600"
-                          iconClassName="w-5 h-5 text-amber-500 shrink-0"
-                          className="text-yellow-600"
-                        />
-                        {product.cash_price > 0 && (
-                          <span className="text-slate-500 text-sm">
-                            lub {(product.cash_price / 100).toFixed(2)} zł
-                          </span>
+                      <div className="mb-4">
+                        {isMarketplaceProductType(product.product_type) ? (
+                          <ShopPriceDisplay
+                            plnValue={getEffectiveShopPlnPrice(product, marketplacePricingOpts)}
+                            pointsValue={getEffectiveShopPointsPrice(product, marketplacePricingOpts)}
+                          />
+                        ) : (
+                          <div className="flex items-center justify-between">
+                            <NetPunktAmount
+                              value={product.points_price}
+                              showWord={false}
+                              numberClassName="font-bold text-lg text-yellow-600"
+                              iconClassName="w-5 h-5 text-amber-500 shrink-0"
+                              className="text-yellow-600"
+                            />
+                            {product.cash_price > 0 && (
+                              <span className="text-slate-500 text-sm">
+                                lub {(product.cash_price / 100).toFixed(2)} zł
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
+
+                      {user?.id && isMarketplaceProductType(product.product_type) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="w-full mb-2 text-xs text-slate-600 hover:text-purple-700"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            try {
+                              await subscribeShopProductAvailabilityWatch(product.id);
+                              toast.success('Powiadomimy Cię, gdy produkt stanie się niedostępny.');
+                            } catch (err) {
+                              toast.error(err?.message || 'Nie udało się zapisać obserwacji');
+                            }
+                          }}
+                        >
+                          Powiadom, gdy produkt będzie niedostępny
+                        </Button>
+                      )}
 
                       <Button
                         onClick={() => {
@@ -374,6 +424,7 @@ export default function Shop() {
           user={user}
           pointRate={pointRate}
           marketplacePointsEnabled={marketplacePointsEnabled}
+          marketplacePricingOpts={marketplacePricingOpts}
           open
           onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
         />

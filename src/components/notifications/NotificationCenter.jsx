@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Bell, Check, CheckCheck, AlertTriangle, DollarSign,
-  Target, MessageSquare, Settings, Loader2, Trash2, Trophy, Gamepad2
+  Target, MessageSquare, Settings, Loader2, Trash2,   Trophy, Gamepad2, Package
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -25,6 +25,8 @@ const typeConfig = {
   tournament_reminder: { icon: Trophy, color: 'text-yellow-600', bg: 'bg-yellow-100' },
   tournament_result: { icon: Trophy, color: 'text-amber-600', bg: 'bg-amber-100' },
   game_invite: { icon: Gamepad2, color: 'text-cyan-600', bg: 'bg-cyan-100' },
+  order_update: { icon: Package, color: 'text-emerald-600', bg: 'bg-emerald-100' },
+  shop_product_unavailable: { icon: AlertTriangle, color: 'text-orange-600', bg: 'bg-orange-100' },
 };
 
 export default function NotificationCenter({ userId }) {
