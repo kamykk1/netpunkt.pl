@@ -2,9 +2,29 @@
 # Smoke lokalnego SMTP (Postfix / relay) — przed kampaniami i welcome bez Resend.
 #
 #   sudo bash /opt/netpunkt-src/deploy/verify-smtp-outbound-vps.sh
-#   SEND_TEST=1 TEST_EMAIL=twoj@email.pl sudo bash ...  # opcjonalny test wysyłki
+#   sudo SEND_TEST=1 TEST_EMAIL=twoj@email.pl bash ...     # test wysyłki (env PO sudo!)
+#   sudo bash ... --test-email twoj@email.pl             # to samo, bez pułapki env
 #
 set -euo pipefail
+
+TEST_EMAIL_ARG=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --test-email)
+      shift
+      TEST_EMAIL_ARG="${1:-}"
+      shift || true
+      ;;
+    -h|--help)
+      sed -n '2,6p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "Nieznany argument: $1 (użyj --test-email)" >&2
+      exit 2
+      ;;
+  esac
+done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STACK_ENV="${NETPUNKT_STACK_ENV:-$ROOT/deploy/stack/.env}"
@@ -71,13 +91,24 @@ if command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' 2>/dev/n
   fi
 fi
 
-if [[ "${SEND_TEST:-0}" == "1" && -n "${TEST_EMAIL:-}" ]]; then
+test_to="${TEST_EMAIL_ARG:-${TEST_EMAIL:-}}"
+send_test="${SEND_TEST:-0}"
+[[ -n "$TEST_EMAIL_ARG" ]] && send_test=1
+
+if [[ "$send_test" == "1" && -n "${test_to// }" ]]; then
   if command -v mail >/dev/null 2>&1; then
-    echo "Test SMTP netpunkt $(date -Is)" | mail -s "netpunkt SMTP test" "$TEST_EMAIL" || warn "mail(1) nie wysłał wiadomości"
-    ok "Wysłano test na $TEST_EMAIL (sprawdź skrzynkę i spam)"
+    if ! echo "Test SMTP netpunkt $(date -Is)" | mail -s "netpunkt SMTP test" "$test_to"; then
+      warn "mail(1) nie wysłał wiadomości na $test_to"
+    else
+      ok "Wysłano test na $test_to — od razu: journalctl -u postfix -n 15 --no-pager | grep -iE 'gmail|status='"
+    fi
   else
-    warn "Brak mail(1) — zainstaluj mailutils lub użyj testu rejestracji w aplikacji"
+    warn "Brak mail(1) — apt install mailutils; lub: sudo bash $0 --test-email adres"
   fi
+elif [[ "$send_test" == "1" && -z "${test_to// }" ]]; then
+  warn "SEND_TEST=1 bez TEST_EMAIL — użyj: sudo bash $0 --test-email twoj@gmail.com"
+elif [[ -n "${TEST_EMAIL:-}" && "${SEND_TEST:-0}" != "1" ]]; then
+  info "TEST_EMAIL ustawione, ale SEND_TEST≠1 — test pominięty. Użyj: sudo bash $0 --test-email ${TEST_EMAIL}"
 fi
 
 if [[ "$FAIL" -ne 0 ]]; then

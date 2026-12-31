@@ -84,7 +84,10 @@ Postfix/OpenDKIM wtedy **nie są wymagane** do kampanii i digestu sklepu (edge u
 ## 5. Testy end-to-end
 
 ```bash
-SEND_TEST=1 TEST_EMAIL=twoj@gmail.com sudo bash /opt/netpunkt-src/deploy/verify-smtp-outbound-vps.sh
+# env musi być PO sudo (inaczej test się nie uruchomi):
+sudo SEND_TEST=1 TEST_EMAIL=twoj@gmail.com bash /opt/netpunkt-src/deploy/verify-smtp-outbound-vps.sh
+# albo:
+sudo bash /opt/netpunkt-src/deploy/verify-smtp-outbound-vps.sh --test-email twoj@gmail.com
 ```
 
 - Rejestracja → mail **welcome**
