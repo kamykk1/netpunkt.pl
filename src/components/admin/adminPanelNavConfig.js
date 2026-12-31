@@ -52,6 +52,7 @@ export const ADMIN_NAV_GROUPS = [
         label: 'Zamówienia nagród',
         icon: ShoppingBag,
         keywords: 'sklep nagrody katalog stripe zamówienia',
+        badgeKey: 'pendingShopOrders',
       },
     ],
   },
@@ -76,7 +77,7 @@ export const ADMIN_NAV_GROUPS = [
         label: 'Wypłaty netPunktów',
         icon: CreditCard,
         keywords: 'wypłata paypal przelew oczekujące',
-        badgeKey: 'pendingPayments',
+        badgeKey: 'pendingFulfillment',
       },
       {
         value: 'payouts',

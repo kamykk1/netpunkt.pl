@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ShopPurchaseDialog from '@/components/shop/ShopPurchaseDialog';
+import MarketplaceShopPurchaseDialog from '@/components/shop/MarketplaceShopPurchaseDialog.jsx';
 import ShopProductShowcase from '@/components/shop/ShopProductShowcase.jsx';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getShopPaymentOptions } from '@/lib/shopPricing';
@@ -80,6 +81,7 @@ export default function Shop() {
   };
 
   const pointRate = parseFloat(getSetting('point_rate', '0.10'));
+  const marketplacePointsEnabled = getSetting('shop_marketplace_points_enabled', 'true');
 
   const { data: bestsellerRows = [] } = useQuery({
     queryKey: ['shopBestsellers'],
@@ -347,13 +349,24 @@ export default function Shop() {
         )}
       </div>
 
-      <ShopPurchaseDialog
-        product={selectedProduct}
-        user={user}
-        pointRate={pointRate}
-        open={!!selectedProduct}
-        onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
-      />
+      {selectedProduct && isMarketplaceProductType(selectedProduct.product_type) ? (
+        <MarketplaceShopPurchaseDialog
+          product={selectedProduct}
+          user={user}
+          pointRate={pointRate}
+          marketplacePointsEnabled={marketplacePointsEnabled}
+          open
+          onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
+        />
+      ) : (
+        <ShopPurchaseDialog
+          product={selectedProduct}
+          user={user}
+          pointRate={pointRate}
+          open={!!selectedProduct}
+          onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}
+        />
+      )}
     </div>
   );
 }

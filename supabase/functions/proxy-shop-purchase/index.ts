@@ -7,6 +7,7 @@ import {
   applyShopProductBenefits,
   orderStatusForProductType,
 } from "../_shared/shopPurchaseFulfill.ts";
+import { isMarketplaceShopProductType } from "../_shared/marketplaceProductTypes.ts";
 
 const methods = "POST, OPTIONS";
 const corsJson = (req: Request, body: unknown, status = 200) => jsonCors(req, body, status, methods);
@@ -47,6 +48,7 @@ Deno.serve(async (req: Request) => {
     const product_id = body.product_id as string | undefined;
     const payment_mode = String(body.payment_mode || "points").toLowerCase() as "points" | "cash" | "hybrid";
     const points_to_use = body.points_to_use != null ? Number(body.points_to_use) : null;
+    const delivery_details = body.delivery_details as Record<string, unknown> | undefined;
 
     if (!product_id) {
       return corsJson(req, { error: "Missing product_id" }, 400);
@@ -55,7 +57,7 @@ Deno.serve(async (req: Request) => {
     // Fetch product (server-side, cannot be tampered with)
     const { data: product, error: productError } = await serviceClient
       .from("shop_products")
-      .select("id, name, points_price, cash_price, product_type, stock, vip_days, boost_multiplier, boost_hours, item_key, item_value, status")
+      .select("id, name, points_price, cash_price, product_type, stock, vip_days, boost_multiplier, boost_hours, item_key, item_value, status, image_url, source_url, aliexpress_url, allow_points_payment")
       .eq("id", product_id)
       .maybeSingle();
 
@@ -93,12 +95,14 @@ Deno.serve(async (req: Request) => {
       return corsJson(req, { error: "Account is blocked" }, 403);
     }
 
-    const { data: rateRow } = await serviceClient
+    const { data: rateRows } = await serviceClient
       .from("site_settings")
-      .select("setting_value")
-      .eq("setting_key", "point_rate")
-      .maybeSingle();
-    const pointRate = Math.max(0.0001, parseFloat(String(rateRow?.setting_value ?? "0.1")) || 0.1);
+      .select("setting_key, setting_value")
+      .in("setting_key", ["point_rate", "shop_marketplace_points_enabled"]);
+    const rateMap = Object.fromEntries((rateRows || []).map((r) => [r.setting_key, r.setting_value]));
+    const pointRate = Math.max(0.0001, parseFloat(String(rateMap.point_rate ?? "0.1")) || 0.1);
+    const marketplacePointsEnabled = String(rateMap.shop_marketplace_points_enabled ?? "true") !== "false";
+    const isMarketplace = isMarketplaceShopProductType(product.product_type);
     const pointGrosze = Math.round(pointRate * 100);
 
     const pointsPrice = Math.max(0, Number(product.points_price) || 0);
@@ -148,6 +152,26 @@ Deno.serve(async (req: Request) => {
       if (balance < pointsSpend) {
         await releaseStock();
         return corsJson(req, { error: "Insufficient points" }, 400);
+      }
+    }
+
+    if (isMarketplace) {
+      const allowProduct = product.allow_points_payment !== false;
+      if (!marketplacePointsEnabled || !allowProduct) {
+        await releaseStock();
+        return corsJson(req, { error: "Płatność netPunktami jest wyłączona dla produktów z portali." }, 400);
+      }
+      if (payment_mode !== "points" || cashDueGrosze > 0) {
+        await releaseStock();
+        return corsJson(req, { error: "Ten produkt można kupić wyłącznie za pełną kwotę netPunktów." }, 400);
+      }
+      const required = ["full_name", "street_address", "postal_code", "city", "phone_number", "email"] as const;
+      for (const key of required) {
+        const v = delivery_details?.[key];
+        if (typeof v !== "string" || !v.trim()) {
+          await releaseStock();
+          return corsJson(req, { error: `Uzupełnij pole dostawy: ${key}` }, 400);
+        }
       }
     }
 
@@ -309,17 +333,39 @@ Deno.serve(async (req: Request) => {
       newBalance = balAfter;
     }
 
-    const orderStatus = orderStatusForProductType(product.product_type);
-    const { error: orderError } = await serviceClient.from("shop_orders").insert({
+    const orderStatus = isMarketplace ? "pending" : orderStatusForProductType(product.product_type);
+    const { data: authUser } = await serviceClient.auth.admin.getUserById(user.id);
+    const userEmail = authUser?.user?.email || delivery_details?.email || null;
+    const { data: profileRow } = await serviceClient
+      .from("user_profiles")
+      .select("display_name, login, first_name, last_name")
+      .eq("id", user.id)
+      .maybeSingle();
+    const userName = profileRow?.display_name || profileRow?.login
+      || [profileRow?.first_name, profileRow?.last_name].filter(Boolean).join(" ")
+      || null;
+    const sourceUrl = product.source_url || product.aliexpress_url || null;
+    const orderPayload: Record<string, unknown> = {
       user_id: user.id,
       product_id: product.id,
       product_name: product.name,
+      product_type: product.product_type,
+      product_image: product.image_url,
       points_paid: pointsSpend,
+      points_cost: pointsSpend,
       cash_paid: 0,
       payment_mode: "points",
       status: orderStatus,
+      user_email: userEmail,
+      user_name: userName,
+      source_url: sourceUrl,
       created_by: user.id,
-    });
+    };
+    if (isMarketplace && delivery_details) {
+      orderPayload.delivery_details = delivery_details;
+      orderPayload.notes = typeof delivery_details.notes === "string" ? delivery_details.notes : "";
+    }
+    const { error: orderError } = await serviceClient.from("shop_orders").insert(orderPayload);
 
     if (orderError) {
       await releaseStock();
@@ -335,13 +381,16 @@ Deno.serve(async (req: Request) => {
       throw new Error("Failed to create order. Points refunded.");
     }
 
-    await applyShopProductBenefits(serviceClient, user.id, product, profile);
+    if (!isMarketplace) {
+      await applyShopProductBenefits(serviceClient, user.id, product, profile);
+    }
 
     return corsJson(req, {
       success: true,
       new_balance: newBalance,
       product_name: product.name,
       product_type: product.product_type,
+      order_pending: isMarketplace,
     }, 200);
   } catch (err) {
     console.error("proxy-shop-purchase error:", err);
