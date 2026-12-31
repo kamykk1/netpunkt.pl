@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { refreshNbpFxInSettings } from "../_shared/nbpFxRates.ts";
 import { syncShopProductPriceById } from "../_shared/shopProductPriceSync.ts";
+import { dispatchShopAlertEmails } from "../_shared/shopAlertEmails.ts";
 import { normalizePortal, type MarketplacePortal } from "../_shared/marketplaceProductImport.ts";
 
 const methods = "POST, OPTIONS";
@@ -81,10 +82,18 @@ Deno.serve(async (req) => {
       await new Promise((r) => setTimeout(r, 350));
     }
 
+    let alertEmails = { sent: 0, failed: 0, skipped: 0 };
+    try {
+      alertEmails = await dispatchShopAlertEmails(service, 30);
+    } catch (e) {
+      console.warn("dispatchShopAlertEmails", e);
+    }
+
     return new Response(JSON.stringify({
       ok: true,
       synced: results.length,
       max_per_run: MAX_PER_RUN,
+      alert_emails: alertEmails,
       results,
     }), {
       status: 200,

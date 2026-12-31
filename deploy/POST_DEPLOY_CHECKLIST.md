@@ -203,7 +203,7 @@ Migracja `20261231190000_shop_price_history_public_rpc` — wykres historii ceny
 
 Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, statusy, maile z linkiem śledzenia), admin sklep — **Historia cen (portale)**, analityka — lejek zakupowy; dialog zakupu — wykres historii ceny.
 
-Maile statusów zamówień sklepu (złożenie + aktualizacja z panelu) używają tego samego kanału co powitalne: Resend lub SMTP (`verify-transactional-email-vps.sh`). Treść: szablon `shop_order_status` w **Admin → Szablony e-mail** (domyślny z UI, migracja `20261231210000_seed_shop_order_status_email_template`).
+Maile statusów zamówień (`shop_order_status` w **Admin → Szablony e-mail**, migracja `20261231210000`) oraz alerty watch / lista życzeń (spadek ceny, migracja `20261231220000`): Resend lub SMTP (`verify-transactional-email-vps.sh`). Cron `run-shop-alert-emails-vps.sh` (co 15 min) lub pole `alert_emails` w odpowiedzi `sync-shop-product-prices`.
 
 ## Metadane wdrożenia
 

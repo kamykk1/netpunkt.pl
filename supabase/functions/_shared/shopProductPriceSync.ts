@@ -9,6 +9,7 @@ import {
 } from "./marketplaceProductImport.ts";
 import { computeMarketplacePointsPrice, loadMarketplacePricingSettings } from "./marketplaceShopPricing.ts";
 import { checkPriceJumpAlert, recordShopPriceHistory } from "./shopPriceHistory.ts";
+import { notifyWishlistPriceDrop } from "./shopAlertEmails.ts";
 
 export async function syncShopProductPriceById(
   service: SupabaseClient,
@@ -63,6 +64,8 @@ export async function syncShopProductPriceById(
     jumpPct,
   );
 
+  const prevPoints = Number(row.points_price) || 0;
+
   const { data: updated, error: upErr } = await service
     .from("shop_products")
     .update(patch)
@@ -71,6 +74,21 @@ export async function syncShopProductPriceById(
     .single();
 
   if (upErr) throw new Error(upErr.message);
+
+  if (patch.points_price != null && updated) {
+    const newPts = Number(patch.points_price);
+    try {
+      await notifyWishlistPriceDrop(
+        service,
+        productId,
+        String(row.name || ""),
+        prevPoints,
+        newPts,
+      );
+    } catch (e) {
+      console.warn("wishlist price drop notify", e);
+    }
+  }
 
   if (updated && patch.points_price != null) {
     const { error: histErr } = await service.from("shop_product_price_history").insert({

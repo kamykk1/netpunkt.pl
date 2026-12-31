@@ -55,6 +55,14 @@ else
   warn "digest oczekiwano 401, jest $code"
 fi
 
+code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${BASE%/}/functions/v1/send-shop-product-alert-emails" \
+  -H "x-shop-digest-secret: invalid")"
+if [[ "$code" == "401" ]]; then
+  ok "send-shop-product-alert-emails odrzuca zły secret ($code)"
+else
+  warn "alert-emails oczekiwano 401, jest $code"
+fi
+
 if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi

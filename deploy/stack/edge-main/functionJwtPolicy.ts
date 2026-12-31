@@ -18,6 +18,7 @@ export const FUNCTION_VERIFY_JWT: Record<string, boolean> = {
   "sync-shop-product-media": true,
   "sync-shop-product-prices": false,
   "send-shop-weekly-digest": false,
+  "send-shop-product-alert-emails": false,
   "shop-stripe-webhook": false,
   "proxy-sp-products": true,
   "proxy-td-products": true,
