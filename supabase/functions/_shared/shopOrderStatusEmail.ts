@@ -3,7 +3,7 @@
 import { wrapNetpunktEmailBody } from "./emailLayout.ts";
 import { escapeHtmlText } from "./emailPlaceholders.ts";
 
-const STATUS_LABELS: Record<string, string> = {
+export const SHOP_ORDER_STATUS_LABELS: Record<string, string> = {
   pending: "Oczekuje realizacji",
   processing: "W realizacji",
   ordered_at_supplier: "Zamówione u dostawcy",
@@ -27,7 +27,7 @@ const CARRIER_LABELS: Record<string, string> = {
 
 function carrierLabel(id: string | null | undefined): string {
   if (!id) return CARRIER_LABELS.other;
-  return CARRIER_LABELS[id] || CARRIER_LABELS.other;
+  return CARRIER_LABELS[id || ""] || CARRIER_LABELS.other;
 }
 
 export function buildShopOrderStatusEmail(opts: {
@@ -41,7 +41,7 @@ export function buildShopOrderStatusEmail(opts: {
 }): { subject: string; body: string } {
   const site = "https://netpunkt.pl";
   const profileUrl = opts.profileUrl || `${site}/Profile#shop-orders`;
-  const statusLabel = STATUS_LABELS[opts.status] || opts.status;
+  const statusLabel = SHOP_ORDER_STATUS_LABELS[opts.status] || opts.status;
   const orderRef = opts.orderId ? opts.orderId.slice(-6).toUpperCase() : "";
   const subject = orderRef
     ? `Zamówienie #${orderRef} — ${statusLabel}`

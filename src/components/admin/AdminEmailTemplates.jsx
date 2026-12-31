@@ -26,6 +26,11 @@ const DEFAULT_TEMPLATES = [
   { template_key: 'password_reset', name: 'Reset hasła', variables: '{{full_name}}, {{reset_link}}' },
   { template_key: 'referral_bonus', name: 'Bonus za polecenie', variables: '{{full_name}}, {{bonus_amount}}, {{referred_user}}' },
   { template_key: 'level_up', name: 'Awans poziomu', variables: '{{full_name}}, {{new_level}}, {{benefits}}' },
+  {
+    template_key: 'shop_order_status',
+    name: 'Status zamówienia sklepu',
+    variables: '{{product_name}}, {{order_ref}}, {{status_label}}, {{status_message}}, {{tracking_block}}, {{profile_url}}, {{full_name}}',
+  },
 ];
 
 export default function AdminEmailTemplates() {

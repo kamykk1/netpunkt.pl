@@ -199,15 +199,11 @@ Po `update-vps.sh` (migracje do `20261231180000_shop_platform_enhancements`):
 5. `sudo bash /opt/netpunkt-src/deploy/verify-shop-platform-vps.sh` — sekrety + sync cen + digest
 6. `BASE_URL=https://twoja-domena.pl bash /opt/netpunkt-src/deploy/verify-shop-orders-flow-vps.sh` — 401 na zły secret cen
 
-<<<<<<< HEAD
-Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, statusy, maile z linkiem śledzenia), admin sklep — **Historia cen (portale)**, analityka — lejek zakupowy.
-
-Maile statusów zamówień sklepu (złożenie + aktualizacja z panelu) używają tego samego kanału co powitalne: Resend lub SMTP (`verify-transactional-email-vps.sh`).
-=======
 Migracja `20261231190000_shop_price_history_public_rpc` — wykres historii ceny w oknie zakupu (/Shop).
 
-Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, statusy), analityka — lejek zakupowy; dialog zakupu — wykres historii ceny.
->>>>>>> bbb8c6e (feat(shop): wykres historii ceny w oknie zakupu)
+Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, statusy, maile z linkiem śledzenia), admin sklep — **Historia cen (portale)**, analityka — lejek zakupowy; dialog zakupu — wykres historii ceny.
+
+Maile statusów zamówień sklepu (złożenie + aktualizacja z panelu) używają tego samego kanału co powitalne: Resend lub SMTP (`verify-transactional-email-vps.sh`). Treść: szablon `shop_order_status` w **Admin → Szablony e-mail** (domyślny z UI, migracja `20261231210000_seed_shop_order_status_email_template`).
 
 ## Metadane wdrożenia
 
