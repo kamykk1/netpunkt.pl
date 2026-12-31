@@ -1,12 +1,12 @@
 import React from 'react';
 import {
   User, Camera, Building2, History, Gamepad2, TrendingUp, Users, Bell, Trophy, Crown,
-  LayoutGrid, ChevronRight,
+  LayoutGrid, ChevronRight, ShoppingBag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const PROFILE_TAB_IDS = new Set([
-  'data', 'avatar', 'inventory', 'company', 'history', 'stats', 'elo', 'friends', 'notif', 'achievements', 'quick',
+  'data', 'avatar', 'inventory', 'shop-orders', 'company', 'history', 'stats', 'elo', 'friends', 'notif', 'achievements', 'quick',
 ]);
 
 /** @param {string} id */
@@ -32,6 +32,7 @@ export const PROFILE_NAV_GROUPS = [
     items: [
       { id: 'history', label: 'Historia', icon: History, hint: 'Gry i transakcje punktowe' },
       { id: 'inventory', label: 'Ekwipunek', icon: Crown, hint: 'Ramki i awatary ze sklepu' },
+      { id: 'shop-orders', label: 'Zamówienia', icon: ShoppingBag, hint: 'Nagrody i śledzenie przesyłek' },
       { id: 'achievements', label: 'Osiągnięcia', icon: Trophy, hint: 'Odznaki i nagrody' },
     ],
   },

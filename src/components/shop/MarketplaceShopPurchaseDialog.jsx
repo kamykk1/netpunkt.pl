@@ -15,6 +15,8 @@ import { getShopPaymentOptions } from '@/lib/shopPricing';
 import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getProductSourceUrl, MARKETPLACE_PORTAL_LABELS } from '@/lib/marketplaceShop';
 import ShopProductGallery from '@/components/shop/ShopProductGallery.jsx';
+import ShopPriceDisplay from '@/components/shop/ShopPriceDisplay.jsx';
+import { getEffectiveShopPlnPrice, getEffectiveShopPointsPrice } from '@/lib/marketplaceShopPricing';
 
 const fieldClass = 'bg-white border-2 border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-purple-500';
 
@@ -23,6 +25,7 @@ export default function MarketplaceShopPurchaseDialog({
   user,
   pointRate,
   marketplacePointsEnabled,
+  marketplacePricingOpts,
   open,
   onOpenChange,
 }) {
@@ -41,11 +44,21 @@ export default function MarketplaceShopPurchaseDialog({
   const productAllowsPoints = product?.allow_points_payment !== false;
   const pointsGloballyOn = marketplacePointsEnabled !== false && marketplacePointsEnabled !== 'false';
 
+  const effectivePoints = useMemo(
+    () => getEffectiveShopPointsPrice(product, marketplacePricingOpts || { pointRate }),
+    [product, marketplacePricingOpts, pointRate],
+  );
+  const effectivePln = useMemo(
+    () => getEffectiveShopPlnPrice(product, marketplacePricingOpts || { pointRate }),
+    [product, marketplacePricingOpts, pointRate],
+  );
+
   const opts = useMemo(
     () => getShopPaymentOptions(product, pointRate, {
       allowPointsPayment: productAllowsPoints && pointsGloballyOn,
+      pointsPrice: effectivePoints,
     }),
-    [product, pointRate, productAllowsPoints, pointsGloballyOn],
+    [product, pointRate, productAllowsPoints, pointsGloballyOn, effectivePoints],
   );
 
   useEffect(() => {
@@ -115,7 +128,6 @@ export default function MarketplaceShopPurchaseDialog({
   if (!product || !opts) return null;
 
   const balance = user?.points_balance || 0;
-  const cashPln = (opts.totalGrosze / 100).toFixed(2);
   const portalLabel = MARKETPLACE_PORTAL_LABELS[product.product_type] || 'zewnętrznym';
   const sourceUrl = getProductSourceUrl(product);
   const set = (key, val) => setDelivery((p) => ({ ...p, [key]: val }));
@@ -138,19 +150,16 @@ export default function MarketplaceShopPurchaseDialog({
 
           <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">Cena przedmiotu</p>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <NetPunktAmount
-                value={opts.pointsPrice}
-                numberClassName="text-2xl font-bold text-amber-800"
-                iconClassName="w-6 h-6 text-amber-600"
-              />
-              <span className="text-slate-700 text-sm">
-                (wartość ok. <strong>{cashPln} zł</strong> przy kursie {pointRate} zł / netPunkt)
-              </span>
-            </div>
+            <ShopPriceDisplay
+              plnValue={effectivePln}
+              pointsValue={opts.pointsPrice}
+              plnClassName="text-xl font-semibold text-amber-900 tabular-nums"
+              pointsNumberClassName="text-2xl font-bold text-amber-800"
+            />
             {product.source_price_text && (
               <p className="text-xs text-slate-600">
-                Cena orientacyjna ze strony źródłowej: {product.source_price_text}
+                Cena na stronie źródłowej: {product.source_price_text}
+                {' '}(w tym ok. +{marketplacePricingOpts?.serviceFeePercent ?? 5}% opłaty serwisowej)
               </p>
             )}
             <p className="text-sm text-slate-700">
@@ -172,7 +181,7 @@ export default function MarketplaceShopPurchaseDialog({
           )}
 
           {opts.allowsPoints && (
-            <DeliveryFieldsBlock delivery={delivery} set={set} sourceUrl={sourceUrl} />
+            <DeliveryFieldsBlock delivery={delivery} set={set} />
           )}
         </div>
 
@@ -203,23 +212,17 @@ export default function MarketplaceShopPurchaseDialog({
   );
 }
 
-function DeliveryFieldsBlock({ delivery, set, sourceUrl }) {
+function DeliveryFieldsBlock({ delivery, set }) {
   return (
     <div className="space-y-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4">
       <p className="font-semibold text-slate-900 flex items-center gap-2">
         <MapPin className="w-4 h-4 text-purple-600" />
         Potwierdź adres i dane do wysyłki
       </p>
-      <p className="text-xs text-slate-600">
-        Po zatwierdzeniu trafiają do panelu administratora (zamówienia nagród).
-        {sourceUrl ? (
-          <>
-            {' '}Link produktu:{' '}
-            <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-purple-700 underline">
-              otwórz źródło
-            </a>
-          </>
-        ) : null}
+      <p className="text-xs text-slate-600 leading-relaxed">
+        Zamówienie zostanie przekazane do realizacji. Po złożeniu zamówienia zostaniesz poinformowany,
+        a jak tylko będzie to możliwe otrzymasz link śledzący przesyłkę. Staramy się by przesyłki nie
+        zawierały dodatkowych opłat, lecz mogą takie zawierać.
       </p>
       <DeliveryFieldGrid delivery={delivery} set={set} />
     </div>

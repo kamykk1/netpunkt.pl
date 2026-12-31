@@ -82,6 +82,7 @@ const EMPTY_FORM = {
   shop_promoted: false,
   shop_promoted_sort: '',
   allow_points_payment: true,
+  auto_points_price: true,
 };
 
 function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }) {
@@ -139,6 +140,7 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
         ? Number(form.shop_promoted_sort) || 1
         : null,
       allow_points_payment: isMarketplace ? form.allow_points_payment !== false : true,
+      auto_points_price: isMarketplace ? form.auto_points_price !== false : true,
     });
   };
 
@@ -162,6 +164,10 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
       set('aliexpress_url', data.aliexpress_url || (portal === 'aliexpress' ? data.source_url : ''));
       set('external_item_id', data.external_item_id || '');
       set('source_price_text', data.source_price_text || '');
+      if (data.suggested_points_price) {
+        set('points_price', data.suggested_points_price);
+        set('auto_points_price', true);
+      }
       set('source_portal', data.source_portal || portal);
       set('gallery_images', JSON.stringify(data.gallery_images || [], null, 2));
       setGalleryImageMeta(parseGalleryImageMeta(data.gallery_image_meta));
@@ -381,7 +387,13 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
       )}
 
       {isMarketplace && (
-        <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50/60">
+        <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50/60 space-y-3">
+          <AdminSwitch
+            label="Automatyczna cena netPunktów (+ opłata serwisowa)"
+            description="Przelicz z ceny źródłowej przy imporcie/synchronizacji; wyłącz, by ustawić stałą cenę ręcznie"
+            checked={form.auto_points_price !== false}
+            onCheckedChange={(v) => set('auto_points_price', v)}
+          />
           <AdminSwitch
             label="Zapłata netPunktami za ten produkt"
             description="Wyłącz, jeśli produkt ma być tylko informacyjny lub obsługiwany ręcznie"

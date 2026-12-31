@@ -35,6 +35,8 @@ function StatusBadge({ status }) {
 function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
   const [status, setStatus] = useState(order?.status || 'pending');
   const [adminNote, setAdminNote] = useState(order?.admin_note || '');
+  const [statusMessage, setStatusMessage] = useState(order?.status_message || '');
+  const [trackingUrl, setTrackingUrl] = useState(order?.tracking_url || '');
   const [saving, setSaving] = useState(false);
 
   if (!order) return null;
@@ -42,7 +44,12 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onUpdateStatus(order.id, status, adminNote);
+      await onUpdateStatus(order.id, {
+        status,
+        admin_note: adminNote,
+        status_message: statusMessage,
+        tracking_url: trackingUrl,
+      });
       onClose();
     } finally {
       setSaving(false);
@@ -153,13 +160,34 @@ function OrderDetailDialog({ order, onClose, onUpdateStatus }) {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-slate-500">Notatka admina (opcjonalna)</label>
+            <label className="text-sm text-slate-500">Komunikat dla użytkownika</label>
+            <Textarea
+              value={statusMessage}
+              onChange={(e) => setStatusMessage(e.target.value)}
+              placeholder="Np. Paczka w drodze, oczekujemy na kuriera…"
+              className="bg-white border-purple-200 text-slate-900 resize-none"
+              rows={2}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm text-slate-500">Link śledzenia przesyłki</label>
+            <Input
+              value={trackingUrl}
+              onChange={(e) => setTrackingUrl(e.target.value)}
+              placeholder="https://..."
+              className="bg-white border-purple-200 text-slate-900"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm text-slate-500">Notatka wewnętrzna (tylko admin)</label>
             <Textarea
               value={adminNote}
               onChange={e => setAdminNote(e.target.value)}
-              placeholder="Np. kod vouchera, numer śledzenia..."
+              placeholder="Np. kod u dostawcy, kontakt do kuriera…"
               className="bg-white border-purple-200 text-slate-900 resize-none"
-              rows={3}
+              rows={2}
             />
           </div>
 
@@ -191,31 +219,42 @@ export default function AdminOrdersManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, status, adminNote }) =>
+    mutationFn: ({ id, status, admin_note, status_message, tracking_url }) =>
       base44.entities.ShopOrder.update(id, {
         status,
-        admin_note: adminNote,
+        admin_note,
+        status_message: status_message?.trim() || null,
+        tracking_url: tracking_url?.trim() || null,
+        updated_date: new Date().toISOString(),
         ...(status === 'completed' || status === 'cancelled' ? { completed_date: new Date().toISOString() } : {}),
       }),
     onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: ['shopOrders'] });
-      toast.success('Status zamówienia zaktualizowany!');
+      toast.success('Zamówienie zaktualizowane!');
       if (data?.user_id) {
-        const statusLabels = { processing: 'W realizacji', completed: 'Zrealizowane', cancelled: 'Anulowane' };
-        const label = statusLabels[data.status];
-        if (label) {
-          await sendNotification({
-            userId: data.user_id,
-            userEmail: data.user_email,
-            type: 'order_update',
-            title: `Zamówienie ${label.toLowerCase()}`,
-            message: data.admin_note
-              ? `Twoje zamówienie "${data.product_name}" zmieniło status na: ${label}. Notatka: ${data.admin_note}`
-              : `Twoje zamówienie "${data.product_name}" zmieniło status na: ${label}.`,
-            referenceId: data.id,
-            referenceType: 'shop_order',
-          });
-        }
+        const statusLabels = {
+          pending: 'oczekuje',
+          processing: 'w realizacji',
+          completed: 'zrealizowane',
+          cancelled: 'anulowane',
+          awaiting_payment: 'oczekuje na płatność',
+        };
+        const label = statusLabels[data.status] || data.status;
+        const parts = [
+          `Zamówienie „${data.product_name}” — status: ${label}.`,
+        ];
+        if (data.status_message) parts.push(data.status_message);
+        if (data.tracking_url) parts.push(`Śledzenie: ${data.tracking_url}`);
+        await sendNotification({
+          userId: data.user_id,
+          userEmail: data.user_email,
+          type: 'order_update',
+          title: 'Aktualizacja zamówienia',
+          message: parts.join(' '),
+          referenceId: data.id,
+          referenceType: 'shop_order',
+          sendEmail: true,
+        });
       }
     },
   });
@@ -332,9 +371,7 @@ export default function AdminOrdersManager() {
         <OrderDetailDialog
           order={selectedOrder}
           onClose={() => setSelectedOrder(null)}
-          onUpdateStatus={(id, status, adminNote) =>
-            updateMutation.mutateAsync({ id, status, adminNote })
-          }
+          onUpdateStatus={(id, payload) => updateMutation.mutateAsync({ id, ...payload })}
         />
       )}
     </div>

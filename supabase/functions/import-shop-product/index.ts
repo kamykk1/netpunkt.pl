@@ -12,6 +12,7 @@ import {
   enrichMarketplaceProductMedia,
   loadShopMediaSyncOptions,
 } from "../_shared/shopProductMediaSync.ts";
+import { computeMarketplacePointsPrice, loadMarketplacePricingSettings } from "../_shared/marketplaceShopPricing.ts";
 
 const methods = "POST, OPTIONS";
 
@@ -88,6 +89,13 @@ Deno.serve(async (req) => {
       mirrorImages: body.mirror_images !== false,
     });
 
+    let suggested_points_price: number | null = null;
+    if (draft.source_price_text) {
+      const pricing = await loadMarketplacePricingSettings(service);
+      const computed = computeMarketplacePointsPrice(draft.source_price_text, pricing);
+      suggested_points_price = computed?.points ?? null;
+    }
+
     return new Response(
       JSON.stringify({
         ok: true,
@@ -97,6 +105,7 @@ Deno.serve(async (req) => {
         image_url: enriched.image_url,
         gallery_images: enriched.gallery_images,
         gallery_image_meta: enriched.gallery_image_meta,
+        suggested_points_price,
         source_url: draft.source_url,
         source_portal: draft.source_portal,
         external_item_id: draft.external_item_id,
