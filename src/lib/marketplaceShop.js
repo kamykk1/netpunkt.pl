@@ -34,6 +34,51 @@ export function parseGalleryImages(raw) {
   return [];
 }
 
+/** @param {unknown} raw jsonb metadanych galerii */
+export function parseGalleryImageMeta(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((m) => m && typeof m === 'object' && typeof m.url === 'string')
+    .map((m) => ({
+      url: m.url,
+      caption_pl: typeof m.caption_pl === 'string' ? m.caption_pl : '',
+      texts_pl: Array.isArray(m.texts_pl) ? m.texts_pl.filter((t) => typeof t === 'string') : [],
+    }));
+}
+
+async function postSyncShopProductMedia(body) {
+  const { data: session } = await supabase.auth.getSession();
+  if (!session?.session?.access_token) throw new Error('Zaloguj się');
+
+  const url = await buildFunctionsUrl('/functions/v1/sync-shop-product-media');
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: supabaseAuthHeaders(session.session.access_token),
+    body: JSON.stringify(body),
+  });
+  const { data: json, parseError } = await readFunctionsJson(res);
+  if (parseError) throw new Error(parseError);
+  if (!res.ok) throw new Error(json?.error || `Błąd synchronizacji (${res.status})`);
+  return json;
+}
+
+/** Admin: pełna synchronizacja zdjęć i tłumaczeń ze źródła. */
+export async function syncShopProductMediaAdmin(productId) {
+  if (!productId) throw new Error('Brak ID produktu');
+  return postSyncShopProductMedia({ product_id: productId });
+}
+
+/** Zalogowany użytkownik: odśwież zdjęcia gdy są zewnętrzne lub przeterminowane (max raz na tydzień). */
+export async function ensureShopProductMedia(productId) {
+  if (!productId) return { skipped: true };
+  try {
+    return await postSyncShopProductMedia({ product_id: productId, ensure: true });
+  } catch (e) {
+    console.warn('ensureShopProductMedia:', e?.message || e);
+    return { error: true };
+  }
+}
+
 /**
  * Pobiera tytuł, opis i zdjęcia ze strony portalu (tylko admin / moderator).
  */

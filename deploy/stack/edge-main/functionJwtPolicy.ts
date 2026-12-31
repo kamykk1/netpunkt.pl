@@ -15,6 +15,7 @@ export const FUNCTION_VERIFY_JWT: Record<string, boolean> = {
   "proxy-comperialead": true,
   "proxy-shop-purchase": true,
   "import-shop-product": true,
+  "sync-shop-product-media": true,
   "shop-stripe-webhook": false,
   "proxy-sp-products": true,
   "proxy-td-products": true,
