@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { refreshNbpFxInSettings } from "../_shared/nbpFxRates.ts";
-import { syncShopProductPriceById } from "../_shared/shopProductMediaSync.ts";
+import { syncShopProductPriceById } from "../_shared/shopProductPriceSync.ts";
 import { normalizePortal, type MarketplacePortal } from "../_shared/marketplaceProductImport.ts";
 
 const methods = "POST, OPTIONS";

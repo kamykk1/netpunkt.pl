@@ -23,12 +23,21 @@ else
   echo "BRAK pliku — vps-git-sync.sh main"
 fi
 
+echo "=== Edge: heavySync w routerze ==="
+grep -n "sync-shop-product-prices" "$ROOT/deploy/stack/edge-main/index.ts" 2>/dev/null || echo "Brak wpisu heavySync — pull main"
+
+echo "=== Lekki moduł cen (bez media sync) ==="
+[[ -f "$ROOT/supabase/functions/_shared/shopProductPriceSync.ts" ]] && echo "OK: shopProductPriceSync.ts" || echo "BRAK — pull main + update-vps"
+
 echo "=== Ostatnie logi edge (szukaj sync-shop-product-prices) ==="
 if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx netpunkt-edge; then
-  docker logs netpunkt-edge --tail 40 2>&1 | grep -E 'sync-shop-product-prices|edge dispatch' || docker logs netpunkt-edge --tail 15 2>&1
+  docker logs netpunkt-edge --tail 80 2>&1 | grep -E 'sync-shop-product-prices|edge dispatch|shop_product' || docker logs netpunkt-edge --tail 20 2>&1
 else
   echo "Brak kontenera netpunkt-edge"
 fi
+
+echo "=== Recreate edge (ładuje nowy kod funkcji) ==="
+echo "sudo bash $ROOT/deploy/update-vps.sh  # lub: docker compose -f $STACK_DIR/docker-compose.yml up -d --force-recreate edge"
 
 echo "=== Ponów run (z body odpowiedzi) ==="
 bash "$ROOT/deploy/run-shop-prices-sync-vps.sh" || true
