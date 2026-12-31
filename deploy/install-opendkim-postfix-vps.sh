@@ -49,6 +49,8 @@ if [[ ! -f "$KEY_DIR/${SELECTOR}.private" ]]; then
   opendkim-genkey -b 2048 -d "$DOMAIN" -D "$KEY_DIR" -s "$SELECTOR" -v
 fi
 chown -R opendkim:opendkim /etc/opendkim/keys
+chmod 750 "/etc/opendkim/keys/${DOMAIN}"
+chmod 600 "$KEY_DIR/${SELECTOR}.private" 2>/dev/null || true
 
 cat >/etc/opendkim/KeyTable <<EOF
 ${SELECTOR}._domainkey.${DOMAIN} ${DOMAIN}:${SELECTOR}:${KEY_DIR}/${SELECTOR}.private
@@ -64,17 +66,23 @@ localhost
 ${DOMAIN}
 EOF
 
+chown opendkim:opendkim /etc/opendkim/KeyTable /etc/opendkim/SigningTable /etc/opendkim/TrustedHosts
+chmod 644 /etc/opendkim/KeyTable /etc/opendkim/SigningTable /etc/opendkim/TrustedHosts
+
+mkdir -p /run/opendkim
+chown opendkim:opendkim /run/opendkim
+
 cat >/etc/opendkim.conf <<'EOF'
 Syslog                  yes
 UMask                   002
-UserID                  opendkim
+UserID                  opendkim:opendkim
+PidFile                 /run/opendkim/opendkim.pid
 Socket                  inet:8891@127.0.0.1
 Canonicalization        relaxed/simple
 Mode                    sv
 SubDomains              no
-AutoRestart             yes
-AutoRestartRate         10/1M
-Background              yes
+# systemd: Background yes powoduje timeout przy starcie usługi
+Background              no
 DNSTimeout              5
 SignatureAlgorithm      rsa-sha256
 KeyTable                /etc/opendkim/KeyTable
@@ -120,7 +128,7 @@ fi
 echo ""
 echo "2) DKIM (TXT na nazwie ${SELECTOR}._domainkey.${DOMAIN}):"
 if [[ -f "$KEY_DIR/${SELECTOR}.txt" ]]; then
-  grep -oP '(?<=").*(?=")' "$KEY_DIR/${SELECTOR}.txt" 2>/dev/null | tr -d '\n' | fold -s -w 72 || cat "$KEY_DIR/${SELECTOR}.txt"
+  cat "$KEY_DIR/${SELECTOR}.txt"
   echo ""
 else
   echo "   (brak pliku ${SELECTOR}.txt — sprawdź $KEY_DIR)"
