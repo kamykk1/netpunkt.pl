@@ -45,6 +45,14 @@ export const EMAIL_TEMPLATE_EXTRA_PLACEHOLDERS = {
     { tag: '{{previous_level}}', label: 'Poprzedni poziom członkostwa' },
     { tag: '{{benefits}}', label: 'Skrót korzyści po awansie' },
   ],
+  shop_weekly_digest: [
+    { tag: '{{digest_title}}', label: 'Tytuł digestu' },
+    { tag: '{{digest_message}}', label: 'Krótki opis tygodnia' },
+    { tag: '{{product_list}}', label: 'Lista produktów (HTML)' },
+    { tag: '{{product_names}}', label: 'Nazwy produktów (tekst, max 5)' },
+    { tag: '{{shop_url}}', label: 'Link do /Shop' },
+    { tag: '{{cta_block}}', label: 'Przycisk CTA (HTML)' },
+  ],
   shop_product_alert: [
     { tag: '{{alert_title}}', label: 'Tytuł powiadomienia (np. dostępność, spadek ceny)' },
     { tag: '{{alert_message}}', label: 'Treść komunikatu' },

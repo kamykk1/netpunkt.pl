@@ -517,12 +517,22 @@ export default function AdminShopManager() {
     queryFn: () => base44.entities.SiteSettings.list(),
   });
   const marketplacePointsGlobal = settings.find((s) => s.setting_key === 'shop_marketplace_points_enabled')?.setting_value !== 'false';
+  const digestEmailEnabled = settings.find((s) => s.setting_key === 'shop_weekly_digest_send_email')?.setting_value !== 'false';
 
   const marketplaceSettingMutation = useMutation({
     mutationFn: (enabled) => upsertSiteSetting('shop_marketplace_points_enabled', String(enabled), 'shop'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
       toast.success('Zapisano ustawienie płatności punktami (portale).');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const digestEmailMutation = useMutation({
+    mutationFn: (enabled) => upsertSiteSetting('shop_weekly_digest_send_email', String(enabled), 'shop'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['siteSettings'] });
+      toast.success('Zapisano ustawienie e-maili digestu sklepu.');
     },
     onError: (e) => toast.error(e.message),
   });
@@ -640,6 +650,14 @@ export default function AdminShopManager() {
             checked={marketplacePointsGlobal}
             onCheckedChange={(v) => marketplaceSettingMutation.mutate(v)}
             disabled={marketplaceSettingMutation.isPending}
+          />
+          <AdminSwitch
+            className="mt-4"
+            label="Digest tygodniowy: wysyłaj e-mail"
+            description="Cron poniedziałek 08:00 — oprócz powiadomienia in-app; szablon shop_weekly_digest w Szablony e-mail. Szanuje email_notifications użytkownika."
+            checked={digestEmailEnabled}
+            onCheckedChange={(v) => digestEmailMutation.mutate(v)}
+            disabled={digestEmailMutation.isPending}
           />
         </CardContent>
       </Card>
