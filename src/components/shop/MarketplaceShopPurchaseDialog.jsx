@@ -16,6 +16,7 @@ import NetPunktAmount from '@/components/NetPunktAmount.jsx';
 import { getProductSourceUrl, MARKETPLACE_PORTAL_LABELS } from '@/lib/marketplaceShop';
 import ShopProductGallery from '@/components/shop/ShopProductGallery.jsx';
 import ShopPriceDisplay from '@/components/shop/ShopPriceDisplay.jsx';
+import ShopProductPriceTrend from '@/components/shop/ShopProductPriceTrend.jsx';
 import { getEffectiveShopPlnPrice, getEffectiveShopPointsPrice } from '@/lib/marketplaceShopPricing';
 
 const fieldClass = 'bg-white border-2 border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-purple-500';
@@ -167,6 +168,8 @@ export default function MarketplaceShopPurchaseDialog({
               <NetPunktAmount value={balance} numberClassName="font-semibold" />
             </p>
           </div>
+
+          <ShopProductPriceTrend productId={product.id} compact />
 
           {!opts.allowsPoints && (
             <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
