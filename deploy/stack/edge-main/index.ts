@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
   const envVarsObj = { ...Deno.env.toObject(), SUPABASE_FUNCTION_SLUG: serviceName };
   const envVars = Object.keys(envVarsObj).map((k) => [k, envVarsObj[k]]);
 
-  const heavySync = serviceName === "cashback-sync";
+  const heavySync = serviceName === "cashback-sync" || serviceName === "sync-shop-product-prices";
   const callWorker = async (r: Request, retriesLeft = MAX_WORKER_RETRIES): Promise<Response> => {
     const retryReq = retriesLeft > 0 ? r.clone() : null;
     try {
