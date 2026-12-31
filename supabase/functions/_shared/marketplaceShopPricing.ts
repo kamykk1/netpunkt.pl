@@ -1,5 +1,7 @@
 /** Wycena produktów portali: cena źródłowa → PLN → netPunkty + opłata serwisowa. */
 
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
 export type MarketplacePricingSettings = {
   pointRate: number;
   serviceFeePercent: number;
@@ -52,7 +54,7 @@ export function computeMarketplacePointsPrice(
 }
 
 export async function loadMarketplacePricingSettings(
-  service: { from: (t: string) => { select: (s: string) => { in: (k: string, v: string[]) => Promise<{ data?: { setting_key: string; setting_value: string }[] }> } } } },
+  service: SupabaseClient,
 ): Promise<MarketplacePricingSettings> {
   const { data } = await service
     .from("site_settings")
