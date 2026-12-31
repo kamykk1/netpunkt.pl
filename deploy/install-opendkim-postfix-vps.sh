@@ -49,6 +49,8 @@ if [[ ! -f "$KEY_DIR/${SELECTOR}.private" ]]; then
   opendkim-genkey -b 2048 -d "$DOMAIN" -D "$KEY_DIR" -s "$SELECTOR" -v
 fi
 chown -R opendkim:opendkim /etc/opendkim/keys
+chmod 750 "/etc/opendkim/keys/${DOMAIN}"
+chmod 600 "$KEY_DIR/${SELECTOR}.private" 2>/dev/null || true
 
 cat >/etc/opendkim/KeyTable <<EOF
 ${SELECTOR}._domainkey.${DOMAIN} ${DOMAIN}:${SELECTOR}:${KEY_DIR}/${SELECTOR}.private
@@ -64,17 +66,23 @@ localhost
 ${DOMAIN}
 EOF
 
+chown opendkim:opendkim /etc/opendkim/KeyTable /etc/opendkim/SigningTable /etc/opendkim/TrustedHosts
+chmod 644 /etc/opendkim/KeyTable /etc/opendkim/SigningTable /etc/opendkim/TrustedHosts
+
+mkdir -p /run/opendkim
+chown opendkim:opendkim /run/opendkim
+
 cat >/etc/opendkim.conf <<'EOF'
 Syslog                  yes
 UMask                   002
-UserID                  opendkim
+UserID                  opendkim:opendkim
+PidFile                 /run/opendkim/opendkim.pid
 Socket                  inet:8891@127.0.0.1
 Canonicalization        relaxed/simple
 Mode                    sv
 SubDomains              no
-AutoRestart             yes
-AutoRestartRate         10/1M
-Background              yes
+# systemd: Background yes powoduje timeout przy starcie usługi
+Background              no
 DNSTimeout              5
 SignatureAlgorithm      rsa-sha256
 KeyTable                /etc/opendkim/KeyTable
@@ -98,8 +106,30 @@ for line in \
   fi
 done
 
+FIX_SERVICE="$ROOT/deploy/fix-opendkim-service-vps.sh"
+if [[ -x "$FIX_SERVICE" ]]; then
+  bash "$FIX_SERVICE"
+else
+  mkdir -p /etc/systemd/system/opendkim.service.d
+  cat >/etc/systemd/system/opendkim.service.d/override.conf <<'OVR'
+[Service]
+Type=simple
+TimeoutStartSec=120
+OVR
+  systemctl daemon-reload
+fi
+
 systemctl enable opendkim
-systemctl restart opendkim
+if ! opendkim -n -x /etc/opendkim.conf 2>/tmp/opendkim-test.log; then
+  echo "OpenDKIM konfiguracja — błąd (opendkim -n):" >&2
+  cat /tmp/opendkim-test.log >&2
+  exit 1
+fi
+if ! systemctl restart opendkim; then
+  echo "opendkim nie wystartował — journalctl -xeu opendkim.service" >&2
+  journalctl -xeu opendkim.service --no-pager -n 30 >&2 || true
+  exit 1
+fi
 systemctl restart postfix
 
 PUB_IP=""
@@ -118,10 +148,15 @@ else
   echo "   v=spf1 ip4:TWOJ_PUBLICZNY_IP_VPS ~all"
 fi
 echo ""
-echo "2) DKIM (TXT na nazwie ${SELECTOR}._domainkey.${DOMAIN}):"
+echo "2) DKIM (TXT na nazwie ${SELECTOR}._domainkey.${DOMAIN} w Simply):"
 if [[ -f "$KEY_DIR/${SELECTOR}.txt" ]]; then
-  grep -oP '(?<=").*(?=")' "$KEY_DIR/${SELECTOR}.txt" 2>/dev/null | tr -d '\n' | fold -s -w 72 || cat "$KEY_DIR/${SELECTOR}.txt"
+  cat "$KEY_DIR/${SELECTOR}.txt"
   echo ""
+  echo "   --- jedna linia do wklejenia w Simply (pole Wartość) ---"
+  sed -n 's/.*( "\(.*\)" )/\1/p' "$KEY_DIR/${SELECTOR}.txt" 2>/dev/null \
+    | tr -d '\n' | sed 's/"[[:space:]]*"//g' || true
+  echo ""
+  echo "   (albo: grep -oP 'v=DKIM1[^"]+' $KEY_DIR/${SELECTOR}.txt | tr -d '\\n')"
 else
   echo "   (brak pliku ${SELECTOR}.txt — sprawdź $KEY_DIR)"
 fi
