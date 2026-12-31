@@ -4,10 +4,15 @@
 
 ## 1. Kod + build
 
+**Nie używaj `git pull` w `/opt/netpunkt-src`** — przy lokalnych commitach na VPS dostaniesz „divergent branches”. Zamiast tego:
+
 ```bash
 sudo bash /opt/netpunkt-src/deploy/vps-git-sync.sh main
+# albo tylko:
 sudo bash /opt/netpunkt-src/deploy/update-vps.sh
 ```
+
+(`update-vps.sh` robi `fetch` + `reset --hard` tak jak sync.)
 
 Jeśli `vps-install-service-crons.sh: No such file` — **zawsze najpierw krok 1** (stary checkout).
 

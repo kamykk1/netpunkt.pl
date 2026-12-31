@@ -27,25 +27,20 @@ async function digestEmailEnabled(service: SupabaseClient): Promise<boolean> {
   return raw !== "false" && raw !== "0";
 }
 
+type DigestMailResult = { status: "sent" | "skipped" | "failed"; error?: string };
+
 async function sendDigestEmailToUser(
   service: SupabaseClient,
   userId: string,
   profile: ProfileRow | null,
   digest: { title: string; message: string; productNames: string[]; shopUrl: string },
-): Promise<"sent" | "skipped" | "failed"> {
-  if (profile?.email_notifications === false) return "skipped";
+  mailTpl: { subject: string; body: string },
+): Promise<DigestMailResult> {
+  if (profile?.email_notifications === false) return { status: "skipped" };
 
   const { data: authData, error } = await service.auth.admin.getUserById(userId);
   const email = authData?.user?.email;
-  if (error || !email) return "skipped";
-
-  const { subject: subjectTpl, body: bodyTpl } = await loadShopWeeklyDigestEmail(service, {
-    title: digest.title,
-    message: digest.message,
-    productNames: digest.productNames,
-    shopUrl: digest.shopUrl,
-    ctaLabel: "Przejdź do sklepu",
-  });
+  if (error || !email) return { status: "skipped" };
 
   const siteUrl = siteUrlFromEnv();
   const level = profile?.membership_level ?? 1;
@@ -61,10 +56,11 @@ async function sendDigestEmailToUser(
     referral_code: profile?.referral_code || "",
   };
 
-  const html = sanitizeCampaignEmailHtml(applyEmailPlaceholders(bodyTpl, vars));
-  const subject = applyEmailPlaceholders(subjectTpl, vars);
+  const html = sanitizeCampaignEmailHtml(applyEmailPlaceholders(mailTpl.body, vars));
+  const subject = applyEmailPlaceholders(mailTpl.subject, vars);
   const mail = await sendCampaignEmail(email, subject, html);
-  return mail.ok ? "sent" : "failed";
+  if (mail.ok) return { status: "sent" };
+  return { status: "failed", error: mail.error || "send failed" };
 }
 
 /** Cotygodniowy digest: in-app + opcjonalnie e-mail (Resend/SMTP). */
@@ -75,6 +71,7 @@ export async function runShopWeeklyDigest(service: SupabaseClient): Promise<{
   emails_sent?: number;
   emails_skipped?: number;
   emails_failed?: number;
+  email_error_sample?: string;
 }> {
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const { data: newProducts } = await service
@@ -107,6 +104,17 @@ export async function runShopWeeklyDigest(service: SupabaseClient): Promise<{
   let emailsSent = 0;
   let emailsSkipped = 0;
   let emailsFailed = 0;
+  let emailErrorSample: string | undefined;
+
+  const mailTpl = sendEmail
+    ? await loadShopWeeklyDigestEmail(service, {
+      title,
+      message,
+      productNames,
+      shopUrl,
+      ctaLabel: "Przejdź do sklepu",
+    })
+    : null;
 
   for (const u of users || []) {
     await service.from("notifications").insert({
@@ -119,16 +127,22 @@ export async function runShopWeeklyDigest(service: SupabaseClient): Promise<{
       is_read: false,
     });
 
-    if (sendEmail) {
+    if (sendEmail && mailTpl) {
       const result = await sendDigestEmailToUser(service, u.id, u, {
         title,
         message,
         productNames,
         shopUrl,
-      });
-      if (result === "sent") emailsSent += 1;
-      else if (result === "skipped") emailsSkipped += 1;
-      else emailsFailed += 1;
+      }, mailTpl);
+      if (result.status === "sent") emailsSent += 1;
+      else if (result.status === "skipped") emailsSkipped += 1;
+      else {
+        emailsFailed += 1;
+        if (result.error && !emailErrorSample) {
+          emailErrorSample = result.error.slice(0, 220);
+          console.warn("shop weekly digest email", emailErrorSample);
+        }
+      }
     }
   }
 
@@ -138,5 +152,6 @@ export async function runShopWeeklyDigest(service: SupabaseClient): Promise<{
     emails_sent: sendEmail ? emailsSent : 0,
     emails_skipped: sendEmail ? emailsSkipped : 0,
     emails_failed: sendEmail ? emailsFailed : 0,
+    ...(emailErrorSample ? { email_error_sample: emailErrorSample } : {}),
   };
 }
