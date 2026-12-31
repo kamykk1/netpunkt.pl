@@ -91,7 +91,21 @@ SEND_TEST=1 TEST_EMAIL=twoj@gmail.com sudo bash /opt/netpunkt-src/deploy/verify-
 - Digest: `run-shop-weekly-digest-vps.sh`
 - Logi Postfix: `journalctl -u postfix -n 50`
 
-## 6. Najczęstsze błędy (Gmail → spam)
+## 6. Odbiorcy `@twoja-domena.pl` — deferred w logach
+
+Postfix nasłuchuje tylko na **127.0.0.1** (`loopback-only`). Wiadomości **wysłane** na zewnętrzne skrzynki (Gmail, o2.pl) mają w logu `status=sent`.
+
+Gdy w bazie są konta z e-mailem `kontakt@netpunkt.pl` / `test@netpunkt.pl`, Postfix próbuje dostarczyć je przez **publiczne IP:25** i dostaniesz:
+
+`status=deferred (connect to netpunkt.pl[IP]:25: Connection refused)`
+
+Edge nadal zwróci `emails_sent` (wiadomość przyjęta do kolejki lokalnej). To **nie** oznacza dostawy na skrzynkę `@netpunkt.pl` — nie ma u nas serwera poczty przychodzącej.
+
+- Testy i digest: używaj **zewnętrznych** adresów (np. `p.kamecki@o2.pl`, Gmail).
+- Kolejka: `sudo mailq` → podpowiedź: `sudo bash deploy/warn-postfix-mailq-deferred-vps.sh`
+- Opcjonalnie wyczyść zawieszone: `sudo postsuper -d ALL deferred`
+
+## 7. Najczęstsze błędy (Gmail → spam)
 
 - Brak **SPF** z `ip4:` Twojego VPS (przy wysyłce bezpośrednio)
 - Brak **DKIM** lub zły selector w DNS
