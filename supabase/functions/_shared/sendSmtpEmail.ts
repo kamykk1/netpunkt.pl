@@ -21,7 +21,7 @@ export async function sendSmtpEmail(
     return { ok: false, error: "Brak SMTP_HOST" };
   }
 
-  const port = Number(Deno.env.get("SMTP_PORT") || "587");
+  const port = Number(Deno.env.get("SMTP_PORT") || "25");
   const user = Deno.env.get("SMTP_USER")?.trim() || "";
   const pass = Deno.env.get("SMTP_PASS")?.trim() || "";
   const secure = port === 465;
@@ -33,7 +33,11 @@ export async function sendSmtpEmail(
       port,
       secure,
       auth: user && pass ? { user, pass } : undefined,
+      // Lokalny Postfix (127.0.0.1:25) — bez STARTTLS; domyślne 587 zamyka połączenie.
+      requireTLS: !localRelay,
+      ignoreTLS: localRelay && port === 25,
       tls: localRelay ? { rejectUnauthorized: false } : undefined,
+      connectionTimeout: 15_000,
     });
     await transport.sendMail({
       from,
