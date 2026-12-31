@@ -1,15 +1,29 @@
 #!/usr/bin/env bash
-# Smoke: zamówienia sklepu, lejek, edge sync cen.
+# Smoke: edge sklepu (401 na zły secret cen, OPTIONS na media).
 #   BASE_URL=https://netpunkt.pl bash deploy/verify-shop-orders-flow-vps.sh
+# Na VPS bez publicznego URL: ustaw BASE_URL z PUBLIC_ORIGIN w deploy/stack/.env
 set -euo pipefail
-BASE_URL="${BASE_URL:-https://netpunkt.pl}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENV_FILE="${NETPUNKT_STACK_ENV:-$ROOT/deploy/stack/.env}"
+if [[ -f "$ENV_FILE" ]]; then
+  # shellcheck source=/dev/null
+  set -a; source "$ENV_FILE"; set +a
+fi
+BASE_URL="${BASE_URL:-${PUBLIC_ORIGIN:-https://netpunkt.pl}}"
+BASE_URL="${BASE_URL%/}"
 
-curl -sS -o /dev/null -w "sync_prices=%{http_code}\n" -X POST \
+code_prices="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
   "${BASE_URL}/functions/v1/sync-shop-product-prices" \
-  -H "x-shop-prices-secret: invalid"
-# oczekiwane 401
+  -H "x-shop-prices-secret: invalid")"
+echo "sync_prices=${code_prices} (oczekiwane 401)"
 
-curl -sS -o /dev/null -w "sync_media_OPTIONS=%{http_code}\n" -X OPTIONS \
-  "${BASE_URL}/functions/v1/sync-shop-product-media"
+code_media="$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS \
+  "${BASE_URL}/functions/v1/sync-shop-product-media")"
+echo "sync_media_OPTIONS=${code_media}"
 
-echo "OK: endpointy sklepu odpowiadają (szczegóły zamówień — profil #shop-orders po migracji)."
+if [[ "$code_prices" != "401" ]]; then
+  echo "Nieoczekiwany kod sync-shop-product-prices (chciano 401)." >&2
+  exit 1
+fi
+
+echo "OK: endpointy sklepu odpowiadają."
