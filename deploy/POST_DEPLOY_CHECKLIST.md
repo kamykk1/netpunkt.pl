@@ -205,7 +205,7 @@ Ręcznie: profil `#shop-orders` / `#shop-watches`, admin zamówień (CSV, status
 
 Maile statusów zamówień (`shop_order_status`, migracja `20261231210000`) i alertów watch / lista życzeń (`shop_product_alert`, migracja `20261231230000`; kolejka `20261231220000`): **Admin → Szablony e-mail**, Resend lub SMTP (`verify-transactional-email-vps.sh`). Cron `run-shop-alert-emails-vps.sh` (co 15 min) lub pole `alert_emails` w odpowiedzi `sync-shop-product-prices`.
 
-Cotygodniowy digest (pon 08:00, `run-shop-weekly-digest-vps.sh`): in-app + opcjonalnie e-mail (`shop_weekly_digest`, `shop_weekly_digest_send_email` w ustawieniach sklepu w adminie, migracja `20261231240000`). Gdy JSON ma `emails_failed` > 0: `verify-transactional-email-vps.sh` (Resend/SMTP w `deploy/stack/.env`, potem `update-vps.sh`).
+Cotygodniowy digest (pon 08:00, `run-shop-weekly-digest-vps.sh`): in-app + opcjonalnie e-mail (`shop_weekly_digest`, `shop_weekly_digest_send_email` w ustawieniach sklepu w adminie, migracja `20261231240000`). Gdy JSON ma `emails_failed` > 0: `verify-transactional-email-vps.sh` (Resend/SMTP w `deploy/stack/.env`, potem `update-vps.sh`). Po udanym `emails_sent` na zewnętrzne skrzynki (np. o2.pl) sprawdź DNS: `verify-spf-dkim-dns-vps.sh`; adresy `*@netpunkt.pl` w logu Postfix mogą być `deferred` — patrz `deploy/docs/SMTP-DNS-VPS.md` §6.
 
 Na VPS **nie** `git pull` w `/opt/netpunkt-src` — użyj `vps-git-sync.sh main` lub `update-vps.sh` (reset do origin).
 

@@ -78,6 +78,21 @@ PY
     echo "  sudo bash $ROOT/deploy/verify-transactional-email-vps.sh" >&2
     echo "  PATRZ: deploy/stack/email-outbound.env.example + update-vps.sh" >&2
   fi
+  sent="$(python3 - <<'PY'
+import json
+try:
+    d = json.load(open("/tmp/netpunkt-shop-digest.json"))
+    print(int(d.get("emails_sent") or 0))
+except Exception:
+    print(0)
+PY
+)"
+  if [[ "${sent:-0}" -gt 0 ]]; then
+    echo "Digest: emails_sent=$sent (sprawdź też kolejkę Postfix dla adresów @domena serwera)."
+    if [[ -x "$ROOT/deploy/warn-postfix-mailq-deferred-vps.sh" ]]; then
+      bash "$ROOT/deploy/warn-postfix-mailq-deferred-vps.sh" || true
+    fi
+  fi
 fi
 
 echo "send-shop-weekly-digest OK"
