@@ -302,6 +302,14 @@ export default function AdminOrdersManager() {
           referenceType: 'shop_order',
           link: '/Profile#shop-orders',
           sendEmail: true,
+          shopOrderEmail: {
+            productName: data.product_name,
+            status: data.status,
+            statusMessage: data.status_message,
+            trackingUrl: data.tracking_url,
+            trackingCarrier: data.tracking_carrier,
+            orderId: data.id,
+          },
         });
       }
     },

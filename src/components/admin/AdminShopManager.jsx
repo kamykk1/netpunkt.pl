@@ -27,6 +27,7 @@ import {
   syncShopProductMediaAdmin,
 } from '@/lib/marketplaceShop';
 import AdminShopAnalytics from '@/components/admin/AdminShopAnalytics.jsx';
+import AdminShopPriceHistoryCard, { AdminShopPriceHistoryFeed } from '@/components/admin/AdminShopPriceHistory.jsx';
 import { AdminSwitch } from '@/components/admin/AdminToggle';
 import { upsertSiteSetting } from '@/lib/siteSettingsSave';
 
@@ -479,6 +480,13 @@ function ProductForm({ initial, onSave, onCancel, isPending, promotedSlotsUsed }
         </div>
       </div>
 
+      {initial?.id && isMarketplace && (
+        <div className="space-y-2 pt-2">
+          <Label className="text-slate-600 text-sm">Historia synchronizacji cen</Label>
+          <AdminShopPriceHistoryFeed productId={initial.id} limit={15} />
+        </div>
+      )}
+
       <div className="flex gap-3 pt-2">
         <Button type="button" variant="outline" onClick={onCancel} className="flex-1 border-slate-300 text-slate-600 bg-transparent">
           <X className="w-4 h-4 mr-2" /> Anuluj
@@ -637,6 +645,8 @@ export default function AdminShopManager() {
       </Card>
 
       <AdminShopAnalytics variant="marketplace" />
+
+      <AdminShopPriceHistoryCard />
 
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-3">
