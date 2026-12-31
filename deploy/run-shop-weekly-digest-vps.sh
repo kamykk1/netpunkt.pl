@@ -52,4 +52,32 @@ head -c 500 /tmp/netpunkt-shop-digest.json 2>/dev/null; echo
 if [[ "$code" != "200" ]]; then
   exit 1
 fi
+
+if command -v python3 >/dev/null 2>&1 && [[ -f /tmp/netpunkt-shop-digest.json ]]; then
+  failed="$(python3 - <<'PY'
+import json
+try:
+    d = json.load(open("/tmp/netpunkt-shop-digest.json"))
+    print(int(d.get("emails_failed") or 0))
+except Exception:
+    print(0)
+PY
+)"
+  if [[ "${failed:-0}" -gt 0 ]]; then
+    echo "UWAGA: emails_failed=$failed (powiadomienia in-app OK) — Resend/SMTP na edge:" >&2
+    python3 - <<'PY' >&2
+import json
+try:
+    d = json.load(open("/tmp/netpunkt-shop-digest.json"))
+    err = d.get("email_error_sample")
+    if err:
+        print("  ", err[:300])
+except Exception:
+    pass
+PY
+    echo "  sudo bash $ROOT/deploy/verify-transactional-email-vps.sh" >&2
+    echo "  PATRZ: deploy/stack/email-outbound.env.example + update-vps.sh" >&2
+  fi
+fi
+
 echo "send-shop-weekly-digest OK"
