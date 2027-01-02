@@ -24,10 +24,16 @@ run_part() {
   echo "============================================================"
   echo " $title"
   echo "============================================================"
-  if bash "$script"; then
+  local ec=0
+  bash "$script" || ec=$?
+  if [[ "$ec" -eq 0 ]]; then
     echo "OK: $title"
   else
-    echo "UWAGA: $title" >&2
+    echo "UWAGA: $title (kod $ec) — szczegóły w logu powyżej" >&2
+    if [[ "$title" == "Sklep + SMTP" ]]; then
+      echo "  Ponów: sudo bash $script" >&2
+      echo "  Lub: SPF_DKIM_STRICT=0 SHOP_SYNC_STRICT=0 sudo bash $script" >&2
+    fi
     FAIL=1
   fi
 }

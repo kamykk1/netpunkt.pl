@@ -38,17 +38,29 @@ else
   warn "Brak SMTP_HOST"
 fi
 
+edge_smtp=""
 if command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx netpunkt-edge; then
   edge_env="$(docker inspect netpunkt-edge --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null || true)"
   edge_key="$(printf '%s\n' "$edge_env" | grep '^RESEND_API_KEY=' | cut -d= -f2- || true)"
   edge_smtp="$(printf '%s\n' "$edge_env" | grep '^SMTP_HOST=' | cut -d= -f2- || true)"
   if [[ ${#edge_key} -ge 8 ]]; then
     ok "Kontener netpunkt-edge: RESEND_API_KEY"
+    OUTBOUND=1
   fi
   if [[ -n "${edge_smtp// }" ]]; then
     ok "Kontener netpunkt-edge: SMTP_HOST=${edge_smtp}"
-  elif [[ "$OUTBOUND" -eq 1 && ${#edge_key} -lt 8 ]]; then
-    warn "Edge bez SMTP_HOST — update-vps.sh po zmianie .env"
+    OUTBOUND=1
+  fi
+fi
+
+if [[ "$OUTBOUND" -eq 1 && ${#key_file} -lt 8 && -z "${edge_smtp// }" && -z "${smtp_host// }" ]]; then
+  warn "Edge bez SMTP_HOST w docker inspect — update-vps.sh po SMTP_HOST w .env"
+fi
+
+if command -v nc >/dev/null 2>&1 && [[ -z "${edge_smtp// }" || "${smtp_host}" == "localhost" || "${smtp_host}" == "127.0.0.1" ]]; then
+  if nc -z -w 2 127.0.0.1 25 2>/dev/null; then
+    ok "Postfix nasłuchuje 127.0.0.1:25 (lokalny SMTP)"
+    OUTBOUND=1
   fi
 fi
 

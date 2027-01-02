@@ -9,11 +9,12 @@
 #   SEND_SMTP_TEST=1 TEST_EMAIL=twoj@gmail.com  — test wysyłki na koniec
 #   RUN_DIGEST=1                                — ręczny digest (in-app + e-mail)
 #
-set -euo pipefail
+set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${NETPUNKT_STACK_ENV:-$ROOT/deploy/stack/.env}"
 FAIL=0
+FAILED_STEPS=()
 
 step() {
   local title="$1"
@@ -24,6 +25,21 @@ step() {
     echo "OK: $title"
   else
     echo "UWAGA: $title" >&2
+    FAILED_STEPS+=("$title")
+    FAIL=1
+  fi
+}
+
+step_soft() {
+  local title="$1"
+  shift
+  echo ""
+  echo "######## $title (soft) ########"
+  if "$@"; then
+    echo "OK: $title"
+  else
+    echo "UWAGA (kontynuuję): $title — napraw SPF/DKIM/DNS lub sklep osobno" >&2
+    FAILED_STEPS+=("$title (soft)")
     FAIL=1
   fi
 }
@@ -58,10 +74,18 @@ else
   FAIL=1
 fi
 
-step "DNS SPF/DKIM" bash "$ROOT/deploy/verify-spf-dkim-dns-vps.sh" "$DOMAIN"
+if [[ "${SPF_DKIM_STRICT:-1}" == "1" ]]; then
+  step "DNS SPF/DKIM" bash "$ROOT/deploy/verify-spf-dkim-dns-vps.sh" "$DOMAIN"
+else
+  step_soft "DNS SPF/DKIM" bash "$ROOT/deploy/verify-spf-dkim-dns-vps.sh" "$DOMAIN"
+fi
 step "Smoke SMTP / edge" bash "$ROOT/deploy/verify-smtp-outbound-vps.sh"
 
-step "Sklep marketplace" bash "$ROOT/deploy/verify-shop-platform-vps.sh"
+if [[ "${SHOP_SYNC_STRICT:-1}" == "1" ]]; then
+  step "Sklep marketplace" bash "$ROOT/deploy/verify-shop-platform-vps.sh"
+else
+  step "Sklep (tylko sekrety + auth)" bash "$ROOT/deploy/verify-shop-cron-secrets-vps.sh"
+fi
 
 echo ""
 echo "######## Crony sklepu (ceny / digest / alerty) ########"
@@ -86,7 +110,12 @@ fi
 
 echo ""
 if [[ "$FAIL" -ne 0 ]]; then
-  echo "Faza H — część kroków z UWAGAMI (szczegóły powyżej)." >&2
+  echo "Faza H — część kroków z UWAGAMI:" >&2
+  for s in "${FAILED_STEPS[@]}"; do
+    echo "  - $s" >&2
+  done
+  echo "Diagnostyka: verify-spf-dkim-dns-vps.sh, run-shop-prices-sync-vps.sh, diagnose-shop-prices-sync-vps.sh" >&2
+  echo "Pomijając DNS/sync: SPF_DKIM_STRICT=0 SHOP_SYNC_STRICT=0 sudo bash $0" >&2
   exit 1
 fi
 

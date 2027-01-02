@@ -23,17 +23,20 @@ else
 fi
 
 echo "=== Kanał wysyłki (Resend lub SMTP) ==="
+outbound_ok=0
 if bash "$ROOT/deploy/verify-resend-campaign-vps.sh"; then
+  outbound_ok=1
+elif [[ -x "$ROOT/deploy/verify-smtp-outbound-vps.sh" ]] && bash "$ROOT/deploy/verify-smtp-outbound-vps.sh"; then
+  outbound_ok=1
+  info "Postfix/SMTP OK mimo uwag verify-resend — ustaw SMTP_HOST=127.0.0.1 w deploy/stack/.env + update-vps.sh"
+fi
+
+if [[ "$outbound_ok" -eq 1 ]]; then
   ok "Wysyłka skonfigurowana (Resend lub SMTP)"
-  if [[ -x "$ROOT/deploy/verify-smtp-outbound-vps.sh" ]]; then
-    bash "$ROOT/deploy/verify-smtp-outbound-vps.sh" || info "Szczegóły SMTP — verify-smtp-outbound-vps.sh"
-  fi
+elif [[ "${REQUIRE_OUTBOUND:-${REQUIRE_RESEND:-0}}" == "1" ]]; then
+  warn "Brak RESEND_API_KEY i SMTP — patrz deploy/stack/email-outbound.env.example"
 else
-  if [[ "${REQUIRE_OUTBOUND:-${REQUIRE_RESEND:-0}}" == "1" ]]; then
-    warn "Brak RESEND_API_KEY i SMTP — patrz deploy/stack/email-outbound.env.example"
-  else
-    info "Brak kanału wysyłki — edge OK, ale maile nie wyjdą do czasu Resend lub SMTP"
-  fi
+  info "Brak wykrytego kanału w smoke — jeśli Postfix działa, verify-smtp-outbound-vps.sh"
 fi
 
 echo "=== Edge route send-welcome-email ==="
