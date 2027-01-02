@@ -67,7 +67,9 @@ fqdn="$(hostname -f 2>/dev/null || true)"
 for h in "$short_host" "$fqdn"; do
   [[ -z "${h// }" ]] && continue
   [[ "$h" == "localhost" ]] && continue
-  grep -q "@${h}" /etc/postfix/generic && continue
+  if grep -qF "@${h}" /etc/postfix/generic 2>/dev/null; then
+    continue
+  fi
   echo "@${h} @${DOMAIN}" >>/etc/postfix/generic
 done
 

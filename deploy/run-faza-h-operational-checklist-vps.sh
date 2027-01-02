@@ -65,12 +65,13 @@ echo "Patrz: deploy/POST_DEPLOY_CHECKLIST.md (sklep + maile)"
 
 step "Sekrety cronów sklepu" bash "$ROOT/deploy/ensure-shop-cron-secrets-vps.sh"
 
-echo ""
-echo "######## Postfix tożsamość (SPF/DKIM Gmail) ########"
 if [[ -x "$ROOT/deploy/configure-postfix-outbound-domain-vps.sh" ]]; then
-  bash "$ROOT/deploy/configure-postfix-outbound-domain-vps.sh" "$DOMAIN" || { echo "UWAGA: configure-postfix" >&2; FAIL=1; }
+  step "Postfix tożsamość (SPF/DKIM Gmail)" bash "$ROOT/deploy/configure-postfix-outbound-domain-vps.sh" "$DOMAIN"
 else
+  echo ""
+  echo "######## Postfix tożsamość (SPF/DKIM Gmail) ########"
   echo "Brak configure-postfix — vps-git-sync main (#257+)" >&2
+  FAILED_STEPS+=("Postfix tożsamość (brak skryptu)")
   FAIL=1
 fi
 
