@@ -77,12 +77,14 @@ Po deploy (Faza G + lobby + smoke — jeden skrypt):
 sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
 ```
 
-**Faza H — sklep + SMTP (po #257):**
+**Faza H — sklep + SMTP + cashback:**
 
 ```bash
+sudo bash /opt/netpunkt-src/deploy/run-faza-h-complete-checklist-vps.sh
+# albo osobno:
 sudo bash /opt/netpunkt-src/deploy/run-faza-h-operational-checklist-vps.sh
-# test Gmaila na końcu:
-sudo SEND_SMTP_TEST=1 TEST_EMAIL=twoj@gmail.com bash /opt/netpunkt-src/deploy/run-faza-h-operational-checklist-vps.sh
+sudo bash /opt/netpunkt-src/deploy/run-faza-h-cashback-checklist-vps.sh
+RUN_WEBEPARTNERS_SYNC=1 sudo bash /opt/netpunkt-src/deploy/run-faza-h-cashback-checklist-vps.sh
 ```
 
 Sam Faza G: `verify-faza-g-vps.sh`. Lobby: `run-abandon-empty-lobbies-vps.sh` lub **Admin → Ustawienia → Gry → Wyczyść wiszące pokoje**.

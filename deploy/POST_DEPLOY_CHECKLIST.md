@@ -216,6 +216,19 @@ sudo bash /opt/netpunkt-src/deploy/run-faza-h-operational-checklist-vps.sh
 sudo SEND_SMTP_TEST=1 TEST_EMAIL=twoj@gmail.com bash /opt/netpunkt-src/deploy/run-faza-h-operational-checklist-vps.sh
 ```
 
+Cashback (po kluczach w panelu):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/run-faza-h-cashback-checklist-vps.sh
+RUN_WEBEPARTNERS_SYNC=1 sudo bash /opt/netpunkt-src/deploy/run-faza-h-cashback-checklist-vps.sh
+```
+
+Wszystko naraz (sklep + cashback + `run-post-merge-checklist-vps.sh`):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/run-faza-h-complete-checklist-vps.sh
+```
+
 ## Metadane wdrożenia
 
 Po `update-vps.sh` w `site_settings`: `app_deployed_git_sha`, `app_deployed_at`, `app_deployed_branch`.

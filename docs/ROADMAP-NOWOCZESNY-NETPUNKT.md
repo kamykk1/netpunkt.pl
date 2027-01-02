@@ -87,9 +87,10 @@ sudo bash /opt/netpunkt-src/deploy/run-post-merge-checklist-vps.sh
 
 | Temat | Priorytet |
 |--------|-----------|
-| Sklep + maile SMTP | **Zrobione (skrypty)** — `run-faza-h-operational-checklist-vps.sh` (Postfix `configure`, SPF/DKIM, `verify-shop-platform`, crony alertów) |
+| Sklep + maile SMTP | **Zrobione (skrypty)** — `run-faza-h-operational-checklist-vps.sh` |
+| Cashback operacyjnie | **Zrobione (skrypty)** — `run-faza-h-cashback-checklist-vps.sh`; pełne: `run-faza-h-complete-checklist-vps.sh` |
 | Regresja prod | `run-e2e-prod-vps.sh` po checklistie Fazy G |
-| Dane cashback | klucze w panelu → `verify-affiliate-hub-vps.sh` → `verify-webepartners-cashback-vps.sh` |
+| Dane cashback | klucze w panelu → `RUN_WEBEPARTNERS_SYNC=1` w cashback checklist |
 | Treści CMS | wypełnienie `legal_*` i banerów landing w adminie |
 | Nowe gry / AI szablony | backlog produktowy — osobne zadania |
 

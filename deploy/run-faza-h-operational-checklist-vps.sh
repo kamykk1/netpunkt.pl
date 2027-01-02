@@ -91,7 +91,7 @@ if [[ "$FAIL" -ne 0 ]]; then
 fi
 
 echo "Faza H operacyjna OK."
-echo "Dalej (opcjonalnie):"
-echo "  sudo bash $ROOT/deploy/run-post-merge-checklist-vps.sh"
-echo "  sudo bash $ROOT/deploy/verify-affiliate-hub-vps.sh"
+echo "Dalej:"
+echo "  sudo bash $ROOT/deploy/run-faza-h-cashback-checklist-vps.sh"
+echo "  sudo bash $ROOT/deploy/run-faza-h-complete-checklist-vps.sh  # sklep + cashback + Faza G"
 echo "  sudo bash $ROOT/deploy/run-e2e-prod-vps.sh"
