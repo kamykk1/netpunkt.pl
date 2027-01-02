@@ -6,6 +6,7 @@
 #     (domena z ADMIN_EMAIL w deploy/stack/.env)
 #
 set -euo pipefail
+trap 'echo "Błąd configure-postfix (linia ${LINENO}) — sprawdź Postfix / .env" >&2' ERR
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
   echo "Uruchom jako root: sudo bash $0 [domena.pl]" >&2
@@ -15,10 +16,12 @@ fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STACK_ENV="${NETPUNKT_STACK_ENV:-$ROOT/deploy/stack/.env}"
 
+# set -e: brak klucza w .env nie może zabić skryptu (grep → exit 1).
 read_env_val() {
-  local file="$1" key="$2"
-  [[ -f "$file" ]] || return
-  grep -E "^${key}=" "$file" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'"
+  local file="$1" key="$2" val=""
+  [[ -f "$file" ]] || return 0
+  val="$(grep -E "^${key}=" "$file" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)"
+  printf '%s' "$val"
 }
 
 DOMAIN="${1:-}"
