@@ -20,7 +20,9 @@ sudo bash /opt/netpunkt-src/deploy/verify-smtp-outbound-vps.sh
 
 ```bash
 sudo bash /opt/netpunkt-src/deploy/install-postfix-local-mta-vps.sh
+sudo bash /opt/netpunkt-src/deploy/configure-postfix-outbound-domain-vps.sh netpunkt.pl
 postconf inet_interfaces   # loopback-only
+postconf myhostname smtp_helo_name   # mail.netpunkt.pl (nie localhost / hstgr.cloud)
 ```
 
 **Relay hostingu** (zamiast bezpośredniej wysyłki z IP VPS): SPF/DKIM często robi **dostawca** — użyj jego instrukcji zamiast OpenDKIM poniżej.
@@ -107,6 +109,15 @@ Edge nadal zwróci `emails_sent` (wiadomość przyjęta do kolejki lokalnej). To
 - Testy i digest: używaj **zewnętrznych** adresów (np. `p.kamecki@o2.pl`, Gmail).
 - Kolejka: `sudo mailq` → podpowiedź: `sudo bash deploy/warn-postfix-mailq-deferred-vps.sh`
 - Opcjonalnie wyczyść zawieszone: `sudo postsuper -d ALL deferred`
+
+## 6b. Gmail 550-5.7.26 (SPF/DKIM unauthenticated)
+
+Jeśli w logu jest `SPF [srv….hstgr.cloud]` i `DKIM = did not pass`:
+
+1. `sudo bash deploy/configure-postfix-outbound-domain-vps.sh netpunkt.pl` — HELO `mail.netpunkt.pl`, mapa `root@VPS` → `kontakt@netpunkt.pl`
+2. `sudo bash deploy/install-opendkim-postfix-vps.sh netpunkt.pl` (jeśli jeszcze nie)
+3. `sudo bash deploy/verify-spf-dkim-dns-vps.sh netpunkt.pl`
+4. Test: `verify-smtp-outbound-vps.sh --test-email twoj@gmail.com` (nagłówek `-r` z `.env`)
 
 ## 7. Najczęstsze błędy (Gmail → spam)
 
