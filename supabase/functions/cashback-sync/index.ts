@@ -88,7 +88,7 @@ async function admitadCoupons(token: string, programIds: string) {
     if (results.length < limit) break;
   }
 
-  for (let offset = 0; offset < 2000; offset += limit) {
+  for (let offset = 0; offset < 400; offset += limit) {
     const res = await fetch(`https://api.admitad.com/advcampaigns/?limit=${limit}&offset=${offset}`, { signal: AbortSignal.timeout(15_000),
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -109,8 +109,12 @@ async function admitadDeeplink(token: string, websiteId: string, campaignId: str
     { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) },
   );
   if (!res.ok) return destUrl;
-  const arr = await res.json();
-  return Array.isArray(arr) && arr[0]?.link ? String(arr[0].link) : destUrl;
+  try {
+    const arr = await res.json();
+    return Array.isArray(arr) && arr[0]?.link ? String(arr[0].link) : destUrl;
+  } catch {
+    return destUrl;
+  }
 }
 
 // ── Awin ─────────────────────────────────────────────────────────────────
@@ -499,12 +503,23 @@ async function syncNetworkStoresCoupons(
 ) {
   const now = new Date().toISOString();
 
-  if (translatePl) {
+  const translateCap = 28;
+  const doTranslate = translatePl
+    && stores.length <= translateCap
+    && coupons.length <= translateCap;
+  if (translatePl && !doTranslate) {
+    console.warn(
+      `cashback-sync ${network}: pomijam translate PL (stores=${stores.length}, coupons=${coupons.length}, limit=${translateCap})`,
+    );
+  }
+  if (doTranslate) {
     for (const s of stores) {
+      if (outOfTime()) break;
       s.name = (await translateToPolishIfNeeded(s.name, true)) ?? s.name;
       if (s.description) s.description = (await translateToPolishIfNeeded(s.description, true)) ?? s.description;
     }
     for (const c of coupons) {
+      if (outOfTime()) break;
       c.title = (await translateToPolishIfNeeded(c.title, true)) ?? c.title;
       if (c.description) c.description = (await translateToPolishIfNeeded(c.description, true)) ?? c.description;
     }
@@ -982,7 +997,8 @@ Deno.serve(async (req: Request) => {
                 if (link && link !== siteUrl) deeplinkByCampaign.set(cid, link);
               }
             }
-            const stores: StoreUpsert[] = connected
+            const connectedSlice = connected.slice(0, 120);
+            const stores: StoreUpsert[] = connectedSlice
               .map((c: any) => {
                 const saleActions = (c.actions ?? []).filter((a: any) => a.type === "sale");
                 const paymentSizes = saleActions.map((a: any) => String(a.payment_size ?? "")).filter(Boolean);
@@ -1133,12 +1149,16 @@ Deno.serve(async (req: Request) => {
             ? "Brak programów z relationId=4 (zaakceptowane) — zaakceptuj programy w panelu webepartners.pl"
             : filtered.length === 0 && programmes.length === 0
               ? "API zwróciło 0 programów — sprawdź konto wydawcy"
-              : undefined;
+              : stores.length > 0 && r.stores === 0 && !autoCreate
+                ? "Programy pobrane, ale cashback_auto_import_stores=off — włącz auto-dodawanie lub zaimportuj ręcznie w Cashback"
+                : undefined;
         summary.push({
           network: "webepartners",
           status: "ok",
           programmes: filtered.length,
           programmesTotal: programmes.length,
+          preparedStores: stores.length,
+          autoImport: autoCreate,
           ...(hint ? { hint } : {}),
           ...r,
         });
