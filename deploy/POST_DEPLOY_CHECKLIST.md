@@ -209,6 +209,13 @@ Cotygodniowy digest (pon 08:00, `run-shop-weekly-digest-vps.sh`): in-app + opcjo
 
 Na VPS **nie** `git pull` w `/opt/netpunkt-src` — użyj `vps-git-sync.sh main` lub `update-vps.sh` (reset do origin).
 
+### Faza H — jeden przebieg (sklep + SMTP po #257)
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/run-faza-h-operational-checklist-vps.sh
+sudo SEND_SMTP_TEST=1 TEST_EMAIL=twoj@gmail.com bash /opt/netpunkt-src/deploy/run-faza-h-operational-checklist-vps.sh
+```
+
 ## Metadane wdrożenia
 
 Po `update-vps.sh` w `site_settings`: `app_deployed_git_sha`, `app_deployed_at`, `app_deployed_branch`.

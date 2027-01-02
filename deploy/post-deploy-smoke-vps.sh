@@ -60,7 +60,7 @@ fi
 
 echo "=== Cron root (informacyjnie) ==="
 CRON_ROOT="$(crontab -l 2>/dev/null || true)"
-for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh run-shop-prices-sync-vps.sh; do
+for marker in abandon-stale-game-rooms-cron.sh run-cashback-sync-vps.sh run-shop-prices-sync-vps.sh run-shop-alert-emails-vps.sh; do
   if printf '%s\n' "$CRON_ROOT" | grep -Fq "$marker"; then
     echo "OK: cron zawiera $marker"
   else
