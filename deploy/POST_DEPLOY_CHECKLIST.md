@@ -229,6 +229,14 @@ Wszystko naraz (sklep + cashback + `run-post-merge-checklist-vps.sh`):
 sudo bash /opt/netpunkt-src/deploy/run-faza-h-complete-checklist-vps.sh
 ```
 
+Domknięcie + liczby sklepów w bazie (+ opcjonalnie E2E):
+
+```bash
+sudo bash /opt/netpunkt-src/deploy/verify-cashback-stores-count-vps.sh
+RUN_WEBEPARTNERS_SYNC=1 sudo bash /opt/netpunkt-src/deploy/run-faza-h-closeout-vps.sh
+RUN_E2E_PROD=1 sudo bash /opt/netpunkt-src/deploy/run-faza-h-closeout-vps.sh
+```
+
 ## Metadane wdrożenia
 
 Po `update-vps.sh` w `site_settings`: `app_deployed_git_sha`, `app_deployed_at`, `app_deployed_branch`.
