@@ -45,6 +45,8 @@ fi
 
 HELO="mail.${DOMAIN}"
 
+echo "Konfiguruję Postfix: HELO=${HELO}, domena=${DOMAIN}, nadawca=${FROM_ADDR}"
+
 if ! command -v postconf >/dev/null 2>&1; then
   echo "Brak Postfix — install-postfix-local-mta-vps.sh" >&2
   exit 1
