@@ -52,7 +52,7 @@ for key in cashback_sync_webepartners cashback_sync_afin; do
 done
 
 echo "=== Credentiale (tylko długość, bez wartości) ==="
-for key in webepartners_api_email webepartners_api_key mylead_api_key awin_api_token admitad_client_id; do
+for key in webepartners_api_email webepartners_api_key mylead_api_key awin_api_token admitad_client_id admitad_client_secret admitad_website_id; do
   len="$(masked_len "$key")"
   if [[ "${len:-0}" -gt 0 ]]; then
     ok "$key: ustawione (${len} znaków)"
@@ -68,6 +68,13 @@ if [[ "$(masked_len webepartners_api_email)" -gt 0 && "$(masked_len webepartners
   fi
 else
   warn "webepartners — uzupełnij e-mail i klucz w Admin → Synchronizacja sieci"
+fi
+
+if [[ "$(masked_len admitad_client_id)" -gt 0 && "$(masked_len admitad_client_secret)" -gt 0 ]]; then
+  ok "admitad — client_id + client_secret"
+  info "Test: sudo bash $ROOT/deploy/run-cashback-sync-vps.sh admitad"
+elif [[ "$(masked_len admitad_client_id)" -gt 0 ]]; then
+  warn "admitad — brak admitad_client_secret (HTTP 500 / auth_error przy sync)"
 fi
 
 if [[ "${REQUIRE_WEBEPARTNERS_KEYS:-0}" == "1" ]]; then

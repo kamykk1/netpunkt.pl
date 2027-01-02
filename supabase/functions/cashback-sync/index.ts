@@ -712,7 +712,12 @@ Deno.serve(async (req: Request) => {
     const translatePl = get("cashback_translate_to_pl", "true") === "true";
     const summary: Record<string, unknown>[] = [];
     // Jeden sync na sieć (cron VPS) = krótszy budżet; pełny = wszystkie sieci po kolei w osobnych requestach.
-    const deadline = Date.now() + (onlyNetwork ? 90_000 : 120_000);
+    const deadlineMs =
+      onlyNetwork === "webepartners" ? 180_000
+      : onlyNetwork === "admitad" ? 120_000
+        : onlyNetwork ? 90_000
+          : 120_000;
+    const deadline = Date.now() + deadlineMs;
     const outOfTime = () => Date.now() >= deadline;
 
     const runMylead = async () => {
@@ -961,16 +966,19 @@ Deno.serve(async (req: Request) => {
             );
             const deeplinkByCampaign = new Map<string, string>();
             if (admitadWebsite) {
+              const maxDeeplinks = onlyNetwork === "admitad" ? 25 : 12;
+              let deeplinkCount = 0;
               for (const c of connected) {
                 const cid = String(c.id);
                 const known = existingUrlByExt.get(cid);
                 // Prawdziwe deeplinki siedzą na alitems.com / ad.admitad.com —
                 // fallback "admitad.com/redirect/campaign/…" to zaślepka, którą warto odświeżyć.
                 if (known && !known.includes("admitad.com/redirect/campaign")) { deeplinkByCampaign.set(cid, known); continue; }
-                if (outOfTime()) break;
+                if (outOfTime() || deeplinkCount >= maxDeeplinks) break;
                 const siteUrl = String(c.site_url ?? "");
                 if (!siteUrl) continue;
                 const link = await admitadDeeplink(token, admitadWebsite, cid, siteUrl);
+                deeplinkCount += 1;
                 if (link && link !== siteUrl) deeplinkByCampaign.set(cid, link);
               }
             }
@@ -1168,7 +1176,12 @@ Deno.serve(async (req: Request) => {
         summary.push({ network: n, status: "skipped", message: "przekroczono budżet czasu — priorytet przy następnym syncu" });
         continue;
       }
-      await runners[n]();
+      try {
+        await runners[n]();
+      } catch (err) {
+        console.error(`cashback-sync runner ${n}:`, err);
+        summary.push({ network: n, status: "error", message: String(err) });
+      }
       // Sieć zgłosiła "ok", ale budżet wyczerpał się zanim cokolwiek zapisała
       // (0 sklepów, 0 kuponów) — traktuj jak pominiętą, by dostała priorytet następnym razem.
       if (outOfTime()) {
