@@ -51,6 +51,10 @@ if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi
 
+bash "$ROOT/deploy/verify-cashback-stores-count-vps.sh" || true
+
 echo "Cashback checklist OK."
 echo "Ręczny pełny sync: sudo bash $ROOT/deploy/run-cashback-sync-vps.sh"
+echo "Admitad: sudo bash $ROOT/deploy/diagnose-cashback-admitad-vps.sh"
+echo "Closeout: sudo bash $ROOT/deploy/run-faza-h-closeout-vps.sh"
 echo "Cron: sudo bash $ROOT/deploy/vps-install-service-crons.sh (co 6 h)"
