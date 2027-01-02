@@ -30,3 +30,8 @@ git -C "${SRC_DIR}" fetch origin "${BRANCH}" --depth 1
 git -C "${SRC_DIR}" checkout -B "${BRANCH}" FETCH_HEAD 2>/dev/null || git -C "${SRC_DIR}" checkout "${BRANCH}"
 git -C "${SRC_DIR}" reset --hard FETCH_HEAD
 echo "HEAD: $(git -C "${SRC_DIR}" rev-parse --short HEAD) (${BRANCH})"
+if [[ ! -x "${SRC_DIR}/deploy/verify-cashback-stores-count-vps.sh" ]]; then
+  echo "UWAGA: stary checkout — brak verify-cashback-stores-count (zrób fetch main ponownie lub update-vps.sh)." >&2
+else
+  echo "Nowe narzędzia Fazy H: verify-cashback-stores-count-vps.sh, run-faza-h-closeout-vps.sh"
+fi

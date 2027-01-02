@@ -38,7 +38,17 @@ run_part() {
   fi
 }
 
+require_script() {
+  if [[ ! -f "$1" ]]; then
+    echo "Brak pliku: $1" >&2
+    echo "Najpierw: sudo bash $ROOT/deploy/vps-git-sync.sh main (nie uruchamiaj checklisty na starym kodzie)." >&2
+    exit 2
+  fi
+}
+
 echo "Faza H — complete checklist (repo: $ROOT)"
+require_script "$ROOT/deploy/run-faza-h-operational-checklist-vps.sh"
+require_script "$ROOT/deploy/run-faza-h-cashback-checklist-vps.sh"
 
 run_part "Sklep + SMTP" "$ROOT/deploy/run-faza-h-operational-checklist-vps.sh"
 run_part "Cashback" "$ROOT/deploy/run-faza-h-cashback-checklist-vps.sh"

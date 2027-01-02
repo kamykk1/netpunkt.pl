@@ -9,6 +9,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FAIL=0
 
+if [[ ! -f "$ROOT/deploy/verify-cashback-stores-count-vps.sh" ]]; then
+  echo "Brak skryptów z merge #263 — uruchom najpierw:" >&2
+  echo "  sudo bash $ROOT/deploy/vps-git-sync.sh main" >&2
+  exit 2
+fi
+
 run() {
   local title="$1"
   shift
