@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Faza H — pełne domknięcie operacyjne: sklep + SMTP, cashback, opcjonalnie Faza G.
+#
+#   sudo bash /opt/netpunkt-src/deploy/vps-git-sync.sh main
+#   sudo bash /opt/netpunkt-src/deploy/update-vps.sh
+#   sudo bash /opt/netpunkt-src/deploy/run-faza-h-complete-checklist-vps.sh
+#
+# Opcje env (dziedziczone przez pod-skrypty):
+#   SEND_SMTP_TEST=1 TEST_EMAIL=...
+#   RUN_DIGEST=1
+#   RUN_WEBEPARTNERS_SYNC=1
+#   RUN_CASHBACK_ALL=1
+#   SKIP_POST_MERGE=1   — bez run-post-merge-checklist na końcu
+#
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+FAIL=0
+
+run_part() {
+  local title="$1"
+  local script="$2"
+  echo ""
+  echo "============================================================"
+  echo " $title"
+  echo "============================================================"
+  if bash "$script"; then
+    echo "OK: $title"
+  else
+    echo "UWAGA: $title" >&2
+    FAIL=1
+  fi
+}
+
+echo "Faza H — complete checklist (repo: $ROOT)"
+
+run_part "Sklep + SMTP" "$ROOT/deploy/run-faza-h-operational-checklist-vps.sh"
+run_part "Cashback" "$ROOT/deploy/run-faza-h-cashback-checklist-vps.sh"
+
+if [[ "${SKIP_POST_MERGE:-0}" != "1" ]]; then
+  run_part "Post-merge (Faza G + smoke)" "$ROOT/deploy/run-post-merge-checklist-vps.sh"
+fi
+
+echo ""
+if [[ "$FAIL" -ne 0 ]]; then
+  echo "Faza H complete — część kroków z UWAGAMI." >&2
+  exit 1
+fi
+
+echo "Faza H complete OK."
+echo "Opcjonalnie regresja: sudo bash $ROOT/deploy/run-e2e-prod-vps.sh"
