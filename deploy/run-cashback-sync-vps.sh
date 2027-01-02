@@ -61,13 +61,21 @@ sync_one() {
   else
     echo "$(date -Is) POST $url (wszystkie sieci — wymaga CASHBACK_SYNC_SINGLE_REQUEST=1)"
   fi
-  curl -fsS -X POST "$url" \
+  local tmp="/tmp/netpunkt-cashback-sync-${net:-all}.json"
+  local code
+  code="$(curl -sS -o "$tmp" -w '%{http_code}' -X POST "$url" \
     "${CURL_EXTRA[@]}" \
     -H "X-Sync-Cron-Secret: $SECRET" \
     -H "Content-Type: application/json" \
     -d "$body" \
-    --max-time "${CASHBACK_SYNC_TIMEOUT_SEC:-300}"
-  echo
+    --max-time "${CASHBACK_SYNC_TIMEOUT_SEC:-300}")"
+  echo "HTTP $code"
+  head -c 1200 "$tmp" 2>/dev/null; echo
+  if [[ "$code" != "200" ]]; then
+    echo "Błąd $net (HTTP $code) — docker logs netpunkt-edge --tail 60 | grep -i admitad" >&2
+    return 1
+  fi
+  return 0
 }
 
 FAIL=0
